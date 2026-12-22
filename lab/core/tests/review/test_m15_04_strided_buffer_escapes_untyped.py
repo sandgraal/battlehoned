@@ -17,7 +17,7 @@ import struct
 
 import pytest
 
-from wowlab_core import casc
+from battlehoned import casc
 
 PAYLOAD = b"constructed plain block"
 

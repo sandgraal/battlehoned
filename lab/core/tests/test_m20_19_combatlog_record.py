@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 import test_m20_16_schema_5_first_run as m16
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 # 2026-11-22 18:03:00 UTC.
 AT = 1795370580

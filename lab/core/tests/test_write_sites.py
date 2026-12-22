@@ -1,6 +1,6 @@
 """L2, repository-wide: nothing under `lab/` writes files except the gate (M10-11).
 
-`wowlab_core.guard` is the only code that writes into an install (ADR-0021).
+`battlehoned.guard` is the only code that writes into an install (ADR-0021).
 Two other modules write, and only under the user data directory: `snapshot`
 (its store) and `gamedata` (its cache). Tests write their synthetic trees in
 `tmp_path`. Everywhere else under `lab/`, a write site is a finding unless it
@@ -57,14 +57,14 @@ LAB = REPO / "lab"
 
 # Files that write on purpose, and where.
 EXEMPT_FILES: dict[str, str] = {
-    "lab/core/src/wowlab_core/guard.py": "the write gate into an install (ADR-0021)",
-    "lab/core/src/wowlab_core/snapshot.py": "its own store under the user data directory (§6.9)",
-    "lab/core/src/wowlab_core/gamedata.py": "its own cache under the user data directory (§6.6)",
+    "lab/core/src/battlehoned/guard.py": "the write gate into an install (ADR-0021)",
+    "lab/core/src/battlehoned/snapshot.py": "its own store under the user data directory (§6.9)",
+    "lab/core/src/battlehoned/gamedata.py": "its own cache under the user data directory (§6.6)",
 }
 
-_LOGINITEM = "lab/core/src/wowlab_core/loginitem.py"
+_LOGINITEM = "lab/core/src/battlehoned/loginitem.py"
 _LOGIN = (
-    "`wowlab companion login` (M26-41, ADR-0053): a deliberate write outside any install, the "
+    "`battlehoned companion login` (M26-41, ADR-0053): a deliberate write outside any install, the "
     "one property list in ~/Library/LaunchAgents, refused (refuse_install) when its path is "
     "in or under an install"
 )
@@ -86,74 +86,74 @@ _LOGIN_TEMP = (
 
 # (repo-relative file, the offending source line stripped) -> why it is safe.
 # An entry that no longer matches a hit fails the test too.
-_LOOKSTORE = "lab/core/src/wowlab_core/lookstore.py"
+_LOOKSTORE = "lab/core/src/battlehoned/lookstore.py"
 _LOOKS_DIR = (
     "saved looks (§13.2, M11-06): only inside LookStore.root, the user data directory's "
     "looks/ folder, which save() refuses before and after creating it when it or any "
     "folder above it holds .build.info or .flavor.info"
 )
-_TALENTSTORE = "lab/core/src/wowlab_core/talentstore.py"
+_TALENTSTORE = "lab/core/src/battlehoned/talentstore.py"
 _PLANS_DIR = (
     "saved talent plans (§14.3, M25-45): only inside PlanStore.root, the user data "
     "directory's talents/ folder, which save() refuses before and after creating it when it "
     "or any folder above it holds .build.info or .flavor.info"
 )
-_ADDONUPDATES = "lab/core/src/wowlab_core/addonupdates.py"
+_ADDONUPDATES = "lab/core/src/battlehoned/addonupdates.py"
 _UPDATES_FILE = (
-    "the last `addons updates` run, kept for `wowlab sync` (M27-03): only "
-    "<user data>/wowlab/addon-updates/<flavor folder>.json, one plain file name; keep_run() "
+    "the last `addons updates` run, kept for `battlehoned sync` (M27-03): only "
+    "<user data>/battlehoned/addon-updates/<flavor folder>.json, one plain file name; keep_run() "
     "refuses the folder before and after creating it when it or any folder above it holds "
     ".build.info or .flavor.info"
 )
-_MARKETSTORE = "lab/core/src/wowlab_core/marketstore.py"
+_MARKETSTORE = "lab/core/src/battlehoned/marketstore.py"
 _MARKET_FILE = (
     "the price history (M25-35): only market/prices.json in the user data directory (or the "
     "path a test gives), whose folder write() refuses, before and after creating it, when it or "
     "any folder above it holds .build.info or .flavor.info"
 )
-_LINKSTORE = "lab/core/src/wowlab_core/linkstore.py"
+_LINKSTORE = "lab/core/src/battlehoned/linkstore.py"
 _LINKS_FILE = (
     "saved links (M21-03): only links.json in the user data directory (or the path a test "
     "gives), whose folder write() refuses, before and after creating it, when it or any "
     "folder above it holds .build.info or .flavor.info"
 )
-_NOTESTORE = "lab/core/src/wowlab_core/notestore.py"
+_NOTESTORE = "lab/core/src/battlehoned/notestore.py"
 _NOTES_FILE = (
     "saved notes (M25-15): only notes.json in the user data directory (or the path a test "
     "gives), whose folder write() refuses, before and after creating it, when it or any "
     "folder above it holds .build.info or .flavor.info"
 )
-_PRACTICESTORE = "lab/core/src/wowlab_core/practicestore.py"
+_PRACTICESTORE = "lab/core/src/battlehoned/practicestore.py"
 _PRACTICE_FILE = (
     "practice sessions and goals (M25-48): only practice.json in the user data directory (or "
     "the path a test gives), whose folder write() refuses, before and after creating it, when "
     "it or any folder above it holds .build.info or .flavor.info"
 )
-_DESIREDSTATE = "lab/core/src/wowlab_core/desiredstate.py"
+_DESIREDSTATE = "lab/core/src/battlehoned/desiredstate.py"
 _STATE_FILE = (
     "desired-state files (M25-37): only the one .toml file `state import` writes, under the "
     "user data directory's state/ folder or at the --out path the player names, which write() "
     "refuses, before and after creating its folder, when it or any folder above it holds "
     ".build.info or .flavor.info"
 )
-_LOOKSPAGE = "lab/core/src/wowlab_core/lookspage.py"
+_LOOKSPAGE = "lab/core/src/battlehoned/lookspage.py"
 _PAGE_FILE = (
-    "the looks page (§13.2, ADR-0027, M11-07): only at the file `wowlab looks page` "
+    "the looks page (§13.2, ADR-0027, M11-07): only at the file `battlehoned looks page` "
     "was given with --out, or pages/looks.html under the user data directory; "
     "write_page runs lookstore.refuse_install on the file and on its folder before and "
     "after creating it, refusing when it or any folder above it holds .build.info or "
     ".flavor.info, and the command runs it before doing any work"
 )
-_CASCFILES = "lab/core/src/wowlab_core/cascfiles.py"
+_CASCFILES = "lab/core/src/battlehoned/cascfiles.py"
 _CASC_FILE = (
-    "`wowlab casc cat` (§17.1, M15-06): only inside casc/<product>-<version>/ under the "
+    "`battlehoned casc cat` (§17.1, M15-06): only inside casc/<product>-<version>/ under the "
     "user data directory, both parts checked as safe folder names; check_out refuses a "
     "path outside that folder as written or resolved, in an install "
     "(lookstore.refuse_install), through a link below casc/, or in characters/, before "
     "the folder is made and again after; an existing file is never replaced"
 )
 _CHAR_FILE = (
-    "`wowlab char model` (§17.1's one exemption, §17.6, M15-11): only inside "
+    "`battlehoned char model` (§17.1's one exemption, §17.6, M15-11): only inside "
     "casc/<product>-<version>/characters/ under the user data directory, the account, realm "
     "and character parts checked by safe_name; check_character refuses a path outside "
     "characters/ as written or resolved, in an install (lookstore.refuse_install), through a "
@@ -161,7 +161,7 @@ _CHAR_FILE = (
     "folder is made and again after"
 )
 _BOTH = " (casc cat's write_new, and char model's replace_derived: " + _CHAR_FILE + ")"
-_DB2LAKE = "lab/core/src/wowlab_core/db2lake.py"
+_DB2LAKE = "lab/core/src/battlehoned/db2lake.py"
 _LAKE_DIR = (
     "the db2lake (§14.2, ADR-0028, M12-03): only the lake directory (default the user data "
     "directory's db2lake/ folder) and <build>.sqlite in it (with SQLite's -journal beside "
@@ -173,10 +173,10 @@ _LAKE_DIR = (
     "DETACH and PRAGMA but the module's own (table_info aside), so no statement run "
     "through the lake opens another file; another build's file is attached read-only (mode=ro)"
 )
-_CLI = "lab/core/src/wowlab_core/cli/_common.py"
-_SNAPARCHIVE = "lab/core/src/wowlab_core/snaparchive.py"
+_CLI = "lab/core/src/battlehoned/cli/_common.py"
+_SNAPARCHIVE = "lab/core/src/battlehoned/snaparchive.py"
 _EXPORT_FILE = (
-    "`wowlab snap export` (M16-04): only the one new file the player named, created with "
+    "`battlehoned snap export` (M16-04): only the one new file the player named, created with "
     "O_CREAT | O_EXCL | O_NOFOLLOW (an existing file or a link is never written through) "
     "through a descriptor on its folder, held to be the folder guard's inside-any-install "
     "rule and an inside-the-store check examined (POSIX); both checks run again once the "
@@ -188,9 +188,9 @@ _EXPORT_CLEANUP = (
     "path elsewhere) still names the file this export created, by device and inode, and "
     "is not a link: an install's file reached through a swapped folder is never removed"
 )
-_CREWDB = "lab/core/src/wowlab_core/crewdb.py"
+_CREWDB = "lab/core/src/battlehoned/crewdb.py"
 _CREW_DB = (
-    "wowlab's crew database (§21.3, ADR-0039, M20-01): only <user data>/wowlab/crew/<flavor "
+    "battlehoned's crew database (§21.3, ADR-0039, M20-01): only <user data>/battlehoned/crew/<flavor "
     "folder>/<account folder>.sqlite, its daily copies and the copy kept before a schema "
     "change beside it (and SQLite's -journal); each name is one discovered folder name, "
     "never a separator or '..', and the path is refused unless it resolves under the "
@@ -198,88 +198,88 @@ _CREW_DB = (
     "regular file, or has a second hard link; folders 0700 and files 0600; --adopt moves "
     "a file only from one crew/ folder to another"
 )
-_SIMEXPORT = "lab/core/src/wowlab_core/simexport.py"
+_SIMEXPORT = "lab/core/src/battlehoned/simexport.py"
 _SIM_FILE = (
-    "`wowlab char sim-export --out` (M21-08) and `wowlab char simc --out` (M25-36): only "
-    "<user data>/wowlab/sim-exports/<name>, "
+    "`battlehoned char sim-export --out` (M21-08) and `battlehoned char simc --out` (M25-36): only "
+    "<user data>/battlehoned/sim-exports/<name>, "
     "<name> a plain file name (letters, digits, '.', '_' and '-', no separator, no '..'); "
     "the folder is refused before and after it is made when it or any folder above it holds "
     ".build.info or .flavor.info, and when it is a link; the file is refused when it is a "
-    "link or not a regular file; `wowlab ui` refuses --out"
+    "link or not a regular file; `battlehoned ui` refuses --out"
 )
-_BNET = "lab/core/src/wowlab_core/bnet.py"
-_HTTPSGET = "lab/core/src/wowlab_core/httpsget.py"
+_BNET = "lab/core/src/battlehoned/bnet.py"
+_HTTPSGET = "lab/core/src/battlehoned/httpsget.py"
 _BNET_FILES = (
-    "Blizzard profiles (M22-11, ADR-0040 (2)): only <user config>/wowlab/blizzard/client.json "
-    "(the player's API client, 0600) and <user data>/wowlab/blizzard/profiles/"
+    "Blizzard profiles (M22-11, ADR-0040 (2)): only <user config>/battlehoned/blizzard/client.json "
+    "(the player's API client, 0600) and <user data>/battlehoned/blizzard/profiles/"
     "<32 hex>/<stamp>-<8 hex>.json (saved fetches); every folder is refused before and after "
     "it is made, and before anything in it is removed, when it or any folder above it holds "
     ".build.info or .flavor.info, and when it is a link; the file is refused when it is a link "
     "or not a regular file"
 )
-_ADDONFETCH = "lab/core/src/wowlab_core/addonfetch.py"
+_ADDONFETCH = "lab/core/src/battlehoned/addonfetch.py"
 _ADDONFETCH_FILES = (
-    "addon site keys (M25-24, ADR-0043 (1)): only <user config>/wowlab/addon-keys/<site>.json "
+    "addon site keys (M25-24, ADR-0043 (1)): only <user config>/battlehoned/addon-keys/<site>.json "
     "(the player's key, 0600, the folder 0700), <site> a lower-case word from the packaged "
     "addon_sources.toml; the folder is refused before and after it is made, and before a key "
     "is removed, when it or any folder above it holds .build.info or .flavor.info, and when "
     "it is a link; the file is refused when it is a link or not a regular file"
 )
-_ADDONARCHIVE = "lab/core/src/wowlab_core/addonarchive.py"
+_ADDONARCHIVE = "lab/core/src/battlehoned/addonarchive.py"
 _ADDONARCHIVE_FILES = (
-    "downloaded addon archives (M25-25, ADR-0043 (5)): only <user data>/wowlab/addon-archives/"
+    "downloaded addon archives (M25-25, ADR-0043 (5)): only <user data>/battlehoned/addon-archives/"
     "<sha256>.zip (0600, the folder 0700), named by the bytes' own SHA-256; the folder is "
     "refused before and after it is made when it or any folder above it holds .build.info or "
     ".flavor.info, and when it is a link; never the install, which only guard writes"
 )
-_ADDONMANAGER = "lab/core/src/wowlab_core/addonmanager.py"
+_ADDONMANAGER = "lab/core/src/battlehoned/addonmanager.py"
 _ADDONMANAGER_FILES = (
-    "wowlab's record of addons (M25-25): only <user data>/wowlab/addons-state.json (0600), "
+    "battlehoned's record of addons (M25-25): only <user data>/battlehoned/addons-state.json (0600), "
     "its pins and install records; the folder is refused when it or any folder above it holds "
     ".build.info or .flavor.info, and the file when it is a link; the addon files themselves "
     "are written only through guard"
 )
-_SHARE = "lab/core/src/wowlab_core/sharestring.py"
+_SHARE = "lab/core/src/battlehoned/sharestring.py"
 _SHARE_FILES = (
-    "saved share strings (M22-19): only <user data>/wowlab/shares/<date>-<kind>-<12 hex>.txt "
+    "saved share strings (M22-19): only <user data>/battlehoned/shares/<date>-<kind>-<12 hex>.txt "
     "(or the folder a test gives), whose folder save() refuses, before and after creating it, "
     "when it or any folder above it holds .build.info or .flavor.info"
 )
-_ADVICE = "lab/core/src/wowlab_core/advice.py"
+_ADVICE = "lab/core/src/battlehoned/advice.py"
 _ADVICE_FILES = (
-    "advice packets (M25-20, ADR-0032 stage one): only <user data>/wowlab/advice/<flavor>/"
+    "advice packets (M25-20, ADR-0032 stage one): only <user data>/battlehoned/advice/<flavor>/"
     "<account>/<realm>/<character>.txt (or the folder a test gives), each part one folder "
     "name checked by packet_path, whose folder save() refuses, before and after creating "
     "it, when it or any folder above it holds .build.info or .flavor.info"
 )
-_MCP = "lab/core/src/wowlab_core/mcp.py"
+_MCP = "lab/core/src/battlehoned/mcp.py"
 _MCP_FILES = (
-    "`wowlab mcp` (M25-40, ADR-0049): only <user data>/wowlab/mcp/calls.jsonl and "
-    "calls.1.jsonl (the call log, 0600), <user config>/wowlab/mcp/switches.json (the crew "
-    "switch, 0600, written only by `wowlab mcp allow|deny`) and <user data>/wowlab/"
+    "`battlehoned mcp` (M25-40, ADR-0049): only <user data>/battlehoned/mcp/calls.jsonl and "
+    "calls.1.jsonl (the call log, 0600), <user config>/battlehoned/mcp/switches.json (the crew "
+    "switch, 0600, written only by `battlehoned mcp allow|deny`) and <user data>/battlehoned/"
     "proposals/<UTC time>-<12 hex>.toml (a proposal the validator accepted, never "
     "replacing one); every folder is refused before and after it is made when it or any "
     "folder above it holds .build.info or .flavor.info, and when it is a link; the file is "
     "refused when it is a link or not a regular file"
 )
 _MCP_RUN = (
-    "`wowlab mcp` (M25-40, ADR-0049): starts only the same `wowlab` (this interpreter by "
-    "absolute path, `-P -m wowlab_core`) with an argv list and no shell, built from a fixed "
+    "`battlehoned mcp` (M25-40, ADR-0049): starts only the same `battlehoned` (this interpreter by "
+    "absolute path, `-P -m battlehoned`) with an argv list and no shell, built from a fixed "
     "table of read-only reports (`--json`) and the tool's declared arguments (no value "
     "starting with '-', positionals after `--`), its input closed; the child writes only "
     "what those read commands write, never into an install"
 )
-_SYNC = "lab/core/src/wowlab_core/sync.py"
+_SYNC = "lab/core/src/battlehoned/sync.py"
 _SYNC_FILES = (
-    "`wowlab sync` (M26-07, ADR-0050 (6), (9)): only <user config>/wowlab/sync/site.json "
-    "(the site's address and publishable key) and <user data>/wowlab/sync/device.json (the "
+    "`battlehoned sync` (M26-07, ADR-0050 (6), (9)): only <user config>/battlehoned/sync/site.json "
+    "(the site's address and publishable key) and <user data>/battlehoned/sync/device.json (the "
     "device token) and state.json (scopes, pause, sent items, the sync log), each 0600 in a "
     "0700 folder; the folder is refused before and after it is made, and before a file is "
     "removed, when it or any folder above it holds .build.info or .flavor.info, and when it "
     "is a link; the file is refused when it is a link or not a regular file"
 )
 ALLOWED: dict[tuple[str, str], str] = {
-    (_SYNC, "from wowlab_core.snapshot import make_private_dirs"): _SYNC_FILES
+    (_SYNC, "from battlehoned.snapshot import make_private_dirs"): _SYNC_FILES
     + "; imports the folder maker for the sync folders only",
     (_SYNC, "make_private_dirs(folder, outside=outside)"): _SYNC_FILES
     + "; the sync folders and their missing parents (0700, the config folder's too)",
@@ -302,7 +302,7 @@ ALLOWED: dict[tuple[str, str], str] = {
         "pipe) and writes nothing"
     ),
     (_SYNC, "path.unlink()"): _SYNC_FILES + "; the device token, removed by `sync logout`",
-    (_ADVICE, "from wowlab_core.snapshot import make_private_dirs"): _ADVICE_FILES
+    (_ADVICE, "from battlehoned.snapshot import make_private_dirs"): _ADVICE_FILES
     + "; imports the folder maker for the advice folder only",
     (_ADVICE, "make_private_dirs(where)"): _ADVICE_FILES
     + "; the packet's folder and its missing parents (0700 under the user data directory)",
@@ -311,7 +311,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_ADVICE, "temporary.replace(target)"): _ADVICE_FILES + "; the temp file onto it, whole",
     (_ADVICE, "temporary.unlink(missing_ok=True)"): _ADVICE_FILES + "; its own temp file",
     (_MCP, "import subprocess"): _MCP_RUN,
-    (_MCP, "from wowlab_core.snapshot import make_private_dirs"): _MCP_FILES
+    (_MCP, "from battlehoned.snapshot import make_private_dirs"): _MCP_FILES
     + "; imports the folder maker for the mcp and proposals folders only",
     (_MCP, "make_private_dirs(folder, outside=outside)"): _MCP_FILES
     + "; the mcp and proposals folders and their missing parents (0700, the config "
@@ -334,7 +334,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_MCP, "fd = os.open(self.path, _LOG_FLAGS, 0o600)"): _MCP_FILES
     + "; the call log, appended to (O_APPEND, created 0600, no link followed)",
     (_MCP, 'with os.fdopen(fd, "ab") as handle:'): _MCP_FILES + "; the call log",
-    (_SHARE, "from wowlab_core.snapshot import make_private_dirs"): _SHARE_FILES
+    (_SHARE, "from battlehoned.snapshot import make_private_dirs"): _SHARE_FILES
     + "; imports the folder maker for the shares folder only",
     (_SHARE, "make_private_dirs(folder)"): _SHARE_FILES
     + "; the shares folder and its missing parents (0700 under the user data directory)",
@@ -342,7 +342,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the file (x mode)",
     (_SHARE, "temporary.replace(target)"): _SHARE_FILES + "; the temp file onto it, whole",
     (_SHARE, "temporary.unlink(missing_ok=True)"): _SHARE_FILES + "; its own temp file",
-    (_BNET, "from wowlab_core.snapshot import make_private_dirs"): _BNET_FILES
+    (_BNET, "from battlehoned.snapshot import make_private_dirs"): _BNET_FILES
     + "; imports the folder maker for the blizzard folder only",
     (_BNET, "make_private_dirs(folder, outside=outside)  # 0700 (M16-78)"): (
         _BNET_FILES + "; the blizzard folders and their missing parents (0700, the config "
@@ -362,7 +362,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_BNET, "path.unlink()"): _BNET_FILES + "; `blizzard logout`: client.json only",
     (_BNET, "old.unlink(missing_ok=True)"): _BNET_FILES
     + "; a saved fetch older than the newest KEEP_FETCHES of its character",
-    (_ADDONFETCH, "from wowlab_core.snapshot import make_private_dirs"): _ADDONFETCH_FILES
+    (_ADDONFETCH, "from battlehoned.snapshot import make_private_dirs"): _ADDONFETCH_FILES
     + "; imports the folder maker for the addon-keys folder only",
     (_ADDONFETCH, "make_private_dirs(folder, outside=True)"): _ADDONFETCH_FILES
     + "; the addon-keys folder and its missing parents (0700)",
@@ -382,12 +382,12 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_ADDONFETCH, "path.unlink()"): _ADDONFETCH_FILES
     + "; `addons key remove <site>`: that site's key file only",
     # M25-25: an addon's release archive, kept by its hash, and the record
-    # of pins and installs, both in wowlab's own data folder.
+    # of pins and installs, both in battlehoned's own data folder.
     (_ADDONARCHIVE, "import zipfile"): _ADDONARCHIVE_FILES
     + "; zipfile only reads an archive from memory here (io.BytesIO), never a file",
     (_ADDONARCHIVE, "with zf.open(info) as handle:"): _ADDONARCHIVE_FILES
     + "; this reads one archive member from memory, read mode, and writes nothing",
-    (_ADDONARCHIVE, "from wowlab_core.snapshot import make_private_dirs"): _ADDONARCHIVE_FILES
+    (_ADDONARCHIVE, "from battlehoned.snapshot import make_private_dirs"): _ADDONARCHIVE_FILES
     + "; imports the folder maker for the addon-archives folder only",
     (_ADDONARCHIVE, "make_private_dirs(folder)"): _ADDONARCHIVE_FILES
     + "; the addon-archives folder and its missing parents (0700)",
@@ -404,7 +404,7 @@ ALLOWED: dict[tuple[str, str], str] = {
         _ADDONARCHIVE_FILES + "; this opens a kept archive read-only (O_RDONLY, no link "
         "followed, no wait on a pipe) and writes nothing"
     ),
-    (_ADDONMANAGER, "from wowlab_core.snapshot import make_private_dirs"): _ADDONMANAGER_FILES
+    (_ADDONMANAGER, "from battlehoned.snapshot import make_private_dirs"): _ADDONMANAGER_FILES
     + "; imports the folder maker for the user data folder only",
     (_ADDONMANAGER, "make_private_dirs(folder)"): _ADDONMANAGER_FILES
     + "; the user data folder and its missing parents (0700)",
@@ -429,7 +429,7 @@ ALLOWED: dict[tuple[str, str], str] = {
         "not a file: urllib's OpenerDirector.open sends one https request (Blizzard's API for "
         "bnet, M22-11; SteamGridDB for the art client, M23-03) and opens nothing on disk"
     ),
-    (_SIMEXPORT, "from wowlab_core.snapshot import make_private_dirs"): _SIM_FILE
+    (_SIMEXPORT, "from battlehoned.snapshot import make_private_dirs"): _SIM_FILE
     + "; imports the folder maker for the sim-exports folder only",
     (_SIMEXPORT, "make_private_dirs(folder)  # 0700 under the user data directory (M16-78)"): (
         _SIM_FILE + "; the sim-exports folder and its missing parents (0700)"
@@ -476,60 +476,60 @@ ALLOWED: dict[tuple[str, str], str] = {
     "O_DIRECTORY) to examine it for install markers, and writes nothing",
     (_SNAPARCHIVE, "target.unlink()"): _EXPORT_CLEANUP,
     (
-        "lab/core/src/wowlab_core/cli/_cmd_setup.py",
-        "from wowlab_core.snapshot import make_private_dirs, user_data_dir",
+        "lab/core/src/battlehoned/cli/_cmd_setup.py",
+        "from battlehoned.snapshot import make_private_dirs, user_data_dir",
     ): (
-        "`wowlab setup` (M30-02): makes wowlab's own user data folder, the working folder of the "
+        "`battlehoned setup` (M30-02): makes battlehoned's own user data folder, the working folder of the "
         "companion it starts, if it is not there yet; `make_private_dirs` makes folders under "
         "the user data directory only, never in an install"
     ),
-    ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "make_private_dirs(work)"): (
-        "`wowlab setup` (M30-02): makes wowlab's own user data folder, the working folder of the "
+    ("lab/core/src/battlehoned/cli/_cmd_setup.py", "make_private_dirs(work)"): (
+        "`battlehoned setup` (M30-02): makes battlehoned's own user data folder, the working folder of the "
         "companion it starts, if it is not there yet; `make_private_dirs` makes folders under "
         "the user data directory only, never in an install"
     ),
     (
-        "lab/core/src/wowlab_core/companionlock.py",
-        "from wowlab_core.snapshot import make_private_dirs, user_data_dir",
+        "lab/core/src/battlehoned/companionlock.py",
+        "from battlehoned.snapshot import make_private_dirs, user_data_dir",
     ): (
         "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
     ),
-    ("lab/core/src/wowlab_core/companionlock.py", "make_private_dirs(path.parent)"): (
+    ("lab/core/src/battlehoned/companionlock.py", "make_private_dirs(path.parent)"): (
         "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
     ),
     (
-        "lab/core/src/wowlab_core/companionlock.py",
+        "lab/core/src/battlehoned/companionlock.py",
         "fd = os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)",
     ): (
         "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
     ),
-    ("lab/core/src/wowlab_core/cli/_cmd_setup.py", "import subprocess"): (
-        "`wowlab setup` (M30-02): on the player's yes starts only the companion, the command "
-        "`loginitem.command()` names (this install's `wowlab companion --tray`), with an argv "
+    ("lab/core/src/battlehoned/cli/_cmd_setup.py", "import subprocess"): (
+        "`battlehoned setup` (M30-02): on the player's yes starts only the companion, the command "
+        "`loginitem.command()` names (this install's `battlehoned companion --tray`), with an argv "
         "list, no shell and its input and output closed; the companion writes into an install "
         "only through the gate"
     ),
-    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import subprocess"): (
-        "`wowlab sync` with the reports scope (M26-11): starts only the same `wowlab` (this "
-        "interpreter by absolute path, `-P -m wowlab_core`) with an argv list and no shell, "
+    ("lab/core/src/battlehoned/cli/_cmd_sync.py", "import subprocess"): (
+        "`battlehoned sync` with the reports scope (M26-11): starts only the same `battlehoned` (this "
+        "interpreter by absolute path, `-P -m battlehoned`) with an argv list and no shell, "
         "one per kind of the fixed allowlist of read-only reports "
         "(`syncpacket.REPORT_KINDS`, `--json`, every value joined to its option), its "
         "input closed; the child writes only what those read commands write, never into "
         "an install"
     ),
-    ("lab/core/src/wowlab_core/cli/_cmd_sync.py", "import tempfile"): (
-        "`wowlab sync` answering a read request (M27-23): one new empty folder per request "
+    ("lab/core/src/battlehoned/cli/_cmd_sync.py", "import tempfile"): (
+        "`battlehoned sync` answering a read request (M27-23): one new empty folder per request "
         "under the system's temporary folder (`tempfile.TemporaryDirectory`), removed "
         "after, the current folder of the read it runs (so `explain` never resolves a "
-        "path against wowlab's own working folder); never in an install"
+        "path against battlehoned's own working folder); never in an install"
     ),
     (
-        "lab/core/src/wowlab_core/cli/_cmd_sync.py",
+        "lab/core/src/battlehoned/cli/_cmd_sync.py",
         '(run_folder / name).write_bytes(text.encode("ascii"))',
     ): (
-        "`wowlab sync` answering a `share show` or `share diff` read request (M27-23): the "
+        "`battlehoned sync` answering a `share show` or `share diff` read request (M27-23): the "
         "share string, as a file of that request's own new temporary folder (named "
-        "`share-N.txt` by wowlab, never by the request), read back by the command with "
+        "`share-N.txt` by battlehoned, never by the request), read back by the command with "
         "`--file`; never in an install"
     ),
     (_CLI, "devnull = os.open(os.devnull, os.O_WRONLY)"): (
@@ -538,25 +538,25 @@ ALLOWED: dict[tuple[str, str], str] = {
     ),
     (_CLI, 'importlib.import_module(f"{__package__}.{name}")'): (
         "a command's module imported when the command is looked up (M15-22): only a "
-        "module of the `wowlab_core.cli` package itself, by a name `_PART_NAMES` lists "
+        "module of the `battlehoned.cli` package itself, by a name `_PART_NAMES` lists "
         "(`_import_parts` sorts by that tuple's index first, so any other name raises "
         "before an import); the modules are the CLI's own, already scanned here"
     ),
     (_DB2LAKE, "import sqlite3"): _LAKE_DIR,
-    (_DB2LAKE, "from wowlab_core.snapshot import make_private_dirs"): _LAKE_DIR
+    (_DB2LAKE, "from battlehoned.snapshot import make_private_dirs"): _LAKE_DIR
     + "; imports the folder maker for the lake directory only (M16-78)",
     (_DB2LAKE, "make_private_dirs(path)  # 0700 under the user data directory (M16-78)"): (
         _LAKE_DIR + "; the lake directory and its missing parents (M16-78: 0700 under the "
         "user data directory, the default mode elsewhere)"
     ),
-    (_LOOKSTORE, "from wowlab_core.snapshot import make_private_dirs"): _LOOKS_DIR
+    (_LOOKSTORE, "from battlehoned.snapshot import make_private_dirs"): _LOOKS_DIR
     + "; imports the folder maker for LookStore.root only (M16-78)",
     (
         _LOOKSTORE,
         "make_private_dirs(self._root)  # 0700 under the user data directory (M16-78)",
     ): _LOOKS_DIR + "; LookStore.root and its missing parents (M16-78: 0700 under the user "
     "data directory, the default mode elsewhere)",
-    (_LOOKSPAGE, "from wowlab_core.snapshot import default_store_path, make_private_dirs"): (
+    (_LOOKSPAGE, "from battlehoned.snapshot import default_store_path, make_private_dirs"): (
         _PAGE_FILE + "; imports the folder maker for the page's folder only (M16-78)"
     ),
     (
@@ -565,7 +565,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     ): _PAGE_FILE + "; the page's folder and its missing parents, which for --out may be "
     "anywhere the player names outside an install (M16-78: 0700 under the user data "
     "directory, the default mode elsewhere)",
-    (_LINKSTORE, "from wowlab_core.snapshot import make_private_dirs"): _LINKS_FILE
+    (_LINKSTORE, "from battlehoned.snapshot import make_private_dirs"): _LINKS_FILE
     + "; imports the folder maker for that file's folder only",
     (_LINKSTORE, "make_private_dirs(folder)"): _LINKS_FILE
     + "; the file's folder and its missing parents (0700 under the user data directory)",
@@ -573,7 +573,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the file (x mode)",
     (_LINKSTORE, "temporary.replace(path)"): _LINKS_FILE + "; the temp file onto it, whole",
     (_LINKSTORE, "temporary.unlink(missing_ok=True)"): _LINKS_FILE + "; its own temp file",
-    (_NOTESTORE, "from wowlab_core.snapshot import make_private_dirs"): _NOTES_FILE
+    (_NOTESTORE, "from battlehoned.snapshot import make_private_dirs"): _NOTES_FILE
     + "; imports the folder maker for that file's folder only",
     (_NOTESTORE, "make_private_dirs(folder)"): _NOTES_FILE
     + "; the file's folder and its missing parents (0700 under the user data directory)",
@@ -581,7 +581,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the file (x mode)",
     (_NOTESTORE, "temporary.replace(path)"): _NOTES_FILE + "; the temp file onto it, whole",
     (_NOTESTORE, "temporary.unlink(missing_ok=True)"): _NOTES_FILE + "; its own temp file",
-    (_MARKETSTORE, "from wowlab_core.snapshot import make_private_dirs"): _MARKET_FILE
+    (_MARKETSTORE, "from battlehoned.snapshot import make_private_dirs"): _MARKET_FILE
     + "; imports the folder maker for that file's folder only",
     (_MARKETSTORE, "make_private_dirs(folder)"): _MARKET_FILE
     + "; the file's folder and its missing parents (0700 under the user data directory)",
@@ -589,7 +589,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the file (x mode)",
     (_MARKETSTORE, "temporary.replace(path)"): _MARKET_FILE + "; the temp file onto it, whole",
     (_MARKETSTORE, "temporary.unlink(missing_ok=True)"): _MARKET_FILE + "; its own temp file",
-    (_PRACTICESTORE, "from wowlab_core.snapshot import make_private_dirs"): _PRACTICE_FILE
+    (_PRACTICESTORE, "from battlehoned.snapshot import make_private_dirs"): _PRACTICE_FILE
     + "; imports the folder maker for that file's folder only",
     (_PRACTICESTORE, "make_private_dirs(folder)"): _PRACTICE_FILE
     + "; the file's folder and its missing parents (0700 under the user data directory)",
@@ -597,7 +597,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the file (x mode)",
     (_PRACTICESTORE, "temporary.replace(path)"): _PRACTICE_FILE + "; the temp file onto it, whole",
     (_PRACTICESTORE, "temporary.unlink(missing_ok=True)"): _PRACTICE_FILE + "; its own temp file",
-    (_DESIREDSTATE, "from wowlab_core.snapshot import make_private_dirs"): _STATE_FILE
+    (_DESIREDSTATE, "from battlehoned.snapshot import make_private_dirs"): _STATE_FILE
     + "; imports the folder maker for that file's folder only",
     (_DESIREDSTATE, "make_private_dirs(folder)"): _STATE_FILE
     + "; the file's folder and its missing parents (0700 under the user data directory)",
@@ -610,14 +610,14 @@ ALLOWED: dict[tuple[str, str], str] = {
     (_LOOKSTORE, "tmp.replace(final)"): _LOOKS_DIR + "; the temp file onto <name>.json",
     (_LOOKSTORE, "tmp.unlink(missing_ok=True)"): _LOOKS_DIR + "; its own temp file",
     (_LOOKSTORE, "final.hardlink_to(tmp)"): _LOOKS_DIR + "; publishes without replacing",
-    (_ADDONUPDATES, "from wowlab_core.snapshot import make_private_dirs"): _UPDATES_FILE
+    (_ADDONUPDATES, "from battlehoned.snapshot import make_private_dirs"): _UPDATES_FILE
     + "; imports the folder maker for that folder only",
     (_ADDONUPDATES, "make_private_dirs(target.parent)"): _UPDATES_FILE,
     (_ADDONUPDATES, 'with temporary.open("xb") as handle:'): _UPDATES_FILE
     + "; a new temp name (x mode)",
     (_ADDONUPDATES, "temporary.replace(target)"): _UPDATES_FILE + "; the temp file onto it",
     (_ADDONUPDATES, "temporary.unlink(missing_ok=True)"): _UPDATES_FILE + "; its own temp file",
-    (_TALENTSTORE, "from wowlab_core.snapshot import make_private_dirs"): _PLANS_DIR
+    (_TALENTSTORE, "from battlehoned.snapshot import make_private_dirs"): _PLANS_DIR
     + "; imports the folder maker for PlanStore.root only",
     (_TALENTSTORE, "make_private_dirs(self._root)  # 0700 under the user data directory"): (
         _PLANS_DIR + "; PlanStore.root and its missing parents (0700 under the user data "
@@ -631,7 +631,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     + "; a new temp name beside the page (x mode)",
     (_LOOKSPAGE, "tmp.replace(final)"): _PAGE_FILE + "; the temp file onto the page, whole",
     (_LOOKSPAGE, "tmp.unlink(missing_ok=True)"): _PAGE_FILE + "; its own temp file",
-    (_CASCFILES, "from wowlab_core.snapshot import make_private_dirs, user_data_dir"): (
+    (_CASCFILES, "from battlehoned.snapshot import make_private_dirs, user_data_dir"): (
         _CASC_FILE + "; imports the folder maker for the build folder's subfolders only"
     ),
     (_CASCFILES, "make_private_dirs(parent)  # 0700 under the user data directory (M16-78)"): (
@@ -658,7 +658,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     "files, in the folder it writes into, last changed over a day ago",
     # M26-41 (ADR-0053 decision 4). The registry value is no file write, so
     # this scanner does not see it: test_loginitem.py grades it.
-    (_LOGINITEM, "from wowlab_core.snapshot import make_private_dirs, user_data_dir"): _LOGIN
+    (_LOGINITEM, "from battlehoned.snapshot import make_private_dirs, user_data_dir"): _LOGIN
     + "; imports the folder maker for the user data directory only",
     (_LOGINITEM, "path.parent.mkdir(parents=True, exist_ok=True)"): _LOGIN
     + "; makes ~/Library/LaunchAgents if missing",
@@ -997,10 +997,10 @@ CONSTRUCTED_WRITERS: tuple[tuple[str, str], ...] = (
     ("path-mkdir", "p.mkdir(parents=True)\n"),
     (
         "make-private-dirs",
-        "from wowlab_core.snapshot import make_private_dirs\n"
+        "from battlehoned.snapshot import make_private_dirs\n"
         "make_private_dirs(install / 'Interface' / 'AddOns' / 'x')\n",
     ),
-    ("make-private-dirs-import", "from wowlab_core.snapshot import make_private_dirs\n"),
+    ("make-private-dirs-import", "from battlehoned.snapshot import make_private_dirs\n"),
     ("make-private-dirs-attribute", "snapshot.make_private_dirs(p)\n"),
     ("path-symlink-to", "p.symlink_to(q)\n"),
     ("import-os-as", "import os as o\no.replace(a, b)\n"),
@@ -1075,7 +1075,7 @@ CONSTRUCTED_READERS: tuple[tuple[str, str], ...] = (
     ("re-compile", "pattern = re.compile(r'x')\n"),
     ("path-open-read-method", "handle = path.open\n"),
     ("os-read", "os.read(fd, 1024)\n"),
-    ("import-module-other", "importlib.import_module('wowlab_core.snapshot')\n"),
+    ("import-module-other", "importlib.import_module('battlehoned.snapshot')\n"),
     ("read-bytes", "p.read_bytes()\n"),
     ("comment", "# p.unlink() would be wrong here\n"),
     ("docstring", "'''write_text, unlink and rmtree are not called here'''\n"),
@@ -1132,7 +1132,7 @@ def test_nothing_under_lab_writes_outside_the_gate() -> None:
     unexplained = {key: sites for key, sites in found.items() if key not in ALLOWED}
     assert unexplained == {}, (
         "write sites outside guard.py (L2, ADR-0021); route the write through "
-        "`wowlab_core.guard` or allowlist it here with the reason it cannot "
+        "`battlehoned.guard` or allowlist it here with the reason it cannot "
         f"reach an install: {unexplained}"
     )
     stale = sorted(set(ALLOWED) - set(found))

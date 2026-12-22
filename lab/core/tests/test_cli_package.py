@@ -1,11 +1,11 @@
-"""The `wowlab_core.cli` package (M16-111): `cli.py` split by command group.
+"""The `battlehoned.cli` package (M16-111): `cli.py` split by command group.
 
-The split is a move: `wowlab_core.cli` stays the one import path, so every
+The split is a move: `battlehoned.cli` stays the one import path, so every
 name a module of the package defines is the same object on the package; a
 name set on the package (a test's `monkeypatch`) reaches the code of every
 module that uses it, and is put back when the patch is undone; and the
 commands are registered in the order they were before the split, which is
-the order `wowlab --help` lists them in. Nothing here reads an install.
+the order `battlehoned --help` lists them in. Nothing here reads an install.
 """
 
 from __future__ import annotations
@@ -18,14 +18,14 @@ from types import ModuleType
 import pytest
 import typer
 
-from wowlab_core import cli
+from battlehoned import cli
 
 PACKAGE = Path(cli.__file__).parent
 
 
 def _parts() -> list[ModuleType]:
     return [
-        importlib.import_module(f"wowlab_core.cli.{p.stem}")
+        importlib.import_module(f"battlehoned.cli.{p.stem}")
         for p in sorted(PACKAGE.glob("_*.py"))
         if p.name not in ("__init__.py", "__main__.py")
     ]
@@ -55,7 +55,7 @@ def test_every_name_a_module_defines_is_the_same_object_on_the_package() -> None
             assert name not in seen, f"{name} defined in {seen[name]} and {part.__name__}"
             seen[name] = part.__name__
             assert getattr(cli, name, None) is getattr(part, name), (
-                f"{part.__name__}.{name} is not re-exported by wowlab_core.cli"
+                f"{part.__name__}.{name} is not re-exported by battlehoned.cli"
             )
     assert "app" in seen and "_confirm" in seen
 
@@ -81,7 +81,7 @@ def test_a_name_set_on_the_package_reaches_every_module_that_uses_it(
 def test_a_module_value_set_on_the_package_reaches_the_module_that_reads_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from wowlab_core.cli import _cmd_binds
+    from battlehoned.cli import _cmd_binds
 
     monkeypatch.setattr(cli, "_COACH_LOG_BUDGET", 7)
     assert _cmd_binds._COACH_LOG_BUDGET == 7
@@ -107,7 +107,7 @@ def test_a_name_another_module_binds_to_a_different_object_is_left_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only modules holding the package's own object follow a patch."""
-    from wowlab_core.cli import _cmd_mcp
+    from battlehoned.cli import _cmd_mcp
 
     monkeypatch.setattr(_cmd_mcp, "_m16_111_probe", "theirs", raising=False)
     monkeypatch.setattr(cli, "_m16_111_probe", "ours", raising=False)

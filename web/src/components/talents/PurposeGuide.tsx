@@ -22,7 +22,7 @@ export interface PurposeFacts {
   } | null;
 }
 
-/** Advice that is not drawn from anything wowlab synced, and says so. */
+/** Advice that is not drawn from anything battlehoned synced, and says so. */
 const GENERAL: Record<Goal, string[]> = {
   pvp: [
     "Read the tooltips for talents that help you stay alive or stop an opponent acting; a damage figure measured on a standing target says little about a moving one.",
@@ -117,7 +117,7 @@ export function PurposeGuide({ facts, simcHref }: { facts: PurposeFacts; simcHre
               <li>No finished battleground is synced yet, so there is no PvP record to lean on.</li>
             ) : null}
             {goal === "dungeon" || goal === "raid" ? (
-              <li>wowlab syncs nothing about your {goal}s yet, so nothing here is drawn from them.</li>
+              <li>battlehoned syncs nothing about your {goal}s yet, so nothing here is drawn from them.</li>
             ) : null}
             {facts.lines[goal].map((line) => (
               <li key={line}>{line}</li>

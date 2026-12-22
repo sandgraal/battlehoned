@@ -30,7 +30,7 @@ from test_cli import (
 )
 from test_guard_restore_temps_m16_87_round2 import _discovered, _leave_a_journaled_temp
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 
 def _saved_then_removed(root: Path, flavor: Path) -> str:
@@ -50,7 +50,7 @@ def test_constructed_profile_apply_reports_a_held_back_temp_as_skipped(
     )
     assert temp not in [i.path for i in report.plan]
     (skipped,) = [s for s in report.skipped if s.path == temp]
-    assert skipped.entry_id == "wowlab-temp"
+    assert skipped.entry_id == "battlehoned-temp"
     assert skipped.action == "write"
 
     text = _plain(ok("profile", "apply", "acct", "--dry-run").stdout)

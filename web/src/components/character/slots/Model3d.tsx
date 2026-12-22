@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { ReactNode } from "react";
 
 import { ModelViewer } from "@/components/model3d/ModelViewer";
@@ -16,7 +16,7 @@ export const Model3dSlot: (props: { art: string | null }) => ReactNode = ({ art 
         Add <code>--character</code> for another one.
       </p>
       <LabAddonLink />
-      <LocalCommand words={[...WOWLAB, "char", "model"]} label="Make the 3D model" />
+      <LocalCommand words={[...BATTLEHONED, "char", "model"]} label="Make the 3D model" />
       <p className="muted small">It prints where it wrote the .glb file. That folder is the one to choose above.</p>
     </details>
   </div>

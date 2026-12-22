@@ -40,7 +40,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, luadata
+from battlehoned import cli, install, luadata
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ROOT_FILES = FIXTURES / "macos-70888"  # the launch client's .build.info / .flavor.info
@@ -65,7 +65,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
 
@@ -172,7 +172,7 @@ def test_sv_list_unreadable_does_not_list_the_game_files_with_holes(flavor: Path
     every = cli.SvListReport.model_validate_json(ok("sv", "list", "--json"))
     assert sorted(f.path for f in every.files) == sorted([AH, CL])
     assert ok("sv", "list", "--unreadable").splitlines()[0] == (
-        "wowlab read all 2 SavedVariables files as saved data."
+        "battlehoned read all 2 SavedVariables files as saved data."
     )
 
 
@@ -262,7 +262,7 @@ def test_sv_merge_a_filled_hole_is_one_list_conflict_naming_the_gap_constructed(
 def test_svmerge_library_reads_the_hole_on_both_sides() -> None:
     """`svmerge.merge` on two parsed copies of the real file: nothing
     differs, and the merged document is the file's own bytes."""
-    from wowlab_core import svmerge
+    from battlehoned import svmerge
 
     ours = luadata.parse(REAL_AH)
     theirs = luadata.parse(REAL_AH)

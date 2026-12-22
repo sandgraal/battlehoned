@@ -34,7 +34,7 @@ from _world_lines import FOE_A, OWNER_GUID, log, you_die, you_hit, you_kill, zon
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import (
+from battlehoned import (
     addonupdates,
     cli,
     combatlog,
@@ -83,8 +83,8 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "home"
     path.mkdir()
     redirect_user_dirs(monkeypatch, path)
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     return path
 
 

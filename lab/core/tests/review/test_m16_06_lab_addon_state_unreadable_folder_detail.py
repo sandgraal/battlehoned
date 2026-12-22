@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addoninstall, longpath
+from battlehoned import addoninstall, longpath
 
 
 def _flavor(tmp_path: Path) -> types.SimpleNamespace:

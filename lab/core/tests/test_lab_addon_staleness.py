@@ -2,10 +2,10 @@
 
 - `doctor` compares the installed `WowLab.toc`'s `## Interface:` with the
   one the flavor's discovered version gives, and names
-  `wowlab addon install lab` when they differ;
+  `battlehoned addon install lab` when they differ;
 - `char list` and `char show` flag a record saved by an older client than
   the installed one;
-- `addon install` writes `## Version:` (the running wowlab's) and drops the
+- `addon install` writes `## Version:` (the running battlehoned's) and drops the
   template's comment from the installed copy.
 
 The install is the captured tree (`fixtures/macos/`) copied into
@@ -37,9 +37,9 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-import wowlab_core
-from wowlab_core import addoninstall, cli, install, labaddon, longpath
-from wowlab_core.toc import parse_toc
+import battlehoned
+from battlehoned import addoninstall, cli, install, labaddon, longpath
+from battlehoned.toc import parse_toc
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "lab" / "addon" / "WowLab"
@@ -48,7 +48,7 @@ INTERFACE = 16001  # 1.60.1 by the patch-number rule; tests may name it (L6)
 SAVED_BY = "1.60.1.70009"  # the client block of both captured records
 FIRST = "1/Labchard-Labrealmg"
 SECOND = "1/Labcharb-Labrealmf"
-REINSTALL = "wowlab addon install lab"
+REINSTALL = "battlehoned addon install lab"
 
 
 def _set_version(root: Path, version: str) -> None:
@@ -130,11 +130,11 @@ def test_installed_toc_refuses_a_template_with_its_own_version_constructed() -> 
         addoninstall.installed_toc(template, INTERFACE, "0.1.0")
 
 
-def test_addon_install_writes_this_wowlab_version(flavor: Path) -> None:
+def test_addon_install_writes_this_battlehoned_version(flavor: Path) -> None:
     result = ok("addon", "install", "lab", "--yes")
-    assert f"## Version: {wowlab_core.__version__}" in result.stdout
+    assert f"## Version: {battlehoned.__version__}" in result.stdout
     toc = (flavor / LAB / "WowLab.toc").read_bytes()
-    assert parse_toc(toc).get("Version") == wowlab_core.__version__
+    assert parse_toc(toc).get("Version") == battlehoned.__version__
     assert b"Template (ADR-0026)" not in toc
     assert not [ln for ln in toc.split(b"\n") if ln.startswith(b"#") and not ln.startswith(b"##")]
 
@@ -142,14 +142,14 @@ def test_addon_install_writes_this_wowlab_version(flavor: Path) -> None:
 def test_addon_install_json_says_the_version(flavor: Path) -> None:
     out = ok("addon", "install", "lab", "--dry-run", "--json").stdout
     report = cli.AddonInstallReport.model_validate_json(out)
-    assert report.addon_version == wowlab_core.__version__
+    assert report.addon_version == battlehoned.__version__
     assert not (flavor / LAB).exists()
 
 
 def test_a_copy_with_the_template_comment_is_replaced_on_reinstall_constructed(
     flavor: Path,
 ) -> None:
-    """An older wowlab's copy (the template comment kept, no ## Version:)
+    """An older battlehoned's copy (the template comment kept, no ## Version:)
     differs from what install writes now, so a reinstall rewrites the TOC."""
     folder = flavor / LAB
     ok("addon", "install", "lab", "--yes")
@@ -178,7 +178,7 @@ def test_doctor_with_a_current_addon(flavor: Path) -> None:
     state = _lab_state()
     assert state.status == "current"
     assert state.installed == (INTERFACE,) and state.expected == INTERFACE
-    assert state.version == wowlab_core.__version__
+    assert state.version == battlehoned.__version__
     text = _doctor_text()
     assert "Lab-addon: installed, made for this client (## Interface: 16001)" in text
     assert REINSTALL not in text
@@ -247,7 +247,7 @@ def test_doctor_a_suffixed_toc_makes_it_unknown_constructed(flavor: Path, with_m
     assert "WowLab_Mainline.toc, which the client may load instead" in _doctor_text()
 
 
-def test_doctor_a_toc_that_is_not_wowlabs_is_named_neutrally_constructed(
+def test_doctor_a_toc_that_is_not_battlehoneds_is_named_neutrally_constructed(
     flavor: Path,
 ) -> None:
     """Any other `*.toc` keeps the state unknown, but only a `WowLab_<x>.toc`
@@ -259,11 +259,11 @@ def test_doctor_a_toc_that_is_not_wowlabs_is_named_neutrally_constructed(
     assert state.status == "unknown"
     assert state.detail == (
         f"{LAB}/ also holds wowlab-Classic.TOC, which the client may load instead of "
-        "WowLab.toc; and Other.toc, which is not wowlab's"
+        "WowLab.toc; and Other.toc, which is not battlehoned's"
     )
 
 
-def test_other_tocs_skip_wowlab_toc_in_any_case_constructed(tmp_path: Path) -> None:
+def test_other_tocs_skip_battlehoned_toc_in_any_case_constructed(tmp_path: Path) -> None:
     """On a case-insensitive file system a lone `wowlab.toc` is WowLab.toc,
     not another TOC (constructed: the listing is checked directly, as this
     file system may be case-sensitive)."""
@@ -292,7 +292,8 @@ def test_doctor_names_the_real_reason_it_could_not_look_constructed(
     state = addoninstall.lab_addon_state(chosen)
     assert state.status == "unknown"
     assert (
-        state.detail == f"wowlab could not look at the way to {LAB}/WowLab.toc: Permission denied"
+        state.detail
+        == f"battlehoned could not look at the way to {LAB}/WowLab.toc: Permission denied"
     )
 
 
@@ -305,7 +306,7 @@ def test_doctor_unknown_when_the_version_gives_no_interface_constructed(
     assert state.status == "unknown" and state.expected is None
     assert state.installed == (INTERFACE,)
     assert state.detail and "nothing was changed" not in state.detail
-    assert "wowlab cannot tell whether it fits this client" in _doctor_text()
+    assert "battlehoned cannot tell whether it fits this client" in _doctor_text()
 
 
 @pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
@@ -465,7 +466,7 @@ def test_char_show_advice_with_a_stale_addon_constructed(root: Path, flavor: Pat
     assert (
         "This record was saved by an older client than the installed 1.61.2.70001, and the "
         "installed lab-addon is out of date for this client, so the game may not load it "
-        f"(`wowlab doctor` says why). Close the game, run `{REINSTALL}`, then, with the "
+        f"(`battlehoned doctor` says why). Close the game, run `{REINSTALL}`, then, with the "
         "lab-addon enabled for this character, log in on it, then log out or /reload, to "
         "save a fresh one."
     ) in text

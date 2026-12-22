@@ -5,7 +5,7 @@ the whole typed path, which the OS resolves through a link in the middle.
 So for a path under a root link `Foo`:
 
 - `Foo/missing.txt` (nothing at the link's target) is still re-read inside
-  the only flavor: `verdict.link` is false and the words are "wowlab does
+  the only flavor: `verdict.link` is false and the words are "battlehoned does
   not know what this file is", while the absolute spelling says the link.
   That is the ticket's defect, one level down.
 - `Foo/present.txt` gets the link verdict only because a file of that name
@@ -30,7 +30,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 CAPTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder (L6: tests may name it)
@@ -41,7 +41,9 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import platformdirs
 
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "wowlab")
+    monkeypatch.setattr(
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "battlehoned"
+    )
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)  # outside the install
 

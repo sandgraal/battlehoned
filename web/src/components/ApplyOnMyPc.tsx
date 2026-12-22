@@ -9,7 +9,7 @@ import { postPlan, queueWords, type Plan, type PlanSetup, type QueueResult } fro
  * **Apply on my PC** (M26-16): queues the plan in the signed-in player's own
  * account, through `/api/plans`. Shown only to a signed-in player; the copied
  * command stays beside it. The press is the player's yes: the companion applies the plan
- * as soon as the game is closed, through wowlab's write gate, with a snapshot first (ADR-0054).
+ * as soon as the game is closed, through battlehoned's write gate, with a snapshot first (ADR-0054).
  */
 export function ApplyOnMyPc({
   setup,

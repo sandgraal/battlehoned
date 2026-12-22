@@ -16,8 +16,8 @@ from typing import Any
 import pytest
 import test_m20_16_schema_5_first_run as m16
 
-from wowlab_core import labaddon
-from wowlab_core.cli import _cmd_char
+from battlehoned import labaddon
+from battlehoned.cli import _cmd_char
 
 # 2026-11-20 12:00:00 UTC, and the times after it.
 NOON = 1795176000

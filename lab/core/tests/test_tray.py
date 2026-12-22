@@ -1,6 +1,6 @@
 # ruff: noqa: F811
-"""The companion's tray icon (M26-40, ADR-0053): `wowlab_core.tray` and
-`wowlab companion --tray`, with the tray library faked (CI cannot show a tray)
+"""The companion's tray icon (M26-40, ADR-0053): `battlehoned.tray` and
+`battlehoned companion --tray`, with the tray library faked (CI cannot show a tray)
 and the site a mocked transport.
 
 Constructed: the fake library keeps what was put on the icon and runs the
@@ -34,7 +34,7 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
 )
 from test_companion import run_companion
 
-from wowlab_core import companion, sync, tray
+from battlehoned import companion, sync, tray
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -231,7 +231,7 @@ def test_the_menu_is_the_four_controls_constructed(fake: Mach) -> None:
         icon.click("Quit")
 
     Icon.script = script
-    assert show(loop).title == "wowlab companion"
+    assert show(loop).title == "battlehoned companion"
     assert loop.opened == ["site"]
 
 
@@ -372,7 +372,7 @@ def test_without_the_extra_it_says_how_to_install_it_constructed(
     result = run_companion("--tray")
     assert result.exit_code == 1
     said = " ".join(result.output.split())
-    assert 'uv tool install --python 3.12 "wowlab[tray]"' in said
+    assert 'uv tool install --python 3.12 "battlehoned[tray]"' in said
     assert site.requests == []
 
 
@@ -497,5 +497,5 @@ def test_the_module_imports_no_network_ffi_or_tray_library_up_front() -> None:
         "collections",
         "dataclasses",
         "typing",
-        "wowlab_core",
+        "battlehoned",
     }

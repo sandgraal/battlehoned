@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 
 from _world_lines import HEADER, log, stamp, zone
 
-from wowlab_core import recap, worldpvp
+from battlehoned import recap, worldpvp
 
 WSG = 489
 OWNERS: dict[str, str | None] = {"Player-9999-00000001": None}

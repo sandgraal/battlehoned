@@ -23,8 +23,8 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from test_practice import BETA
 
-from wowlab_core import combatlog, practice, practicestore
-from wowlab_core.practicestore import Goal, Named, PracticeNumbers, PracticeStoreError, StoreFile
+from battlehoned import combatlog, practice, practicestore
+from battlehoned.practicestore import Goal, Named, PracticeNumbers, PracticeStoreError, StoreFile
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 
@@ -377,7 +377,7 @@ def test_never_inside_an_install_constructed(tmp_path: Path) -> None:
     root = tmp_path / "World of Warcraft"
     root.mkdir()
     (root / ".build.info").write_text("", encoding="ascii")
-    inside = root / "_forever_" / "wowlab" / "practice.json"
+    inside = root / "_forever_" / "battlehoned" / "practice.json"
     with pytest.raises(PracticeStoreError, match="inside a game install"):
         practicestore.write(StoreFile(), inside)
     with pytest.raises(PracticeStoreError, match="inside a game install"):

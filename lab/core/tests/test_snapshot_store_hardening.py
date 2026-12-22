@@ -34,8 +34,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import ObjectCorruptError, SnapshotStore
+from battlehoned import snapshot
+from battlehoned.snapshot import ObjectCorruptError, SnapshotStore
 
 T0 = datetime(2026, 9, 28, 12, 0, 0, tzinfo=UTC)
 T1 = T0 + timedelta(minutes=1)
@@ -258,7 +258,7 @@ def test_constructed_snap_gc_exits_non_zero_when_manifests_is_missing(
 ) -> None:
     from typer.testing import CliRunner
 
-    from wowlab_core import cli
+    from battlehoned import cli
 
     default = SnapshotStore(snapshot.default_store_path())
     assert tmp_path in default.path.parents, "the user data directory is redirected"
@@ -400,7 +400,7 @@ class _CountingInflater:
 
 
 def _count_inflation(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """Every byte any inflater in `wowlab_core.snapshot` produces, from now on."""
+    """Every byte any inflater in `battlehoned.snapshot` produces, from now on."""
     produced: list[int] = []
     proxy = types.SimpleNamespace(
         **{name: getattr(zlib, name) for name in dir(zlib) if not name.startswith("__")}

@@ -3,13 +3,13 @@ File: WTF/Account/90000001#6/1/Dangling-Participle/SavedVariables/WowLab.lua
 Written: <local time> (the file's modification time: the character as of that save)
 Region: not known: there is no WTF/Config.wtf
 Profile links: none (the character's region is not known)
-Talents on WoW Forever Builds: no link: the game's talent tables for 1.60.1.70450 are not downloaded; run wowlab db2 fetch <table> --build 1.60.1.70450 for each of "TraitNode", "TraitNodeGroup" and "TraitNodeGroupXTraitNode"
+Talents on WoW Forever Builds: no link: the game's talent tables for 1.60.1.70450 are not downloaded; run battlehoned db2 fetch <table> --build 1.60.1.70450 for each of "TraitNode", "TraitNodeGroup" and "TraitNodeGroupXTraitNode"
 Level: 10
 Class: MAGE (class id 8)
 Race: race id 2
 Spec: spec id 1482 (index 1, from C_SpecializationInfo)
 As of your last logout or /reload (<local time>):
-  Rested XP: not recorded (no file wowlab reads records rested XP)
+  Rested XP: not recorded (no file battlehoned reads records rested XP)
   Bags: not recorded (the Syndicator addon saves no bags in this account)
   skill line 197: 7, 68 to this rank's cap of 75
   skill line 393: 85, 65 to this rank's cap of 150

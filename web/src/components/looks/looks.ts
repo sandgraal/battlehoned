@@ -1,10 +1,10 @@
 /**
  * Saved looks (M27-21): the synced `looks list` report, two looks compared as
- * `wowlab looks compare` does, and the `looks_save` plan an edit becomes. A
+ * `battlehoned looks compare` does, and the `looks_save` plan an edit becomes. A
  * look is ids only here; the site reads no game table and renders nothing.
  */
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { LooksSavePlan } from "@/generated/plans";
 import { CLASSES, raceByToken } from "@/lib/gamenames";
 import { visible } from "@/lib/safetext";
@@ -184,10 +184,10 @@ export function draftLook(draft: Draft): SavedLookView | null {
   };
 }
 
-/** `wowlab looks save` for the same look, as words. */
+/** `battlehoned looks save` for the same look, as words. */
 export function saveWords(body: LooksSavePlan): string[] {
   return [
-    ...WOWLAB,
+    ...BATTLEHONED,
     "looks",
     "save",
     `--race=${body.race_id}`,

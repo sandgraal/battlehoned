@@ -41,7 +41,7 @@
             }
           ],
           "guild": null,
-          "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+          "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
           "guild_link": null
         },
         "file": "WTF/Account/<ACCOUNT>/1/Constructedkept-Rizzen/SavedVariables/WowLab.lua",
@@ -116,8 +116,8 @@
     "gear_absent": null,
     "history": null,
     "notes": [
-      "A character is kept only in a backup when a snapshot wowlab took of this game folder holds its WowLab.lua and its character folder is no longer in the game folder: a closed beta's folder deleted, or a character folder removed. The newest save the snapshots hold is shown.",
-      "Nothing is restored. wowlab snap restore puts a snapshot's files back, after its own plan and confirmation.",
+      "A character is kept only in a backup when a snapshot battlehoned took of this game folder holds its WowLab.lua and its character folder is no longer in the game folder: a closed beta's folder deleted, or a character folder removed. The newest save the snapshots hold is shown.",
+      "Nothing is restored. battlehoned snap restore puts a snapshot's files back, after its own plan and confirmation.",
       "Names of classes, races, specs and professions come from game tables already downloaded for the backup's game version, or, when those are not downloaded, for an installed one (the same patch first): the ids are usually the same between versions, and a line says when another version's names are used."
     ]
   }

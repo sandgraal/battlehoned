@@ -36,8 +36,8 @@ from test_snaparchive import (
     source,  # noqa: F401
 )
 
-from wowlab_core import snaparchive, snapshot
-from wowlab_core.snapshot import ManifestIntegrityError, SnapshotStore
+from battlehoned import snaparchive, snapshot
+from battlehoned.snapshot import ManifestIntegrityError, SnapshotStore
 
 NON_ASCII_ZEROS = [
     pytest.param(0x0660, id="constructed-arabic-indic"),

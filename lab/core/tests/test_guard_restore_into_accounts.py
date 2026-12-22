@@ -36,7 +36,7 @@ from test_guard_restore_into_target import (
     target_files,
 )
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 CLIENT_SV = "WTF/Account/SavedVariables/Blizzard_Constructed.lua"
 
@@ -174,9 +174,9 @@ def test_constructed_clash_refusal_says_what_to_do_and_paths_avoid_it(
 def test_constructed_clash_refusal_suggests_a_snapshot_before_a_hand_removal(
     guard: Any, tmp_path: Path, store: SnapshotStore, idle: None, with_account: bool
 ) -> None:
-    """A folder removed by hand is outside wowlab's snapshot and journal, so
-    `wowlab undo` cannot bring it back: the refusal says to rename it, or to
-    run `wowlab snap create` and then remove it (M16-62T), never the bare
+    """A folder removed by hand is outside battlehoned's snapshot and journal, so
+    `battlehoned undo` cannot bring it back: the refusal says to rename it, or to
+    run `battlehoned snap create` and then remove it (M16-62T), never the bare
     "rename or remove" it said before."""
     target, snapshot_id, world = _clash(tmp_path, store, with_account=with_account)
     accounts = {SRC_ACCOUNT: DST_ACCOUNT} if with_account else None
@@ -197,7 +197,7 @@ def test_constructed_clash_refusal_suggests_a_snapshot_before_a_hand_removal(
     # The new wording: rename it, or snapshot first and then remove it.
     assert "rename or remove" not in message, message
     assert "rename it, or run" in message, message
-    snap = message.find("wowlab snap create")
+    snap = message.find("battlehoned snap create")
     assert snap != -1, message
     assert message.find("and then remove it", snap) != -1, message
     assert message.find("rename it", 0, snap) != -1, message

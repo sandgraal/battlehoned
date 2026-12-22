@@ -13,7 +13,7 @@ Constructed (L8: boundary cases; small documents, no fixture).
 
 from __future__ import annotations
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 
 def _merged(ours: bytes, theirs: bytes) -> bytes:

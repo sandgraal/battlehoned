@@ -4,7 +4,7 @@ import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 
 // The 3D viewer (M27-08). Every model here is constructed in this file: a
-// flat shape with a two-colour picture, laid out as `wowlab char model`
+// flat shape with a two-colour picture, laid out as `battlehoned char model`
 // writes it (one .glb with its PNG inside, the same PNG beside it, a facts
 // .json). No game data.
 
@@ -152,7 +152,7 @@ test("a picked folder is drawn, turns and zooms, and nothing is requested", asyn
   writeFileSync(`${folder}/Tester.json`, FACTS);
 
   const sent = await open(page);
-  await expect(page.getByTestId("model-panel").getByTestId("local-command-text")).toContainText("wowlab char model");
+  await expect(page.getByTestId("model-panel").getByTestId("local-command-text")).toContainText("battlehoned char model");
   await page.getByTestId("pick-folder").setInputFiles(folder);
 
   await expect(stage(page)).toHaveAttribute("data-state", "shown");

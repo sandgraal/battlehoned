@@ -26,9 +26,9 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import install as install_mod
-from wowlab_core import snapshot
-from wowlab_core.install import NotAnInstallError, NotTaken, read_install
+from battlehoned import install as install_mod
+from battlehoned import snapshot
+from battlehoned.install import NotAnInstallError, NotTaken, read_install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "macos"
 REAL_BUILD_INFO = (FIXTURES / ".build.info").read_bytes()

@@ -3,7 +3,7 @@
 """Constructed: the install, the site and the matches are `test_cli_sync`'s
 constructed stand-ins (no request leaves the test).
 
-ADR-0050's amendment of 2026-12-21: the one yes in `wowlab setup` covers the
+ADR-0050's amendment of 2026-12-21: the one yes in `battlehoned setup` covers the
 characters and scopes named in that question, to the site named. `_log_in`
 resets `shown` for a new login, and `_send_packets` refuses to count a packet
 as shown when the kept device token changed while it was being sent ("a login
@@ -34,15 +34,15 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import sync
-from wowlab_core.cli import _cmd_sync
+from battlehoned import sync
+from battlehoned.cli import _cmd_sync
 
 _ORIGINAL_ASK = _cmd_sync._setup_ask
 OTHER_TOKEN = "wld_" + "b" * 64
 
 
 def _ask_with_a_login_meanwhile(question: str, *, default: bool) -> bool:
-    if question.startswith("Allow wowlab to send these"):
+    if question.startswith("Allow battlehoned to send these"):
         # Another terminal logs in to another account on the same site while
         # this question waits: what `_log_in` does to the state and the token.
         with sync.state_locked():
@@ -59,7 +59,7 @@ def test_positive_control_the_yes_counts_when_no_login_came_between_constructed(
     _no_records(root)
     done = run(LINE, stdin=ALL_YES)
     assert done.exit_code == 0, done.output
-    assert "Allow wowlab to send these" in done.output
+    assert "Allow battlehoned to send these" in done.output
     state = sync.read_state()
     assert state.shown is False and state.any_consent(sync.read_device())
 

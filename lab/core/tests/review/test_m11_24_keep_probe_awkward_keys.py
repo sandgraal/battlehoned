@@ -4,7 +4,7 @@
 docs/LAB_PLAN.md §13.4, owner ruling for M11-24, "`probe` stays ours": when
 `WowLab.lua` itself is merged, the `probe` table of the `--into` file is kept
 whatever `--take` or `--key` says; M11-24T conductor ruling 2: its paths are
-in neither `conflicts` nor `taken`. `wowlab sv merge` does this through
+in neither `conflicts` nor `taken`. `battlehoned sv merge` does this through
 `svmerge.keep_probe(ours, result)`; the M11-24T graders cover it on the real
 M11-03 pair, whose probe is spelled `["probe"]` once. These cover what that
 pair cannot show:
@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 TAKE_THEIRS: dict[str, Any] = {"take": "theirs"}
 # `replace`: the whole-variable copy is `--key X --replace` since M16-12 (owner

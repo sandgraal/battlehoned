@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon`, M11-04 fix round 1, on constructed input (L8:
+"""`battlehoned.labaddon`, M11-04 fix round 1, on constructed input (L8:
 boundary and hostile cases; every test id says `constructed`).
 
 Each case starts from the real first-character capture (M11-03, index row in
@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

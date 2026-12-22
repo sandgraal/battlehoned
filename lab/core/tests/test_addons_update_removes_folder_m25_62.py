@@ -1,5 +1,5 @@
 """M25-62: `addons update` removes a dropped folder through the gate, and
-`wowlab undo` and `doctor` follow a record that removed folders.
+`battlehoned undo` and `doctor` follow a record that removed folders.
 
 Constructed: the captured tree copied into `tmp_path` with GitHub replayed,
 through `test_cli_addons_install`'s fixtures (user data redirected, no
@@ -27,7 +27,7 @@ from test_cli_addons_install import (
     no_network,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 WITH_INNER = {**NEW, "QuestieDB/Data/npcs.lua": b"-- constructed npcs\n"}
 
@@ -92,7 +92,7 @@ def test_constructed_a_plan_that_drops_a_folder_removes_nothing(game: Path, gith
 def test_constructed_doctor_offers_undo_for_a_removal_whose_rollback_did_not_finish() -> None:
     problem = cli._rollback_unfinished("00000001-0123abcd", [], "_x_", paths=0, removed_dirs=1)
     assert "removed folders" in problem
-    assert problem.endswith("wowlab undo --expect 00000001-0123abcd")
+    assert problem.endswith("battlehoned undo --expect 00000001-0123abcd")
     left = cli.LastTransaction(
         id="00000001-0123abcd",
         created_at="2026-12-14T00:00:00.000000Z",

@@ -14,7 +14,7 @@ export function SignedInPanel({
 }: {
   account: Account;
   justSignedIn: boolean;
-  /** Null when this deployment's settings are ones `wowlab` refuses. */
+  /** Null when this deployment's settings are ones `battlehoned` refuses. */
   site: CompanionSite | null;
 }) {
   const { characters } = account;

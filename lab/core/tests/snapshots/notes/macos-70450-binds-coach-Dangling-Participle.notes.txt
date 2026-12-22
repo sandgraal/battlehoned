@@ -79,5 +79,5 @@ Notes:
     command the record leaves out may look free. A fix changes nothing by
     itself: a proposal turns it into changes you check and confirm.
   - To change what a key costs, put the values to change in
-    ~/userconfig/wowlab/binds_coach_costs.toml (create the folder if it is
+    ~/userconfig/battlehoned/binds_coach_costs.toml (create the folder if it is
     missing); a value there replaces the shipped one.

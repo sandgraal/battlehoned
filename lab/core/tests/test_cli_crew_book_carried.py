@@ -37,8 +37,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import crewcount, snaparchive
-from wowlab_core.snapshot import Manifest, SnapshotStore
+from battlehoned import crewcount, snaparchive
+from battlehoned.snapshot import Manifest, SnapshotStore
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -85,7 +85,7 @@ EMPTY_ON = book({})
 UNKNOWN_SCHEMA = book({KEY_A: player(note=NOTE)}, schema=99)
 
 # M20-02: M19-11's sentence gains the sync clause (docs/LAB_PLAN.md §21.3).
-SYNC = ", and a sync by hand would add them to wowlab's database"
+SYNC = ", and a sync by hand would add them to battlehoned's database"
 
 
 def _out(result: Any) -> str:
@@ -204,7 +204,7 @@ def test_export_names_a_book_it_cannot_read_without_quoting_it_constructed(
     _snapshot("unknown")
     text, report, _, _ = _export(tmp_path, "d")
     assert (
-        "This archive includes a crew book wowlab cannot read, which may hold the players "
+        "This archive includes a crew book battlehoned cannot read, which may hold the players "
         "you grouped with."
     ) in text
     assert report["crew_book"]["unreadable"] == 1 and report["crew_book"]["players"] == 0
@@ -305,7 +305,7 @@ def test_an_error_in_the_crew_check_is_said_as_unreadable_constructed(
     monkeypatch.setattr(crewcount, where, boom)
     text, report, text_zip, json_zip = _export(tmp_path, "h")
     assert (
-        "This archive includes a crew book wowlab cannot read, which may hold the players "
+        "This archive includes a crew book battlehoned cannot read, which may hold the players "
         "you grouped with."
     ) in text
     assert "constructed failure" not in text
@@ -377,7 +377,7 @@ def test_restore_plan_names_a_book_it_cannot_read_constructed(flavor: Path) -> N
     _with(flavor, LAB_FILE, ONE_ON)
     lines, report = _restore_plan(manifest)
     assert _sentence(lines, "This brings back") == [
-        "This brings back a crew book wowlab cannot read, so it cannot say whether it is on "
+        "This brings back a crew book battlehoned cannot read, so it cannot say whether it is on "
         "or how many players it keeps."
     ]
     assert report["crew_book"]["unreadable"] == 1
@@ -519,16 +519,16 @@ def test_the_four_commands_do_not_load_the_reader_at_startup(argv: tuple[str, ..
         f"""
         import sys
         import typer
-        from wowlab_core import cli
+        from battlehoned import cli
         root = typer.main.get_command(cli.app)
         try:
-            root.main({list(argv)!r}, prog_name="wowlab", standalone_mode=False)
+            root.main({list(argv)!r}, prog_name="battlehoned", standalone_mode=False)
         except SystemExit:
             pass
-        print("wowlab_core.crewbook" in sys.modules, "wowlab_core.crewcount" in sys.modules)
+        print("battlehoned.crewbook" in sys.modules, "battlehoned.crewcount" in sys.modules)
         """
     )
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BATTLEHONED_")}
     done = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,

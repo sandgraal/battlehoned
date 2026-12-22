@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon`, M11-27 (`wowlab char show` follow-ups), on
+"""`battlehoned.labaddon`, M11-27 (`battlehoned char show` follow-ups), on
 constructed input (L8: boundary and hostile cases; every test id says
 `constructed`).
 
@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

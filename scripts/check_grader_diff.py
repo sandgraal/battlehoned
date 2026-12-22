@@ -1,7 +1,7 @@
 """CI gate: graders are activated by marker deletion only (M16-40, ADR-0013).
 
 On a change that touches a load-bearing file (`luadata.py`, `guard.py`, and
-`proposal.py` once it exists, under `lab/core/src/wowlab_core/`), every
+`proposal.py` once it exists, under `lab/core/src/battlehoned/`), every
 grader that existed at the base revision may change in one way only: the
 removal of complete `xfail(strict=True)` marker blocks. Any other change to
 a grader (a line added or edited, a test deleted, `strict=False`, a `skip`
@@ -14,10 +14,10 @@ from its base and its head contents:
 1. its name names a changed load-bearing module as a whole `_`-separated
    word (`test_guard.py`, `test_luadata_fixtures.py`,
    `test_m13_21_parity_misses_guard_drift.py`);
-2. it imports a changed load-bearing module (`import wowlab_core.guard`,
-   `from wowlab_core.guard import ...`, `from wowlab_core import guard`,
-   including the parenthesised multi-line form, or `import wowlab_core`
-   followed by an attribute access such as `wowlab_core.guard`);
+2. it imports a changed load-bearing module (`import battlehoned.guard`,
+   `from battlehoned.guard import ...`, `from battlehoned import guard`,
+   including the parenthesised multi-line form, or `import battlehoned`
+   followed by an attribute access such as `battlehoned.guard`);
 3. it carries a strict xfail marker anywhere (a pending grader on `main`,
    whatever file it grades: AGENTS.md has those activated the same way).
 
@@ -31,7 +31,7 @@ neutralise a grader without touching one:
 - any file under a `tests/` directory, of any type, added, changed or
   deleted, unless it is a new `test_*.py` module: helper modules, oracles,
   `conftest.py`, packages (`lab/core/tests` has no `__init__.py`, so a new
-  `tests/wowlab_core/` or `_helper.py` could shadow what a grader imports),
+  `tests/battlehoned/` or `_helper.py` could shadow what a grader imports),
   fixtures and snapshot data;
 - a `conftest.py` added anywhere, or one outside `tests/` (the root one)
   changed or deleted;
@@ -85,11 +85,11 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-LIB = "lab/core/src/wowlab_core/"
+LIB = "lab/core/src/battlehoned/"
 # The ADR-0013 set: the two files it names and the 2026-10-21 amendment's
 # `proposal.py`. A module that becomes a package (`guard/`) stays in the set.
 LOAD_BEARING = ("luadata", "guard", "proposal")
-PACKAGE = "wowlab_core"
+PACKAGE = "battlehoned"
 
 # Bound on the removal search; a real grader needs a few thousand states.
 MAX_STATES = 2_000_000
@@ -398,11 +398,11 @@ def is_test_file(path: str) -> bool:
 
 
 def imported_modules(text: str) -> set[str]:
-    """Load-bearing modules `text` imports from `wowlab_core`."""
+    """Load-bearing modules `text` imports from `battlehoned`."""
     found: set[str] = set()
     tree = ast.parse(text)
-    # Names bound to the package itself: `import wowlab_core [as w]`, and the
-    # `wowlab_core` that `import wowlab_core.cli` also binds.
+    # Names bound to the package itself: `import battlehoned [as w]`, and the
+    # `battlehoned` that `import battlehoned.cli` also binds.
     package_names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):

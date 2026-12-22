@@ -14,7 +14,7 @@ consecutive stay with one zone name into a run, and keeps the run when any
 stay in it `is_pvp`. The 60 ms "Orgrimmar" stay is on the battleground's
 instance id, so the whole time in Orgrimmar before the queue popped (every
 earlier "Orgrimmar" stay) becomes one battleground match. On the owner's
-install `wowlab recap` lists three such matches (Orgrimmar 25m27s,
+install `battlehoned recap` lists three such matches (Orgrimmar 25m27s,
 Undercity 35m57s, Undercity 38m19s), each "final" with a match id that the
 sync packet would carry.
 
@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 
 from _world_lines import log, zone
 
-from wowlab_core import recap, worldpvp
+from battlehoned import recap, worldpvp
 
 WSG = 489
 OWNERS: dict[str, str | None] = {"Player-9999-00000001": None}

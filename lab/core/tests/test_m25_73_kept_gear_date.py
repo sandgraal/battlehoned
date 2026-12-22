@@ -11,8 +11,8 @@ from typing import Any
 import test_m20_16_schema_5_first_run as m16
 import test_m20_17_logout_gather as m17
 
-from wowlab_core import labaddon, renderplan
-from wowlab_core.cli import _cmd_char
+from battlehoned import labaddon, renderplan
+from battlehoned.cli import _cmd_char
 
 EARLIER = 1797789600
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import time
 
-from wowlab_core import practice
+from battlehoned import practice
 
 _BOUND = 10.0
 

@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tests" / "web"))
 from test_sync_migration import Postgres, _q
 from test_sync_migration import pg as pg
 
-from wowlab_core import syncplan
+from battlehoned import syncplan
 
 C = "1/Constructeda"
 CASES: list[tuple[str, str, Any]] = [

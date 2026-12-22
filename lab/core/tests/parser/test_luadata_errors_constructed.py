@@ -1,6 +1,6 @@
 """CONSTRUCTED inputs (L8: boundary cases for error positions and messages).
 
-`wowlab_core.luadata` positions a refusal by counting line breaks before it
+`battlehoned.luadata` positions a refusal by counting line breaks before it
 (CRLF, LFCR, LF and CR each end one line, pairs taken greedily from the
 left). Once the prefix mixes pair orders, it counts in slices of
 `_POSITION_CHUNK` bytes. These tests shrink the slice so that a cut lands at
@@ -18,7 +18,7 @@ import re
 
 import pytest
 
-from wowlab_core import luadata
+from battlehoned import luadata
 
 pytestmark = pytest.mark.parser
 

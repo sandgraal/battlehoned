@@ -1,5 +1,5 @@
 # Probe from review of m17/02-char-history; reproduces the text head naming copies it could not read as where the saves came from
-"""`wowlab char history`'s text head says "N saves, from H of S snapshots and
+"""`battlehoned char history`'s text head says "N saves, from H of S snapshots and
 the file in the install". H counts every snapshot that holds the file,
 including one whose copy could not be read, and "the file in the install" is
 printed even when the install's copy could not be read. In the module's

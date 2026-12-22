@@ -33,8 +33,8 @@ from _user_dirs import redirect_user_dirs
 from test_cli_player_copy import hits
 from typer.testing import CliRunner
 
-from wowlab_core import addonsource, cli, install, layout
-from wowlab_core.addonsource import file_name_has_version
+from battlehoned import addonsource, cli, install, layout
+from battlehoned.addonsource import file_name_has_version
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CURSEFORGE = FIXTURES / "curseforge" / "macos" / "AddonGameInstance.json"
@@ -453,7 +453,7 @@ def test_an_unreadable_records_file_is_said_once_constructed(forever: Path, home
     _curseforge(body=b"{}")
     out = ok("addons", "list")
     said = " ".join(out.split())
-    assert "wowlab could not read CurseForge's list at ~" in said
+    assert "battlehoned could not read CurseForge's list at ~" in said
     assert "AddonGameInstance.json: not a JSON list of game folders." in said
     assert out.count("CurseForge's list") == 1
 
@@ -486,7 +486,7 @@ def test_a_record_naming_an_unlisted_instance_is_joined_by_name_constructed(
     assert match.update_available is None and match.other_file_listed  # no dates
     out = ok("addons", "list")
     assert out.splitlines()[0] == (
-        "wowlab cannot tell which game folder CurseForge's list is for (1 record names a game "
+        "battlehoned cannot tell which game folder CurseForge's list is for (1 record names a game "
         "folder its list does not describe), so its records are matched to these addons by "
         "folder name."
     )
@@ -555,7 +555,7 @@ def test_a_moved_home_keeps_its_own_folder(home: Path) -> None:
 def test_live_this_machines_records_read_and_join_its_install() -> None:
     """Owner-run: `uv run pytest -m live lab/core/tests/test_addonsource_curseforge.py`
     with the CurseForge app installed. Reads only: its records and the
-    install that `WOWLAB_WOW_ROOT` (or discovery) names."""
+    install that `BATTLEHONED_WOW_ROOT` (or discovery) names."""
     file = addonsource.read_curseforge()
     if file.state == "missing":
         pytest.skip("no CurseForge records on this machine")

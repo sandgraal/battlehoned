@@ -1,5 +1,5 @@
 /**
- * What the player picked, and whether it is what `wowlab char model` writes
+ * What the player picked, and whether it is what `battlehoned char model` writes
  * (M27-08): `<character>.glb`, the pictures `<character>.<part>.png` beside
  * it, and `<character>.json`, the facts about it. Plain functions over the
  * picked files; nothing here sends or keeps a byte.
@@ -79,7 +79,7 @@ export function checkGlb(bytes: ArrayBuffer, pngs: ReadonlyMap<string, unknown>)
   if (bytes.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) {
     return no("This is not a .glb model file.");
   }
-  if (view.getUint32(4, true) !== 2) return no("This .glb is not glTF version 2, which is what wowlab writes.");
+  if (view.getUint32(4, true) !== 2) return no("This .glb is not glTF version 2, which is what battlehoned writes.");
   const total = view.getUint32(8, true);
   if (total !== bytes.byteLength) {
     return no(

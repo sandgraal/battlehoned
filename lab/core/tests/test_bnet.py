@@ -1,4 +1,4 @@
-"""`wowlab_core.bnet`: public profiles from Blizzard's API (M22-11, ADR-0040 (2)).
+"""`battlehoned.bnet`: public profiles from Blizzard's API (M22-11, ADR-0040 (2)).
 
 No test asks Blizzard anything (ADR-0012): the client is graded on recorded
 replies handed to it through its `send` transport, and every socket is
@@ -27,7 +27,7 @@ that uses them, as `parser/test_crewbook_constructed.py` does):
   `surname` and `ruleset` in the profile, and no realm. The Forever armory
   web page's `"ruleset":{"slug":…}` was seen by the M21-03 domain review on
   2026-11-24 (`link_sites.toml`, `[rulesets]`). The owner's fetch of
-  2026-11-30 (`wowlab blizzard fetch Sandgraal-Rizzen`) showed that the
+  2026-11-30 (`battlehoned blizzard fetch Sandgraal-Rizzen`) showed that the
   Forever API does not carry it: its saved record holds
   `{"key":…,"name":"Roleplay PvP","id":15}`, no slug, so the slug is read
   from a known id (only 15 seen) or one of the four English names (M24-03).
@@ -64,7 +64,7 @@ from typing import Any, cast
 import platformdirs
 import pytest
 
-from wowlab_core import bnet, links
+from battlehoned import bnet, links
 
 CLIENT_ID = "constructedclientid000000000001"
 SECRET = "constructedSECRETvalue0000000099"
@@ -211,9 +211,9 @@ def user_data(
 ) -> Path:
     """The user data and config directories, both under `tmp_path`: apart
     (Linux) and, as on macOS and Windows, one folder (`same`)."""
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
-    config = redirected if request.param == "same" else tmp_path / "userconfig" / "wowlab"
+    config = redirected if request.param == "same" else tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return redirected
 
@@ -423,7 +423,7 @@ def test_a_ruleset_given_as_a_string_is_read_too_constructed(game: bnet.Game) ->
 # ─── the ruleset's slug (M24-03) ─────────────────────────────────────────────
 
 # Forever's `ruleset` as the owner's fetch of 2026-11-30 saved it
-# (`wowlab blizzard fetch Sandgraal-Rizzen`, read from the owner's saved
+# (`battlehoned blizzard fetch Sandgraal-Rizzen`, read from the owner's saved
 # record, never recorded here): a name, a key and an id, no `slug`, no
 # `type`. Constructed from that shape.
 RULESET_NAME_ONLY: dict[str, Any] = {
@@ -778,7 +778,7 @@ def test_an_unreadable_part_is_an_error_not_a_crash_constructed(
     send = Recorded(answers(equipment=answer))
     profile, _ = bnet.fetch_profile(creds(), game, "us", NAME, send=send)
     assert profile.equipment_state.status == "error"
-    assert profile.equipment_state.detail == "the answer was not JSON wowlab reads"
+    assert profile.equipment_state.detail == "the answer was not JSON battlehoned reads"
 
 
 @pytest.mark.parametrize(
@@ -867,7 +867,8 @@ def test_the_secret_is_kept_owner_only_and_read_back(user_data: Path) -> None:
     assert path == bnet.config_dir() / "client.json"
     if folders_apart():
         assert (
-            path == user_data.parent.parent / "userconfig" / "wowlab" / "blizzard" / "client.json"
+            path
+            == user_data.parent.parent / "userconfig" / "battlehoned" / "blizzard" / "client.json"
         )
         assert not (user_data / "blizzard").exists()
     got = bnet.read_credentials()
@@ -939,12 +940,12 @@ def test_nothing_is_kept_inside_a_game_install_constructed(
     install = tmp_path / "World of Warcraft"
     install.mkdir()
     (install / ".build.info").write_bytes(b"constructed\n")
-    monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: install / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: install / "battlehoned")
     with pytest.raises(bnet.BnetError, match="inside a game install"):
         bnet.save_credentials(creds())
     assert sorted(p.name for p in install.iterdir()) == [".build.info"]
     # The remover refuses the same place, before it removes anything.
-    planted = install / "wowlab" / "blizzard"
+    planted = install / "battlehoned" / "blizzard"
     planted.mkdir(parents=True)
     (planted / "client.json").write_bytes(b"the install's own file\n")
     with pytest.raises(bnet.BnetError, match="inside a game install"):
@@ -959,7 +960,7 @@ def test_one_folder_for_config_and_data_keeps_the_client(
 ) -> None:
     """macOS and Windows: platformdirs gives one folder for config and data.
     Login, then reads, keep the client; logout removes it."""
-    one = tmp_path / "Application Support" / "wowlab"
+    one = tmp_path / "Application Support" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: one)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: one)
     path = bnet.save_credentials(creds())

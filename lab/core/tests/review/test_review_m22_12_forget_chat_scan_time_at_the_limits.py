@@ -22,7 +22,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 BUDGET_S = 3.0
 KEY = "Inventeda-Fakerealm"

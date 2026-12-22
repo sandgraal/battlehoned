@@ -61,7 +61,7 @@
   "costs": {
     "source": "default",
     "shipped": "<package>/binds_coach_costs.toml",
-    "user_file": "<tmp>/userconfig/wowlab/binds_coach_costs.toml",
+    "user_file": "<tmp>/userconfig/battlehoned/binds_coach_costs.toml",
     "table": {
       "high_cost": 4,
       "frequent_share": 0.05,
@@ -175,15 +175,15 @@
   "cannot_judge": [
     {
       "report": "frequent-on-high-cost",
-      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (wowlab addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
+      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (battlehoned addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
     },
     {
       "report": "cast-without-bind",
-      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (wowlab addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
+      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (battlehoned addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
     },
     {
       "report": "bound-never-cast",
-      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (wowlab addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
+      "reason": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (battlehoned addon install lab), log in on this character, then log out or /reload; schema 3 is needed)"
     }
   ],
   "caveats": [
@@ -192,7 +192,7 @@
   "duplicate_keys": [],
   "movement_conflicts": [],
   "modifier_overload": [],
-  "layout_cannot_judge": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (wowlab addon install lab), log in on this character, then log out or /reload; schema 3 is needed)",
+  "layout_cannot_judge": "no action-bar or bindings record (schema 1 has neither; install or update the lab-addon with the client closed (battlehoned addon install lab), log in on this character, then log out or /reload; schema 3 is needed)",
   "notes": [
     "Casts are counted only from a combat log, which the client writes only while combat logging is on: type /combatlog in game before you play (whether it stays on after logout has not been checked).",
     "The client adds to this file in batches, and only while combat logging is on: the latest events may not be on disk yet, and if logging is off, this file ends where logging was turned off or the client closed.",

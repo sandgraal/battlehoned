@@ -1,4 +1,4 @@
-"""`wowlab char macros` and `macroplace` (M14-07, docs/LAB_PLAN.md §16.2).
+"""`battlehoned char macros` and `macroplace` (M14-07, docs/LAB_PLAN.md §16.2).
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -16,7 +16,7 @@ written by the test with made-up names and bodies (no player's macro name
 or body is in this file), a record with a macro slot's id changed or its
 macro slots turned into item slots, and a `bind` line added to the account
 `bindings-cache.wtf`. Nothing here reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, and the user data and user config
+`BATTLEHONED_WOW_ROOT` points at the copy, and the user data and user config
 directories are redirected into `tmp_path`.
 
 No placement rule exists yet that a capture has confirmed, so no output may
@@ -36,7 +36,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, keymap, labaddon, macroplace
+from battlehoned import cli, install, keymap, labaddon, macroplace
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -63,8 +63,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config

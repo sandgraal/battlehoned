@@ -36,7 +36,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli
+from battlehoned import cli
 
 ACC = f"WTF/Account/{ACCOUNT}"
 LAB_SV = f"{ACC}/1/{CHARACTER}/SavedVariables/WowLab.lua"

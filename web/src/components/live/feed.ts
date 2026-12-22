@@ -1,11 +1,11 @@
 /**
  * What `/live` shows (M27-11): the newest synced match, and the latest match
- * the player's combat log shows (`wowlab live recap`) with what they cast in
- * it (`wowlab log practice`). The server builds it (`app/live/data.ts`) and
+ * the player's combat log shows (`battlehoned live recap`) with what they cast in
+ * it (`battlehoned log practice`). The server builds it (`app/live/data.ts`) and
  * the page polls it; only what the page draws is in it. Pure functions.
  */
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { LiveRecapReport, PracticeReport } from "@/generated/reports";
 import { rivalKey } from "@/lib/anchors";
 import { arr, num, rec, str } from "@/lib/character";
@@ -162,7 +162,7 @@ export function recapView(recap: Loaded<LiveRecapReport>, practice: Loaded<Pract
       casts: castsIn(practice, { log: str(m.log) ?? "", start, end }, character),
       command:
         start !== null && end !== null
-          ? [...WOWLAB, "log", "practice", "--since", String(Math.floor(start)), "--until", String(Math.ceil(end))]
+          ? [...BATTLEHONED, "log", "practice", "--since", String(Math.floor(start)), "--until", String(Math.ceil(end))]
           : null,
     },
   };

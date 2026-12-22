@@ -1,6 +1,6 @@
 # ruff: noqa: F811
-"""The background companion (M26-30): its timing (`wowlab_core.companion`) and
-`wowlab companion`, through the CLI's own send and a mocked transport.
+"""The background companion (M26-30): its timing (`battlehoned.companion`) and
+`battlehoned companion`, through the CLI's own send and a mocked transport.
 
 Constructed: the logs are bare files whose size changes, and the matches are
 `test_cli_sync`'s constructed summaries."""
@@ -28,7 +28,7 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
     user_data,
 )
 
-from wowlab_core import cli, companion, sync, syncpacket
+from battlehoned import cli, companion, sync, syncpacket
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -187,7 +187,7 @@ def test_a_companion_from_nothing_sends_provisional_then_final_constructed(
 ) -> None:
     login()
     opt_in("--on", "matches")
-    # The shown flag is the player's: set as `wowlab sync --show` leaves it.
+    # The shown flag is the player's: set as `battlehoned sync --show` leaves it.
     sync.save_state(sync.read_state().model_copy(update={"shown": True}))
     clock = Clock()
     c = _start(clock)
@@ -255,8 +255,8 @@ def run_companion(*args: str) -> Any:
 
     # The command modules load lazily by the first word typed (`_common`'s
     # table); `invoke` skips that, so an earlier test's import used to decide
-    # whether `--tray` existed. A player's `wowlab companion` always loads it.
-    importlib.import_module("wowlab_core.cli._cmd_companion")
+    # whether `--tray` existed. A player's `battlehoned companion` always loads it.
+    importlib.import_module("battlehoned.cli._cmd_companion")
     return CliRunner().invoke(cli.app, ["companion", *args])
 
 
@@ -290,7 +290,7 @@ def test_a_real_log_gives_a_provisional_then_a_final_sync_after_quiet(
     """No stand-in for recap: the owner's real queue-pop log (M26-06's
     fixture, `macos-71346`, provenance in its README) is put in the capture's
     Logs folder cut before its exit line (what the client has written while
-    the match runs), then whole. Real `wowlab_core.companion.fingerprint`
+    the match runs), then whole. Real `battlehoned.companion.fingerprint`
     watches the folder; the final summary arrives by the quiet-time pass."""
     login()
     opt_in("--on", "matches")
@@ -448,7 +448,7 @@ def test_a_relogin_while_a_pass_parses_sends_nothing_and_stays_unshown_construct
     real = cli._sync_matches
 
     def parsing(*a: Any, **k: Any) -> Any:
-        # `wowlab sync login` ran meanwhile: it sets `shown` back to False.
+        # `battlehoned sync login` ran meanwhile: it sets `shown` back to False.
         sync.save_state(sync.read_state().model_copy(update={"shown": False}))
         return real(*a, **k)
 
@@ -491,7 +491,7 @@ def test_a_login_landing_between_the_check_and_the_send_sends_nothing_constructe
     real = cli._cmd_companion._sync_send
 
     def late(**kw: Any) -> None:
-        # `wowlab sync login` completes after the companion's own check.
+        # `battlehoned sync login` completes after the companion's own check.
         sync.save_state(sync.read_state().model_copy(update={"shown": False}))
         real(**kw)
 

@@ -6,7 +6,7 @@ import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import type { Plan } from "@/lib/plans";
 
 /**
- * A plan names no game folder: `wowlab sync apply` runs it on whichever flavor
+ * A plan names no game folder: `battlehoned sync apply` runs it on whichever flavor
  * it is started for. A page that shows more than one flavor therefore offers
  * no Apply for a plan read from one flavor's command (the command, which
  * names its flavor, stays).

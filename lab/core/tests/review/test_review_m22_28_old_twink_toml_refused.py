@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import twink
+from battlehoned import twink
 
 VERSION = "1.60.1.70888"
 OLD_PLANNER = (

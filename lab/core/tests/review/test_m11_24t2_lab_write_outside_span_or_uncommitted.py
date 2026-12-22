@@ -46,7 +46,7 @@ from test_svmerge_lab_write import (
 )
 from test_svmerge_loader import _frozen, _restore_lab
 
-from wowlab_core import guard
+from battlehoned import guard
 
 
 def _restore_a_first_login(flavor: Path) -> guard.HistoryRecord:

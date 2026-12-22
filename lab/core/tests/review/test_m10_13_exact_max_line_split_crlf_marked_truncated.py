@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog
+from battlehoned import combatlog
 
 pytestmark = pytest.mark.parser
 

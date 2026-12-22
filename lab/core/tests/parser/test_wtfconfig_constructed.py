@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core.wtfconfig import (
+from battlehoned.wtfconfig import (
     BindingsDocument,
     BindLine,
     ConfigDocument,

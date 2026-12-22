@@ -10,9 +10,9 @@ The first screen is everything above the marker comment the README carries
   v0.4.0, v0.5.0 and v0.6.0 lines, `INSTALL_V010`, `INSTALL_V021`,
   `INSTALL_V030`, `INSTALL_V040`, `INSTALL_V050` and `INSTALL_V060`, are history);
   beside it are the
-  PyPI lines, `uvx` to try and `uv tool install wowlab` to install, added
+  PyPI lines, `uvx` to try and `uv tool install battlehoned` to install, added
   after the first PyPI upload (v0.2.1, 2026-11-14), and the upgrade note;
-- every `wowlab ...` invocation anywhere in the README names a command, and
+- every `battlehoned ...` invocation anywhere in the README names a command, and
   options, that exist in the Click tree (the wiki checker's own walk), and the
   three first commands are leaves of it;
 - the platform claims match the CI workflows, read from the runners of the
@@ -46,7 +46,7 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 FIRST_SCREEN_END = "<!-- The first screen ends here"
 WIKI = "https://github.com/sandgraal/wowlab/wiki"
-FIRST_COMMANDS = ("wowlab doctor", "wowlab char list", "wowlab snap create")
+FIRST_COMMANDS = ("battlehoned doctor", "battlehoned char list", "battlehoned snap create")
 # ADR-0031's human half for macOS: the owner's recorded first run on a real install.
 MACOS_RECORD = ROOT / "docs" / "handoffs" / "M13-10-macos.md"
 
@@ -67,9 +67,9 @@ def _install_lines(text: str) -> list[str]:
     ]
 
 
-# M16-32: the PyPI lines, added once `wowlab` 0.2.1 was on PyPI (2026-11-14).
-TRY_PYPI = "uvx --python 3.12 wowlab doctor"
-INSTALL_PYPI = "uv tool install --python 3.12 wowlab"
+# M16-32: the PyPI lines, added once `battlehoned` 0.2.1 was on PyPI (2026-11-14).
+TRY_PYPI = "uvx --python 3.12 battlehoned doctor"
+INSTALL_PYPI = "uv tool install --python 3.12 battlehoned"
 
 
 def test_one_wheel_install_line_and_it_is_the_v070_line() -> None:
@@ -94,11 +94,11 @@ def test_the_pypi_lines_come_first() -> None:
         assert f"\n{line}\n" in screen, f"{line} on the first screen, on a line of its own"
     assert screen.index(TRY_PYPI) < screen.index(INSTALL_PYPI) < screen.index(INSTALL_V070)
     assert "uv tool uninstall" not in readme, "no upgrade notes: nobody has an older install"
-    # The distribution is `wowlab` since M16-32: no `--from wowlab-core` workaround is left.
+    # The distribution is `battlehoned` since M16-32: no `--from wowlab-core` workaround is left.
     assert "--from wowlab-core" not in readme
 
 
-def test_every_wowlab_invocation_exists_in_the_click_tree(tmp_path: Path) -> None:
+def test_every_battlehoned_invocation_exists_in_the_click_tree(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text(_readme(), encoding="utf-8")
     checker = cw.Checker(root_dir=tmp_path)
     checker.load()
@@ -121,9 +121,9 @@ def test_the_first_screen_states_the_trust_model() -> None:
         "**Reads never write.**",
         "asks first",
         "takes a backup before it writes",
-        "`wowlab undo` reverses",
+        "`battlehoned undo` reverses",
         "**Nothing is uploaded unless you opt in.**",
-        "Only `wowlab sync` uploads, and only what you opted into",
+        "Only `battlehoned sync` uploads, and only what you opted into",
         "wago.tools",
     ):
         assert phrase in screen, phrase
@@ -131,7 +131,7 @@ def test_the_first_screen_states_the_trust_model() -> None:
 
 # ADR-0019's and ADR-0031's amendments of 2026-10-19 (M15-02): a link the
 # player clicks (the Character tab's dressing-room link) is their browser's
-# traffic, not wowlab's; each trust-model sentence says so.
+# traffic, not battlehoned's; each trust-model sentence says so.
 # The clause says what the click carries. Since the amendments of 2026-11-23
 # (M21-01) that may be names as well as game ids. It promises nothing about
 # what the site does with them.
@@ -143,7 +143,7 @@ SECURITY = ROOT / "SECURITY.md"
 
 
 # Since M16-07 the README says what leaves the machine once, in the generated
-# block (`wowlab_core.disclosure`, `lab/core/tests/test_disclosure.py` is its
+# block (`battlehoned.disclosure`, `lab/core/tests/test_disclosure.py` is its
 # drift test); its link row carries the same payload LINK_CLAUSE names. The
 # README's copy of the block follows the latest release (M21-01), so here it
 # is checked for its place on the first screen, not for its words.
@@ -151,7 +151,7 @@ LINK_PAYLOAD = "a character's name, realm, region and guild, and game ids"
 
 
 def test_the_trust_model_sentences_name_the_clicked_link() -> None:
-    from wowlab_core import disclosure
+    from battlehoned import disclosure
 
     screen = _first_screen()
     assert disclosure.BEGIN in screen and disclosure.END in screen, (
@@ -172,14 +172,14 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
     # traffic and the second exception, named where the rule is.
     assert (
         "**What leaves the machine, and only that.** The network traffic is downloading "
-        "public game tables, the Blizzard profile fetch (`wowlab blizzard fetch`; "
+        "public game tables, the Blizzard profile fetch (`battlehoned blizzard fetch`; "
         "ADR-0040 (2)), the GitHub addon requests, opt-in sync with the companion, "
         + LINK_CLAUSE + "."
         in security
     )
-    # ADR-0055: the SteamGridDB art fetch and `wowlab ui` are gone.
+    # ADR-0055: the SteamGridDB art fetch and `battlehoned ui` are gone.
     assert "SteamGridDB" not in security and "steamgriddb" not in security
-    assert "wowlab ui" not in security and "wowlab art" not in security
+    assert "battlehoned ui" not in security and "battlehoned art" not in security
     assert (
         "Anything that transmits data read from an install is a vulnerability, with these "
         "exceptions, each held to its limits:" in security
@@ -190,7 +190,10 @@ def test_the_trust_model_sentences_name_the_clicked_link() -> None:
         "report that still holds an email address, a BattleTag, a GUID or a home folder's "
         "path is refused." in security
     )
-    assert "the sync device token in wowlab's data folder, readable only by the player" in security
+    assert (
+        "the sync device token in battlehoned's data folder, readable only by the player"
+        in security
+    )
 
 
 def _jobs(name: str) -> dict[str, Any]:
@@ -231,7 +234,7 @@ def test_the_platform_claims_match_ci() -> None:
     assert _suite_runners("macos.yml") == {"macos-latest"}
     # M30-11: the Windows suite runs nightly again (it was paused from
     # M22-24, ADR-0031 amendment of 2026-11-24), and the README says that
-    # nobody has yet run wowlab on a real Windows PC. The apps stay withdrawn
+    # nobody has yet run battlehoned on a real Windows PC. The apps stay withdrawn
     # (ADR-0031 amendment of 2026-11-30).
     assert _suite_runners("windows.yml") == {"windows-latest"}
     assert set(_windows_triggers()) == {"schedule", "workflow_dispatch"}
@@ -243,7 +246,8 @@ def test_the_platform_claims_match_ci() -> None:
     for gone in ("macos-arm64", "windows-x64", "the-mac-app", "Mac app", "Windows app"):
         assert gone not in _readme()
     assert (
-        "uv tool upgrade wowlab" in screen and "pipx install --python python3.12 wowlab" in screen
+        "uv tool upgrade battlehoned" in screen
+        and "pipx install --python python3.12 battlehoned" in screen
     )
 
 
@@ -264,16 +268,16 @@ def test_macos_is_supported_only_with_a_recorded_first_run() -> None:
 
 
 def test_the_readme_names_no_removed_command() -> None:
-    """ADR-0055: `wowlab ui` and the `wowlab art` commands are gone, block included."""
+    """ADR-0055: `battlehoned ui` and the `battlehoned art` commands are gone, block included."""
     readme = _readme()
-    assert "wowlab ui" not in readme and "wowlab art" not in readme
+    assert "battlehoned ui" not in readme and "battlehoned art" not in readme
     assert "SteamGridDB" not in readme
     assert "Not in a release yet" not in readme, "the release ships the companion"
 
 
 def test_the_first_steps_say_what_the_game_writes_and_when() -> None:
     screen = " ".join(_first_screen().split())
-    # SavedVariables: written at logout or /reload, so wowlab shows the previous session.
+    # SavedVariables: written at logout or /reload, so battlehoned shows the previous session.
     assert "written by the game only at logout or `/reload`" in screen
     assert "the game overwrites any edit made to those files while it runs" in screen
     # The combat log exists only while the game is told to write it.
@@ -290,7 +294,7 @@ def test_the_first_steps_say_what_the_game_writes_and_when() -> None:
 
 # M16-08 (owner Q11): what the captures behind the parsers cover, said plainly.
 TESTED_ON = (
-    "wowlab is built and tested on Forever on macOS; retail and Windows SavedVariables "
+    "battlehoned is built and tested on Forever on macOS; retail and Windows SavedVariables "
     "are untested."
 )
 
@@ -308,10 +312,10 @@ LEADS = (
     "The site.",
 )
 LEAD_COMMANDS = (
-    "wowlab char history",
-    "wowlab addons check",
-    "wowlab binds coach",
-    "wowlab recap",
+    "battlehoned char history",
+    "battlehoned addons check",
+    "battlehoned binds coach",
+    "battlehoned recap",
 )
 AFFILIATION = (
     "It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft "
@@ -329,21 +333,21 @@ def test_the_first_screen_leads_with_what_a_player_gets() -> None:
     for command in LEAD_COMMANDS:
         assert re.search(rf"^{re.escape(command)}(\s|$)", _readme(), re.MULTILINE), command
     # ADR-0055: every character in one place is a command now, not a page.
-    assert "`wowlab char list --summary` lists every character" in screen
-    assert "`wowlab addon install lab`, then log out or `/reload` once" in screen
+    assert "`battlehoned char list --summary` lists every character" in screen
+    assert "`battlehoned addon install lab`, then log out or `/reload` once" in screen
     # What a snapshot cannot hold is said where the promise is made.
     assert "Action bars and talents are kept on Blizzard's servers" in screen
     # The companion and the site: setup, the tray extra and the opt-in start at login.
     # Shown inline, not as a fenced block: they need a site login, so the doc-example
     # sandbox cannot run them (the click-tree test still checks each exists).
     for command in (
-        "wowlab sync setup",
-        "wowlab sync --show",
-        "wowlab companion",
-        "wowlab companion login on",
+        "battlehoned sync setup",
+        "battlehoned sync --show",
+        "battlehoned companion",
+        "battlehoned companion login on",
     ):
         assert f"- `{command}` " in _readme(), command
-    assert "wowlab[tray]" in _readme()
+    assert "battlehoned[tray]" in _readme()
     assert AFFILIATION in " ".join(_readme().split())
 
 
@@ -368,5 +372,5 @@ def test_the_player_part_names_no_ticket_or_decision() -> None:
 def test_redacted_output_is_not_promised_for_later() -> None:
     for name in ("SECURITY.md", "CONTRIBUTING.md"):
         text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
-        assert "`wowlab doctor --redact`" in text, name
+        assert "`battlehoned doctor --redact`" in text, name
         assert "once it ships" not in text, name

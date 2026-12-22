@@ -58,9 +58,9 @@
       "Only what the client wrote while combat logging was on, and only what it showed you. Damage counts your own hits and your pets' and summons' as the log recorded them; what other players' hits the log recorded on the same targets is left out.",
       "A segment is a run of your casts and of your and your pets' hits with no pause longer than 10 s; a new log header, or another of your characters, starts a new one.",
       "Without the game's spell table every cast, auto-repeat shots included, is taken as a 1.5 s global cooldown, and cooldown use is not shown.",
-      "wowlab counts only the global cooldown of a channelled spell; it reads no channel's end.",
+      "battlehoned counts only the global cooldown of a channelled spell; it reads no channel's end.",
       "Buffs are the ones on you, from their applied, refreshed and removed lines; one refreshed or removed with no applied line before it was on you when logging began.",
-      "Idle time is time off the global cooldown and not casting; a stretch counts in whole global cooldowns of 1.5 s, as wowlab reads no haste. A cast that failed while being cast counts as busy from its start to its failure. A channelled spell counts for its global cooldown only, so the rest of the channel shows as idle. Only a wand or auto-repeat shot's logged cast counts; the time between shots shows as idle. A spell with no row in the spell table counts as taking no time; an idle stretch says when the cast before it has no row, and how many such casts fell inside it. Each stretch names what the log shows in it: casts that failed and why, debuffs put on you, and your death."
+      "Idle time is time off the global cooldown and not casting; a stretch counts in whole global cooldowns of 1.5 s, as battlehoned reads no haste. A cast that failed while being cast counts as busy from its start to its failure. A channelled spell counts for its global cooldown only, so the rest of the channel shows as idle. Only a wand or auto-repeat shot's logged cast counts; the time between shots shows as idle. A spell with no row in the spell table counts as taking no time; an idle stretch says when the cast before it has no row, and how many such casts fell inside it. Each stretch names what the log shows in it: casts that failed and why, debuffs put on you, and your death."
     ]
   }
 }

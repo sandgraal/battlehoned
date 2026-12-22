@@ -33,8 +33,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install, longpath, snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import cli, guard, install, longpath, snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -317,7 +317,7 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         raise AssertionError("no test in this module may ask wago.tools anything")
 
     monkeypatch.setattr(cli, "_open_gamedata", no_network)
-    data = tmp_path / "data" / "wowlab"
+    data = tmp_path / "data" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     return data / "store"
@@ -476,7 +476,7 @@ def test_constructed_guard_takes_a_posix_flavor_spelled_with_a_double_slash(
     assert config.read_bytes() == original
 
 
-UNREACHABLE = "\\\\wowlab-nonexistent.invalid\\share\\World of Warcraft\\" + FLAVOR
+UNREACHABLE = "\\\\battlehoned-nonexistent.invalid\\share\\World of Warcraft\\" + FLAVOR
 
 
 @WINDOWS

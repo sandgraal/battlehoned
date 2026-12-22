@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -279,7 +279,7 @@ export function BracketChoice({
   character: string | null;
 }) {
   if (view.brackets.length === 0) return null;
-  const words = [...WOWLAB, "char", "twink", "--bracket", String(picked)];
+  const words = [...BATTLEHONED, "char", "twink", "--bracket", String(picked)];
   return (
     <fieldset className="twink-choices" data-testid="bracket-choice">
       <legend>Bracket</legend>

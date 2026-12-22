@@ -132,7 +132,7 @@ jobs:
             addon_probes:
               - 'lab/addon/**'
               - 'tests/addon/**'
-              - 'lab/core/src/wowlab_core/toc.py'
+              - 'lab/core/src/battlehoned/toc.py'
               - 'conftest.py'
               - 'pyproject.toml'
               - 'uv.lock'
@@ -239,9 +239,9 @@ jobs:
         run: |
           mapfile -t narrow < <(grep -v -E '^[[:space:]]*(#|$)' .github/narrow-tests.txt)
           uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" "${narrow[@]}"
-      - name: wowlab --version
+      - name: battlehoned --version
         if: needs.changes.result != 'success' || (needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.no_python_surface != 'true')
-        run: uv run --frozen wowlab --version
+        run: uv run --frozen battlehoned --version
       # A docs-only PR skips the suite, and with it the bidi scan, which reads
       # every tracked file, docs included (M16-89). This runs that one file,
       # so a doc cannot gain a bidi control until the next code PR. The full

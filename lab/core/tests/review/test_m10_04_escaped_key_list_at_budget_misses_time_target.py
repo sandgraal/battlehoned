@@ -81,7 +81,7 @@ import sys
 import warnings
 from pathlib import Path
 
-from wowlab_core import luadata
+from battlehoned import luadata
 
 TARGET_SECONDS = 10.0
 # Up to this many parses, each in a fresh interpreter; the first inside the
@@ -98,7 +98,7 @@ SAMPLES = 5
 # the platform has no process clock.
 CHILD = """
 import sys, time
-from wowlab_core import luadata
+from battlehoned import luadata
 try:
     time.get_clock_info("process_time")
     clock, name = time.process_time, "CPU"

@@ -1,5 +1,5 @@
 # Probe from review of m22/04-tooltip-record; reproduces `desktable.without` (crew forget --all) failing on an assert when WowLabDeskDB's players is a positional list
-"""Constructed (L8: a hostile, hand-edited table; wowlab and the addon
+"""Constructed (L8: a hostile, hand-edited table; battlehoned and the addon
 never write one like it).
 
 `desktable.without` says "A table whose `players` is not a table is left as
@@ -21,7 +21,7 @@ Positive control: the same call on a keyed `players` table works.
 
 from __future__ import annotations
 
-from wowlab_core import desktable, luadata
+from battlehoned import desktable, luadata
 
 POSITIONAL = b'WowLabDB = {\n}\nWowLabDeskDB = {\n["schema"] = 1,\n["players"] = {1, 2},\n}\n'
 KEYED = (

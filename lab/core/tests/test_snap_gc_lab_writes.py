@@ -1,7 +1,7 @@
-"""`wowlab snap gc` keeps only what the loader check can need (M11-31T).
+"""`battlehoned snap gc` keeps only what the loader check can need (M11-31T).
 
 Graders for M11-31 (a), written before it (ADR-0013). The loader check of
-`wowlab sv merge` compares from objects that gc decides to keep, so the rule
+`battlehoned sv merge` compares from objects that gc decides to keep, so the rule
 that narrows what gc keeps is graded by a test-writer first. Every grader of
 new behaviour carries one `xfail(strict=True)` marker line, which M11-31
 deletes and does not otherwise edit. Tests without a marker pass on main
@@ -112,10 +112,10 @@ from test_svmerge import (
     _report,
     _snap,
 )
-from test_svmerge_loader import _merge_gear_into_wowlab_lua
+from test_svmerge_loader import _merge_gear_into_battlehoned_lua
 
-from wowlab_core import cli, guard, snapshot
-from wowlab_core.snapshot import GcReport, VerifyReport
+from battlehoned import cli, guard, snapshot
+from battlehoned.snapshot import GcReport, VerifyReport
 
 REAL_ACCOUNT_LAB = (FIXTURE_FLAVOR / LAB_ACCOUNT).read_bytes()  # WowLabDB, account-wide
 MACROS = f"{ACCT}/1/{CHARACTER}/macros-cache.txt"  # a character folder with no WowLab.lua
@@ -232,9 +232,9 @@ RECLAIMED = [
         LAB_ACCOUNT,
         REAL_ACCOUNT_LAB,
         _once(REAL_ACCOUNT_LAB, b'["schema"] = 1,', b'["schema"] = 2,'),
-        id="account-wide-wowlab-lua",
+        id="account-wide-battlehoned-lua",
     ),
-    pytest.param(LAB_A_BAK, _a(3), _a(2), id="wowlab-lua-bak-beside-the-characters-file"),
+    pytest.param(LAB_A_BAK, _a(3), _a(2), id="battlehoned-lua-bak-beside-the-characters-file"),
     pytest.param(
         MACROS,
         REAL_MACROS,
@@ -245,7 +245,7 @@ RECLAIMED = [
 
 
 @pytest.mark.parametrize(("target", "original", "later"), RECLAIMED)
-def test_gc_collects_what_a_restore_from_a_deleted_snapshot_wrote_and_keeps_the_characters_wowlab_lua_constructed(
+def test_gc_collects_what_a_restore_from_a_deleted_snapshot_wrote_and_keeps_the_characters_battlehoned_lua_constructed(
     flavor: Path, target: str, original: bytes, later: bytes
 ) -> None:
     if target == LAB_A_BAK:
@@ -300,7 +300,7 @@ def test_gc_collects_what_a_profile_apply_wrote_from_a_deleted_profile_snapshot_
 # ─── kept: what the loader check compares from (controls, green today) ──────
 
 
-def test_gc_keeps_what_a_restore_from_a_deleted_snapshot_wrote_into_each_characters_wowlab_lua_constructed(
+def test_gc_keeps_what_a_restore_from_a_deleted_snapshot_wrote_into_each_characters_battlehoned_lua_constructed(
     flavor: Path,
 ) -> None:
     written = _restore_from_a_deleted_snapshot(flavor, {LAB_A: _a(5), LAB_B: _b(3)})
@@ -322,7 +322,7 @@ def test_gc_keeps_what_a_restore_from_a_deleted_snapshot_wrote_into_each_charact
     _passes(_merge_into(CHAR_B, "Labcharb Labrealmd"))
 
 
-def test_gc_keeps_every_sv_merge_of_a_characters_wowlab_lua_not_only_the_latest_constructed(
+def test_gc_keeps_every_sv_merge_of_a_characters_battlehoned_lua_not_only_the_latest_constructed(
     flavor: Path,
 ) -> None:
     # W1: a merge of the file (loads 4); a session since raises it to 5; W2:
@@ -331,7 +331,7 @@ def test_gc_keeps_every_sv_merge_of_a_characters_wowlab_lua_not_only_the_latest_
     # snapshots (before W1, before W2) spans W1, so the next check compares
     # from W1's result: an older write, not the latest.
     _snap("loads 4")
-    _merge_gear_into_wowlab_lua()
+    _merge_gear_into_battlehoned_lua()
     w1 = _written(_last_record())[LAB_A]
     assert w1 is not None
     (flavor / LAB_A).write_bytes(_loads((flavor / LAB_A).read_bytes(), 5, was=4))
@@ -370,7 +370,7 @@ posix_symlinks = pytest.mark.skipif(
 )
 
 
-def test_gc_keeps_what_a_restore_wrote_into_a_characters_lab_file_spelled_wowlab_lua_constructed(
+def test_gc_keeps_what_a_restore_wrote_into_a_characters_lab_file_spelled_battlehoned_lua_constructed(
     flavor: Path,
 ) -> None:
     """Exists to fail an exact-case keep rule (conductor ruling, M11-31T

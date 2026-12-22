@@ -4,13 +4,13 @@
  * make, and the `talents_save` plan they become. Pure, for the browser too.
  *
  * Only the limits the tree data itself states are checked here (the same ones
- * `wowlab talents save` refuses a plan for): a node or entry the tree does not
+ * `battlehoned talents save` refuses a plan for): a node or entry the tree does not
  * have, a rank above its maximum, and more points than its one point pool.
  * Prerequisites, gates and levels are the local command's notes. No talent
  * string is made or read here.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import type { TalentsSavePlan } from "@/generated/plans";
 
 import { visible } from "./safetext";
@@ -196,7 +196,7 @@ export function maxRank(node: Node, entry: number | null): number {
   return chosen ? chosen.maxRanks : Math.max(0, ...node.entries.map((e) => e.maxRanks));
 }
 
-/** Why `wowlab talents save` would refuse these picks, as far as the tree says. */
+/** Why `battlehoned talents save` would refuse these picks, as far as the tree says. */
 export function problems(tree: Tree, picks: Picks): string[] {
   const out: string[] = [];
   for (const [key, pick] of Object.entries(picks)) {
@@ -256,10 +256,10 @@ export function savePlanBody(tree: Tree, name: string, picks: Picks, replace: bo
   return { name, tree: tree.id, nodes, replace };
 }
 
-/** `wowlab talents save` for the same plan, as words. */
+/** `battlehoned talents save` for the same plan, as words. */
 export function saveWords(body: TalentsSavePlan): string[] {
   return [
-    ...WOWLAB,
+    ...BATTLEHONED,
     "talents",
     "save",
     `--tree=${body.tree}`,

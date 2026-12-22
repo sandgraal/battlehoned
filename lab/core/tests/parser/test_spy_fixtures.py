@@ -1,4 +1,4 @@
-"""`wowlab_core.spy` on the M22-01 capture of the Spy addon's files.
+"""`battlehoned.spy` on the M22-01 capture of the Spy addon's files.
 
 Three real `Spy.lua` files from the owner's Forever install (1.60.1.71037,
 macOS), index rows in `fixtures/README.md`: the account file (`SpyDB`) and
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import layout, luadata, spy
+from battlehoned import layout, luadata, spy
 
 pytestmark = pytest.mark.parser
 

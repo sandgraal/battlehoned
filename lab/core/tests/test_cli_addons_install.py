@@ -1,4 +1,4 @@
-"""`wowlab addons install`, `addons update` and `addons pin` (M25-25, ADR-0043 (5), (6)).
+"""`battlehoned addons install`, `addons update` and `addons pin` (M25-25, ADR-0043 (5), (6)).
 
 Run on the captured install `fixtures/macos/` copied into `tmp_path`, with a
 `Questie` folder added whose TOC names its GitHub repository (constructed,
@@ -36,7 +36,7 @@ from test_cli import (
 )
 from typer.testing import CliRunner
 
-from wowlab_core import addonarchive, addongithub, addonmanager, cli, guard, install
+from battlehoned import addonarchive, addongithub, addonmanager, cli, guard, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORDED = FIXTURES / "github" / "Questie--Questie.2026-12-01.json"
@@ -132,7 +132,7 @@ def game(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     root = tmp_path / "World of Warcraft"
@@ -217,7 +217,7 @@ def test_install_plans_then_writes_the_release_through_the_gate_constructed(
     after = _tree(game)
     touched = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
     assert touched == {f"{FLAVOR}/{c.path}" for c in report.changes}
-    # The archive is kept by its hash in wowlab's data folder, not the game's.
+    # The archive is kept by its hash in battlehoned's data folder, not the game's.
     assert report.archive_sha256 is not None
     assert addonarchive.has_archive(report.archive_sha256)
     assert game not in addonarchive.archive_path(report.archive_sha256).parents
@@ -345,7 +345,7 @@ def test_a_folder_spelled_in_another_case_keeps_its_spelling_constructed(
     assert (_flavor(game) / ADDONS / "Questie" / "Libs" / "Lib.lua").exists()
 
 
-# ─── changed since wowlab installed it ───────────────────────────────────────
+# ─── changed since battlehoned installed it ───────────────────────────────────────
 
 
 def test_a_file_changed_since_the_install_is_named_before_it_is_replaced_constructed(
@@ -355,7 +355,7 @@ def test_a_file_changed_since_the_install_is_named_before_it_is_replaced_constru
     lua = _flavor(game) / ADDONS / "Questie" / "Questie.lua"
     lua.write_bytes(b"-- patched by hand\n")
     result = _run("addons", "install", "Questie")
-    assert "changed since wowlab installed it" in result.stdout
+    assert "changed since battlehoned installed it" in result.stdout
     report = _report(_run("addons", "install", "Questie", "--json"))
     [change] = [c for c in report.changes if c.path.endswith("Questie.lua")]
     assert change.changed_locally
@@ -405,7 +405,7 @@ def test_update_all_skips_a_pinned_addon_with_a_note_constructed(
     assert skip.reason.startswith("Questie is pinned at 12.15.0")
     assert _tree(game) == before
     # Unpinned and named, it is updated (M25-25 review D1: unnamed, a folder
-    # wowlab did not install is left alone by --all).
+    # battlehoned did not install is left alone by --all).
     _ok("addons", "pin", "Questie", "--off")
     report = _report(_ok("addons", "update", "Questie", "--yes", "--json"))
     assert report.written
@@ -426,7 +426,7 @@ def test_update_all_skips_an_addon_changed_since_the_install_constructed(
     report = _report(_ok("addons", "update", "Questie", "--yes", "--json"))
     assert not report.written
     [skip] = report.skipped
-    assert "changed since wowlab installed it" in skip.reason
+    assert "changed since battlehoned installed it" in skip.reason
 
 
 def test_update_leaves_an_up_to_date_addon_alone_constructed(game: Path, github: Server) -> None:
@@ -460,7 +460,7 @@ def test_pins_list_and_change_nothing_in_the_game(game: Path) -> None:
 # ─── review round 1 (D1 to D11, S1, S2, S4) ──────────────────────────────────
 
 
-def test_update_all_leaves_a_folder_wowlab_did_not_install_alone_constructed(
+def test_update_all_leaves_a_folder_battlehoned_did_not_install_alone_constructed(
     game: Path, github: Server
 ) -> None:
     # D1: the fixture's Questie was put there by hand; --all leaves it, with why.
@@ -473,7 +473,7 @@ def test_update_all_leaves_a_folder_wowlab_did_not_install_alone_constructed(
     assert _tree(game) == before
 
 
-def test_a_folder_wowlab_did_not_install_is_marked_in_the_plan_constructed(
+def test_a_folder_battlehoned_did_not_install_is_marked_in_the_plan_constructed(
     game: Path, github: Server
 ) -> None:
     report = _report(_run("addons", "install", "Questie", "--json"))
@@ -481,8 +481,8 @@ def test_a_folder_wowlab_did_not_install_is_marked_in_the_plan_constructed(
     assert folders["Questie"].tracked is False
     assert folders["QuestieDB"].tracked is True  # new: nothing of the player's there
     text = " ".join(_run("addons", "update", "Questie").stdout.split())
-    assert "wowlab has no record of installing this folder (by hand or another app)" in text
-    assert "installed version differs; wowlab does not compare versions" in text
+    assert "battlehoned has no record of installing this folder (by hand or another app)" in text
+    assert "installed version differs; battlehoned does not compare versions" in text
     # D4: each kept folder's TOC files.
     assert "TOC files: Questie.toc" in text
 

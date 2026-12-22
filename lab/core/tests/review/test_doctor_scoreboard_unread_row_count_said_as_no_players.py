@@ -7,7 +7,7 @@ values, no player name.
 count leaves `rows` out, while `C_PvP.GetScoreInfo(1)` may still give a row
 with a plain-string name. `_probe_run_summary` reads a missing count as 0
 and tells the player "no players listed yet at this check (the crew book
-asks the game again)": a claim about the match, not about what wowlab
+asks the game again)": a claim about the match, not about what battlehoned
 could not tell. The positive control (the same run with `rows = 17`) is
 summed up as readable.
 """

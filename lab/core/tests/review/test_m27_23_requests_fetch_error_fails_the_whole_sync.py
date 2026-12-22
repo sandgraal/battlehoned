@@ -1,8 +1,8 @@
-# Probe from review of m27/23-read-requests; reproduces `wowlab sync` exiting 1 with no SyncReport when fetching read requests fails.
+# Probe from review of m27/23-read-requests; reproduces `battlehoned sync` exiting 1 with no SyncReport when fetching read requests fails.
 """With read requests on, a failed `requests_pending` call (a site whose
 migration is not deployed yet: PGRST202; or the site unavailable) is raised
 out of `_sync_send.finish`, after any packets were already sent and logged,
-so `wowlab sync --json` prints an error instead of its SyncReport and exits
+so `battlehoned sync --json` prints an error instead of its SyncReport and exits
 1. Expected: the send's report still comes out (exit 0), and the requests
 failure is a note. The positive control is the same site with requests off.
 
@@ -32,7 +32,7 @@ from test_cli_sync_requests import root as root
 from test_cli_sync_requests import site as site
 from test_cli_sync_requests import user_data as user_data
 
-from wowlab_core import httpsget, sync
+from battlehoned import httpsget, sync
 
 
 @pytest.fixture

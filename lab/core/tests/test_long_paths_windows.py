@@ -18,7 +18,7 @@ What is graded, each on the same operations a player's loop runs:
   with what is on disk;
 - `guard`: a write of the deep file (with its pre-write snapshot and journal
   record), its `undo()`, and a `restore` of it from a snapshot;
-- the readers: `install.discover` and `wowlab doctor` on an install whose
+- the readers: `install.discover` and `battlehoned doctor` on an install whose
   root is past `MAX_PATH`, and the format parsers (`luadata`, `wtfconfig`,
   `toc`, `combatlog`) on a real file past it;
 - the root as callers may spell it: already extended-length (`\\\\?\\C:\\...`)
@@ -42,7 +42,7 @@ everywhere they are shown):
   captures all show the fallback style, so a sibling that was never read
   looks like one that was; one constructed sibling in another style (tab
   indentation, `-- [n]`, LF) is what tells them apart (L8: labelled);
-- `wowlab sv list` and `wowlab sv dump` on a SavedVariables file past
+- `battlehoned sv list` and `battlehoned sv dump` on a SavedVariables file past
   `MAX_PATH`, the dump's `FILE` spelled each way its help allows (relative to
   the flavor folder, absolute, relative to the current folder), print what
   they print for the same file at a short root (L4: the same values);
@@ -105,7 +105,7 @@ long paths to be refused in this process, which a fixture probes; where they
 work (`LongPathsEnabled` = 1, the runner image's default) the module skips,
 since a grader would pass and a strict marker would fail. The `lab
 (windows)` job turns the setting off in a step and runs this module alone
-with `WOWLAB_EXPECT_LONG_PATHS_OFF=1`; with that set, a process in which
+with `BATTLEHONED_EXPECT_LONG_PATHS_OFF=1`; with that set, a process in which
 plain long paths work, or a missing administrative share, is a failure,
 never a skip.
 
@@ -131,8 +131,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner, Result
 
-from wowlab_core import cli, combatlog, guard, install, luadata, toc, wtfconfig
-from wowlab_core.snapshot import Manifest, SnapshotStore
+from battlehoned import cli, combatlog, guard, install, luadata, toc, wtfconfig
+from battlehoned.snapshot import Manifest, SnapshotStore
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -148,7 +148,7 @@ EDIT = b"\n-- edited by the M13-15T grader\n"
 MAX_PATH = 260  # UTF-16 units, the terminator included
 LONGEST_PLAIN = MAX_PATH - 1  # the longest plain path Windows opens with the setting off
 ROOM = 50  # a short layout leaves this much room for a name created beside any file
-EXPECT_OFF = "WOWLAB_EXPECT_LONG_PATHS_OFF"
+EXPECT_OFF = "BATTLEHONED_EXPECT_LONG_PATHS_OFF"
 ON_WINDOWS = sys.platform == "win32"
 EXTENDED = "\\\\?\\"  # the prefix `longpath.plain` strips; never in the Lab's output
 REFUSED = {2, 3, 206}  # ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_FILENAME_EXCED_RANGE
@@ -443,7 +443,7 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         raise AssertionError("no test in this module may ask wago.tools anything")
 
     monkeypatch.setattr(cli, "_open_gamedata", no_network)
-    data = tmp_path / "data" / "wowlab"
+    data = tmp_path / "data" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     return data / "store"
@@ -873,7 +873,7 @@ def test_constructed_discovery_reads_an_install_rooted_past_max_path(
 def test_constructed_doctor_reports_an_install_rooted_past_max_path(
     build: Callable[[str], Tree], monkeypatch: pytest.MonkeyPatch, layout: str
 ) -> None:
-    """`wowlab doctor --offline` reports the deep-rooted install exactly as
+    """`battlehoned doctor --offline` reports the deep-rooted install exactly as
     it reports the same install at a short root, with no problems."""
     short = _doctor(build("short"), monkeypatch)
     _check_doctor(build(layout), short, monkeypatch)
@@ -1153,7 +1153,7 @@ def _check_sv_dump(tree: Tree, short: Tree, file: str) -> None:
 def test_constructed_sv_list_lists_a_savedvariables_file_past_max_path(
     build: Callable[[str], Tree], layout: str
 ) -> None:
-    """`wowlab sv list` on an install rooted past `MAX_PATH`, and on a
+    """`battlehoned sv list` on an install rooted past `MAX_PATH`, and on a
     SavedVariables file whose own path is past it, lists every file as at a
     short root. Unmarked: M13-15's layout walk already reaches them."""
     _check_sv_list(build(layout), build("short"))
@@ -1174,7 +1174,7 @@ def test_constructed_sv_dump_reads_a_savedvariables_file_past_max_path(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`wowlab sv dump` of a SavedVariables file past `MAX_PATH`, named
+    """`battlehoned sv dump` of a SavedVariables file past `MAX_PATH`, named
     relative to the flavor folder or absolutely, prints what it prints for
     the file at a short root. Unmarked: `luadata.read` reaches it since
     M13-15."""

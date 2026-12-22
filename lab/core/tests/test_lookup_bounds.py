@@ -6,7 +6,7 @@ NPCs and objects spawn in hundreds of zones. Before the fix, one item cost
 repeats times zones places (389 MB at 800 by 400, measured in review), and
 `char twink` now asks for every item it lists. The lists keep each id once
 and at most `lookup.LIST_LIMIT` entries, the spawn tables at most
-`lookup.PLACES_LIMIT` zones, with the true counts; `wowlab lookup` says the
+`lookup.PLACES_LIMIT` zones, with the true counts; `battlehoned lookup` says the
 true counts; the Twink words do too. Nothing reads or writes a real install.
 """
 
@@ -25,7 +25,7 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the user data directory in tmp_path)
 )
 
-from wowlab_core import cli, install, lookup, questiedb, twink
+from battlehoned import cli, install, lookup, questiedb, twink
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -242,7 +242,7 @@ def test_a_million_style_drop_file_is_cut_and_stays_linear_constructed(tmp_path:
     assert len(data.tables) == questiedb.DROP_TABLES_LIMIT
     [cut] = [x for x in data.left_out if "more drop tables" in x.part]
     assert cut.part.startswith(f"{TABLES + 1 - questiedb.DROP_TABLES_LIMIT} more drop tables")
-    assert cut.why == f"wowlab reads at most {questiedb.DROP_TABLES_LIMIT} drop tables"
+    assert cut.why == f"battlehoned reads at most {questiedb.DROP_TABLES_LIMIT} drop tables"
     assert found is not None
     wide = next(d for d in found.drops if d.npc.id == WIDE)
     assert (wide.chance, wide.chance_from) == (12.5, "realData")

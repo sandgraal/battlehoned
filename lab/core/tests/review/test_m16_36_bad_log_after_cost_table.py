@@ -26,7 +26,7 @@ from test_cli_binds_coach import (
     user_dirs,  # noqa: F401
 )
 
-from wowlab_core import bindscoach, cli
+from battlehoned import bindscoach, cli
 
 
 def _bad_table() -> None:

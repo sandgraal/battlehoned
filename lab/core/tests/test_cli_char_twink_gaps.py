@@ -3,7 +3,7 @@
 `stat_changes` against the worn item, and the worn item's `item_level` (the
 client's figure as the record holds it).
 
-The CLI cases run `wowlab char twink` on the `macos-70888` capture with the
+The CLI cases run `battlehoned char twink` on the `macos-70888` capture with the
 recorded tables of 1.60.1.70888, through the fixtures of
 `test_cli_char_twink.py` (nothing fetched, nothing written in the copy).
 Sandgraal wears nothing that is the best for a bracket, so the case of a
@@ -40,7 +40,7 @@ from test_cli_char_twink import (  # noqa: F401
 )
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gear, install, twink
+from battlehoned import cli, gear, install, twink
 
 BUILD = "1.60.1.70888"
 
@@ -216,7 +216,7 @@ def above_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]
     assert text.count(_VEST) == 1
     record.write_bytes(text.replace(_VEST, _GOWN))
     monkeypatch.setenv(install.ENV_ROOT, str(root))
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     monkeypatch.chdir(tmp_path)
     before = hashlib.sha256(record.read_bytes()).hexdigest()
     yield root

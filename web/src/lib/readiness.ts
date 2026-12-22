@@ -85,7 +85,7 @@ export interface ReadinessView {
   savedAt: string | null;
   /** When the lab-addon kept the gear from an earlier session: the gear's own time
    *  (`savedAt` is then the file's save, which is later). Null when not kept
-   *  and for a report from an older wowlab. */
+   *  and for a report from an older battlehoned. */
   keptAt: string | null;
   tablesBuild: string | null;
   notes: string[];

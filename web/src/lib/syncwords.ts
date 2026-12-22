@@ -4,11 +4,11 @@
  * words it differently (M27-33).
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 
 export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 
-/** What each scope carries, in the words of `wowlab sync scopes --help`. */
+/** What each scope carries, in the words of `battlehoned sync scopes --help`. */
 export const SCOPE_WHAT: Record<SyncScope, string> = {
   reports:
     "the reports scope, which sends the --json report of each read command the site's pages show (gear_talents is a smaller snapshot and does not fill these panels)",
@@ -19,7 +19,7 @@ export const SCOPE_WHAT: Record<SyncScope, string> = {
 
 /** Said once under the commands: only the first send ever, or --show, asks. */
 export const FIRST_SEND =
-  "wowlab sync --show prints everything it would send and asks for a yes first. Plain wowlab sync sends what your scopes allow right away, except the very first send, which always asks.";
+  "battlehoned sync --show prints everything it would send and asks for a yes first. Plain battlehoned sync sends what your scopes allow right away, except the very first send, which always asks.";
 
 /** What the names download is, said once. */
 export const TABLES_WHAT =
@@ -28,7 +28,7 @@ export const TABLES_WHAT =
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
 
-/** Whether a sync leaves this report out until `wowlab char twink` has run once. */
+/** Whether a sync leaves this report out until `battlehoned char twink` has run once. */
 export function needsTables(kind: string): boolean {
   return NEEDS_TABLES.has(kind);
 }
@@ -39,19 +39,19 @@ export function characterArg(character: string | null | undefined): string {
   return c ? c : "NAME";
 }
 
-/** `wowlab sync scopes --character NAME --on <scope>`, as words. */
+/** `battlehoned sync scopes --character NAME --on <scope>`, as words. */
 export function scopeWords(scope: SyncScope, character: string | null | undefined): string[] {
-  return [...WOWLAB, "sync", "scopes", "--character", characterArg(character), "--on", scope];
+  return [...BATTLEHONED, "sync", "scopes", "--character", characterArg(character), "--on", scope];
 }
 
-/** `wowlab sync --show`, as words: always prints the packet and asks. */
+/** `battlehoned sync --show`, as words: always prints the packet and asks. */
 export function sendWords(): string[] {
-  return [...WOWLAB, "sync", "--show"];
+  return [...BATTLEHONED, "sync", "--show"];
 }
 
-/** `wowlab char twink --character <folder>`, as words: it downloads its own game tables. */
+/** `battlehoned char twink --character <folder>`, as words: it downloads its own game tables. */
 export function tablesWords(character: string | null | undefined): string[] {
-  return [...WOWLAB, "char", "twink", "--character", characterArg(character)];
+  return [...BATTLEHONED, "char", "twink", "--character", characterArg(character)];
 }
 
 /** The one sentence saying which scope a panel needs. */
@@ -74,9 +74,9 @@ const NEEDS_ADDON: ReadonlySet<string> = new Set([
   "talents char",
 ]);
 
-/** Whether a command (`[...WOWLAB, "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
+/** Whether a command (`[...BATTLEHONED, "char", "gear"]`, or `"char gear"`) reads the lab-addon's record. */
 export function needsAddon(command: string | readonly string[]): boolean {
   const words = typeof command === "string" ? command.split(" ") : command;
-  const at = words.indexOf("wowlab");
+  const at = words.indexOf("battlehoned");
   return NEEDS_ADDON.has(words.slice(at + 1, at + 3).join(" "));
 }

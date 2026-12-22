@@ -1,4 +1,4 @@
-"""`wowlab live recap --json`: each opponent joined to the crew book (M25-10).
+"""`battlehoned live recap --json`: each opponent joined to the crew book (M25-10).
 
 The install, the records and the combat log are `test_cli_live.py`'s (its
 docstring says what is real and what is CONSTRUCTED); the log here adds a
@@ -27,7 +27,7 @@ import test_cli_live as base
 from test_cli_live import _json, _session, owner  # noqa: F401 - the fixture
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import crewdb, live, nemesis
+from battlehoned import crewdb, live, nemesis
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 

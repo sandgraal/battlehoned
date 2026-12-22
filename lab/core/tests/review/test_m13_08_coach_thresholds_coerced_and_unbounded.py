@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import bindscoach
+from battlehoned import bindscoach
 
 
 def _base() -> bindscoach.CostTable:

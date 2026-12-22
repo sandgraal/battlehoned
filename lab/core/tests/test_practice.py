@@ -1,6 +1,6 @@
 """The practice summary (M22-20): segments of your activity in a combat log,
 and for one of them casts per spell, global-cooldown use, cooldown use,
-buff uptime and damage, through the library and `wowlab log practice`.
+buff uptime and damage, through the library and `battlehoned log practice`.
 
 Graded on a constructed training-dummy log (labelled `constructed`: every
 number is known in advance), on the owner's real beta fight
@@ -21,8 +21,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, combatlog, gamedata, install, practice
-from wowlab_core.cli import PracticeReport
+from battlehoned import cli, combatlog, gamedata, install, practice
+from battlehoned.cli import PracticeReport
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-71037" / "forever" / "Logs" / "WoWCombatLog-053126_104937.txt"
@@ -395,14 +395,14 @@ def test_the_notes_say_the_gap_and_the_fallback() -> None:
     assert not any(n.startswith("Cooldown use counts at most") for n in without)
 
 
-# ─── wowlab log practice ─────────────────────────────────────────────────────
+# ─── battlehoned log practice ─────────────────────────────────────────────────────
 
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture
@@ -454,7 +454,9 @@ def test_cli_without_the_table_says_how_to_get_it(root: Path) -> None:
     result = run("log", "practice", "--segment", "1")
     assert result.exit_code == 0, (result.stdout, result.stderr)
     assert "Casts: 6" in result.stdout
-    assert f"wowlab db2 fetch SpellCooldowns --build {VERSION}" in " ".join(result.stdout.split())
+    assert f"battlehoned db2 fetch SpellCooldowns --build {VERSION}" in " ".join(
+        result.stdout.split()
+    )
     data = json.loads(run("log", "practice", "--json").stdout)
     assert data["timings"] == "missing"
     assert data["fetch"] == ["db2", "fetch", "SpellCooldowns", "--build", VERSION]

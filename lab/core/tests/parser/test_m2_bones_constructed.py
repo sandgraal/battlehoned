@@ -15,7 +15,7 @@ import time
 import pytest
 from _m2_build import Bone, chunked, md20, quat, quat_i16
 
-from wowlab_core import m2
+from battlehoned import m2
 
 pytestmark = pytest.mark.parser
 

@@ -508,7 +508,7 @@
       "A debuff whose removal the log never shows (the unit out of sight, or your death) counts to the segment's end.",
       "Busy and idle compare only between sessions timed the same way: a session marked timings assumed took every cast as a 1.5 s global cooldown, without the game's spell table.",
       "Idle time counts whole global cooldowns of 1.5 s, and a stretch says what the log shows in it: casts that failed, debuffs put on you, and your death. A session in a battleground holds time that was not yours to use.",
-      "wowlab keeps at most 200 sessions, dropping the oldest, and 20 goals."
+      "battlehoned keeps at most 200 sessions, dropping the oldest, and 20 goals."
     ]
   }
 }

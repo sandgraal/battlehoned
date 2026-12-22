@@ -6,7 +6,7 @@ docs/BACKLOG.md (the owner's answer of 2026-11-11 to M16-69's question),
 docs/LAB_PLAN.md §6.10 (item 2 of the 2026-09-22 amendment: each removal is
 journaled and fsynced before its unlink; the 2026-11-10 amendment (c):
 `doctor` reports a most recent `open` record with exit 1 and the exact
-`wowlab undo --expect <id>` line; the 2026-11-11 amendment (a), (a1) for
+`battlehoned undo --expect <id>` line; the 2026-11-11 amendment (a), (a1) for
 the undo route, from M16-100T, and (a2), from M16-108T) and ADR-0021. Every
 grader carries one marker line that M16-69 deletes; nothing else in this
 file is the implementer's to change.
@@ -18,11 +18,11 @@ What the amendment fixes, as graded here:
   `open`, lists the removals in `temps_removed`, and names no snapshot the
   store holds. The install then differs from before the killed change only
   by the removed temps: the change touched no player file.
-- While K is `open` it is the undo target: `wowlab undo` offers K's empty
+- While K is `open` it is the undo target: `battlehoned undo` offers K's empty
   plan and `--expect <D id>` is a mismatch (2026-11-11 (a2), "what is
   unchanged"; M16-108T).
 - `undo` of K (the library's `guard.undo` and the CLI's
-  `wowlab undo --expect <id> --yes`, exit 0) closes it without restoring
+  `battlehoned undo --expect <id> --yes`, exit 0) closes it without restoring
   anything: every file's bytes are as they were before the undo, no later
   record names a path or a created folder, the most recent record is no
   longer `open`. Closing K does not settle the interrupted change D killed
@@ -30,7 +30,7 @@ What the amendment fixes, as graded here:
   undo-target ruling; graders changed by M16-100T) or a `transaction`
   (amendment (a2), "Skip all, show D"; graders changed by M16-108T):
   `doctor` exits 1, reports D with D's own undo line and names K as
-  interrupted before it changed anything; `wowlab undo` passes over K's
+  interrupted before it changed anything; `battlehoned undo` passes over K's
   closed record and offers D; D's own line then settles D and `doctor` is
   clean.
 - (a1) as made precise on 2026-11-11 (M16-100T rounds 1 and 2), widened by
@@ -45,7 +45,7 @@ What the amendment fixes, as graded here:
   after its cleanup removed that temp (injected in this process at the
   `SnapshotStore` seam). The change fails with that error, writes no player
   file, and the gate closes its record itself. That record is passed over:
-  T1 stays the target (`wowlab undo --json` offers T1,
+  T1 stays the target (`battlehoned undo --json` offers T1,
   `guard.undo(expected_id=T1)` succeeds, the failed record's id is a
   mismatch), and `doctor` reports nothing for it. The positive control, a
   failed snapshot with nothing to clean up, holds on `main` today and
@@ -58,7 +58,7 @@ What the amendment fixes, as graded here:
   a passed-over K in `undoes` that lists a path or took a snapshot is not
   passed over; two passed-over records in a row are both passed over; a
   transaction rolled back after its snapshot is never passed over. Every
-  refusal and every plan-only `wowlab undo --json` leaves the store's
+  refusal and every plan-only `battlehoned undo --json` leaves the store's
   snapshots as they were. The graders here that hold on `main` (the
   missing manifest, the rolled-back transaction) carry no marker.
 - No removed temp comes back: not on disk after the crash or the undo, and
@@ -134,8 +134,8 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the user data directory is redirected)
 )
 
-from wowlab_core import guard, snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import guard, snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 CONFIG = "WTF/Config.wtf"
 STRANDED_BYTES = b"constructed: Syndicator bytes whose rename was refused\n"
@@ -151,7 +151,7 @@ CHILD_TIMEOUT = 120.0
 ROUTES = [pytest.param(r, id=f"constructed-killed-in-{r}") for r in ("transaction", "undo")]
 
 CRASH_SCRIPT = r'''
-"""A wowlab process killed at a constructed point (M16-93T graders)."""
+"""A battlehoned process killed at a constructed point (M16-93T graders)."""
 import builtins
 import io
 import json
@@ -169,7 +169,7 @@ platformdirs.user_data_path = lambda *a, **k: user_data
 # Constructed: no game client, and the real process table is never listed.
 psutil.process_iter = lambda *a, **k: iter(())
 
-from wowlab_core import guard, snapshot  # noqa: E402
+from battlehoned import guard, snapshot  # noqa: E402
 
 flavor = SimpleNamespace(path=Path(args["flavor"]), version=None)
 store = Path(args["store"])
@@ -513,7 +513,7 @@ def assert_closed_without_restoring(c: Crashed, now: dict[str, bytes]) -> None:
 
 
 def problem_naming(report: dict[str, Any], record_id: str) -> str:
-    line = f"wowlab undo --expect {record_id}"
+    line = f"battlehoned undo --expect {record_id}"
     found = [p for p in report["problems"] if line in p]
     assert len(found) == 1, (line, report["problems"])
     return str(found[0])
@@ -561,12 +561,12 @@ def test_constructed_cli_undo_closes_a_killed_record_and_doctor_reports_the_chan
     snapshot, so both routes now expect the same. Closing K (the line
     `doctor` prints, with `--yes`) restores nothing, but does not settle D:
 
-    - `doctor` exits 1 and reports D with D's own `wowlab undo --expect <D id>`
+    - `doctor` exits 1 and reports D with D's own `battlehoned undo --expect <D id>`
       line, and names K (its wording is not pinned) without an undo line of
       its own;
-    - `wowlab undo` passes over K's closed record, which changed no file, and
+    - `battlehoned undo` passes over K's closed record, which changed no file, and
       offers D (the plan only: `--json` never asks);
-    - `wowlab undo --expect <D id> --yes` settles D, and `doctor` is clean."""
+    - `battlehoned undo --expect <D id> --yes` settles D, and `doctor` is clean."""
     c = kill_between_cleanup_and_snapshot(tmp_path, user_data, root, flavor, route)
     (dead,) = [r for r in guard.history(store=c.store) if r.id == c.dead_id]
     assert dead.state == "open" and dead.paths, (
@@ -602,7 +602,7 @@ def test_constructed_cli_undo_closes_a_killed_record_and_doctor_reports_the_chan
         )
 
     # doctor: D again, with D's own line; K named, not offered.
-    killed_line = f"wowlab undo --expect {c.record.id}"
+    killed_line = f"battlehoned undo --expect {c.record.id}"
     data = run("doctor", "--json")
     assert data.exit_code == 1, (
         "closing K does not settle the change killed mid-write before it",
@@ -622,11 +622,11 @@ def test_constructed_cli_undo_closes_a_killed_record_and_doctor_reports_the_chan
     assert text.exit_code == 1, text.stdout
     shown = text.stdout.split("Problems:\n", 1)
     assert len(shown) == 2, text.stdout
-    assert f"wowlab undo --expect {c.dead_id}" in shown[1], text.stdout
+    assert f"battlehoned undo --expect {c.dead_id}" in shown[1], text.stdout
     assert c.record.id in shown[1], text.stdout
     assert killed_line not in text.stdout
 
-    # `wowlab undo` picks D, not K's closed record.
+    # `battlehoned undo` picks D, not K's closed record.
     offered = run("undo", "--json")
     assert offered.exit_code == 1, ("--json without --yes shows the plan only", offered.stdout)
     plan = json.loads(offered.stdout)
@@ -793,7 +793,7 @@ def test_constructed_an_open_killed_record_stays_the_target_until_undo_closes_it
     tmp_path: Path, user_data: Path, root: Path, flavor: Path, route: str
 ) -> None:
     """(a2), "what is unchanged": a K that is still `open` is the target. So
-    `wowlab undo --json` offers K, with nothing to restore, not D;
+    `battlehoned undo --json` offers K, with nothing to restore, not D;
     `--expect <D id>` raises (library) and is refused with exit 3 (CLI), and
     nothing changes. Only once `undo` has closed K is D the target (M16-108T)."""
     c = kill_between_cleanup_and_snapshot(tmp_path, user_data, root, flavor, route)
@@ -825,7 +825,7 @@ def test_constructed_an_undo_killed_after_its_snapshot_is_never_passed_over(
     undo of D has a file to put back. That undo, U, is killed inside the
     rename of Config.wtf: after its pre-write snapshot. U has `undoes` and is
     then undone (which closes it), but it took a snapshot, so neither U nor
-    its closer is passed over: `wowlab undo` targets the closer, not D, and
+    its closer is passed over: `battlehoned undo` targets the closer, not D, and
     `--expect <D id>` is a mismatch (exit 3)."""
     store = snapshot.default_store_path()
     leave_two_temps(tmp_path, user_data, flavor, store)
@@ -1001,7 +1001,7 @@ def test_constructed_doctor_tells_a_change_killed_before_its_snapshot_from_one_k
     report = json.loads(data.stdout)
     assert report["store"]["last_transaction"]["state"] == "open"
     stopped = problem_naming(report, record.id)
-    line = f"wowlab undo --expect {record.id}"
+    line = f"battlehoned undo --expect {record.id}"
     assert line in text.stdout.split("Problems:\n", 1)[-1]
     assert stopped.replace(record.id, "<id>") != mid_write.replace(dead.id, "<id>"), (
         "doctor tells a change that stopped before it touched anything from one killed "
@@ -1164,7 +1164,7 @@ def test_constructed_a_change_whose_snapshot_fails_is_closed_by_the_gate_and_pas
     removed T1's temp. The change wrote no player file and the gate closed
     its record K itself; K is passed over:
 
-    - `wowlab undo --json` offers T1, and `--expect <K id>` is a mismatch;
+    - `battlehoned undo --json` offers T1, and `--expect <K id>` is a mismatch;
     - `doctor` has no problem (exit 0);
     - `guard.undo(expected_id=T1)` succeeds and puts Config.wtf back, the
       removed temp stays gone, and `doctor` is still clean.
@@ -1250,7 +1250,7 @@ def test_constructed_a_change_whose_snapshot_fails_is_closed_by_the_gate_and_pas
 
 
 def offered(store: Path) -> str:
-    """The id `wowlab undo --json` offers (the plan only), which stores no
+    """The id `battlehoned undo --json` offers (the plan only), which stores no
     snapshot."""
     held = manifest_ids(store)
     result = run("undo", "--json")
@@ -1328,7 +1328,7 @@ def test_constructed_a_record_whose_manifest_is_missing_is_not_passed_over(
       rule protects as well.
 
     T's manifest file is then removed from the store (constructed: deleted
-    by hand). T is still the target: `wowlab undo --json` offers T,
+    by hand). T is still the target: `battlehoned undo --json` offers T,
     `guard.undo(expected_id=T)` refuses naming T's snapshot id, and
     `--expect <T0 id>` is a mismatch. The CLI's `undo --expect T --yes`
     refuses naming the snapshot id too, except that for the `pathless` T it
@@ -1612,7 +1612,7 @@ def test_constructed_passed_over_records_in_a_row_are_all_passed_over(
         assert data.exit_code == 1, data.stdout
         problem_naming({"problems": problems}, b.id)
         for k in after_b:
-            assert not any(f"wowlab undo --expect {k.id}" in p for p in problems), problems
+            assert not any(f"battlehoned undo --expect {k.id}" in p for p in problems), problems
     else:
         assert data.exit_code == 0 and not problems, data.stdout
 
@@ -1630,7 +1630,7 @@ def test_constructed_a_transaction_rolled_back_after_its_snapshot_is_never_passe
     """(a2), "what is unchanged": a record that took a pre-write snapshot is
     never passed over. A transaction R takes its snapshot, then its caller
     fails (after a write, or before any), and R rolls back. R is the target,
-    not T1 before it: `wowlab undo --json` offers R and `--expect <T1 id>`
+    not T1 before it: `battlehoned undo --json` offers R and `--expect <T1 id>`
     is a mismatch.
 
     Holds on main (no record is passed over there), so it carries no marker;

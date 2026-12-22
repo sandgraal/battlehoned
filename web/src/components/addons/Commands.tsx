@@ -31,7 +31,7 @@ export function withUnpin(actions: CommandAction[]): CommandAction[] {
       {
         label: `Unpin ${addon}`,
         ...localCommand(...args),
-        note: "Update all then updates it again. Pins are kept in wowlab's data folder; nothing in the game folder changes.",
+        note: "Update all then updates it again. Pins are kept in battlehoned's data folder; nothing in the game folder changes.",
       },
     ];
   });

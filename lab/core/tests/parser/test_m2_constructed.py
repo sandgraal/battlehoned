@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 from _m2_build import ONE_TRIANGLE, chunk, chunked, md20, skin
 
-from wowlab_core import m2
-from wowlab_core.errors import WowlabError
+from battlehoned import m2
+from battlehoned.errors import BattlehonedError
 
 pytestmark = pytest.mark.parser
 
@@ -207,7 +207,7 @@ def test_refusals_name_what_is_wrong_constructed(
 ) -> None:
     with pytest.raises(error, match=match) as caught:
         m2.parse_m2(data)
-    assert isinstance(caught.value, WowlabError)
+    assert isinstance(caught.value, BattlehonedError)
 
 
 def test_unknown_chunks_appearing_twice_are_listed_constructed() -> None:

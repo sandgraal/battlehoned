@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * The character's keys and macros (M26-13), the web counterpart of the local
  * Keybinds view: the keyboard map by modifier layer, the coach's findings,
  * the macros, their check and the ones on no action bar. Edits become a
- * proposal file the player downloads and applies with wowlab; the site never
+ * proposal file the player downloads and applies with battlehoned; the site never
  * writes to the player's machine (ADR-0050 decision 9).
  */
 export default async function KeybindsPage({ params }: Props) {

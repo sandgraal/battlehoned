@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import guard
-from wowlab_core.verdict import restorable
+from battlehoned import guard
+from battlehoned.verdict import restorable
 
 _GRADER = Path(__file__).resolve().parents[1] / "test_verdict.py"
 

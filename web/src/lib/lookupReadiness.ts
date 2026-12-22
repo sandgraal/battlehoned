@@ -144,7 +144,7 @@ const UNSCORED = {
 } as const;
 
 const SOURCES_ABSENT =
-  "the site's best-item table does not say where items come from; the wowlab app on your computer reads that from the QuestieDB addon";
+  "the site's best-item table does not say where items come from; the battlehoned app on your computer reads that from the QuestieDB addon";
 
 /** "1.60.1.70888" before "1.60.1.71037": by each dotted part as a number. */
 export function newerFirst(a: string, b: string): number {

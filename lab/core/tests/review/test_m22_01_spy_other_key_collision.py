@@ -10,7 +10,7 @@ not collide: every value is kept. Nothing reads or writes an install.
 
 from __future__ import annotations
 
-from wowlab_core import spy
+from battlehoned import spy
 
 SOURCE = spy.SpySource(file="x/Spy.lua", account="A", character="1/Inventa-Fakerealm")
 

@@ -1,6 +1,6 @@
 # Security
 
-wowlab is a local-only tool in a public repository. Other players may
+battlehoned is a local-only tool in a public repository. Other players may
 install it from a tagged GitHub release and run it on their own machine
 (ADR-0031). There is still no service, no account system and no upload, so
 the things that can go wrong are narrow: the tool damaging the install it
@@ -18,7 +18,7 @@ days.
 
 Report a problem with your own install privately as above, or as an issue
 if it is not a security or privacy problem. Paste only redacted output
-(`wowlab doctor --redact`), never your character, realm or
+(`battlehoned doctor --redact`), never your character, realm or
 account folder names, your BattleTag or your home path. If you pasted one
 by mistake, edit it out and tell us; a public issue keeps its edit history.
 
@@ -45,7 +45,7 @@ not a pseudonym. If you find one of these in a fixture, do this:
 ## Scope and commitments
 
 - **The install.** Every write into a game install goes through one gate
-  (`wowlab_core.guard`, ADR-0021): client closed, allowlisted subtree,
+  (`battlehoned.guard`, ADR-0021): client closed, allowlisted subtree,
   snapshot first, atomic replace, rollback on error. A write that bypasses
   it, a path that escapes the allowlist (traversal, symlink, case variant),
   or a loss of data the gate should have been able to undo is a
@@ -58,19 +58,19 @@ not a pseudonym. If you find one of these in a fixture, do this:
   input automation (ADR-0023). `psutil` lists processes and nothing else.
   Code that crosses that line is a vulnerability, whatever its intent.
 - **What leaves the machine, and only that.** The network traffic is
-  downloading public game tables, the Blizzard profile fetch (`wowlab
+  downloading public game tables, the Blizzard profile fetch (`battlehoned
   blizzard fetch`; ADR-0040 (2)), the GitHub addon requests, opt-in sync
   with the companion, and a link you click opens in your own browser, carrying a character's name, realm, region and guild, and
   game ids to that site. Anything that transmits data read from an install
   is a vulnerability, with these exceptions, each held to its limits:
   - that link and the Blizzard profile fetch, below;
-  - the GitHub addon requests (`wowlab addons updates`, `addons install`,
+  - the GitHub addon requests (`battlehoned addons updates`, `addons install`,
     `addons update`; ADR-0043): only on a command or a plan the player
     queued, to `api.github.com` with the repository's owner and name (which
     may come from an addon's TOC file or an addon app's record) and nothing
     else of the install, a redirect followed only to a GitHub address
-    wowlab lists, and the archive download refused on any other address;
-  - opt-in sync and the companion (`wowlab sync`, `wowlab companion`;
+    battlehoned lists, and the archive download refused on any other address;
+  - opt-in sync and the companion (`battlehoned sync`, `battlehoned companion`;
     ADR-0050, ADR-0054): only to the site the player set up, with no
     redirect, only for the characters and scopes the player opted into, the
     whole of what would go shown first; when a report is built,
@@ -83,7 +83,7 @@ not a pseudonym. If you find one of these in a fixture, do this:
     closed; it never listens
     on a socket. A link's address (ADR-0019 and ADR-0031, amendments of 2026-10-19
   and 2026-11-23) never holds a path, the token, a Battle.net account folder
-  name, an email or a BattleTag; wowlab never requests it, and only the
+  name, an email or a BattleTag; battlehoned never requests it, and only the
   player's click sends it, from the player's own browser. The fetch runs
   only on a command or a click, with the player's own API client from
   develop.battle.net, over https to Blizzard's own hosts with no redirect to
@@ -91,15 +91,15 @@ not a pseudonym. If you find one of these in a fixture, do this:
   and sends the client ID and secret only to Blizzard's sign-in address.
   Anything else it sends, any other host it reaches, or a request made
   without the player asking, is a vulnerability. The picture
-  addresses in wowlab's reports (ADR-0040 (1)) are never requested by
-  wowlab and point at exactly two origins: Wowhead's icon CDN
+  addresses in battlehoned's reports (ADR-0040 (1)) are never requested by
+  battlehoned and point at exactly two origins: Wowhead's icon CDN
   (`https://wow.zamimg.com`, the address naming the icon, from the game
   tables) and Blizzard's render host (`https://render.worldofwarcraft.com`,
   the path a saved profile fetch returned). A picture address that is not
-  built and checked by wowlab from those is a vulnerability.
+  built and checked by battlehoned from those is a vulnerability.
 - **Secrets.** The project needs no credentials of its own. The player's
-  Blizzard API client and addon site keys are kept 0600 in wowlab's settings
-  folder, and the sync device token in wowlab's data folder, readable only
+  Blizzard API client and addon site keys are kept 0600 in battlehoned's settings
+  folder, and the sync device token in battlehoned's data folder, readable only
   by the player (never in the install or the repository); the secret, a key
   or the token appearing in any output, log,
   report, saved fetch or error message is a vulnerability. gitleaks runs on every

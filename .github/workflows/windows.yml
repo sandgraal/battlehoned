@@ -33,7 +33,7 @@ name: Windows
 # ticket, as before. The nightly costs a runner for about an hour and no
 # money (the repository is public). If the owner pauses Windows again, delete
 # the `schedule` lines and `tests/repo/test_desktop_ci_off_prs.py` says what
-# to change. Not one person has yet run wowlab on a real Windows PC: this
+# to change. Not one person has yet run battlehoned on a real Windows PC: this
 # suite is the only proof there is, and it is not that proof.
 
 on:
@@ -120,12 +120,12 @@ jobs:
       - name: pytest test_long_paths_windows.py test_long_paths_readers.py (long paths off)
         if: ${{ !cancelled() && inputs.only == '' }}
         env:
-          WOWLAB_EXPECT_LONG_PATHS_OFF: "1"
+          BATTLEHONED_EXPECT_LONG_PATHS_OFF: "1"
         run: uv run --frozen pytest -q -rxXs -m "not live" lab/core/tests/test_long_paths_windows.py lab/core/tests/test_long_paths_readers.py
       - name: Turn long paths back on
         if: ${{ always() }}
         shell: pwsh
         run: |
           Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -Value 1 -Type DWord
-      - name: wowlab --version
-        run: uv run --frozen wowlab --version
+      - name: battlehoned --version
+        run: uv run --frozen battlehoned --version

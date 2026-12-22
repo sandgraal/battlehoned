@@ -23,7 +23,7 @@ import pytest
 import test_cli_proposal_apply as apply_tests
 from test_cli_proposal_apply import BIND_CHANGES, _proposal, run
 
-from wowlab_core import guard
+from battlehoned import guard
 
 user_data = apply_tests.user_data
 idle = apply_tests.idle

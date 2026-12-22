@@ -1,4 +1,4 @@
-"""`wowlab char binds` (M14-06, docs/LAB_PLAN.md §16.2).
+"""`battlehoned char binds` (M14-06, docs/LAB_PLAN.md §16.2).
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -11,7 +11,7 @@ also holds a schema-1 `WowLab.lua` (M11-03) in another character folder.
 
 Inputs labelled `constructed` are boundary cases (L8): a character
 `bindings-cache.wtf` written by the test. Nothing here reads or writes a
-real install: `WOWLAB_WOW_ROOT` points at the copy, and the user data and
+real install: `BATTLEHONED_WOW_ROOT` points at the copy, and the user data and
 user config directories are redirected into `tmp_path`.
 """
 
@@ -27,7 +27,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -48,8 +48,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config

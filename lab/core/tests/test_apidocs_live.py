@@ -1,7 +1,7 @@
 """The client's API documentation on the owner's install, by hand (M25-22;
 ADR-0033 layer c). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_apidocs_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_apidocs_live.py -s
 
 Reads the documentation the derived fixture
 (`fixtures/macos-71309/derived/api-docs.json`) records, through the root's
@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import apidocs, casc
+from battlehoned import apidocs, casc
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

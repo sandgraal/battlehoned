@@ -31,7 +31,7 @@ import pytest
 from test_m20_13_schema_5_views import _v5
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, links
+from battlehoned import cli, install, labaddon, links
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_forever_"  # macos-70888's provenance row; tests may name it (L6)
@@ -47,10 +47,10 @@ runner = CliRunner()
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     wow = tmp_path / "World of Warcraft"
     wow.mkdir()
@@ -205,7 +205,7 @@ def test_a_client_with_no_room_gets_no_link_constructed() -> None:
     made = cli._profile_links("Sandgraal", "Rizzen", "us", version="1.13.2.30000", record=None)
     whys = [p.why for p in made.profiles if isinstance(p, links.NoLink)]
     assert len(whys) == len(made.profiles) == 2
-    assert all("no pages wowlab knows for this game version" in why for why in whys)
+    assert all("no pages battlehoned knows for this game version" in why for why in whys)
 
 
 @pytest.mark.parametrize(

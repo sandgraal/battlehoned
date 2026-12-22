@@ -31,8 +31,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gaps, layout, longpath, verdict
-from wowlab_core.install import discover
+from battlehoned import cli, gaps, layout, longpath, verdict
+from battlehoned.install import discover
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -52,18 +52,18 @@ WSL_MODE = stat.S_IFREG | 0o644
 # and `labaddon.LINKED_FILE` say it), "real folder" or "real file" by what the
 # file map has at the link's place.
 FOLDER_WORDS = (
-    "not followed; wowlab does not read through links, so it reads this only "
+    "not followed; battlehoned does not read through links, so it reads this only "
     "when the real folder is there"
 )
 FILE_WORDS = (
-    "not followed; wowlab does not read through links, so it reads this only "
+    "not followed; battlehoned does not read through links, so it reads this only "
     "when the real file is there"
 )
 UNKNOWN_NOTE = f"link (where it points is unknown), {FOLDER_WORDS}"
 # Where the file map cannot tell a folder from a file (no row, or one row for
 # both below the folder it hangs from): neither is named.
 ONE_WORDS = (
-    "not followed; wowlab does not read through links, so it reads this only "
+    "not followed; battlehoned does not read through links, so it reads this only "
     "when the real one is there"
 )
 UNKNOWN_FILE_NOTE = f"link (where it points is unknown), {FILE_WORDS}"
@@ -97,7 +97,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     install = tmp_path / "wow"
     install.mkdir()
     shutil.copy2(CAPTURE / ".build.info", install / ".build.info")
@@ -331,7 +331,7 @@ def test_a_flavor_folder_that_is_a_link_is_no_flavor_and_never_walked(
     ]
     result = CliRunner().invoke(cli.app, ["tree", "--root", str(root)])
     assert result.exit_code != 0
-    assert "has no flavor folder wowlab can read" in result.stderr  # M13-45
+    assert "has no flavor folder battlehoned can read" in result.stderr  # M13-45
 
 
 @pytest.mark.parametrize("install", [False, True], ids=["tree", "tree-install"])
@@ -343,7 +343,7 @@ def test_a_flavor_folder_that_became_a_link_after_discovery_is_never_walked_cons
     between discovery and the walk). `tree` judges it again by the walk's
     link test, as `explain` does, and never walks it: `Layout.inventory` is
     never called (M13-35)."""
-    from wowlab_core import install as install_mod
+    from battlehoned import install as install_mod
 
     flavor = root / FLAVOR
     _fake(monkeypatch, [flavor], WCI_LINK)
@@ -376,7 +376,7 @@ def test_a_flavor_folder_that_became_a_link_after_discovery_is_never_walked_cons
 def test_a_flavor_folder_that_became_a_link_says_so_in_text_constructed(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import install as install_mod
+    from battlehoned import install as install_mod
 
     _fake(monkeypatch, [root / FLAVOR], WCI_LINK)
     monkeypatch.setattr(install_mod, "is_link", lambda path, st: False)
@@ -384,7 +384,7 @@ def test_a_flavor_folder_that_became_a_link_says_so_in_text_constructed(
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines() == [f"{FLAVOR} in {root}"]
     assert result.stderr == (
-        f"{FLAVOR} is a link; wowlab does not read through links, so it reads this "
+        f"{FLAVOR} is a link; battlehoned does not read through links, so it reads this "
         "only when the real folder is there. Nothing in it is listed.\n"
     )
 

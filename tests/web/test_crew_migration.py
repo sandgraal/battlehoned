@@ -21,8 +21,8 @@ import pytest
 from test_sync_migration import MIGRATIONS, Postgres, _login, _q
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import crewsync, syncpacket, syncplan
-from wowlab_core.syncpacket import CharacterRef
+from battlehoned import crewsync, syncpacket, syncplan
+from battlehoned.syncpacket import CharacterRef
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_crew.sql"))
@@ -292,7 +292,7 @@ def test_deleting_a_player_takes_their_crew_rows(pg: Postgres) -> None:
         ("crew_sync", {}, True),
     ],
 )
-def test_the_database_and_wowlab_agree_on_every_crew_plan(
+def test_the_database_and_battlehoned_agree_on_every_crew_plan(
     pg: Postgres, kind: str, body: dict[str, Any], ok: bool
 ) -> None:
     now = datetime.now(UTC)

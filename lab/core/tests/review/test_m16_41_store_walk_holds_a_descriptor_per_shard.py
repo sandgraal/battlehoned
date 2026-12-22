@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix" or sys.platform == "win32", reason="file modes are a POSIX matter"
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
 _CHILD = """
 import os, resource, sys
 resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 SnapshotStore(sys.argv[1]).put_object(b"constructed: bytes new to the store\\n")
 """
 

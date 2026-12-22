@@ -22,7 +22,7 @@ from pathlib import Path
 
 import httpx
 
-from wowlab_core.gamedata import GameData, GameDataError, WagoSource
+from battlehoned.gamedata import GameData, GameDataError, WagoSource
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 TABLE = "ChrClasses"

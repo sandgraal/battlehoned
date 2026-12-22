@@ -1,4 +1,4 @@
-"""`wowlab sv merge` loader check: `probe` and identical snapshots (M11-24T).
+"""`battlehoned sv merge` loader check: `probe` and identical snapshots (M11-24T).
 
 Graders for M11-24, written before it (ADR-0013; `svmerge.py` is load-bearing,
 owner, 2026-09-29). Every grader of new behaviour carries one
@@ -30,8 +30,8 @@ Every expectation comes from docs/LAB_PLAN.md §13.4, the bullet
 
 Conductor rulings on M11-24T (2026-09-29), within the owner's ruling:
 
-1. (a) is a rule of `wowlab sv merge` on a per-character `WowLab.lua`, not of
-   the generic `wowlab_core.svmerge.merge`, which knows no file names. The
+1. (a) is a rule of `battlehoned sv merge` on a per-character `WowLab.lua`, not of
+   the generic `battlehoned.svmerge.merge`, which knows no file names. The
    M11-09T library graders still expect a plain `merge()` to list and take
    the probe like any other leaf.
 2. The probe is not a conflict: its paths appear in neither `conflicts` nor
@@ -96,7 +96,7 @@ from test_svmerge import (
     _under_probe,
 )
 
-from wowlab_core import guard, luadata
+from battlehoned import guard, luadata
 
 LAB_NOTE = "the Lab wrote WowLab.lua after that snapshot; the loader was not re-checked"
 PROBE_A = b'\r\n["probe"] = {\r\n["loads"] = 4,\r\n},\r\n'  # the first character's, as written
@@ -356,7 +356,7 @@ def _two_snapshots_after(flavor: Path) -> None:
     [_nothing_after, _one_snapshot_after, _two_snapshots_after],
     ids=["merge-at-once", "one-snapshot-then-merge", "two-snapshots-then-merge"],
 )
-def test_restore_of_wowlab_lua_then_merge_is_not_blamed_on_the_loader_constructed(
+def test_restore_of_battlehoned_lua_then_merge_is_not_blamed_on_the_loader_constructed(
     flavor: Path, after: Any
 ) -> None:
     _restore_after_a_login(flavor)
@@ -378,7 +378,7 @@ def test_restore_then_merge_prints_the_note_in_text_output_constructed(flavor: P
     assert (flavor / DBM).read_bytes() != REAL_DBM
 
 
-def _merge_gear_into_wowlab_lua() -> None:
+def _merge_gear_into_battlehoned_lua() -> None:
     """An earlier `sv merge` of the first character's `WowLab.lua` (another
     gear block, `loads` still 4): a committed guard write to that file."""
     ok(
@@ -401,7 +401,7 @@ def _merge_gear_into_wowlab_lua() -> None:
     [False, True],
     ids=["would-have-passed-disk-equal-loads", "would-have-refused-pair-equal-loads"],
 )
-def test_earlier_sv_merge_of_wowlab_lua_with_no_session_since_passes_with_the_note(
+def test_earlier_sv_merge_of_battlehoned_lua_with_no_session_since_passes_with_the_note(
     flavor: Path, then_snapshot: bool
 ) -> None:
     # Snapshot at 4, then a merge of the file itself. Without then_snapshot
@@ -411,7 +411,7 @@ def test_earlier_sv_merge_of_wowlab_lua_with_no_session_since_passes_with_the_no
     # newer side is the merge's own bytes (rule 1 of the amended ruling):
     # passed, with the note (conductor ruling 3).
     _snap("loads 4")
-    _merge_gear_into_wowlab_lua()
+    _merge_gear_into_battlehoned_lua()
     if then_snapshot:
         _snap("after the merge")
     result = _copy_within("--json")

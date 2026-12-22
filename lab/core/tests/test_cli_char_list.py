@@ -1,11 +1,11 @@
-"""`wowlab char list` (M12-09, docs/LAB_PLAN.md §14.4) through Typer's runner.
+"""`battlehoned char list` (M12-09, docs/LAB_PLAN.md §14.4) through Typer's runner.
 
 The install is a committed capture copied into `tmp_path` with its flavor
 folder named as its provenance row says (`_classic_beta_`), as
 `test_cli_char.py` does: `fixtures/macos/` (M11-03: two characters with a
 `WowLab.lua`, one character folder without one, and the `<Realm>/<First>/`
 twin that holds only `AddOns.txt`; since M16-35 the last two are listed with
-"no lab record") or `fixtures/macos-70058/` (M11-23: one character). `WOWLAB_WOW_ROOT` points at the copy and the user data directory
+"no lab record") or `fixtures/macos-70058/` (M11-23: one character). `BATTLEHONED_WOW_ROOT` points at the copy and the user data directory
 is redirected into `tmp_path`; nothing reads or writes a real install.
 
 Inputs labelled `constructed` (L8) are boundary and hostile cases: a
@@ -34,8 +34,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, snapshot, wtfconfig
-from wowlab_core.layout import Layout
+from battlehoned import cli, install, labaddon, snapshot, wtfconfig
+from battlehoned.layout import Layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -69,7 +69,7 @@ ROW = re.compile(
 )
 RLO = chr(0x202E)  # RIGHT-TO-LEFT OVERRIDE, Cf
 NOT_FOLLOWED = (
-    "a link, not followed; wowlab does not read through links, so it reads this only "
+    "a link, not followed; battlehoned does not read through links, so it reads this only "
     "when the real folder is there"
 )
 POSIX_PERMISSIONS = pytest.mark.skipif(
@@ -83,8 +83,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 def _install(capture: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -183,8 +183,8 @@ def test_char_list_lists_each_captured_character_once(flavor: Path) -> None:
     assert lines[5:] == [
         cli._CHAR_NOTES[0],
         "The time shown is the file's modification time: the client's last save, unless "
-        "something wrote the file since (a wowlab snap restore, undo or sv merge, or a copy); "
-        "wowlab char show also prints the time a current lab-addon recorded.",
+        "something wrote the file since (a battlehoned snap restore, undo or sv merge, or a copy); "
+        "battlehoned char show also prints the time a current lab-addon recorded.",
         # The twin row above already showed the run's first marker, so this
         # one is left out.
         "One row per folder: a renamed or transferred character (and a deleted one) "
@@ -347,7 +347,7 @@ def test_constructed_counts_past_the_total_bound_are_not_counted_and_not_an_erro
     result = ok("char", "list")
     rows = dict(_bare_rows(result.stdout))
     not_counted = (
-        "not counted: wowlab counts at most 800 bytes of these files in one listing, and the "
+        "not counted: battlehoned counts at most 800 bytes of these files in one listing, and the "
         "folders before this one used it up"
     )
     assert rows[f"1/{NO_ADDON}"] == (
@@ -448,7 +448,7 @@ def test_constructed_damaged_file_is_named_and_the_rest_listed_exit_1(flavor: Pa
     assert rows[1][1].startswith("not read: not SavedVariables data the parser accepts: line ")
     (line,) = result.stderr.split("\n")[:-1]
     assert line.startswith(
-        f"wowlab: could not read {file}: not SavedVariables data the parser accepts: line "
+        f"battlehoned: could not read {file}: not SavedVariables data the parser accepts: line "
     )
     assert result.stdout.split("\n")[0] == HEADING
 
@@ -464,7 +464,7 @@ def test_constructed_damaged_file_json_still_validates_exit_1(flavor: Path) -> N
     assert first.error is not None
     assert first.error.startswith("not SavedVariables data the parser accepts: line ")
     (line,) = result.stderr.split("\n")[:-1]
-    assert line == f"wowlab: could not read {file}: {first.error}"
+    assert line == f"battlehoned: could not read {file}: {first.error}"
 
 
 def test_constructed_unknown_schema_is_named_and_the_rest_listed(flavor: Path) -> None:
@@ -477,7 +477,7 @@ def test_constructed_unknown_schema_is_named_and_the_rest_listed(flavor: Path) -
         "written by another version of the lab-addon; nothing was read"
     )
     assert rows[FIRST] == "schema 1, saved by client 1.60.1.70009, spec id 1490"
-    assert "wowlab: could not read " in result.stderr and SECOND in result.stderr
+    assert "battlehoned: could not read " in result.stderr and SECOND in result.stderr
 
 
 def test_constructed_every_unreadable_file_is_named(flavor: Path) -> None:
@@ -488,7 +488,7 @@ def test_constructed_every_unreadable_file_is_named(flavor: Path) -> None:
     lines = result.stderr.split("\n")[:-1]
     assert len(lines) == 2
     assert SECOND in lines[0] and FIRST in lines[1]
-    assert all(line.startswith("wowlab: could not read ") for line in lines)
+    assert all(line.startswith("battlehoned: could not read ") for line in lines)
 
 
 # ─── order, accounts, nothing to list ────────────────────────────────────────
@@ -549,7 +549,7 @@ def test_constructed_unknown_account_is_a_usage_error(flavor: Path) -> None:
     unknown = run("char", "list", "--account", "Nobody")
     assert unknown.exit_code == cli.EXIT_USAGE
     assert unknown.stderr == (
-        f"wowlab: no account folder 'Nobody' (accounts wowlab could look inside: {ACCOUNT})\n"
+        f"battlehoned: no account folder 'Nobody' (accounts battlehoned could look inside: {ACCOUNT})\n"
     )
     assert unknown.stdout == ""
 
@@ -582,7 +582,7 @@ def test_constructed_nothing_to_list(flavor: Path) -> None:
     assert _rows(result.stdout) == []
     advice = (
         "No character folder here has a WowLab.lua (install the lab-addon with "
-        "`wowlab addon install lab`, log in on the character, then log out or /reload)."
+        "`battlehoned addon install lab`, log in on the character, then log out or /reload)."
     )
     assert lines[5] == advice
     report = cli.CharListReport.model_validate_json(ok("char", "list", "--json").stdout)
@@ -606,7 +606,7 @@ def test_constructed_nothing_to_list(flavor: Path) -> None:
     result = ok("char", "list")
     assert result.stdout == (
         "No character folder was found in any account (install the lab-addon with "
-        "`wowlab addon install lab`, log in on the character, then log out or /reload).\n"
+        "`battlehoned addon install lab`, log in on the character, then log out or /reload).\n"
     )
     named = ok("char", "list", "--account", ACCOUNT)
     assert named.stdout.startswith(f"No character folder was found in account {ACCOUNT} (")
@@ -614,7 +614,7 @@ def test_constructed_nothing_to_list(flavor: Path) -> None:
     assert report.characters == [] and report.not_looked_at == []
 
 
-# ─── what wowlab could not look at ───────────────────────────────────────────
+# ─── what battlehoned could not look at ───────────────────────────────────────────
 
 
 def _move_and_link(path: Path, tmp_path: Path, *, is_dir: bool) -> None:
@@ -633,7 +633,7 @@ def test_constructed_linked_character_folder_is_named_exit_1(flavor: Path, tmp_p
     lines = result.stdout.split("\n")
     assert lines[0] == (
         f"Account {ACCOUNT}: 3 character folders: 1 with a WowLab.lua, 1 without, 1 that "
-        f"wowlab could not look inside{TWINS}"
+        f"battlehoned could not look inside{TWINS}"
     )
     assert _rows(result.stdout) == [
         (SECOND, f"not read: could not look inside the character folder ({NOT_FOLLOWED})"),
@@ -642,7 +642,7 @@ def test_constructed_linked_character_folder_is_named_exit_1(flavor: Path, tmp_p
     assert _bare_rows(result.stdout) == BARE
     assert re.search(rf"^  {re.escape(SECOND)} +time unknown  not read: ", result.stdout, re.M)
     assert result.stderr == (
-        f"wowlab: could not look inside {ACCOUNT_DIR}/{SECOND} (the character folder): "
+        f"battlehoned: could not look inside {ACCOUNT_DIR}/{SECOND} (the character folder): "
         f"{NOT_FOLLOWED}\n"
     )
     report = cli.CharListReport.model_validate_json(run("char", "list", "--json").stdout)
@@ -664,7 +664,7 @@ def test_constructed_unlistable_saved_variables_folder_is_named_once(flavor: Pat
         "not read: could not look inside the character's SavedVariables folder (Permission denied)"
     )
     assert result.stderr == (
-        f"wowlab: could not look inside {ACCOUNT_DIR}/{SECOND}/SavedVariables (the "
+        f"battlehoned: could not look inside {ACCOUNT_DIR}/{SECOND}/SavedVariables (the "
         "character's SavedVariables folder): Permission denied\n"
     )
 
@@ -679,10 +679,10 @@ def test_constructed_linked_folder_above_the_characters_is_named_exit_1(
     assert result.exit_code == 1
     assert [c for c, _ in _rows(result.stdout)] == [SECOND, FIRST]
     assert (
-        "wowlab could not look inside 1 place where character folders can be (named on "
+        "battlehoned could not look inside 1 place where character folders can be (named on "
         "stderr); any character folder inside it is not listed." in result.stdout.split("\n")
     )
-    assert result.stderr == f"wowlab: could not look inside {other}/2: {NOT_FOLLOWED}\n"
+    assert result.stderr == f"battlehoned: could not look inside {other}/2: {NOT_FOLLOWED}\n"
     report = cli.CharListReport.model_validate_json(run("char", "list", "--json").stdout)
     assert [(n.path, n.reason, n.account) for n in report.not_looked_at] == [
         (f"{other}/2", NOT_FOLLOWED, "90000002#1")
@@ -704,11 +704,14 @@ def test_constructed_account_option_naming_a_linked_account_names_the_link(
     result = run("char", "list", "--account", linked)
     assert result.exit_code == 1
     assert result.stdout == (
-        f"No character folder was found in account {linked}, but wowlab could not look inside "
+        f"No character folder was found in account {linked}, but battlehoned could not look inside "
         "1 place where character folders can be (named on stderr); any character folder "
         "inside it is not listed.\n"
     )
-    assert result.stderr == f"wowlab: could not look inside WTF/Account/{linked}: {NOT_FOLLOWED}\n"
+    assert (
+        result.stderr
+        == f"battlehoned: could not look inside WTF/Account/{linked}: {NOT_FOLLOWED}\n"
+    )
     report = cli.CharListReport.model_validate_json(
         run("char", "list", "--account", linked, "--json").stdout
     )
@@ -717,7 +720,7 @@ def test_constructed_account_option_naming_a_linked_account_names_the_link(
     nowhere = run("char", "list", "--account", "Nobody")
     assert nowhere.exit_code == cli.EXIT_USAGE
     assert nowhere.stderr == (
-        f"wowlab: no account folder 'Nobody' (accounts wowlab could look inside: {ACCOUNT})\n"
+        f"battlehoned: no account folder 'Nobody' (accounts battlehoned could look inside: {ACCOUNT})\n"
     )
 
 
@@ -735,7 +738,8 @@ def test_constructed_account_option_is_folded_for_a_linked_account(
     result = run("char", "list", "--account", "linkedacct")
     assert result.exit_code == 1
     assert (
-        result.stderr == f"wowlab: could not look inside WTF/Account/LinkedAcct: {NOT_FOLLOWED}\n"
+        result.stderr
+        == f"battlehoned: could not look inside WTF/Account/LinkedAcct: {NOT_FOLLOWED}\n"
     )
     report = cli.CharListReport.model_validate_json(
         run("char", "list", "--account", "linkedacct", "--json").stdout
@@ -787,7 +791,7 @@ def test_constructed_hard_linked_copy_has_its_own_row_and_line(flavor: Path) -> 
     assert "not read" not in dict(_rows(result.stdout))["1/Linked-Copy"]
     assert (
         result.stderr
-        == f"wowlab: {ACCOUNT_DIR}/1/Linked-Copy/SavedVariables/WowLab.lua is {twin}\n"
+        == f"battlehoned: {ACCOUNT_DIR}/1/Linked-Copy/SavedVariables/WowLab.lua is {twin}\n"
     )
 
 
@@ -795,10 +799,10 @@ def test_constructed_hard_linked_copy_has_its_own_row_and_line(flavor: Path) -> 
 def test_constructed_nothing_listed_because_a_folder_could_not_be_looked_at(
     flavor: Path,
 ) -> None:
-    """No install advice when wowlab could not look: it says what it missed."""
+    """No install advice when battlehoned could not look: it says what it missed."""
     folder = flavor / ACCOUNT_DIR / "1"
     unseen = (
-        "wowlab could not look inside 1 place where character folders can be (named on "
+        "battlehoned could not look inside 1 place where character folders can be (named on "
         "stderr); any character folder inside it is not listed."
     )
     # With the digits folder unlistable, only the realm-name folder is listed
@@ -828,7 +832,7 @@ def test_constructed_nothing_listed_because_a_folder_could_not_be_looked_at(
     assert text.exit_code == named.exit_code == as_json.exit_code == 1
     assert text.stdout == f"No character folder was found in any account, but {unseen}\n"
     assert "install" not in text.stdout + named.stdout
-    assert text.stderr == f"wowlab: could not look inside {ACCOUNT_DIR}/1: Permission denied\n"
+    assert text.stderr == f"battlehoned: could not look inside {ACCOUNT_DIR}/1: Permission denied\n"
     assert named.stdout.startswith(f"No character folder was found in account {ACCOUNT}, but")
     report = cli.CharListReport.model_validate_json(as_json.stdout)
     assert report.characters == []
@@ -911,7 +915,7 @@ def test_constructed_permission_denied_reads_once(flavor: Path) -> None:
     assert result.exit_code == 1
     assert dict(_rows(result.stdout))[FIRST] == "not read: Permission denied"
     assert result.stderr == (
-        f"wowlab: could not read {ACCOUNT_DIR}/{FIRST}/SavedVariables/WowLab.lua: "
+        f"battlehoned: could not read {ACCOUNT_DIR}/{FIRST}/SavedVariables/WowLab.lua: "
         "Permission denied\n"
     )
 
@@ -931,7 +935,7 @@ def _terminal_safe(text: str) -> bool:
     sys.platform == "win32", reason="Windows forbids control characters 0-31 in file names"
 )
 def test_constructed_hostile_folder_names_are_escaped(flavor: Path) -> None:
-    names = {"Evil\nwowlab: restored 1 file": "Evil\\x0awowlab: restored 1 file"}
+    names = {"Evil\nbattlehoned: restored 1 file": "Evil\\x0abattlehoned: restored 1 file"}
     names[f"Evil{RLO}elif.gnp"] = "Evil\\xe2\\x80\\xaeelif.gnp"
     for name in names:
         _plant(flavor, f"1/{name}")
@@ -944,9 +948,9 @@ def test_constructed_hostile_folder_names_are_escaped(flavor: Path) -> None:
         assert name not in result.stdout
         (row,) = [ln for ln in result.stdout.split("\n") if f"1/{shown} " in ln]
         assert row.startswith(f"  1/{shown} ")
-    assert not any(ln.startswith("wowlab: restored") for ln in result.stdout.split("\n"))
+    assert not any(ln.startswith("battlehoned: restored") for ln in result.stdout.split("\n"))
     (line,) = result.stderr.split("\n")[:-1]
-    assert line.startswith(f"wowlab: could not read {ACCOUNT_DIR}/1/Bad\\xe2\\x80\\xaeName/")
+    assert line.startswith(f"battlehoned: could not read {ACCOUNT_DIR}/1/Bad\\xe2\\x80\\xaeName/")
     report = cli.CharListReport.model_validate_json(run("char", "list", "--json").stdout)
     labels = {e.label for e in report.characters}
     assert set(names) <= labels and f"Bad{RLO}Name" in labels
@@ -1045,13 +1049,13 @@ def test_constructed_char_show_and_char_list_refuse_the_same_variants(
     assert dict(_rows(listed.stdout))[FIRST] == f"not read: {reason}"
     shown = run("char", "show", "--character", FIRST)
     assert shown.exit_code == 1
-    assert shown.stderr == f"wowlab: {FIRST}: {reason}\n"
+    assert shown.stderr == f"battlehoned: {FIRST}: {reason}\n"
 
 
 # ─── the suggested `char show` command (round 5 of the M12-09 review) ───────
 
 QUOTED_REALM = "Kel'Thuzad Argent Dawn"  # constructed: a space and an apostrophe
-SUGGESTED = re.compile(r"`(wowlab char show [^`]*)` reads this one on its own")
+SUGGESTED = re.compile(r"`(battlehoned char show [^`]*)` reads this one on its own")
 
 
 def _suggested(text: str) -> list[str]:
@@ -1076,7 +1080,7 @@ def test_constructed_suggested_char_show_is_shell_quoted_and_names_the_flavor(
         fh.truncate(labaddon.MAX_SURVEY_BYTES + 1)
     root = flavor.parent
     given = ["--root", str(root)] if given_root else []
-    want = ["wowlab", "char", "show", *given, "--flavor", FLAVOR]
+    want = ["battlehoned", "char", "show", *given, "--flavor", FLAVOR]
     want += ["--account", ACCOUNT, "--character", who]
     text = run("char", "list", *given)
     assert text.exit_code == 1

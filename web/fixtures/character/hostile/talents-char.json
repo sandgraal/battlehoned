@@ -1736,8 +1736,8 @@
       ],
       "notes": [
         "Rows are read from each node's height in the tables; an edge leads from a node to the node it opens, which is read as the lower one.",
-        "A gate's counted nodes and the nodes it locks are wowlab's reading of the tables, not yet confirmed in the game.",
-        "A class tree is three trees side by side in one: wowlab reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
+        "A gate's counted nodes and the nodes it locks are battlehoned's reading of the tables, not yet confirmed in the game.",
+        "A class tree is three trees side by side in one: battlehoned reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
         "Checked against build 1.60.1.70888's exported tables only: not hotfixes the server sends, and not what the character has learned or can afford when it applies the plan."
       ]
     },
@@ -2154,11 +2154,11 @@
       "The talents were recorded by client 1.60.1.71139; the tree and maximum ranks are build 1.60.1.70888's, so a rank the tables refuse may be the build change, not the character.",
       "The tables do not confirm whether the trees are the same in both builds.",
       "The talents are the class talents the lab-addon recorded at the character's last logout or /reload, not changes made since; the loadout string is the one the game exported then.",
-      "The recorded rank is taken as the one the character committed; wowlab cannot yet tell whether it also counts a change not yet applied, or ranks the game grants rather than the character buys.",
+      "The recorded rank is taken as the one the character committed; battlehoned cannot yet tell whether it also counts a change not yet applied, or ranks the game grants rather than the character buys.",
       "The class is the one the build's specialization table gives the recorded spec 1490.",
       "Rows are read from each node's height in the tables; an edge leads from a node to the node it opens, which is read as the lower one.",
-      "A gate's counted nodes and the nodes it locks are wowlab's reading of the tables, not yet confirmed in the game.",
-      "A class tree is three trees side by side in one: wowlab reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
+      "A gate's counted nodes and the nodes it locks are battlehoned's reading of the tables, not yet confirmed in the game.",
+      "A class tree is three trees side by side in one: battlehoned reads them, left to right, from the tables' outermost node groups, and counts a gate's points in its own tree [verify].",
       "Checked against build 1.60.1.70888's exported tables only: not hotfixes the server sends, and not what the character has learned or can afford when it applies the plan.",
       "A plan is data: nothing here changes the game. The game keeps talents on its server, so a plan is applied in the game's talent window."
     ]

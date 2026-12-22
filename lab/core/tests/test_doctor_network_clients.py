@@ -10,7 +10,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from wowlab_core.cli import _cmd_doctor
+from battlehoned.cli import _cmd_doctor
 
 PACKAGE = Path(_cmd_doctor.__file__).resolve().parents[1]
 
@@ -29,7 +29,7 @@ def _network_modules() -> set[str]:
                 names = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
                 names = [node.module or "", *(a.name for a in node.names)]
-            if any(n in ("httpx", "httpsget", "wowlab_core.httpsget") for n in names):
+            if any(n in ("httpx", "httpsget", "battlehoned.httpsget") for n in names):
                 found.add(path.stem)
     return found
 

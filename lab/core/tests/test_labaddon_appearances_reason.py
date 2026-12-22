@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ACCOUNT = "WTF/Account/90000001#6/1"

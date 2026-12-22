@@ -4,7 +4,7 @@
 in one sentence and leaves the companion to finish by itself after the next
 play session, instead of ending in an error."
 
-On the capture-based Forever install, two runs of `wowlab setup` with every
+On the capture-based Forever install, two runs of `battlehoned setup` with every
 answer yes:
 
 - a first-time player: the lab-addon was just installed, so no character has
@@ -13,7 +13,7 @@ answer yes:
   `realm_absent`) and no combat log naming it.
 
 Both end with nothing sent, `shown` still False, so the companion is neither
-set to start at login nor started, and the last thing said is "Run wowlab
+set to start at login nor started, and the last thing said is "Run battlehoned
 setup again then", with no word of playing a character. The companion cannot
 finish anything by itself: it never runs. The positive control is the
 committed first run with a record and a log, where the companion is set up.
@@ -39,7 +39,7 @@ from test_cli_sync import (  # noqa: F401
     user_data,
 )
 
-from wowlab_core import sync
+from battlehoned import sync
 
 
 def _said(output: str) -> str:

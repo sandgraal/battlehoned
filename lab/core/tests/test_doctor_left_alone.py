@@ -6,10 +6,10 @@ the record's free-text note. The write gate now lists them on the record
 (`HistoryRecord.paths_left`, graded in `test_guard_left_alone_m16_84.py`),
 and the problem names each one, relative to the flavor folder and with the
 flavor folder named once, grouped by what the file holds as doctor reads it
-now: still wowlab's change, changed by another program since, already what
-was there before, unknown, or never written by wowlab (a refused path,
+now: still battlehoned's change, changed by another program since, already what
+was there before, unknown, or never written by battlehoned (a refused path,
 which undo leaves alone), and whether it is there at all. Names are escaped
-as they print, after `--redact` has seen them as stored; `wowlab undo
+as they print, after `--redact` has seen them as stored; `battlehoned undo
 --expect <id>` stays last, except for a change that wrote nothing, where
 the problem says there is nothing for undo to put back and that the
 next change clears it, with no command.
@@ -49,27 +49,27 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install, redact
+from battlehoned import cli, guard, install, redact
 
 CONFIG = "WTF/Config.wtf"
 SAVED = f"WTF/Account/{ACCOUNT}/SavedVariables/Constructed.lua"
-CHANGED = b"constructed by wowlab\n"
+CHANGED = b"constructed by battlehoned\n"
 OTHER = b"constructed by another program\n"
 OTHER_AGAIN = b"constructed by another program, again\n"
 
 THE_GAME = "such as the game when it saves your settings or addon data"
 CAUSE = f"another program, {THE_GAME}"
-LEAD = "the last change wowlab made failed, and putting the files back did not finish"
+LEAD = "the last change battlehoned made failed, and putting the files back did not finish"
 TAIL = (
     "To put back what was there before the change, close the game and run this; it puts "
     "back every file the change wrote or deleted, including anything the game has saved to "
-    "them since, but the undo keeps a copy and running wowlab undo again next, before you "
-    "play, brings them back: wowlab undo --expect "
+    "them since, but the undo keeps a copy and running battlehoned undo again next, before you "
+    "play, brings them back: battlehoned undo --expect "
 )
-NOTHING_LEAD = "the last change wowlab made failed before it changed any file"
+NOTHING_LEAD = "the last change battlehoned made failed before it changed any file"
 NOTHING = (
-    "wowlab changed no file, so there is nothing for undo to put back, and undo leaves this "
-    "record as it is; wowlab doctor stops reporting it after wowlab's next change."
+    "battlehoned changed no file, so there is nothing for undo to put back, and undo leaves this "
+    "record as it is; battlehoned doctor stops reporting it after battlehoned's next change."
 )
 
 # A file name holding U+202E, which reverses the text after it: the gate
@@ -171,7 +171,7 @@ def _fail_with_a_refused_write(root: Path, flavor: Path, *, also: bool = True) -
     """The change writes Config.wtf's neighbour (unless not `also`); another
     program changes Config.wtf after the pre-write snapshot, so the gate
     refuses to write it; the program changes it again before the exit.
-    wowlab never wrote Config.wtf. The record's id."""
+    battlehoned never wrote Config.wtf. The record's id."""
     config = flavor / CONFIG
     with pytest.raises(guard.GuardError):  # noqa: SIM117 - the exit is what rolls back
         with guard.transaction(_discovered(root), label="constructed: refused") as tx:
@@ -246,7 +246,7 @@ def test_a_file_another_program_changed_since_constructed(root: Path, flavor: Pa
     record_id = _fail_leaving(root, flavor, CONFIG)
     expected = (
         f"{LEAD} (record {record_id}): in {FLAVOR}, {CAUSE}, has changed WTF/Config.wtf "
-        f"since wowlab's change. {TAIL}{record_id}"
+        f"since battlehoned's change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
     data = _json()
@@ -258,19 +258,19 @@ def test_two_files_another_program_changed_since_constructed(root: Path, flavor:
     record_id = _fail_leaving(root, flavor, SAVED, CONFIG)
     expected = (
         f"{LEAD} (record {record_id}): in {FLAVOR}, {CAUSE}, has changed {SAVED} and {CONFIG} "
-        f"since wowlab's change. {TAIL}{record_id}"
+        f"since battlehoned's change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
     # Sorted, so the same record always prints the same line.
     assert _left(_json()) == [(SAVED, "changed_since", True), (CONFIG, "changed_since", True)]
 
 
-def test_a_file_wowlab_deleted_and_another_program_recreated_constructed(
+def test_a_file_battlehoned_deleted_and_another_program_recreated_constructed(
     root: Path, flavor: Path
 ) -> None:
-    """wowlab deleted the file; another program then wrote it again with
-    other bytes, so the rollback left it. The sentence says "since wowlab's
-    change", not "since wowlab wrote it": wowlab wrote nothing there."""
+    """battlehoned deleted the file; another program then wrote it again with
+    other bytes, so the rollback left it. The sentence says "since battlehoned's
+    change", not "since battlehoned wrote it": battlehoned wrote nothing there."""
 
     def body(tx: Any) -> None:
         tx.delete(CONFIG)
@@ -281,11 +281,11 @@ def test_a_file_wowlab_deleted_and_another_program_recreated_constructed(
     assert change.after is None, "positive control: the change deleted it"
     expected = (
         f"{LEAD} (record {record_id}): in {FLAVOR}, {CAUSE}, has changed WTF/Config.wtf "
-        f"since wowlab's change. {TAIL}{record_id}"
+        f"since battlehoned's change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
     assert _left(_json()) == [(CONFIG, "changed_since", True)]
-    assert "wowlab wrote" not in expected
+    assert "battlehoned wrote" not in expected
 
 
 def test_a_file_another_program_deleted_since_constructed(root: Path, flavor: Path) -> None:
@@ -296,7 +296,7 @@ def test_a_file_another_program_deleted_since_constructed(root: Path, flavor: Pa
     record_id = _fail(root, body)
     expected = (
         f"{LEAD} (record {record_id}): in {FLAVOR}, {CAUSE}, has deleted WTF/Config.wtf "
-        f"since wowlab's change. {TAIL}{record_id}"
+        f"since battlehoned's change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
     assert _left(_json()) == [(CONFIG, "changed_since", False)]
@@ -307,11 +307,11 @@ def test_a_file_the_system_refused_to_put_back_still_holds_the_change_constructe
 ) -> None:
     record_id = _fail_refused_rollback(root, flavor, CONFIG)
     expected = (
-        f"{LEAD} (record {record_id}): in {FLAVOR}, WTF/Config.wtf still holds wowlab's "
+        f"{LEAD} (record {record_id}): in {FLAVOR}, WTF/Config.wtf still holds battlehoned's "
         f"change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
-    assert _left(_json()) == [(CONFIG, "wowlab_change", True)]
+    assert _left(_json()) == [(CONFIG, "battlehoned_change", True)]
 
 
 def test_a_deleted_file_the_system_refused_to_put_back_is_still_deleted_constructed(
@@ -320,10 +320,10 @@ def test_a_deleted_file_the_system_refused_to_put_back_is_still_deleted_construc
     record_id = _fail_refused_rollback(root, flavor, CONFIG, delete=True)
     expected = (
         f"{LEAD} (record {record_id}): in {FLAVOR}, WTF/Config.wtf is still deleted, as "
-        f"wowlab's change left it. {TAIL}{record_id}"
+        f"battlehoned's change left it. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
-    assert _left(_json()) == [(CONFIG, "wowlab_change", False)]
+    assert _left(_json()) == [(CONFIG, "battlehoned_change", False)]
 
 
 def test_files_in_different_states_are_named_in_groups_constructed(
@@ -331,8 +331,8 @@ def test_files_in_different_states_are_named_in_groups_constructed(
 ) -> None:
     record_id = _fail_refused_rollback(root, flavor, CONFIG, SAVED)
     expected = (
-        f"{LEAD} (record {record_id}): in {FLAVOR}, WTF/Config.wtf still holds wowlab's "
-        f"change; {CAUSE}, has changed {SAVED} since wowlab's change. {TAIL}{record_id}"
+        f"{LEAD} (record {record_id}): in {FLAVOR}, WTF/Config.wtf still holds battlehoned's "
+        f"change; {CAUSE}, has changed {SAVED} since battlehoned's change. {TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
 
@@ -350,7 +350,7 @@ def test_a_file_already_back_as_before_constructed(root: Path, flavor: Path) -> 
 
 
 def test_a_created_file_since_removed_is_gone_again_constructed(root: Path, flavor: Path) -> None:
-    """wowlab created the file; another program changed it, so the rollback
+    """battlehoned created the file; another program changed it, so the rollback
     left it; then the file was removed: it is gone again, as before."""
     record_id = _fail_leaving(root, flavor, SAVED)
     (flavor / SAVED).unlink()
@@ -368,8 +368,8 @@ def test_a_file_doctor_cannot_read_constructed(
     record_id = _fail_leaving(root, flavor, CONFIG)
     monkeypatch.setattr(cli, "_hash_now", lambda root, path: (False, None))
     expected = (
-        f"{LEAD} (record {record_id}): in {FLAVOR}, wowlab could not put back WTF/Config.wtf, "
-        f"which holds either wowlab's change or what {CAUSE}, has written to it since. "
+        f"{LEAD} (record {record_id}): in {FLAVOR}, battlehoned could not put back WTF/Config.wtf, "
+        f"which holds either battlehoned's change or what {CAUSE}, has written to it since. "
         f"{TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
@@ -392,7 +392,7 @@ def test_a_record_of_a_flavor_doctor_did_not_find_is_not_read_constructed(
     monkeypatch.setattr(guard, "history", elsewhere)
     monkeypatch.setattr(cli, "_hash_now", lambda root, path: pytest.fail("read the install"))
     assert _left(_json()) == [(CONFIG, "unknown", None)]
-    assert "wowlab could not put back WTF/Config.wtf" in _json_problem(record_id, _json())
+    assert "battlehoned could not put back WTF/Config.wtf" in _json_problem(record_id, _json())
 
 
 @pytest.mark.skipif(os.name == "nt", reason="a symbolic link needs a privilege on Windows")
@@ -411,14 +411,16 @@ def test_an_install_named_through_a_link_is_still_read_constructed(
     assert "has changed WTF/Config.wtf" in _json_problem(record_id, _json())
 
 
-def test_a_file_wowlab_never_wrote_is_left_by_undo_constructed(root: Path, flavor: Path) -> None:
+def test_a_file_battlehoned_never_wrote_is_left_by_undo_constructed(
+    root: Path, flavor: Path
+) -> None:
     """The gate refused to write Config.wtf (another program changed it
     first), and the program changed it again: the record lists it, the
-    problem says wowlab did not write it and undo leaves it, and undo does."""
+    problem says battlehoned did not write it and undo leaves it, and undo does."""
     record_id = _fail_with_a_refused_write(root, flavor)
     expected = (
-        f"{LEAD} (record {record_id}): in {FLAVOR}, wowlab did not write WTF/Config.wtf, "
-        "which another program changed while wowlab was working, and undo leaves it as it is. "
+        f"{LEAD} (record {record_id}): in {FLAVOR}, battlehoned did not write WTF/Config.wtf, "
+        "which another program changed while battlehoned was working, and undo leaves it as it is. "
         f"{TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
@@ -432,15 +434,15 @@ def test_a_change_that_wrote_nothing_says_the_next_change_clears_it_constructed(
     root: Path, flavor: Path
 ) -> None:
     """The change's only write was refused: it wrote nothing, so the problem
-    says there is nothing for undo to put back and that wowlab's next change
+    says there is nothing for undo to put back and that battlehoned's next change
     clears it, and offers no command. Both halves are checked: `undo`
     records nothing for such a record (doctor still reports it), and the
     next change does clear it."""
     record_id = _fail_with_a_refused_write(root, flavor, also=False)
     assert guard.history()[-1].paths == ()
     expected = (
-        f"{NOTHING_LEAD} (record {record_id}): in {FLAVOR}, wowlab did not write "
-        "WTF/Config.wtf, which another program changed while wowlab was working, and undo "
+        f"{NOTHING_LEAD} (record {record_id}): in {FLAVOR}, battlehoned did not write "
+        "WTF/Config.wtf, which another program changed while battlehoned was working, and undo "
         f"leaves it as it is. {NOTHING}"
     )
     assert _both(record_id) == (expected, expected)
@@ -448,7 +450,7 @@ def test_a_change_that_wrote_nothing_says_the_next_change_clears_it_constructed(
     assert data["store"]["last_transaction"]["paths"] == 0
     assert _left(data) == [(CONFIG, "not_written", None)]
 
-    assert "wowlab undo" not in expected
+    assert "battlehoned undo" not in expected
 
     ok("undo", "--expect", record_id, "--yes")
     assert (flavor / CONFIG).read_bytes() == OTHER_AGAIN
@@ -462,12 +464,10 @@ def test_a_change_that_wrote_nothing_says_the_next_change_clears_it_constructed(
     assert not json.loads(after.stdout)["problems"]
 
 
-FOLDERS_LEAD = (
-    "the last change wowlab made failed after it created folders and before it changed any file"
-)
+FOLDERS_LEAD = "the last change battlehoned made failed after it created folders and before it changed any file"
 FOLDERS_TAIL = (
-    "undo removes the folders it created if they are empty and records the undo, and wowlab "
-    "doctor stops reporting this change: wowlab undo --expect "
+    "undo removes the folders it created if they are empty and records the undo, and battlehoned "
+    "doctor stops reporting this change: battlehoned undo --expect "
 )
 # A file under three folders the change creates (constructed names).
 IN_NEW_FOLDERS = f"WTF/Account/{ACCOUNT}/Labnewrealm/Labnewchar/SavedVariables/Constructed.lua"
@@ -477,15 +477,15 @@ def test_a_change_that_created_folders_but_no_file_offers_undo_constructed(
     root: Path, flavor: Path
 ) -> None:
     """The gate creates the three folders, then another program writes the
-    file just as wowlab would: the write is refused after the folders were
+    file just as battlehoned would: the write is refused after the folders were
     made, so the record has no paths but three folders, which the rollback
     cannot remove (the other program's file is in them). `undo` does act on
     such a record (it removes the folders if empty and records itself), so
     the problem offers it, last; and running it clears the problem."""
 
     def foreign(found: Any, *args: Any, **kwargs: Any) -> None:
-        found.path.write_bytes(OTHER)  # another program, as wowlab writes
-        raise guard._changed(found.rel, "was written by another program as wowlab wrote it")
+        found.path.write_bytes(OTHER)  # another program, as battlehoned writes
+        raise guard._changed(found.rel, "was written by another program as battlehoned wrote it")
 
     with pytest.MonkeyPatch.context() as patched:  # noqa: SIM117 - the exit is what rolls back
         with pytest.raises(guard.GuardError):
@@ -501,8 +501,8 @@ def test_a_change_that_created_folders_but_no_file_offers_undo_constructed(
     record_id = last.id
 
     expected = (
-        f"{FOLDERS_LEAD} (record {record_id}): in {FLAVOR}, wowlab did not write "
-        f"{IN_NEW_FOLDERS}, which another program changed while wowlab was working, and undo "
+        f"{FOLDERS_LEAD} (record {record_id}): in {FLAVOR}, battlehoned did not write "
+        f"{IN_NEW_FOLDERS}, which another program changed while battlehoned was working, and undo "
         f"leaves it as it is. {FOLDERS_TAIL}{record_id}"
     )
     assert _both(record_id) == (expected, expected)
@@ -521,7 +521,7 @@ def test_a_change_that_created_folders_but_no_file_offers_undo_constructed(
 def test_a_change_that_created_folders_and_names_no_file_constructed() -> None:
     problem = cli._rollback_unfinished("00000001-0123abcd", [], "_x_", paths=0, created_dirs=2)
     assert problem == (
-        f"{FOLDERS_LEAD} (record 00000001-0123abcd): wowlab could not remove every folder it "
+        f"{FOLDERS_LEAD} (record 00000001-0123abcd): battlehoned could not remove every folder it "
         f"created. {FOLDERS_TAIL}00000001-0123abcd"
     )
 
@@ -530,7 +530,7 @@ def test_a_change_that_wrote_nothing_and_names_no_file_constructed() -> None:
     problem = cli._rollback_unfinished("00000001-0123abcd", [], "_x_", paths=0)
     assert problem == (
         f"{NOTHING_LEAD} (record 00000001-0123abcd): another program, {THE_GAME}, changed a "
-        f"file while wowlab was working. {NOTHING}"
+        f"file while battlehoned was working. {NOTHING}"
     )
 
 
@@ -541,31 +541,31 @@ def _left_path(path: str, now: str, exists: bool | None) -> Any:
 def test_three_files_are_listed_with_commas_constructed() -> None:
     left = [_left_path(p, "changed_since", True) for p in ("WTF/a", "WTF/b", "WTF/c")]
     problem = cli._rollback_unfinished("00000001-0123abcd", left, "_x_")
-    assert f"in _x_, {CAUSE}, has changed WTF/a, WTF/b and WTF/c since wowlab's change." in (
+    assert f"in _x_, {CAUSE}, has changed WTF/a, WTF/b and WTF/c since battlehoned's change." in (
         problem
     )
-    assert problem.endswith(": wowlab undo --expect 00000001-0123abcd")
+    assert problem.endswith(": battlehoned undo --expect 00000001-0123abcd")
 
 
 @pytest.mark.parametrize(
     ("now", "exists", "said"),
     [
         pytest.param(
-            "wowlab_change",
+            "battlehoned_change",
             True,
-            "WTF/a and WTF/b still hold wowlab's change",
+            "WTF/a and WTF/b still hold battlehoned's change",
             id="constructed-still-holds",
         ),
         pytest.param(
-            "wowlab_change",
+            "battlehoned_change",
             False,
-            "WTF/a and WTF/b are still deleted, as wowlab's change left them",
+            "WTF/a and WTF/b are still deleted, as battlehoned's change left them",
             id="constructed-still-deleted",
         ),
         pytest.param(
             "changed_since",
             False,
-            f"{CAUSE}, has deleted WTF/a and WTF/b since wowlab's change",
+            f"{CAUSE}, has deleted WTF/a and WTF/b since battlehoned's change",
             id="constructed-deleted-since",
         ),
         pytest.param(
@@ -583,14 +583,14 @@ def test_three_files_are_listed_with_commas_constructed() -> None:
         pytest.param(
             "unknown",
             None,
-            "wowlab could not put back WTF/a and WTF/b, which hold either wowlab's change or "
+            "battlehoned could not put back WTF/a and WTF/b, which hold either battlehoned's change or "
             f"what {CAUSE}, has written to them since",
             id="constructed-unknown",
         ),
         pytest.param(
             "not_written",
             None,
-            "wowlab did not write WTF/a and WTF/b, which another program changed while wowlab "
+            "battlehoned did not write WTF/a and WTF/b, which another program changed while battlehoned "
             "was working, and undo leaves them as they are",
             id="constructed-not-written",
         ),
@@ -611,8 +611,8 @@ def test_a_record_that_lists_no_file_keeps_a_sentence_without_names_constructed(
     problem = cli._rollback_unfinished(record_id)
     assert problem == cli._rollback_unfinished(record_id, [], "_x_")
     assert problem == (
-        f"{LEAD} (record {record_id}): {CAUSE}, may have changed a file while wowlab was "
-        f"writing or since, or a file may still hold wowlab's change. {TAIL}{record_id}"
+        f"{LEAD} (record {record_id}): {CAUSE}, may have changed a file while battlehoned was "
+        f"writing or since, or a file may still hold battlehoned's change. {TAIL}{record_id}"
     )
     assert "brings it back" not in problem
 
@@ -644,7 +644,7 @@ def test_a_bidi_mark_in_a_left_file_name_prints_escaped_constructed(
     assert "\u202e" not in text.stdout
     problem = _problem(text.stdout)
     assert f"has changed {BIDI_PRINTED} since" in problem
-    assert problem.endswith(f": wowlab undo --expect {record_id}")
+    assert problem.endswith(f": battlehoned undo --expect {record_id}")
 
     result = run("doctor", "--json")
     assert "\u202e" not in result.stdout, "--json is ASCII"
@@ -674,7 +674,7 @@ def test_control_and_format_characters_in_a_name_are_escaped_as_printed_construc
     cli._say(problem)
     printed = capsys.readouterr().out
     assert not any(c in printed for c in "\x1b\x07\u2028\u200f")
-    assert printed.endswith(": wowlab undo --expect 00000001-0123abcd\n")
+    assert printed.endswith(": battlehoned undo --expect 00000001-0123abcd\n")
 
 
 # ─── redacted ────────────────────────────────────────────────────────────────
@@ -690,7 +690,7 @@ def test_redact_hides_the_account_in_a_left_file_constructed(root: Path, flavor:
     problem = _problem(text.stdout)
     assert f"in {FLAVOR}, {CAUSE}, has changed {redacted_path} since" in problem
     # The record id names nobody and stays: the command is still the line's end.
-    assert problem.endswith(f": wowlab undo --expect {record_id}")
+    assert problem.endswith(f": battlehoned undo --expect {record_id}")
 
     result = run("doctor", "--json", "--redact")
     assert ACCOUNT not in result.stdout
@@ -746,7 +746,7 @@ def test_redact_hides_an_account_whose_name_prints_escaped_constructed(
     # The gate logs the path it left; a lone surrogate in a captured log
     # line cannot cross to the pytest-xdist controller, so the library's log
     # stays out of pytest's capture here.
-    monkeypatch.setattr(logging.getLogger("wowlab_core"), "propagate", False)
+    monkeypatch.setattr(logging.getLogger("battlehoned"), "propagate", False)
     rel = f"WTF/Account/{account}/SavedVariables/Constructed.lua"
     record_id = _fail_leaving(root, flavor, rel)
     stem = account[:11]  # the ASCII part before the escaped character

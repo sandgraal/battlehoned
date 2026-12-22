@@ -19,7 +19,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, snapshot
+from battlehoned import cli, install, labaddon, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -72,8 +72,8 @@ def test_constructed_char_show_names_a_flavor_folder_linked_mid_read(
     done = CliRunner().invoke(cli.app, ["char", "show", "--character", CHAR_A])
     assert done.exit_code not in (0, None), done.output
     assert done.stderr == (
-        f"wowlab: {CHAR_REL} is reached through a linked folder: {FLAVOR} became a link "
-        "while wowlab read it; run the command again\n"
+        f"battlehoned: {CHAR_REL} is reached through a linked folder: {FLAVOR} became a link "
+        "while battlehoned read it; run the command again\n"
     ), done.stderr
     assert done.stdout == ""
 
@@ -84,13 +84,13 @@ def test_the_flavor_folder_itself_is_named_by_its_name(tmp_path: Path) -> None:
     path = flavor / "WTF" / "Config.wtf"
     through = snapshot.LinkedPathError(path, flavor, final=False, within=flavor)
     assert str(through) == (
-        "WTF/Config.wtf is reached through a linked folder, Flavor-constructed; wowlab does "
+        "WTF/Config.wtf is reached through a linked folder, Flavor-constructed; battlehoned does "
         "not read through links, so it reads this only when the real folder is there"
     )
     changed = snapshot.LinkedPathError(path, flavor, final=False).changed_while_read(flavor)
     assert str(changed) == (
         "WTF/Config.wtf is reached through a linked folder: Flavor-constructed became a link "
-        "while wowlab read it; run the command again"
+        "while battlehoned read it; run the command again"
     )
     assert changed.folder == flavor
     # A folder below the flavor folder keeps its relative name.

@@ -1,4 +1,4 @@
-"""`wowlab_core.verdict`: the file map's Edit cell as a level and in words (M13-21).
+"""`battlehoned.verdict`: the file map's Edit cell as a level and in words (M13-21).
 
 The first test walks the packaged `filemap.toml`, so a new Edit cell outside
 the fixed mapping fails it. The rest use rows from the packaged map. The
@@ -18,14 +18,14 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, guard, verdict
-from wowlab_core.filemap import FileMapEntry
-from wowlab_core.verdict import Verdict, edit_level, restorable, tier_words, verdict_of
+from battlehoned import cli, filemap, guard, verdict
+from battlehoned.filemap import FileMapEntry
+from battlehoned.verdict import Verdict, edit_level, restorable, tier_words, verdict_of
 
 _CAPTURE = Path(__file__).resolve().parent / "fixtures" / "macos"
 _FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
-_GATE = "yes, through wowlab's write gate only, with the client closed"
-_UNKNOWN = "no file-map row; wowlab does not know what this file is"
+_GATE = "yes, through battlehoned's write gate only, with the client closed"
+_UNKNOWN = "no file-map row; battlehoned does not know what this file is"
 _UNKNOWN_RESTORED = (
     _UNKNOWN
     + "; a whole snapshot restore puts it back like any file here (it skips only Edit `no` files)"
@@ -93,7 +93,7 @@ def _entry(entry_id: str) -> FileMapEntry:
                 level="no",
                 restorable=False,
                 server_may_replace=False,
-                words="no; wowlab never writes it",
+                words="no; battlehoned never writes it",
             ),
         ),
         (
@@ -104,7 +104,7 @@ def _entry(entry_id: str) -> FileMapEntry:
                 level="no",
                 restorable=True,
                 server_may_replace=False,
-                words="no; wowlab leaves it alone (a restore writes it only if you name it "
+                words="no; battlehoned leaves it alone (a restore writes it only if you name it "
                 "with --paths)",
             ),
         ),
@@ -116,7 +116,7 @@ def _entry(entry_id: str) -> FileMapEntry:
                 level="not_applicable",
                 restorable=False,
                 server_may_replace=False,
-                words="n/a; not a file wowlab touches",
+                words="n/a; not a file battlehoned touches",
             ),
         ),
         (
@@ -167,7 +167,7 @@ def test_server_may_replace_is_a_field_not_only_words() -> None:
         v = verdict_of(entry, "flavor", "WTF/x")
         assert v.server_may_replace is True
         assert v.words == (
-            _GATE + "; the server may replace it at login (sync settings: wowlab doctor)"
+            _GATE + "; the server may replace it at login (sync settings: battlehoned doctor)"
         )
     others = [e for e in filemap.load().entries if e.edit != "gate (server may replace)"]
     assert not any(verdict_of(e, "flavor", "WTF/x").server_may_replace for e in others)
@@ -287,7 +287,7 @@ def test_a_no_file_the_gate_refuses_is_never_written() -> None:
     entry = _entry("savedvariables-backup")
     v = verdict_of(entry, "flavor", "wtf/Account/A/SavedVariables/X.lua.bak")
     assert v.restorable is False
-    assert v.words == "no; wowlab never writes it"
+    assert v.words == "no; battlehoned never writes it"
 
 
 def test_every_folder_has_no_restorable_answer() -> None:
@@ -305,7 +305,7 @@ def test_every_folder_has_no_restorable_answer() -> None:
         level="unclassified",
         restorable=None,
         server_may_replace=False,
-        words="no file-map row; wowlab does not know what this folder is",
+        words="no file-map row; battlehoned does not know what this folder is",
     )
 
 
@@ -319,15 +319,15 @@ def test_a_no_folder_names_files_for_paths() -> None:
         level="no",
         restorable=None,
         server_may_replace=False,
-        words="no; wowlab leaves the files in it alone "
+        words="no; battlehoned leaves the files in it alone "
         "(a restore writes one only if you name that file with --paths)",
     )
     outside = verdict_of(_entry("logs-other"), "flavor", "Logs", folder=True)
-    assert outside.words == "no; wowlab never writes it"
+    assert outside.words == "no; battlehoned never writes it"
 
 
 _LINK = (
-    "a link, or inside one; wowlab never follows it or writes through it, "
+    "a link, or inside one; battlehoned never follows it or writes through it, "
     "and a restore does not put it back"
 )
 
@@ -374,7 +374,7 @@ def test_a_linked_server_may_replace_row_keeps_the_fact() -> None:
     assert v.words == _LINK + _SERVER
 
 
-_SERVER = "; the server may replace it at login (sync settings: wowlab doctor)"
+_SERVER = "; the server may replace it at login (sync settings: battlehoned doctor)"
 
 
 @pytest.mark.parametrize(
@@ -402,7 +402,7 @@ _SYNC = (
     "; if the CurseForge app's addon sync backs up your SavedVariables, "
     "it may write its own copy over this file"
 )
-# M22-26: the SavedVariables files wowlab can edit, which the CurseForge
+# M22-26: the SavedVariables files battlehoned can edit, which the CurseForge
 # app's addon sync (its SavedVariables backup) may write back.
 _SYNC_ROWS = (
     "client-savedvariables",
@@ -413,7 +413,7 @@ _SYNC_ROWS = (
 
 
 def test_the_curseforge_sync_rows_are_the_savedvariables_files() -> None:
-    """M22-26: exactly the SavedVariables files wowlab can edit (the three
+    """M22-26: exactly the SavedVariables files battlehoned can edit (the three
     `<Addon>.lua` rows and the account's `SavedVariables.lua`) carry the
     CurseForge sync cell; the `.lua.bak` row and the folder rows do not."""
     rows = sorted(e.id for e in filemap.load().entries if e.edit == _SYNC_CELL)
@@ -436,7 +436,7 @@ def test_a_curseforge_sync_row_says_so_in_its_edit_words(entry_id: str) -> None:
         words=_GATE + _SYNC,
         sync_may_restore=True,
     )
-    assert v.label == "wowlab can edit" and v.server_label is None
+    assert v.label == "battlehoned can edit" and v.server_label is None
     linked = verdict_of(entry, "flavor", path, link=True)
     assert linked.words == _LINK + _SYNC
     assert not linked.server_may_replace
@@ -528,9 +528,9 @@ def test_gate_refuses_stat_agrees_with_the_write_gate_constructed() -> None:
     assert differ == []
 
 
-_REFUSED = "wowlab's write gate does not write through these"
+_REFUSED = "battlehoned's write gate does not write through these"
 _NOT_HERE = (
-    "no, not here: the file map says it goes through wowlab's write gate, but that gate does "
+    "no, not here: the file map says it goes through battlehoned's write gate, but that gate does "
     "not write through a Windows reparse point that is not a link (for example a cloud "
     "placeholder, a deduplicated file or a file compressed with compact /EXE), "
     "or inside one"
@@ -567,7 +567,7 @@ def test_a_gate_row_under_a_placeholder_says_no_and_keeps_its_suffixes() -> None
         assert under.words == _NOT_HERE + plain.words.removeprefix(_GATE), entry.id
         if entry.edit == "gate (server may replace)":
             assert under.words.endswith(
-                "; the server may replace it at login (sync settings: wowlab doctor)"
+                "; the server may replace it at login (sync settings: battlehoned doctor)"
             )
         if entry.tier == "B":
             assert under.words.endswith("; unsupported by Blizzard, a patch can reset it")
@@ -576,8 +576,8 @@ def test_a_gate_row_under_a_placeholder_says_no_and_keeps_its_suffixes() -> None
 # ─── the badge label (M13-25, owner 2026-10-16) ──────────────────────────────
 
 _OWNER_LABELS = {
-    "gate": "wowlab can edit",
-    "no": "wowlab never changes it",
+    "gate": "battlehoned can edit",
+    "no": "battlehoned never changes it",
     "folder": "folder",
     "not_applicable": "not used",
     "unclassified": "unknown",
@@ -604,7 +604,7 @@ def test_every_row_and_no_row_carry_their_label() -> None:
 
 # ─── a link's label (M13-25 round 2) ─────────────────────────────────────────
 
-_LINK_LABEL = "a link; wowlab won't follow it"
+_LINK_LABEL = "a link; battlehoned won't follow it"
 
 
 def test_a_link_gets_the_link_label_at_every_row() -> None:
@@ -617,7 +617,7 @@ def test_a_link_gets_the_link_label_at_every_row() -> None:
             assert v.link is True, entry.id
             assert v.label == _LINK_LABEL, entry.id
             assert v.level == edit_level(entry.edit), entry.id
-            assert "wowlab can edit" not in (v.label, v.server_label), entry.id
+            assert "battlehoned can edit" not in (v.label, v.server_label), entry.id
             plain = verdict_of(entry, "flavor", "Interface/AddOns/X", folder=folder)
             assert plain.link is False and plain.label == _OWNER_LABELS[plain.level], entry.id
 
@@ -672,7 +672,10 @@ def test_a_file_inside_a_linked_folder_is_a_link_constructed(tmp_path: Path) -> 
     assert report["verdict"]["label"] == _LINK_LABEL
     assert report["verdict"]["restorable"] is None
     direct = _cli_json("explain", "--root", str(root), f"{_FLAVOR}/WTF/Config.wtf")
-    assert (direct["verdict"]["link"], direct["verdict"]["label"]) == (False, "wowlab can edit")
+    assert (direct["verdict"]["link"], direct["verdict"]["label"]) == (
+        False,
+        "battlehoned can edit",
+    )
 
 
 def test_the_label_is_additive_and_keeps_the_words() -> None:
@@ -696,12 +699,12 @@ def test_the_label_is_additive_and_keeps_the_words() -> None:
 @pytest.mark.parametrize(
     "fields",
     [
-        {"level": "gate", "label": "wowlab never changes it"},
-        {"level": "no", "label": "wowlab can edit"},
+        {"level": "gate", "label": "battlehoned never changes it"},
+        {"level": "no", "label": "battlehoned can edit"},
         {"level": "gate", "server_may_replace": False, "server_label": "server may overwrite"},
         {"level": "gate", "server_may_replace": True, "server_label": None},
-        {"level": "gate", "link": True, "label": "wowlab can edit"},
-        {"level": "gate", "link": False, "label": "a link; wowlab won't follow it"},
+        {"level": "gate", "link": True, "label": "battlehoned can edit"},
+        {"level": "gate", "link": False, "label": "a link; battlehoned won't follow it"},
     ],
 )
 def test_a_label_that_disagrees_is_refused_constructed(fields: dict[str, object]) -> None:
@@ -716,7 +719,7 @@ def test_a_label_that_disagrees_is_refused_constructed(fields: dict[str, object]
 
 def test_every_gate_row_under_a_placeholder_gets_the_no_label() -> None:
     """The badge never promises an edit the gate refuses: under a reparse
-    point that is not a link, every gate row reads "wowlab never changes it",
+    point that is not a link, every gate row reads "battlehoned never changes it",
     while `level` stays the row's."""
     rows = [e for e in filemap.load().entries if e.edit.startswith("gate")]
     assert rows
@@ -724,23 +727,23 @@ def test_every_gate_row_under_a_placeholder_gets_the_no_label() -> None:
         for folder in (False, True):
             v = verdict_of(entry, entry.base, "WTF/x", folder=folder, placeholder=True)
             assert v.level == "gate", entry.id
-            assert (v.label, v.placeholder, v.link) == ("wowlab never changes it", True, False)
+            assert (v.label, v.placeholder, v.link) == ("battlehoned never changes it", True, False)
             expected = "server may overwrite" if v.server_may_replace else None
             assert v.server_label == expected, entry.id
     plain = verdict_of(rows[0], rows[0].base, "WTF/x")
-    assert (plain.label, plain.placeholder) == ("wowlab can edit", False)
+    assert (plain.label, plain.placeholder) == ("battlehoned can edit", False)
 
 
 def test_a_placeholder_with_the_gate_label_is_refused_constructed() -> None:
     """Constructed: a verdict that claims a placeholder and the gate's label."""
     data = verdict_of(_entry("account-config-cache"), "flavor", "WTF/x", placeholder=True)
     fields = data.model_dump()
-    assert fields["label"] == "wowlab never changes it"
-    fields["label"] = "wowlab can edit"
+    assert fields["label"] == "battlehoned never changes it"
+    fields["label"] = "battlehoned can edit"
     with pytest.raises(ValueError):
         Verdict.model_validate(fields)
     fields.pop("label")
-    assert Verdict.model_validate(fields).label == "wowlab never changes it"
+    assert Verdict.model_validate(fields).label == "battlehoned never changes it"
 
 
 def test_a_link_under_a_placeholder_keeps_the_link_label() -> None:

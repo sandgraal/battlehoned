@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import charmodel, renderplan
+from battlehoned import charmodel, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "parser"))

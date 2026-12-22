@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import crewbook, labaddon, luadata
+from battlehoned import crewbook, labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

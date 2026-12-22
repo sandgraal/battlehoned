@@ -29,8 +29,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import combatlog, sync
-from wowlab_core.cli import _cmd_sync
+from battlehoned import combatlog, sync
+from battlehoned.cli import _cmd_sync
 
 OLD = "WoWCombatLog-080227_122158.txt"
 

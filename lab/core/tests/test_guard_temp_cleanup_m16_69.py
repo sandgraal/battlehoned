@@ -45,7 +45,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import Manifest, SnapshotStore
+from battlehoned.snapshot import Manifest, SnapshotStore
 
 
 def _load(name: str, filename: str) -> types.ModuleType:

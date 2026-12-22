@@ -1,10 +1,10 @@
-"""`wowlab char note set|show|clear` and `char gear`'s `today` (M25-15).
+"""`battlehoned char note set|show|clear` and `char gear`'s `today` (M25-15).
 
 The note: on the Forever launch client's capture (`macos-70888/`, flavor
 folder `_forever_` as its provenance row names it, one character
 `1/Sandgraal-Rizzen`) copied into `tmp_path`, with the user data directory
 redirected there. Every case checks that the install's bytes are unchanged
-(L1): only wowlab's own `notes.json` is written. The notes are
+(L1): only battlehoned's own `notes.json` is written. The notes are
 `constructed` text.
 
 Today: on the `macos` capture, the only one holding a Syndicator file
@@ -27,7 +27,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, live
+from battlehoned import cli, install, live
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_forever_"  # macos-70888's provenance row; tests may name it (L6)
@@ -42,10 +42,10 @@ runner = CliRunner()
 
 
 def _redirect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
 
 
@@ -88,7 +88,7 @@ def _state(root: Path) -> dict[str, str]:
 
 
 def _store(tmp_path: Path) -> Path:
-    return tmp_path / "userdata" / "wowlab" / "notes.json"
+    return tmp_path / "userdata" / "battlehoned" / "notes.json"
 
 
 def run(*args: str, stdin: str | None = None) -> Any:
@@ -108,7 +108,7 @@ def _who(*extra: str) -> tuple[str, ...]:
 # ─── char note ───────────────────────────────────────────────────────────────
 
 
-def test_set_show_and_clear_round_trip_and_change_only_wowlabs_file(
+def test_set_show_and_clear_round_trip_and_change_only_battlehoneds_file(
     root: Path, tmp_path: Path
 ) -> None:
     before = _state(root)
@@ -181,7 +181,7 @@ def test_clear_with_no_note_changes_nothing(root: Path, tmp_path: Path) -> None:
     ["", "   ", "x" * 2001, "red \x1b[31m"],
     ids=lambda v: f"constructed: {v[:12]!r}",
 )
-def test_a_note_wowlab_does_not_keep_is_refused_constructed(
+def test_a_note_battlehoned_does_not_keep_is_refused_constructed(
     root: Path, tmp_path: Path, text: str
 ) -> None:
     result = run("char", "note", "set", text, *_who("--yes"))
@@ -238,7 +238,7 @@ def test_today_reads_the_bags_from_syndicator_and_the_professions(beta: Path) ->
         (129, 63, 150, 87),
         (185, 58, 150, 92),
     ]  # fmt: skip
-    assert today["rested_absent"] == "no file wowlab reads records rested XP"
+    assert today["rested_absent"] == "no file battlehoned reads records rested XP"
     assert today["note"] is None and today["note_absent"] is None
     assert today["backup"] == {
         "subtree": f"WTF/Account/{BETA_ACCOUNT}/1/Labchard-Labrealme",
@@ -251,7 +251,7 @@ def test_today_reads_the_bags_from_syndicator_and_the_professions(beta: Path) ->
     text = " ".join(ok("char", "gear").stdout.split())
     assert (
         "As of your last logout or /reload (" in text
-        and "Rested XP: not recorded (no file wowlab reads records rested XP) "
+        and "Rested XP: not recorded (no file battlehoned reads records rested XP) "
         "Bags: 10 of 36 slots free, all bags, profession bags included (as Syndicator last "
         "saved them) "
         "skill line 182: 8, 67 to this rank's cap of 75 "
@@ -297,7 +297,7 @@ def test_profession_bags_are_not_general_space_on_the_capture(
     Skinning Satchels and a Mining Pack): with the item table, only the
     backpack's 20 slots count, all of them filled, so the bags are nearly
     full though 10 profession-bag slots are empty."""
-    from wowlab_core import gamedata
+    from battlehoned import gamedata
 
     real = gamedata.cached_rows
 
@@ -319,7 +319,7 @@ def test_profession_bags_are_not_general_space_on_the_capture(
 def test_a_bag_the_table_lacks_counts_every_bag(
     beta: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import gamedata
+    from battlehoned import gamedata
 
     monkeypatch.setattr(gamedata, "cached_rows", lambda name, version, **kw: _ITEM_ROWS[:1])
     bags = json.loads(ok("char", "gear", "--json").stdout)["today"]["bags"]

@@ -3,7 +3,7 @@
 The requests table, its argument check (`_valid_request`), and the device's
 two calls (`requests_pending`, `request_answer`). Every argument body is
 checked both ways: each good one of `lab/core/tests/test_syncrequest.py` is
-taken by the database and by `wowlab_core.syncrequest`, and each hostile one
+taken by the database and by `battlehoned.syncrequest`, and each hostile one
 there is refused by both. The database tests run every migration in a
 Postgres container with `test_sync_migration.py`'s harness (skipped as it
 is, without Docker or the pinned image); the SQL text checks run everywhere.
@@ -26,7 +26,7 @@ import pytest
 from test_sync_migration import MIGRATIONS, TABLES, Postgres, _login, _q
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import syncrequest
+from battlehoned import syncrequest
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_requests.sql"))
@@ -158,7 +158,7 @@ def test_constructed_good_requests_are_queued(
     request_id = _queue(pg, PLAYER, command, args)
     (row,) = _pending(pg, tokens[PLAYER])["requests"]
     assert row["id"] == request_id
-    # What the device reads back is a request wowlab takes.
+    # What the device reads back is a request battlehoned takes.
     assert syncrequest.parse_request(row).command == command
 
 

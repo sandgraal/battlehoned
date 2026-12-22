@@ -4,7 +4,7 @@
 `crewchat.TRADE_MAX_ITEMS` (8) items. `crew prices --json` prints one row
 per item of every line, and each row repeats the whole line's `text`
 (up to 255 bytes) and its writer; the command has no limit of its own. The
-Crew tab's "Show the Trade-channel prices" runs it through `wowlab ui`,
+Crew tab's "Show the Trade-channel prices" runs it through `battlehoned ui`,
 which stops a run that prints more than `DEFAULT_OUTPUT_CAP_BYTES`
 (16 MiB). So the button fails for a database a tenth of the way to its
 limit. The positive control is a small database, which prints a report
@@ -29,7 +29,7 @@ sys.path.insert(0, str(TESTS))
 from _crew_build import KEY_A, KEY_B, book, player  # noqa: E402
 from test_crewdb import make  # noqa: E402, F401 - the fixture
 
-from wowlab_core import crewchat, crewdb  # noqa: E402
+from battlehoned import crewchat, crewdb  # noqa: E402
 
 # The 16 MiB a run's output was held to by the local server that ADR-0055
 # removed; kept here as the bound this probe measures the command against.

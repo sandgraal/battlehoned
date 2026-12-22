@@ -41,7 +41,7 @@ export type {
   StatePlanReport,
 } from "@/generated/reports";
 
-/** The kinds these pages draw, as the command is typed after `wowlab`. */
+/** The kinds these pages draw, as the command is typed after `battlehoned`. */
 export const PRACTICE_KINDS = ["log practice-trends", "market history", "state plan", "snap list", "doctor"] as const;
 
 export type PracticeKind = (typeof PRACTICE_KINDS)[number];

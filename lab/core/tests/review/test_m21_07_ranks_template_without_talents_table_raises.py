@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import importlib.resources
 
-from wowlab_core import links
+from battlehoned import links
 
 VERSION = "1.60.1.70888"
 
 
 def _shipped() -> str:
-    return (importlib.resources.files("wowlab_core") / "link_sites.toml").read_text(
+    return (importlib.resources.files("battlehoned") / "link_sites.toml").read_text(
         encoding="utf-8"
     )
 

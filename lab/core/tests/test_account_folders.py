@@ -19,7 +19,7 @@ as `test_cli_char.py` does. Every test here is `constructed` (L8): the
 client's folder (in the shape the owner's listing shows, with contents in
 the client's SavedVariables layout), the edge-case files beside it, an
 old-style folder and a second account are added by the test to that copy.
-Nothing reads or writes a real install: `WOWLAB_WOW_ROOT` points at the copy,
+Nothing reads or writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy,
 and the user data and config directories are redirected into `tmp_path`; no
 command here reaches the network (`_open_gamedata` raises).
 """
@@ -35,7 +35,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, doctorredact, install, layout, profiles, snapshot
+from battlehoned import cli, doctorredact, install, layout, profiles, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -51,8 +51,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
 
@@ -277,7 +277,7 @@ def test_constructed_char_list_account_client_folder_is_refused_with_the_real_ac
 ) -> None:
     result = run("char", "list", "--account", CLIENT)
     assert result.exit_code == cli.EXIT_USAGE, (result.stdout, result.stderr)
-    assert f"no account folder {CLIENT!r} (accounts wowlab could look inside: {ACCOUNT})" in (
+    assert f"no account folder {CLIENT!r} (accounts battlehoned could look inside: {ACCOUNT})" in (
         result.stderr
     )
     assert f"{CLIENT_DIR} is {layout.CLIENT_SAVED_VARIABLES}" in " ".join(result.stderr.split())
@@ -326,7 +326,7 @@ def test_constructed_sv_list_says_what_it_leaves_out(client: Path) -> None:
     assert not [f for f in report.files if f.path.startswith(CLIENT_DIR + "/")]
     assert report.notes == [cli._SV_TIMING, SV_FOOTER]
     if not SV_FOOTER.count("'"):  # the POSIX spelling, for a reader of this test
-        assert f"`wowlab tree {CLIENT_DIR} --flavor {FLAVOR}` lists them." in SV_FOOTER
+        assert f"`battlehoned tree {CLIENT_DIR} --flavor {FLAVOR}` lists them." in SV_FOOTER
     text = ok("sv", "list").stdout
     assert text.splitlines()[-1] == SV_FOOTER
     assert f"{CLIENT_DIR}/Blizzard" not in text

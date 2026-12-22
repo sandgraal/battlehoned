@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import sync, syncpacket
+from battlehoned import sync, syncpacket
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

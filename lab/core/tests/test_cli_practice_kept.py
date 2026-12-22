@@ -1,4 +1,4 @@
-"""`wowlab log practice-save`, `log practice-goal set|remove|list` and
+"""`battlehoned log practice-save`, `log practice-goal set|remove|list` and
 `log practice-trends` (M25-48), and the goals in `log practice --segment`.
 
 Run on a tree copied into `tmp_path` holding two real logs, the owner's beta
@@ -22,8 +22,8 @@ import pytest
 from test_practice import BETA, FIXTURES, FLAVOR
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, practicestore
-from wowlab_core.cli import (
+from battlehoned import cli, install, practicestore
+from battlehoned.cli import (
     PracticeGoalChangeReport,
     PracticeGoalListReport,
     PracticeReport,
@@ -38,8 +38,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab" / "practice.json"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned" / "practice.json"
 
 
 @pytest.fixture
@@ -113,7 +113,7 @@ def test_save_asks_first_and_a_no_keeps_nothing(root: Path, store: Path) -> None
 def test_save_text_says_where_it_kept_it(root: Path, store: Path) -> None:
     text = _flat(_ok("log", "practice-save", "--file", PVP.name, "--segment", "1", "--yes"))
     assert f"Keep session 1: segment 1 of {PVP.name}" in text
-    assert "wowlab log practice-trends shows your sessions." in text
+    assert "battlehoned log practice-trends shows your sessions." in text
 
 
 def test_save_keeps_a_window_as_one_segment(root: Path, store: Path) -> None:

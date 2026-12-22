@@ -16,7 +16,7 @@ from pathlib import Path
 import platformdirs
 import pytest
 
-from wowlab_core import gear, itemlink, labaddon
+from battlehoned import gear, itemlink, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORDS = [
@@ -29,13 +29,13 @@ RECORDS = [
 
 @pytest.fixture(autouse=True)
 def user_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    config = tmp_path / "userconfig" / "wowlab"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config
 
 
 def _shipped_text() -> str:
-    return resources.files("wowlab_core").joinpath(gear.SLOTS_FILE).read_text(encoding="utf-8")
+    return resources.files("battlehoned").joinpath(gear.SLOTS_FILE).read_text(encoding="utf-8")
 
 
 def _gears() -> list[labaddon.Gear]:

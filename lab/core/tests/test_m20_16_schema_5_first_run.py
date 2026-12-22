@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORD_70450 = (

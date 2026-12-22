@@ -1,9 +1,9 @@
-# Probe from review of m22/04-tooltip-record; reproduces `wowlab undo` of a `crew send` holding every later crew sync as a put-back book
+# Probe from review of m22/04-tooltip-record; reproduces `battlehoned undo` of a `crew send` holding every later crew sync as a put-back book
 """Constructed (L8: the crew book, matches and Spy file of
 `test_crew_send.py`, all invented; the write gate writes into a copy of the
 captured install under `tmp_path` only).
 
-`crew send --help` says "`wowlab undo` takes the records out again". The
+`crew send --help` says "`battlehoned undo` takes the records out again". The
 send's own journal record is exempt from the sync's put-back check
 (`crewdb._CREW_WRITE` now lists `send`), because the send leaves the crew
 book as it was. Its undo is not: `crewdb._wrote_book` counts every undo

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import itemlink, labaddon
+from battlehoned import itemlink, labaddon
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 ACCOUNT = "WTF/Account/90000001#6"

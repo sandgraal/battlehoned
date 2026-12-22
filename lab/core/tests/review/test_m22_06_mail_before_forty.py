@@ -17,7 +17,7 @@ import csv
 from collections.abc import Iterator
 from pathlib import Path
 
-from wowlab_core import twink
+from battlehoned import twink
 
 WAGO = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 BUILD = "1.60.1.70888"

@@ -15,7 +15,7 @@ export default function CommandsPage() {
     <>
       <h1>Commands</h1>
       <p>
-        Every wowlab command. Pick one, fill it in and copy the line into a terminal on your own computer. This page
+        Every battlehoned command. Pick one, fill it in and copy the line into a terminal on your own computer. This page
         runs nothing and sends nothing you type.
       </p>
       <CommandList commands={commands} />

@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, luadata
+from battlehoned import cli, luadata
 
 
 @pytest.mark.parametrize("depth", [20, 70, luadata.MAX_DEPTH])

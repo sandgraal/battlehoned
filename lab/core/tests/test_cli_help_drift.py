@@ -12,7 +12,7 @@ import re
 
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 
@@ -54,7 +54,7 @@ def test_undo_help_names_every_write_it_reverses() -> None:
 
 def test_undo_help_says_a_second_undo_redoes_the_change() -> None:
     text = _help("undo")
-    assert "running `wowlab undo` a second time redoes what the first one undid" in text
+    assert "running `battlehoned undo` a second time redoes what the first one undid" in text
     assert "`snap list`" in text, "and where to go for an older state"
 
 

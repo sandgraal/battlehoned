@@ -208,7 +208,7 @@ export interface LoginCodeDeps extends AuthRouteDeps {
 }
 
 /**
- * A one-time code for `wowlab sync login` (M26-35), asked for with the
+ * A one-time code for `battlehoned sync login` (M26-35), asked for with the
  * player's own session: the service-role key is never used. The code is in
  * the answer's body only, never logged and never in a URL.
  */

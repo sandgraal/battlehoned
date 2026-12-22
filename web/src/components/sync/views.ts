@@ -60,8 +60,8 @@ const STATE_WORDS: Record<string, string> = { ok: "Fine", missing: "Missing", st
 const CLIENT_WORDS: Record<string, string> = {
   running: "The game was running.",
   not_running: "The game was not running.",
-  unknown: "wowlab could not tell whether the game was running.",
-  could_not_check: "wowlab could not check whether the game was running.",
+  unknown: "battlehoned could not tell whether the game was running.",
+  could_not_check: "battlehoned could not check whether the game was running.",
 };
 
 export interface DoctorView {
@@ -85,7 +85,7 @@ export function doctorFits(body: Record<string, unknown>): boolean {
 
 export function doctorView(body: unknown): DoctorView {
   const b = rec(body);
-  const version = visible(rec(b.wowlab).version);
+  const version = visible(rec(b.battlehoned).version);
   const state = rec(b.client).state;
   const snapshots = rec(b.store).snapshots;
   return {

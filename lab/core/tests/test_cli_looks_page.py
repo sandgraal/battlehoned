@@ -1,4 +1,4 @@
-"""`wowlab looks page` (M11-07, docs/LAB_PLAN.md §13.2, ADR-0027).
+"""`battlehoned looks page` (M11-07, docs/LAB_PLAN.md §13.2, ADR-0027).
 
 The page is graded on its data and its CSP, not on browser behaviour
 (ADR-0027): the JSON block parsed back must be what `looks races`, `looks
@@ -50,8 +50,8 @@ from test_cli_looks import (
     user_data,  # noqa: F401  (autouse: user data in tmp_path)
 )
 
-from wowlab_core import cli, lookspage, lookstore
-from wowlab_core.looks import Customizations
+from battlehoned import cli, lookspage, lookstore
+from battlehoned.looks import Customizations
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -233,7 +233,7 @@ def test_page_carries_the_clis_caveats() -> None:
     assert any(line.startswith("note: shown, never a refusal") for line in data.legend)
     assert data.no_class_label == "not given (class-restricted choices are noted, not refused)"
     assert data.legend[0] == (
-        "Each choice is checked as a look that holds only that choice, as `wowlab looks "
+        "Each choice is checked as a look that holds only that choice, as `battlehoned looks "
         "options` does, so a dependency on another option shows as a note, never a refusal."
     )
     assert data.legend[2].endswith(
@@ -246,7 +246,7 @@ def test_page_carries_the_clis_caveats() -> None:
         "<label>Body type (numbered as the tables number it [verify]) "
         '<select id="body"></select></label>',
         '<div class="sub">In <span id="looks-directory"></span>, as they were when this page '
-        "was written; run <code>wowlab looks page</code> again to include looks saved "
+        "was written; run <code>battlehoned looks page</code> again to include looks saved "
         "since.</div>",
         '"form, pet or mount option [verify]"',
         'plural(refusals, "refusal")',
@@ -270,7 +270,7 @@ def test_saved_looks_are_what_looks_show_prints() -> None:
     hotfix = data.looks[1].report
     assert [f.kind for f in hotfix.notes] == ["unknown_to_build"]
     # M11-23: a typed look keeps the typed wording, as `show` gives it
-    assert "check the id with `wowlab looks options`" in hotfix.notes[0].message
+    assert "check the id with `battlehoned looks options`" in hotfix.notes[0].message
     assert EXPORTED_ONLY in hotfix.remarks
 
 
@@ -507,7 +507,7 @@ def test_the_default_page_folder_inside_an_install_is_refused_constructed(
     """A user data directory inside an install: the default path is refused too."""
     root = _install(tmp_path)
     monkeypatch.setattr(
-        lookspage.platformdirs, "user_data_path", lambda *a, **k: root / "data" / "wowlab"
+        lookspage.platformdirs, "user_data_path", lambda *a, **k: root / "data" / "battlehoned"
     )
     result = run("looks", "page", "--build", BUILD)
     assert result.exit_code == 1 and "inside a game install" in result.stderr
@@ -527,7 +527,7 @@ def test_out_in_the_user_data_directory_outside_pages_is_refused(
     before = _tree(user_data) if user_data.exists() else {}
     result = run("looks", "page", "--build", BUILD, "--out", str(user_data / where))
     assert result.exit_code == 1
-    assert "inside wowlab's user data directory" in result.stderr
+    assert "inside battlehoned's user data directory" in result.stderr
     assert "not in its pages folder" in result.stderr
     assert "nothing was written" in result.stderr
     assert (_tree(user_data) if user_data.exists() else {}) == before
@@ -564,7 +564,7 @@ def test_an_existing_file_that_is_not_a_page_is_not_replaced_constructed(
     out.write_bytes(body)
     result = run("looks", "page", "--build", BUILD, "--out", str(out))
     assert result.exit_code == 1
-    assert "exists and is not a page wowlab wrote" in result.stderr
+    assert "exists and is not a page battlehoned wrote" in result.stderr
     assert "nothing was written" in result.stderr
     assert out.read_bytes() == body
     assert sorted(p.name for p in folder.iterdir()) == ["notes.html"]
@@ -643,7 +643,7 @@ _FIRMLINK = Path("/System/Volumes/Data")
 def _refused_inside_user_data(out: Path, source: _Source) -> None:
     result = run("looks", "page", "--build", BUILD, "--out", str(out))
     assert result.exit_code == 1, result.stdout
-    assert "inside wowlab's user data directory" in result.stderr
+    assert "inside battlehoned's user data directory" in result.stderr
     assert "nothing was written" in result.stderr
     assert source.asked == []
     assert not out.exists()
@@ -658,7 +658,7 @@ def _store_dirs(user_data: Path) -> None:
 def test_a_case_variant_of_the_user_data_path_is_refused_constructed(
     user_data: Path, source: _Source, sub: str
 ) -> None:
-    """Constructed: `WOWLAB` for `wowlab`, on a volume that ignores case."""
+    """Constructed: `BATTLEHONED` for `battlehoned`, on a volume that ignores case."""
     _store_dirs(user_data)
     variant = user_data.with_name(user_data.name.upper())
     if not variant.exists():
@@ -701,7 +701,7 @@ def test_a_firmlink_spelling_of_the_user_data_path_is_refused_constructed(
 
 def _accented(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Constructed: a user data directory whose name has an accent (NFC)."""
-    data = tmp_path / unicodedata.normalize("NFC", "donn\u00e9es") / "wowlab"
+    data = tmp_path / unicodedata.normalize("NFC", "donn\u00e9es") / "battlehoned"
     monkeypatch.setattr(lookspage.platformdirs, "user_data_path", lambda *a, **k: data)
     return data
 
@@ -799,7 +799,7 @@ def test_a_kept_folder_linked_out_of_user_data_is_refused_constructed(
         moved / "page.html",
         moved / "sub" / "page.html",
     ):
-        _refused(out, source, f"within wowlab's {name} folder")
+        _refused(out, source, f"within battlehoned's {name} folder")
     assert list(moved.iterdir()) == []
 
 
@@ -820,7 +820,7 @@ def test_a_kept_folder_is_refused_by_folded_name_before_it_exists_constructed(
     monkeypatch.setattr(lookspage, _KEPT_SEAMS[name], lambda: folder)
     upper = folder.parent.parent / folder.parent.name.upper() / name.upper()
     for out in (folder / "page.html", upper / "x" / "page.html", _nfd(folder) / "page.html"):
-        with pytest.raises(lookspage.PageError, match=f"within wowlab's {name} folder"):
+        with pytest.raises(lookspage.PageError, match=f"within battlehoned's {name} folder"):
             lookspage.check_target(out)
     assert not folder.parent.exists()
     # A folder that merely shares the name is not the kept one.
@@ -888,5 +888,5 @@ def test_a_firmlink_spelling_of_a_dangling_kept_folder_link_is_refused_construct
     assert not (user_data / name).exists()
     variant = _firmlinked(user_data) / name / "page.html"
     assert lookspage._within(variant, user_data / name)
-    _refused(variant, source, f"within wowlab's {name} folder")
+    _refused(variant, source, f"within battlehoned's {name} folder")
     assert not gone.parent.exists()

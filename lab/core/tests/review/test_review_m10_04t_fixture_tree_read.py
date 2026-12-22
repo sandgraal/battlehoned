@@ -41,7 +41,7 @@ class _StopError(Exception):
 
 
 class _Spy:
-    """Stands in for `wowlab_core.luadata`."""
+    """Stands in for `battlehoned.luadata`."""
 
     def __init__(self) -> None:
         self.paths: list[Path] = []

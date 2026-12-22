@@ -1,12 +1,12 @@
 """The whole install and its file-map gaps (M13-22, docs/LAB_PLAN.md §15.6):
-`wowlab filemap gaps`, `wowlab_core.gaps`, `FileMap.covers` and
-`wowlab tree --install`.
+`battlehoned filemap gaps`, `battlehoned.gaps`, `FileMap.covers` and
+`battlehoned tree --install`.
 
 The fixture installs are the captured trees (`fixtures/macos/`,
 `fixtures/macos-70058/`) copied into `tmp_path` with their flavor folder
 named as their provenance rows say (`_classic_beta_`), because discovery only
 reports `_*_` folders. Their gap report is committed below and compared
-whole. Nothing here reads or writes a real install: `WOWLAB_WOW_ROOT` points
+whole. Nothing here reads or writes a real install: `BATTLEHONED_WOW_ROOT` points
 at the copy and the user data directory is redirected into `tmp_path`.
 
 Every input with `constructed` in its test name is a boundary or hostile
@@ -29,8 +29,8 @@ import pytest
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, gaps, install
-from wowlab_core.layout import Limits
+from battlehoned import cli, filemap, gaps, install
+from battlehoned.layout import Limits
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance rows' flavor folder; tests may name it (L6)
@@ -47,8 +47,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 def _install_from(capture: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -132,7 +132,7 @@ _ADDONS = [
     }
     for name in ("DBM-Brawlers", "DBM-Challenges")
 ]
-# `wowlab filemap gaps --json` on each fixture install, `install_root` left
+# `battlehoned filemap gaps --json` on each fixture install, `install_root` left
 # out (it is the test's temporary folder). Both captures have a describing
 # row for every path they hold; `entries` counts what the walk `lstat`ed.
 COMMITTED: dict[str, dict[str, Any]] = {
@@ -830,7 +830,7 @@ def test_tree_install_names_a_root_link_without_following_it_constructed(
     # M16-80: the readers' words; a name at the install root that no row has
     # is told neither a folder nor a file.
     assert item.note is not None and item.note.endswith(
-        ", not followed; wowlab does not read through links, so it reads this only "
+        ", not followed; battlehoned does not read through links, so it reads this only "
         "when the real one is there"
     )
 

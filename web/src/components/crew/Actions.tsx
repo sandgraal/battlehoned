@@ -19,18 +19,18 @@ import {
 } from "./crew";
 import styles from "./crew.module.css";
 
-// What each plan changes, as `wowlab crew <command> --help` says it. No words
+// What each plan changes, as `battlehoned crew <command> --help` says it. No words
 // about a confirmation: how a plan is approved is the sync's to say (ADR-0054).
 
 /** Rate, note and forget one player. */
 export const EDIT_WORDS =
-  "Applied on your PC with the game closed. It changes the lab-addon's saved data in your game folder and wowlab's crew database (in wowlab's own data folder); a snapshot is taken first and `wowlab undo` puts the game file back. For a player the game's list no longer holds, only the crew database is changed, and that cannot be undone.";
+  "Applied on your PC with the game closed. It changes the lab-addon's saved data in your game folder and battlehoned's crew database (in battlehoned's own data folder); a snapshot is taken first and `battlehoned undo` puts the game file back. For a player the game's list no longer holds, only the crew database is changed, and that cannot be undone.";
 export const SEND_WORDS =
-  "Applied on your PC with the game closed. It writes the records into the lab-addon's saved data in your game folder; a snapshot is taken first and `wowlab undo` takes them out again.";
+  "Applied on your PC with the game closed. It writes the records into the lab-addon's saved data in your game folder; a snapshot is taken first and `battlehoned undo` takes them out again.";
 export const FORGET_ALL_WORDS =
-  "Removes every player, ratings and notes included. Players the game's list holds are removed from your game folder after a snapshot, which `wowlab undo` restores. Players that only wowlab's crew database still holds are gone for good: that cannot be undone.";
+  "Removes every player, ratings and notes included. Players the game's list holds are removed from your game folder after a snapshot, which `battlehoned undo` restores. Players that only battlehoned's crew database still holds are gone for good: that cannot be undone.";
 export const DATA_FOLDER_WORDS =
-  "Changes only wowlab's own data folder (its crew database), not the game folder.";
+  "Changes only battlehoned's own data folder (its crew database), not the game folder.";
 
 function One<B extends object>({ kind, asked, label }: { kind: string; asked: Asked<B> | null; label: string }) {
   if (asked === null) return null;

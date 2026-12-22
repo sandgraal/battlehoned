@@ -31,7 +31,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import addoninstall, install
+from battlehoned import addoninstall, install
 
 LAB = "Interface/AddOns/WowLab"
 SOURCE = Path(__file__).resolve().parents[4] / "lab" / "addon" / "WowLab"

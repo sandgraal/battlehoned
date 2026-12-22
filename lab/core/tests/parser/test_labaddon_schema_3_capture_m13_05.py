@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` on the first real schema-3 capture (M13-05, M11-29).
+"""`battlehoned.labaddon` on the first real schema-3 capture (M13-05, M11-29).
 
 The owner's capture of 2026-10-16 (Forever beta 1.60.1.70425, macOS; index
 rows in `fixtures/README.md`, run folder `macos-70425/`): the account
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

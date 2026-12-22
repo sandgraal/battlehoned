@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE / "parser"))
 import pytest  # noqa: E402
 import test_cli_char_model as t  # noqa: E402
 
-from wowlab_core import cascfiles  # noqa: E402
+from battlehoned import cascfiles  # noqa: E402
 
 
 @pytest.fixture

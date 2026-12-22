@@ -35,7 +35,7 @@ from _world_lines import (
     zone,
 )
 
-from wowlab_core import live
+from battlehoned import live
 
 OWNERS: dict[str, str | None] = {OWNER_GUID: None}
 BG = 489

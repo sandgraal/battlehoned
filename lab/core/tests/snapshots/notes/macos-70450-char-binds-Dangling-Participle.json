@@ -10,7 +10,7 @@
       "mtime_ns": 1700000000000000000,
       "bind_lines": 3,
       "unknown_lines": 0,
-      "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+      "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see battlehoned doctor)"
     },
     {
       "scope": "character",

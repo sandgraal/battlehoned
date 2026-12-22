@@ -32,7 +32,7 @@ const { planSetup } = await import("@/lib/player");
 
 // Apply on my PC (M26-16). The plans the pages build from the demo fixtures
 // are committed under web/fixtures/plans/ (WEB_WRITE_PLANS=1 rewrites them);
-// lab/core/tests/test_syncplan.py proves wowlab takes each one, and
+// lab/core/tests/test_syncplan.py proves battlehoned takes each one, and
 // tests/web/test_plans_migration.py that the database does.
 
 const DIR = fileURLToPath(new URL("../../fixtures/plans/", import.meta.url));
@@ -85,7 +85,7 @@ describe("the plans the pages queue", () => {
     expect(JSON.stringify(plan)).not.toContain("Old");
   });
 
-  it("refuses what wowlab would refuse", () => {
+  it("refuses what battlehoned would refuse", () => {
     expect(proposalPlan(spec, folder, [])).toBeNull();
     expect(proposalPlan(null, folder, keybindChanges())).toBeNull();
     expect(proposalPlan(spec, folder, [{ op: "bind", key: "Q", command: "SPELL Fear" }])).toBeNull();
@@ -115,7 +115,7 @@ describe("the plans the pages queue", () => {
     );
     expect(view.snapshots.map((s) => [s.profile, s.profileApply])).toEqual([
       [null, null],
-      ["keys", "wowlab profile apply -- keys"],
+      ["keys", "battlehoned profile apply -- keys"],
     ]);
   });
 });
@@ -153,7 +153,7 @@ describe("queueing", () => {
       expect(queueWords(result)).toMatch(/\S/);
     }
     const queued = queueWords({ kind: "queued", id: "p", expiresAt: "" });
-    expect(queued).toContain("wowlab sync apply");
+    expect(queued).toContain("battlehoned sync apply");
     // ADR-0054: the press is the yes; the words promise no second question.
     expect(queued).toContain("companion applies it");
     expect(queued).not.toMatch(/say yes|only if you/);

@@ -28,7 +28,7 @@ table literals: `local NAME = { ... }` statements and a closing
 `return NAME` or `return {NAME, ...}`, and LuaEnum's top-level `NAME = ...`
 assignments. A narrow pass blanks the word `local` at the start of a line
 (so the statement is the assignment the project's own SavedVariables parser,
-`wowlab_core.luadata`, reads) and blanks the closing `return` line after
+`battlehoned.luadata`, reads) and blanks the closing `return` line after
 checking it names exactly the locals the file declared. Blanking keeps every
 byte offset, so a `luadata` error points at the real line and column.
 Anything else in the file (a call, a function, an operator) is refused by
@@ -44,8 +44,8 @@ disagreement listed, so a regenerated list that drops or adds a name the
 addon uses stops the lint until the README says so.
 
 The client's lists (M22-18). The same three steps also write the three files
-of `lab/core/src/wowlab_core/client_lists/`, which the library reads at run
-time (`wowlab_core.clientlists`): the macros view marks a `/command` that is
+of `lab/core/src/battlehoned/client_lists/`, which the library reads at run
+time (`battlehoned.clientlists`): the macros view marks a `/command` that is
 not one of the client's, and the keys view names each key-binding command.
 
 - `slash-command.txt`: every slash command text the client's own interface
@@ -85,7 +85,7 @@ not one of the client's, and the keys view names each key-binding command.
   (`EncodingUtilConstantsDocumentation.lua`), `name<TAB>value<TAB>type`.
 
 Read as data, never run (L3): the API documentation files go through
-`wowlab_core.luadata` (their opening `local NAME =` and closing
+`battlehoned.luadata` (their opening `local NAME =` and closing
 `APIDocumentation:AddDocumentationTable(NAME);` blanked, as above); the XML
 and the other Lua files are read by narrow line recognizers, and every line
 those recognizers expected to read and could not is listed in the
@@ -94,7 +94,7 @@ generated file's `# not read:` lines, with the other things left out.
 `check` also reads the three files: each must carry the generated mark,
 name the commits and builds pinned below, and hold only well-formed lines.
 
-Standard library only, apart from `wowlab_core.luadata` for `generate`
+Standard library only, apart from `battlehoned.luadata` for `generate`
 (imported there, so `fetch` and `check` need nothing but Python).
 """
 
@@ -222,7 +222,7 @@ c6b3f3d7834f8b901048c3b1fd809f4bc11ade99668666f19e816817cbaf92f4  Interface/AddO
 }
 
 # The three files of the client's lists, inside the package (M22-18).
-LISTS = ROOT / "lab" / "core" / "src" / "wowlab_core" / "client_lists"
+LISTS = ROOT / "lab" / "core" / "src" / "battlehoned" / "client_lists"
 SLASH_LIST = "slash-command.txt"
 BINDING_LIST = "binding-command.txt"
 LIMIT_LIST = "encoding-limit.txt"
@@ -271,9 +271,9 @@ def read_chunk(name: str, data: bytes) -> dict[str, object]:
     `local NAME =` at the start of a line loses its `local`; a closing
     `return` line must name exactly the declared locals (in order) and is
     blanked; both are replaced by spaces, so offsets do not move. The rest
-    goes to `wowlab_core.luadata`, which refuses anything but literals.
+    goes to `battlehoned.luadata`, which refuses anything but literals.
     """
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     out = bytearray(data)
     declared: list[str] = []
@@ -506,9 +506,9 @@ def read_documentation(name: str, data: bytes) -> dict[str, object]:
     """A generated API documentation file as plain Python values, read as data
     (L3): its opening `local NAME =` and its closing
     `APIDocumentation:AddDocumentationTable(NAME);` are blanked (offsets kept),
-    and the rest goes to `wowlab_core.luadata`, which refuses anything but
+    and the rest goes to `battlehoned.luadata`, which refuses anything but
     literals."""
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     out = bytearray(data)
     declared: str | None = None

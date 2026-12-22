@@ -38,7 +38,6 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-
 from wowlab_core.toc import parse_toc
 
 

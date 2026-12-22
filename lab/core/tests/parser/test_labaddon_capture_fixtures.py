@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import luadata
+from battlehoned import luadata
 
 pytestmark = pytest.mark.parser
 

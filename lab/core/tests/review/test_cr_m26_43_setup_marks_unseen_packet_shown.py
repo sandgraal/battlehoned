@@ -35,8 +35,8 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
     user_data,
 )
 
-from wowlab_core import cli, companion, sync
-from wowlab_core.cli import _cmd_sync
+from battlehoned import cli, companion, sync
+from battlehoned.cli import _cmd_sync
 
 
 @pytest.fixture(autouse=True)

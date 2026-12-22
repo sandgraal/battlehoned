@@ -2,7 +2,7 @@ exit 0
 Character: 1/Labcharb-Labrealmd in account 90000001#6
 Record: none (no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in
   account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg.
-  If none is listed: install the lab-addon (wowlab addon install lab), log in on
+  If none is listed: install the lab-addon (battlehoned addon install lab), log in on
   the character, then log out or /reload.)
 Account bindings: WTF/Account/90000001#6/bindings-cache.wtf (3 bind lines), written <local time>
 Character bindings: no bindings-cache.wtf
@@ -16,7 +16,7 @@ Without a bindings record only the files' lines are listed; a file may leave out
 Notes:
   - Account bindings: a character with character-specific key bindings on uses
     its own file instead. The server can replace this file at login when binding
-    sync is on; see wowlab doctor.
+    sync is on; see battlehoned doctor.
   - Character bindings: a character has its own bindings-cache.wtf only when
     character-specific key bindings are on; without one it uses the account
     bindings.

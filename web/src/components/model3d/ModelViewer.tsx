@@ -27,7 +27,7 @@ type State =
   | { kind: "failed"; why: string };
 
 /**
- * The player opens the files `wowlab char model` wrote and sees their
+ * The player opens the files `battlehoned char model` wrote and sees their
  * character. Everything happens in this browser: the files are not uploaded,
  * stored or sent.
  */
@@ -87,7 +87,7 @@ export function ModelViewer({ art = null }: { art?: string | null }) {
     let shown: Shown | null = null;
     void (async () => {
       if (chosen.glb.size > MAX_MODEL_BYTES) {
-        setState({ kind: "failed", why: "This file is larger than any model wowlab writes, so it is not opened." });
+        setState({ kind: "failed", why: "This file is larger than any model battlehoned writes, so it is not opened." });
         return;
       }
       const facts = await factsOf(chosen);

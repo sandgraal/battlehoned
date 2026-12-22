@@ -156,7 +156,7 @@ export function CodexBook({ result }: { result: Extract<CharacterResult, { kind:
                       ))}
                     </ul>
                   ) : (
-                    <p className="muted">{e.first ? "The oldest save wowlab has." : "No change."}</p>
+                    <p className="muted">{e.first ? "The oldest save battlehoned has." : "No change."}</p>
                   )}
                 </li>
               ))}

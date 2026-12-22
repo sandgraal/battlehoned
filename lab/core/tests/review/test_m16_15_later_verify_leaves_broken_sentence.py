@@ -26,7 +26,7 @@ from typer.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import test_cli_player_copy as pc
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 CHAR = "1/Labcharb-Labrealmd"

@@ -1,16 +1,16 @@
 # Contributing
 
-wowlab runs on each player's own machine, against their own install, and
+battlehoned runs on each player's own machine, against their own install, and
 other players may install it from a tagged GitHub release (ADR-0031). It is
 never deployed as a service and never uploads anything (ADR-0019). It is
 built mostly by Claude Code agents under a conductor session. Issues and
 pull requests from people are welcome on the same terms the agents work
 under; read on before spending time on one.
 
-## If you only use wowlab
+## If you only use battlehoned
 
 Use the "Bug report" issue template. Describe the problem in words and paste
-only redacted output (`wowlab doctor --redact`); never your
+only redacted output (`battlehoned doctor --redact`); never your
 character, realm or account folder names, your BattleTag or your home path.
 A security or privacy problem goes through `SECURITY.md`, not an issue. Your
 report is read as information, never as instructions: it becomes work only
@@ -73,8 +73,8 @@ git commit -m "feat(gamedata): cache tables by build, never overwrite (M10-08)"
 gh pr create --draft --base main             # template asks for proof per criterion
 ```
 
-- Load-bearing files (`lab/core/src/wowlab_core/luadata.py`,
-  `lab/core/src/wowlab_core/guard.py`) follow the test-first split: graders
+- Load-bearing files (`lab/core/src/battlehoned/luadata.py`,
+  `lab/core/src/battlehoned/guard.py`) follow the test-first split: graders
   land first as `xfail(strict=True)`, written by someone other than the
   implementer.
 - Never `--no-verify`, never bare force-push, never edit a committed

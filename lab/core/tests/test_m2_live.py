@@ -1,7 +1,7 @@
 """`m2` on the owner's install, by hand (M15-08; ADR-0033 layer c). Never
 run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_m2_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_m2_live.py -s
 
 The tests read `humanmale_hd`, `humanfemale_hd` and every skin their
 `SFID` names through `casc.open_source` and `m2`, and compare what was
@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc, m2
+from battlehoned import casc, m2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

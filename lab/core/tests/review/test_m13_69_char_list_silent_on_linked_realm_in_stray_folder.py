@@ -15,7 +15,7 @@ user-facing list does not name this change.
 The install is the captured tree (`fixtures/macos/`) copied into
 `tmp_path`. Constructed (L8, boundary): the `OLDACCT` folder, the link and
 the realm folder outside the install it points to. Nothing reads or writes
-a real install: `WOWLAB_WOW_ROOT` points at the copy and the user data
+a real install: `BATTLEHONED_WOW_ROOT` points at the copy and the user data
 directory is redirected into `tmp_path`.
 """
 
@@ -29,7 +29,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -41,7 +41,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def account_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     root = tmp_path / "World of Warcraft"
     root.mkdir()

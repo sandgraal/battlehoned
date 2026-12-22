@@ -56,7 +56,7 @@ test.describe("share strings", () => {
 
   test("says read requests are off until turned on", async ({ page }) => {
     await page.goto("/addons/share");
-    await expect(page.getByTestId("request-opt-in")).toContainText("wowlab sync requests on");
+    await expect(page.getByTestId("request-opt-in")).toContainText("battlehoned sync requests on");
   });
 });
 

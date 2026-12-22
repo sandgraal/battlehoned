@@ -7,7 +7,7 @@ cached `Map.csv` whose second line has one field too many, so
 
 `_cmd_crew._map_types` swallows that error and returns None, the same value
 as "not cached", so `crew scan-log` says the table "is not downloaded" and
-that `wowlab db2 fetch Map --flavor ...` downloads it, and its `--json`
+that `battlehoned db2 fetch Map --flavor ...` downloads it, and its `--json`
 says `map_table: false`, which makes the Crew tab offer the download
 button. But `db2 fetch` returns a cached table untouched, whatever it holds
 (L5, `GameData.table`): it fetches nothing, and the next read says the
@@ -30,7 +30,7 @@ from typing import Any
 import httpx
 import pytest
 
-from wowlab_core import gamedata, install, worldpvp
+from battlehoned import gamedata, install, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -100,4 +100,4 @@ def test_a_cached_table_that_cannot_be_read_is_not_called_missing(
     # The defect: the table is there (and db2 fetch just said so), yet the read
     # still says it is not downloaded and that db2 fetch downloads it.
     assert "is not downloaded" not in again.stdout, again.stdout
-    assert f"wowlab db2 fetch Map --flavor {FLAVOR} downloads it" not in again.stdout
+    assert f"battlehoned db2 fetch Map --flavor {FLAVOR} downloads it" not in again.stdout

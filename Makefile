@@ -1,4 +1,4 @@
-# wowlab — developer and agent entry points. Every target is safe to run in a
+# battlehoned — developer and agent entry points. Every target is safe to run in a
 # git worktree; nothing here touches another checkout or a game install.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help

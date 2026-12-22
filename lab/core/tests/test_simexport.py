@@ -5,7 +5,7 @@ schema 4, an Undead warlock at level 13 with two talents ranked) against
 the `TraitNodeEntry` table recorded for its build (1.60.1.70888), and on
 the two `macos-70450` records for the gear and identity. The expected
 export, `snapshots/sim_export/macos-70888-Sandgraal-Rizzen.json`, is
-wowlab's best reading of the format at the pinned wowsims/forever commit;
+battlehoned's best reading of the format at the pinned wowsims/forever commit;
 whether WoWSims imports it is the owner's check (M21-O2), so it is
 **[verify]** until the owner confirms an import.
 
@@ -28,7 +28,7 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core import dressing, gear, labaddon, simexport
+from battlehoned import dressing, gear, labaddon, simexport
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SNAPSHOTS = Path(__file__).resolve().parent / "snapshots" / "sim_export"
@@ -371,10 +371,10 @@ def test_the_note_says_where_to_paste_what_wowsims_warns_and_that_it_is_unconfir
     assert sim.note == (
         "Paste this into WoWSims' Addon Import, on the sim page for this character's class: the "
         "import refuses another class. WoWSims then warns that the addon is not up to date, "
-        "since this text is wowlab's and carries no addon version, and imports it anyway. "
+        "since this text is battlehoned's and carries no addon version, and imports it anyway. "
         "WoWSims also warns that the character is below level 60: it simulates a level 60 "
         "character in this gear. Whether WoWSims imports this export is not yet confirmed. The "
-        f"format was read from wowsims/forever at commit {COMMIT}; wowlab fetched nothing and "
+        f"format was read from wowsims/forever at commit {COMMIT}; battlehoned fetched nothing and "
         "sends nothing."
     )
     assert "[verify]" not in sim.note
@@ -470,7 +470,7 @@ def test_definitions_skip_rows_that_are_not_ids_constructed() -> None:
 
 @pytest.fixture
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     return redirected
 
@@ -535,7 +535,7 @@ def test_a_user_data_directory_inside_an_install_is_refused_constructed(
     install_root = tmp_path / "World of Warcraft"
     install_root.mkdir()
     (install_root / ".build.info").write_text("constructed", encoding="utf-8")
-    inside = install_root / "data" / "wowlab"
+    inside = install_root / "data" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
     with pytest.raises(simexport.OutError, match="inside a game install"):
         simexport.write_export("{}", "x.json")

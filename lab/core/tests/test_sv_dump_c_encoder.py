@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, luadata
+from battlehoned import cli, luadata
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SV_FILES = sorted(p for p in FIXTURES.rglob("*.lua*") if "SavedVariables" in p.parts)

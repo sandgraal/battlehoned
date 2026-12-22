@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.toc import (
+from battlehoned.toc import (
     Blank,
     Directive,
     FileLine,

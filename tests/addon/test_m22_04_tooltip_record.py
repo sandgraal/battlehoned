@@ -41,7 +41,6 @@ from typing import Any
 
 import pytest
 import test_lab_addon as g
-
 from wowlab_core import desktable, luadata
 
 CREW = g.ADDON / "Crew.lua"

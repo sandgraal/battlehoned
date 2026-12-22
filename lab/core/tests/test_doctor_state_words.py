@@ -30,7 +30,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 RECORD_ID = "20261110T120000Z-0001"  # constructed
 
@@ -95,7 +95,7 @@ def test_json_keeps_the_state_name_constructed(
 def test_a_state_this_version_does_not_know_is_not_printed_by_name() -> None:
     words = cli._journal_state_words("some_later_state")
     assert "some_later_state" not in words
-    assert words == "in a state this version of wowlab does not know"
+    assert words == "in a state this version of battlehoned does not know"
 
 
 @pytest.mark.parametrize(

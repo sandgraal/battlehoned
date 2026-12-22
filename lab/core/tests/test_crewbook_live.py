@@ -2,7 +2,7 @@
 §20.5, "L8 and the reader"; the pattern of ADR-0033). Never run in CI
 (ADR-0012); the owner runs it after the in-game check (M19-07):
 
-    WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_crewbook_live.py -s -p no:cacheprovider
+    BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_crewbook_live.py -s -p no:cacheprovider
 
 It reads every account `WowLab.lua` of every flavor with `crewbook`
 (read-only) and prints counts and key shapes only: never a key, a name, a
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import crewbook, install, labaddon, layout
+from battlehoned import crewbook, install, labaddon, layout
 
 
 def key_shape(key: str) -> str:

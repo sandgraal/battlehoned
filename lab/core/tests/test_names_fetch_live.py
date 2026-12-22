@@ -1,4 +1,4 @@
-"""`wowlab names fetch` against the real wago.tools (M18-02). Never run in CI
+"""`battlehoned names fetch` against the real wago.tools (M18-02). Never run in CI
 (ADR-0012); run by hand:
 
     uv run pytest -m live lab/core/tests/test_names_fetch_live.py
@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 EARLY = FIXTURES / "macos-70058"
@@ -34,7 +34,7 @@ VERSION = "1.60.1.70058"
 def test_live_names_fetch_downloads_the_four_tables_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     root = tmp_path / "World of Warcraft"
     root.mkdir()

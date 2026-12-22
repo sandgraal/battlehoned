@@ -1,4 +1,4 @@
-"""`wowlab char twink` names where each item comes from (M22-30).
+"""`battlehoned char twink` names where each item comes from (M22-30).
 
 The install is the `macos-70888` capture copied into `tmp_path`, as in
 `test_cli_char_twink.py` (its served tables, its stand-in source: nothing
@@ -30,7 +30,7 @@ from test_cli_char_twink import (
     slot,
 )
 
-from wowlab_core import install
+from battlehoned import install
 
 __all__ = ["served"]  # the fixture, used by name
 
@@ -50,7 +50,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     entities = {**SLICE, "Item": {**SLICE["Item"], **ITEMS}}
     place(root / FLAVOR, toc_text(entities))
     monkeypatch.setenv(install.ENV_ROOT, str(root))
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     monkeypatch.chdir(tmp_path)
     before = _state(root)
     yield root
@@ -119,7 +119,7 @@ def test_without_questiedb_the_text_says_so_once(served: Tables, tmp_path: Path)
     shutil.copytree(FIXTURES / "macos-70888" / "forever", root / FLAVOR)
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv(install.ENV_ROOT, str(root))
-        mp.delenv("WOWLAB_FLAVOR", raising=False)
+        mp.delenv("BATTLEHONED_FLAVOR", raising=False)
         result = run("--bracket", "29")
     assert result.exit_code == 0, result.stderr
     out = result.stdout

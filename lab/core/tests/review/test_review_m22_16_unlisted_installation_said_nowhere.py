@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import addonsource, cli, install
+from battlehoned import addonsource, cli, install
 
 runner = CliRunner()
 RECORD = {

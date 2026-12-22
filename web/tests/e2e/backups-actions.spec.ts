@@ -31,9 +31,9 @@ test("shows the verify status, the profiles and the command-line-only commands",
   await expect(page.getByTestId("profile-item")).toContainText("constructed");
   const only = page.getByTestId("cli-only-item");
   await expect(only).toHaveCount(3);
-  await expect(only.nth(0)).toContainText("wowlab snap rm");
-  await expect(only.nth(1)).toContainText("wowlab snap export");
-  await expect(only.nth(2)).toContainText("wowlab snap import");
+  await expect(only.nth(0)).toContainText("battlehoned snap rm");
+  await expect(only.nth(1)).toContainText("battlehoned snap export");
+  await expect(only.nth(2)).toContainText("battlehoned snap import");
 });
 
 test("take a backup shows the command, and refuses a reserved note", async ({
@@ -55,7 +55,7 @@ test("undo with no recorded change is the command alone", async ({ page }) => {
   await expect(page.getByTestId("undo-last")).toContainText("nothing to name");
   await expect(
     page.getByTestId("undo-last").getByTestId("local-command-text"),
-  ).toContainText("wowlab undo");
+  ).toContainText("battlehoned undo");
 });
 
 test("restore offers only the paths in the pasted listing", async ({

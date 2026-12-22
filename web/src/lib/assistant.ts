@@ -5,12 +5,12 @@
  *
  * A dropped file is text an assistant wrote, so it is data: it is read with a
  * TOML parser in the browser, checked, and at most queued as a `proposal`
- * plan. The page is not the validator: `wowlab` checks every change again
+ * plan. The page is not the validator: `battlehoned` checks every change again
  * against the character's own data before it shows the plan on the player's
  * computer.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import { parse, TomlError } from "smol-toml";
 
 import { planCharacter, proposalPlan, type Plan } from "./plans";
@@ -198,7 +198,7 @@ export async function readProposalFile(file: Blob, spec: string | null): Promise
   }
   let text: string;
   try {
-    // A byte-order mark is kept, so the page refuses what wowlab refuses.
+    // A byte-order mark is kept, so the page refuses what battlehoned refuses.
     text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
   } catch {
     return { ok: false, problems: ["The file could not be read as UTF-8 text."] };
@@ -212,7 +212,7 @@ export function applyWords(changes: Change[], fileName: string, spec: string | n
   // A file name is never read as an option.
   const file = fileName.startsWith("-") ? `./${fileName}` : fileName;
   return [
-    ...WOWLAB,
+    ...BATTLEHONED,
     ...(keys ? ["binds", "coach"] : ["macros", "fix"]),
     "--apply",
     file,

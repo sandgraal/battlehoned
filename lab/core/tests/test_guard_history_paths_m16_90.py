@@ -78,7 +78,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import Manifest, SnapshotStore, manifest_bytes
+from battlehoned.snapshot import Manifest, SnapshotStore, manifest_bytes
 
 
 def _load(name: str, filename: str) -> types.ModuleType:
@@ -340,7 +340,7 @@ def forbidden_flavor_characters() -> list[int]:
     """The whole set §6.10 (e) names: C0, DEL, C1, the pinned table
     `svmerge._FORMAT_CHARACTERS`, and lone surrogates (both ends of each
     half, and the bytes a POSIX name that is not UTF-8 decodes to)."""
-    from wowlab_core import svmerge
+    from battlehoned import svmerge
 
     codes = [*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0)]
     codes += [c for lo, hi in svmerge._FORMAT_CHARACTERS for c in range(lo, hi + 1)]

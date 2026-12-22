@@ -28,10 +28,10 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli
+from battlehoned import cli
 
 GLOBAL = "WTF/Config.wtf"
-NOT_COMPARED = "      (not compared: wowlab could not read both versions back)"
+NOT_COMPARED = "      (not compared: battlehoned could not read both versions back)"
 
 
 def _detail(out: str) -> list[str]:

@@ -1,11 +1,11 @@
 {
   "install_root": "<tmp>/World of Warcraft",
-  "found_by": "$WOWLAB_WOW_ROOT",
+  "found_by": "$BATTLEHONED_WOW_ROOT",
   "install_error": null,
   "locations": null,
-  "wowlab": {
+  "battlehoned": {
     "version": "0.1.0",
-    "package": "<tmp>/env/lib/python3.12/site-packages/wowlab_core",
+    "package": "<tmp>/env/lib/python3.12/site-packages/battlehoned",
     "install": "installed",
     "location": "<tmp>/env",
     "checkout": null,
@@ -76,7 +76,7 @@
         "ChrSpecialization",
         "SkillLine"
       ],
-      "names_command": "wowlab names fetch",
+      "names_command": "battlehoned names fetch",
       "crew_books": [],
       "crew_databases": [],
       "hotfix_cache": null
@@ -89,7 +89,7 @@
     "error": null
   },
   "store": {
-    "path": "<tmp>/userdata/wowlab/store",
+    "path": "<tmp>/userdata/battlehoned/store",
     "exists": true,
     "snapshots": 1,
     "damaged": [],
@@ -109,7 +109,7 @@
       "key": "optional",
       "key_set": false,
       "key_state": "none",
-      "key_folder": "<tmp>/userconfig/wowlab/addon-keys"
+      "key_folder": "<tmp>/userconfig/battlehoned/addon-keys"
     }
   ],
   "problems": [],
@@ -121,9 +121,9 @@
       "state": "missing",
       "count": null,
       "newest_mtime_ns": null,
-      "command": "wowlab addon install lab",
+      "command": "battlehoned addon install lab",
       "detail": null,
-      "fix": "Close the game, then run `wowlab addon install lab`."
+      "fix": "Close the game, then run `battlehoned addon install lab`."
     },
     {
       "item": "characters",
@@ -131,7 +131,7 @@
       "state": "ok",
       "count": 4,
       "newest_mtime_ns": null,
-      "command": "wowlab char list",
+      "command": "battlehoned char list",
       "detail": "they are not updated until the lab-addon above is fixed",
       "fix": null
     },

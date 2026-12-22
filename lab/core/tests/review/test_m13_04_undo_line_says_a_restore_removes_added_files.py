@@ -1,5 +1,5 @@
 # Probe from review of m13/04-first-run; reproduces the undo line promising that a restore removes files added since, which `snap restore` does not do.
-"""The last line of a first run says: "`wowlab snap restore <id> --dry-run`
+"""The last line of a first run says: "`battlehoned snap restore <id> --dry-run`
 shows what restoring it would change; a restore also removes anything added
 there since". `docs/INSTALL.md` step 7 says the same.
 
@@ -36,7 +36,7 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 
 def _first_run(flavor: Path) -> tuple[str, str]:

@@ -1,10 +1,10 @@
 """QuestieDB read from the owner's own install (M22-08). Never run in CI;
 the owner runs it by hand:
 
-    WOWLAB_WOW_ROOT="/path/to/World of Warcraft" \\
+    BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" \\
         uv run pytest -m live lab/core/tests/test_questiedb_live.py -s
 
-It is skipped when `$WOWLAB_WOW_ROOT` is not set or no flavor folder holds a
+It is skipped when `$BATTLEHONED_WOW_ROOT` is not set or no flavor folder holds a
 QuestieDB. It reads the installed copy, read-only, and checks the facts the
 constructed slices of `test_questiedb.py` and `test_lookup.py` stand for
 (`docs/LAB_FORMATS.md` §14): the TOC is a baked store; every kind's id
@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 from _live_install import live_root
 
-from wowlab_core import lookup, questiedb
-from wowlab_core.install import discover
+from battlehoned import lookup, questiedb
+from battlehoned.install import discover
 
 
 def _flavors_with_questiedb() -> list[tuple[Path, str | None, Path]]:

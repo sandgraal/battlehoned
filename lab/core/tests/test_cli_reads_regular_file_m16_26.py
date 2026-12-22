@@ -42,7 +42,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, wtfconfig
+from battlehoned import cli, install, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -106,7 +106,7 @@ class _Proc:
 
 @pytest.fixture
 def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     other = _Proc(101, "python3", str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([other]))
@@ -242,7 +242,7 @@ def test_a_file_swapped_before_the_read_is_refused_with_a_message(
     assert outcome.stdout == "", "nothing was printed as if the file had been read"
     assert MARKER not in outcome.stderr, "the link's target was read"
     first = outcome.stderr.strip().splitlines()[0]
-    assert first.startswith("wowlab: "), first
+    assert first.startswith("battlehoned: "), first
     assert path.name in first, first
 
 

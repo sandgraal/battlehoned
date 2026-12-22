@@ -20,8 +20,8 @@ from pathlib import Path
 import platformdirs
 import pytest
 
-from wowlab_core import desiredstate, wtfconfig
-from wowlab_core.lookstore import LookLocationError
+from battlehoned import desiredstate, wtfconfig
+from battlehoned.lookstore import LookLocationError
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RLO = chr(0x202E)  # right-to-left override
@@ -63,8 +63,8 @@ def _state(**files: object) -> desiredstate.Capture:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 def _round_trip(taken: desiredstate.Capture) -> None:
@@ -416,7 +416,7 @@ def test_a_multi_line_string_is_refused_constructed(value: str) -> None:
     text = _HEAD + "[cvars]\n" + f'"x" = {value}\n'
     with pytest.raises(
         desiredstate.StateFileError,
-        match=r"uses a multi-line string, which wowlab's files never hold \(line 7\)",
+        match=r"uses a multi-line string, which battlehoned's files never hold \(line 7\)",
     ):
         desiredstate.from_toml(text)
 

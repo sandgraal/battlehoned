@@ -124,7 +124,7 @@ export default async function SearchPage({ searchParams }: Props) {
           <details className="backup-fold">
             <summary>Advanced: from a terminal</summary>
             <p className="small">
-              <code>wowlab lookup</code>
+              <code>battlehoned lookup</code>
             </p>
           </details>
           </>

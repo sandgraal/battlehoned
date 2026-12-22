@@ -26,7 +26,7 @@ from test_cli_explain_detail import (
     user_data,  # noqa: F401  (autouse: the store under tmp_path)
 )
 
-from wowlab_core import snapshot
+from battlehoned import snapshot
 
 
 def _run(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:

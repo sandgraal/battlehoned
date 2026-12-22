@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 TESTS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TESTS / "parser"))
@@ -41,7 +41,7 @@ from test_crew_log_names import _as_schema_4_with_old_keys, _count, _fights
 from test_crew_world import _book, _scan, _write_log, owner  # noqa: F401 - the fixture
 from test_crewdb import Env, before_schema_6, before_schema_7, make  # noqa: F401 - the fixture
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 FORMER = "Formerbook-Someone"  # constructed key
 
@@ -87,7 +87,7 @@ def test_constructed_schema_5_step_keeps_a_former_book_player(
 
     result = _scan(env, "--json")  # opens the database: the 4 -> 5 step runs
     assert result.exit_code == 0, result.output
-    # M21-12: and on to this wowlab's schema.
+    # M21-12: and on to this battlehoned's schema.
     assert _count(env, "PRAGMA user_version") == crewdb.SCHEMA
     held = _count(env, f"SELECT count(*) FROM players WHERE player_key = '{FORMER}'")
     assert held == 1, "the schema-5 step deleted a player no requeued log held"

@@ -1,7 +1,7 @@
-"""`wowlab char simc` (M25-36) on the `macos-71139` capture.
+"""`battlehoned char simc` (M25-36) on the `macos-71139` capture.
 
 The install is a copy of `fixtures/macos-71139/` (`_forever_`, the
-schema-5 record of Sandgraal-Rizzen) in `tmp_path`; `WOWLAB_WOW_ROOT`
+schema-5 record of Sandgraal-Rizzen) in `tmp_path`; `BATTLEHONED_WOW_ROOT`
 points at it and the user data directory is redirected into `tmp_path`.
 The expected stdout is the recorded profile of `test_simcprofile.py`.
 Nothing is fetched, no simc runs, and nothing reads or writes a real
@@ -20,7 +20,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, simcprofile, simexport
+from battlehoned import cli, gamedata, install, simcprofile, simexport
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-71139"
@@ -36,7 +36,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
 
@@ -146,7 +146,7 @@ def test_a_name_that_is_not_plain_is_refused_before_reading_constructed(
 def test_a_data_folder_inside_the_install_is_refused_constructed(
     game: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    inside = game / FOREVER / "wowlab"
+    inside = game / FOREVER / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
     before = _tree(game)
     done = run("--out", "x.simc")

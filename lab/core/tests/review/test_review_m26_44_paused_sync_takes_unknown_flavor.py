@@ -1,4 +1,4 @@
-# Probe from review of m26/43-sync-fixes; reproduces `wowlab sync --flavor <unknown>` exiting 0 while paused instead of refusing the folder.
+# Probe from review of m26/43-sync-fixes; reproduces `battlehoned sync --flavor <unknown>` exiting 0 while paused instead of refusing the folder.
 """Constructed: `test_cli_sync`'s install and site. The positive control is
 the same unknown flavor refused when sending is not paused."""
 

@@ -61,7 +61,7 @@ _B_EDIT = (b'["loads"] = 2,', b'["loads"] = 3,')
 
 
 @pytest.mark.parametrize("other_write", [True, False], ids=["probe", "positive-control"])
-def test_guard_write_to_another_characters_wowlab_lua_does_not_skip_the_check_constructed(
+def test_guard_write_to_another_characters_battlehoned_lua_does_not_skip_the_check_constructed(
     flavor: Path, other_write: bool
 ) -> None:
     # Snapshot, then (probe) a `snap restore` of the SECOND character's

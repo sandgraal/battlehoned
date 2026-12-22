@@ -5,15 +5,15 @@
  * A signed-in player's button posts the plan to `/api/plans`, which checks it
  * (`readPlan`) and queues it in their own `plans` row: an insert with the
  * player's own session through row-level security, never the service key. The
- * browser holds no token. The companion or `wowlab sync apply` fetches it with an
+ * browser holds no token. The companion or `battlehoned sync apply` fetches it with an
  * outgoing request and applies it with no second question (ADR-0054: the
- * button is the player's yes), with the game closed, through wowlab's write
- * gate (a snapshot first, and `wowlab undo`); it then marks the plan applied,
+ * button is the player's yes), with the game closed, through battlehoned's write
+ * gate (a snapshot first, and `battlehoned undo`); it then marks the plan applied,
  * with that snapshot, or refused. The site never writes to the player's
  * machine, and nothing there listens for it.
  *
  * A plan is a typed description of a change, never a file's bytes. Its shapes
- * are `wowlab_core.syncplan`'s, and the migration's `_valid_plan` holds the
+ * are `battlehoned.syncplan`'s, and the migration's `_valid_plan` holds the
  * database to them:
  *
  * - `proposal`: `{character, changes}`, a proposal's changes (`lib/proposal`);
@@ -22,7 +22,7 @@
  *
  * `web/fixtures/plans/*.json` are this module's output for the demo
  * fixtures; `tests/unit/plans.test.ts` holds them to it and
- * `lab/core/tests/test_syncplan.py` proves wowlab takes each one.
+ * `lab/core/tests/test_syncplan.py` proves battlehoned takes each one.
  */
 
 import { GENERATED_PLAN_KINDS, type GeneratedPlanBodies } from "@/generated/plans";
@@ -89,10 +89,10 @@ export function addonsPlan(characterSpec: string | null, addon: string, state: "
   return { kind: "addons", body: { character, addon, state } };
 }
 
-/** A profile's name as `wowlab profile save` takes it. */
+/** A profile's name as `battlehoned profile save` takes it. */
 export const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** A saved profile to put back, or null for a name wowlab would not take. */
+/** A saved profile to put back, or null for a name battlehoned would not take. */
 export function profilePlan(name: string): Plan | null {
   return PROFILE_NAME.test(name) ? { kind: "profile", body: { profile: name } } : null;
 }
@@ -212,7 +212,7 @@ export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
-      return `Queued. The companion applies it on your computer as soon as the game is closed. A change to your game folder gets a snapshot first, so wowlab undo can reverse it. Without the companion, run wowlab sync apply within ${PLAN_HOURS} hours.`;
+      return `Queued. The companion applies it on your computer as soon as the game is closed. A change to your game folder gets a snapshot first, so battlehoned undo can reverse it. Without the companion, run battlehoned sync apply within ${PLAN_HOURS} hours.`;
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":

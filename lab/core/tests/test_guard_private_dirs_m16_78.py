@@ -2,7 +2,7 @@
 
 Written before M16-78, from the ticket text (M16-78T and M16-78 in
 docs/BACKLOG.md, with the owner's answer of 2026-11-11) and docs/LAB_PLAN.md
-§6.10, amendment of 2026-11-11 (b): "Every folder wowlab creates under the
+§6.10, amendment of 2026-11-11 (b): "Every folder battlehoned creates under the
 user data directory is made 0700 in the `mkdir` itself, whatever the umask.
 That covers the store root and `journal/` (2026-11-10, (b)), the parents
 made on the way to a missing store, `locks/`, and each module's folder."
@@ -35,8 +35,8 @@ What is not graded here
 The store root and `journal/` (M16-66's graders, on main, untouched); the
 module folders `gamedata/`, `looks/`, `pages/` and `db2lake/` (made outside
 `guard`; their tests are M16-78's implementer's); the lock files' own mode;
-and the platform's data directory that holds `wowlab/` (`~/.local/share`
-and the like), which exists before wowlab runs and is created by every
+and the platform's data directory that holds `battlehoned/` (`~/.local/share`
+and the like), which exists before battlehoned runs and is created by every
 scenario here before the call.
 
 Everything is constructed (L8: the store and the user data directory are
@@ -223,7 +223,7 @@ def _setup(kind: str, tmp_path: Path) -> tuple[Path | None, Path, dict[str, Path
     """What to pass as `store=`, where the store is, and the folders guard
     must make (label -> path). The platform's data directory, which holds
     the user data directory, always exists first, as on a real machine."""
-    user_data = platformdirs.user_data_path("wowlab")
+    user_data = platformdirs.user_data_path("battlehoned")
     assert str(user_data).startswith(str(tmp_path)), "the user data directory is not redirected"
     user_data.parent.mkdir(parents=True, exist_ok=True)
     assert not user_data.exists()

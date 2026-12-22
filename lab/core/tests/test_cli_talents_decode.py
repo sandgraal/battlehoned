@@ -1,4 +1,4 @@
-"""`wowlab talents decode` through Typer's runner (M12-07, carried as M25-46).
+"""`battlehoned talents decode` through Typer's runner (M12-07, carried as M25-46).
 
 The string is the real export the `macos-70058` capture records beside its
 class config (tree 1116, node 105924 at rank 4, spec 1490); the tables are
@@ -28,7 +28,7 @@ from test_cli_talents import (  # noqa: F401  (fixtures, used by name)
     user_data,
 )
 
-from wowlab_core import cli, labaddon
+from battlehoned import cli, labaddon
 
 STRING = "CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAAA4EA"  # the capture's export string
 # Real: the macos-70425 capture's export (warlock, spec 1490): 105924 at full
@@ -108,7 +108,7 @@ def test_decode_with_the_tree_gives_the_recorded_rank(request: pytest.FixtureReq
     # without --notes.
     assert report.tree_check == "unknown"
     assert (
-        "wowlab cannot tell whether tree 1116 belongs to specialization 1490's class; if it "
+        "battlehoned cannot tell whether tree 1116 belongs to specialization 1490's class; if it "
         "does not, the talents below are wrong." in text
     )
     assert "full:" not in text  # the string gives the rank

@@ -12,7 +12,7 @@ Positive control: the canonical chord alone is accepted.
 
 from __future__ import annotations
 
-from wowlab_core import proposal
+from battlehoned import proposal
 
 CHARACTER = proposal.Character(
     name="A-B", binding_commands=frozenset({"JUMP", "SITORSTAND"}), spells=frozenset()

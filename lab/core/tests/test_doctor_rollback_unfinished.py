@@ -2,7 +2,7 @@
 
 A most recent journal record in `rollback_incomplete` left files part-changed
 as an `open` one does (M16-13): `doctor` reports it as a problem (exit 1)
-with the exact `wowlab undo --expect <id>` line, and running that line puts
+with the exact `battlehoned undo --expect <id>` line, and running that line puts
 back what was there before the change, keeping what the other program wrote
 in the undo's own pre-write snapshot.
 
@@ -38,10 +38,10 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, install, snapshot
+from battlehoned import guard, install, snapshot
 
 CONFIG = "WTF/Config.wtf"
-CHANGED = b'SET constructed "by wowlab"\n'
+CHANGED = b'SET constructed "by battlehoned"\n'
 OTHER = b'SET constructed "by another program"\n'
 
 
@@ -68,7 +68,7 @@ def test_an_unfinished_rollback_is_a_problem_with_the_exact_undo_line_constructe
     root: Path, flavor: Path
 ) -> None:
     record_id = _fail_to_roll_back(root, flavor)
-    line = f"wowlab undo --expect {record_id}"
+    line = f"battlehoned undo --expect {record_id}"
 
     text = run("doctor")
     assert text.exit_code == 1, text.output
@@ -102,10 +102,10 @@ def test_the_printed_line_puts_back_what_was_there_before_the_change_constructed
     before = (flavor / CONFIG).read_bytes()
     record_id = _fail_to_roll_back(root, flavor)
     printed = next(p for p in json.loads(run("doctor", "--json").stdout)["problems"] if "undo" in p)
-    found = re.search(r"wowlab undo --expect ([0-9]{8}-[0-9a-f]{8})\b", printed)
+    found = re.search(r"battlehoned undo --expect ([0-9]{8}-[0-9a-f]{8})\b", printed)
     assert found is not None, printed
     argv = shlex.split(found.group(0))
-    assert argv == ["wowlab", "undo", "--expect", record_id]
+    assert argv == ["battlehoned", "undo", "--expect", record_id]
 
     ok(*argv[1:], "--yes")
 
@@ -123,7 +123,7 @@ def test_the_printed_line_puts_back_what_was_there_before_the_change_constructed
     assert after.exit_code == 0, after.output
     assert "Problems:" not in after.stdout
 
-    # "running wowlab undo again brings it back": a second undo undoes the
+    # "running battlehoned undo again brings it back": a second undo undoes the
     # undo, and the other program's bytes are in the file again.
     ok("undo", "--yes")
     assert (flavor / CONFIG).read_bytes() == OTHER

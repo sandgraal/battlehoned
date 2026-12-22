@@ -4,7 +4,7 @@ Written from wowsims/forever's own `.proto` files at the commit
 `wowsims_format.toml` names (proto/ui.proto `IndividualSimSettings`,
 proto/api.proto `Player`, proto/common.proto `EquipmentSpec` and
 `ItemSpec`), with the field numbers typed here from those files rather than
-read from wowlab's format file, so a wrong number there is caught. It reads
+read from battlehoned's format file, so a wrong number there is caught. It reads
 the link's `#` part as `wowsimcli decodelink` does (standard base64, then
 zlib, then the message) and gives each known field by name; a field it
 does not know is kept by number with its wire type, so a sim-made link

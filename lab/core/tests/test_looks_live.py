@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.gamedata import GameData, WagoSource
-from wowlab_core.looks import REQUIRED_TABLES, Customizations
+from battlehoned.gamedata import GameData, WagoSource
+from battlehoned.looks import REQUIRED_TABLES, Customizations
 
 INDEX = Path(__file__).resolve().parent / "fixtures" / "README.md"
 BUILD = "1.60.1.70009"

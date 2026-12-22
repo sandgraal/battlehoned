@@ -7,7 +7,7 @@ captured tree `fixtures/macos/` copied into `tmp_path` (provenance row in
 points out of it makes the real path "outside", and the read falls back to
 checking the last part only. That read goes through the install (by its
 alias) and follows the linked folder, with the note saying the file is not in
-an install wowlab found. The positive control (no inner link) is refused with
+an install battlehoned found. The positive control (no inner link) is refused with
 "not spelled under", as fix round 1 intends.
 """
 
@@ -22,7 +22,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"

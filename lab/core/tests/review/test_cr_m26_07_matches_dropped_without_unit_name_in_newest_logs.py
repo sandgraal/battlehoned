@@ -6,7 +6,7 @@
 the player's own unit name in the 3 newest combat logs (`_own_unit_name`)
 and, when that fails (`character_ref` returns a string), returns no items
 at all: the match summaries too, though every match summary already
-carries its own ref, made by `wowlab recap` from the unit name in that
+carries its own ref, made by `battlehoned recap` from the unit name in that
 match's own log. On Forever the record's realm is `realm_from ==
 "full_name"`, so there is no fallback realm, and a player who played an
 alt for their last three sessions cannot sync the main's matches.

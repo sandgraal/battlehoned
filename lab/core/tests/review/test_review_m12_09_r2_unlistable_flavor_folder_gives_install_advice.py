@@ -2,7 +2,7 @@
 """Round 2 of the M12-09 review.
 
 The conductor's ruling for this ticket, in the branch's §14.4 amendment:
-whatever wowlab could not look at is named and makes `char list` exit 1,
+whatever battlehoned could not look at is named and makes `char list` exit 1,
 and "with nothing listed and something not looked inside, the text says so
 instead of giving install advice".
 
@@ -36,7 +36,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -53,8 +53,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

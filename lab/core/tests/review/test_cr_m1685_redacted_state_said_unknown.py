@@ -1,4 +1,4 @@
-# Probe from review of m16/85-doctor-state-words; reproduces `doctor --redact` text saying a known journal state is "in a state this version of wowlab does not know" when a redacted name matches the state's text.
+# Probe from review of m16/85-doctor-state-words; reproduces `doctor --redact` text saying a known journal state is "in a state this version of battlehoned does not know" when a redacted name matches the state's text.
 """`--redact` replaces names inside `store.last_transaction.state` (it is a
 REDACT field in doctorredact) before `_print_doctor` turns the state into
 words, so a `--redact-name` (or a character, realm, account or host name)
@@ -32,7 +32,7 @@ from test_cli import (
 )
 from test_doctor_state_words import WORDS, _journal, _store_line
 
-UNKNOWN = "in a state this version of wowlab does not know"
+UNKNOWN = "in a state this version of battlehoned does not know"
 
 
 def test_positive_control_redact_with_an_unrelated_name_says_the_words_constructed(

@@ -31,7 +31,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewbook, crewdb
+from battlehoned import crewbook, crewdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -335,7 +335,7 @@ def test_crew_show_says_where_the_names_and_region_came_from_constructed(
     ) in lines
     assert (
         f"  Region: US (your region as the game gave it to the crew book on {_day(REGION_AT)}; "
-        "wowlab assumes every player is in your region, not yet confirmed)"
+        "battlehoned assumes every player is in your region, not yet confirmed)"
     ) in lines
     assert shown["player"]["names_from"] == "game"
     met = json.loads(env.run("crew", "show", LOG_KEY, "--json").stdout)["lines"]
@@ -345,7 +345,7 @@ def test_crew_show_says_where_the_names_and_region_came_from_constructed(
     ) in met
     assert (
         f"  Region: US (from {TAY}, the same character by the game's id: your region as the "
-        f"game gave it to the crew book on {_day(REGION_AT)}; wowlab assumes every player is "
+        f"game gave it to the crew book on {_day(REGION_AT)}; battlehoned assumes every player is "
         "in your region, not yet confirmed)"
     ) in met
     text = env.run("crew", "show", KEY_A)

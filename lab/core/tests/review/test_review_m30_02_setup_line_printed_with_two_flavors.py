@@ -1,10 +1,10 @@
 # Probe from review of m30/02-setup-command; reproduces the setup line (with its login code) printed back when two flavors are installed
 # ruff: noqa: F811
 """`_sync_setup_run` holds that the line and its code are "never printed or put
-in a message". `wowlab setup LINE` calls `_select_flavor` first; with two
+in a message". `battlehoned setup LINE` calls `_select_flavor` first; with two
 flavor folders and no `--flavor` its refusal rebuilds the command line,
-setup line included, as "Run one of: `wowlab setup wls1.… --flavor …`". The
-site's paste line (M30-03) runs exactly `wowlab setup <line>`, and a Forever
+setup line included, as "Run one of: `battlehoned setup wls1.… --flavor …`". The
+site's paste line (M30-03) runs exactly `battlehoned setup <line>`, and a Forever
 player often has `_retail_` beside `_forever_`.
 
 Positive control: with one flavor the same run prints neither the line nor

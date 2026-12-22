@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import time
 
-from wowlab_core import questiedb
+from battlehoned import questiedb
 
 BUDGET_S = 2.0
 

@@ -25,9 +25,9 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core import looks
-from wowlab_core.gamedata import GameData
-from wowlab_core.looks import (
+from battlehoned import looks
+from battlehoned.gamedata import GameData
+from battlehoned.looks import (
     REQUIRED_TABLES,
     Customizations,
     FindingKind,

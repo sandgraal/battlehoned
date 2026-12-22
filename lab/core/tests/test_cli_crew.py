@@ -1,4 +1,4 @@
-"""`wowlab crew list` and `crew show` (M19-02, docs/LAB_PLAN.md §20.2) on
+"""`battlehoned crew list` and `crew show` (M19-02, docs/LAB_PLAN.md §20.2) on
 constructed crew books. CONSTRUCTED INPUT: every book is built at run time
 by `parser/_crew_build.py` (ADR-0036 term 3: no real crew record enters the
 repository) inside a copy of the captured install `fixtures/macos-70888/`
@@ -21,8 +21,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook
-from wowlab_core.cli import leaftree
+from battlehoned import cli, crewbook
+from battlehoned.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -77,8 +77,8 @@ class Env:
 
 @pytest.fixture
 def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -127,7 +127,7 @@ def test_never_turned_on_is_one_sentence_and_exit_0_constructed(make: Any) -> No
     assert shown.exit_code == 0 and shown.stdout.splitlines() == lines
 
 
-def test_no_wowlab_file_at_all_is_not_turned_on_constructed(make: Any) -> None:
+def test_no_battlehoned_file_at_all_is_not_turned_on_constructed(make: Any) -> None:
     env = make(None)
     env.account_file().unlink()
     env.settle()
@@ -159,8 +159,8 @@ def test_an_unknown_schema_is_refused_with_its_number_constructed(make: Any) -> 
     result = env.run("crew", "list")
     assert result.exit_code == 1
     assert result.stderr == (
-        "wowlab: This crew book was written by another version of the lab-addon (book version "
-        "7; this wowlab reads versions 1, 2, 3 and 4). Nothing was read; updating wowlab may "
+        "battlehoned: This crew book was written by another version of the lab-addon (book version "
+        "7; this battlehoned reads versions 1, 2, 3 and 4). Nothing was read; updating battlehoned may "
         "read "
         "it.\n"
     )
@@ -327,7 +327,7 @@ def test_no_book_in_any_account_names_every_one_constructed(make: Any) -> None:
     env = make(None, accounts=(ACCOUNT, SECOND))
     result = env.run("crew", "list")
     assert result.exit_code == 0
-    assert "not turned on in any game account wowlab read" in result.stdout
+    assert "not turned on in any game account battlehoned read" in result.stdout
     assert ACCOUNT in result.stdout and SECOND in result.stdout
 
 
@@ -448,7 +448,7 @@ def test_the_command_reference_lists_both_with_their_models() -> None:
 
     named = {n: gen.json_models(c) for n, c in gen.iter_leaves(gen.root_command())}
     for leaf, model in (("list", cli.CrewReport), ("show", cli.CrewShowReport)):
-        assert named.get(f"wowlab crew {leaf}") == [model.__name__]
+        assert named.get(f"battlehoned crew {leaf}") == [model.__name__]
 
 
 def _child(code: str) -> Any:
@@ -466,15 +466,15 @@ def _child(code: str) -> Any:
 _LOADED = """
 import json, sys
 import typer
-from wowlab_core import cli
-from wowlab_core.cli import _common
+from battlehoned import cli
+from battlehoned.cli import _common
 root = typer.main.get_command(cli.app)
 try:
-    root.main({argv!r}, prog_name="wowlab", standalone_mode=False)
+    root.main({argv!r}, prog_name="battlehoned", standalone_mode=False)
 except SystemExit:
     pass
-print(json.dumps([[n for n in _common._PART_NAMES if f"wowlab_core.cli.{{n}}" in sys.modules],
-                  "wowlab_core.crewbook" in sys.modules]))
+print(json.dumps([[n for n in _common._PART_NAMES if f"battlehoned.cli.{{n}}" in sys.modules],
+                  "battlehoned.crewbook" in sys.modules]))
 """
 
 
@@ -493,7 +493,7 @@ def test_crew_loads_its_own_module_and_no_other_command_loads_the_reader() -> No
 
 
 def test_crewbook_reads_through_labaddon_root_anchored_read() -> None:
-    assert crewbook.read_book.__module__ == "wowlab_core.crewbook"
+    assert crewbook.read_book.__module__ == "battlehoned.crewbook"
     source = Path(crewbook.__file__).read_text(encoding="utf-8")
     assert "labaddon.read_file_bytes(path, root=root)" in source
     assert "open(" not in source

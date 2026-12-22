@@ -1,4 +1,4 @@
-"""`wowlab addons list`: where each addon came from, from WowUp's records
+"""`battlehoned addons list`: where each addon came from, from WowUp's records
 (M22-16).
 
 Graded on real captures joined to each other (L8): WowUp's list and
@@ -35,7 +35,7 @@ from _user_dirs import redirect_user_dirs
 from test_cli_player_copy import hits
 from typer.testing import CliRunner
 
-from wowlab_core import addonsource, cli, install
+from battlehoned import addonsource, cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WOWUP = FIXTURES / "wowup" / "macos" / "addons.json"
@@ -284,7 +284,7 @@ def test_an_unreadable_list_is_said_once_constructed(forever: Path, home: Path) 
     assert [f.unclaimed for f in report.sources.folders] == [None, None, None]
     out = ok("addons", "list")
     said = " ".join(out.split())  # the caveat is prose, wrapped to the width
-    assert "wowlab could not read WowUp's list at ~" in said
+    assert "battlehoned could not read WowUp's list at ~" in said
     assert said.endswith(
         "addons.json: not JSON: Expecting property name enclosed in double "
         "quotes: line 1 column 3 (char 2). 4 notes: --notes shows them"
@@ -300,7 +300,7 @@ def test_without_settings_records_are_matched_by_name_and_it_says_so_constructed
     assert sources.scopes[0].manages is None and sources.scopes[0].by_name == 6
     out = ok("addons", "list")
     assert " ".join(out.splitlines()[0:1]) == (
-        "wowlab cannot tell which game folder WowUp's list is for (its settings file is not "
+        "battlehoned cannot tell which game folder WowUp's list is for (its settings file is not "
         "there), so its records are matched to these addons by folder name."
     )
     assert "it installed 829, the TOC here says 850" in _line(out, "Baganator")

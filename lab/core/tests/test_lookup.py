@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from _questie_build import FLAVOR, VERSION, place, slice_toc, toc_text
 
-from wowlab_core import gamedata, lookup
+from battlehoned import gamedata, lookup
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 

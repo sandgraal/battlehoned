@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_geardiff as g
 from test_bnet import no_network, user_data  # noqa: F401  (autouse)
 
-from wowlab_core import geardiff
+from battlehoned import geardiff
 
 
 def test_same_item_id_higher_item_level_is_theirs_constructed() -> None:

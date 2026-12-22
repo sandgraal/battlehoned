@@ -1,7 +1,7 @@
-"""Plan kinds that write only wowlab's data folder (M27-10).
+"""Plan kinds that write only battlehoned's data folder (M27-10).
 
 `web/supabase/migrations/*_plan_kinds_data.sql` widens the plan queue's kind
-check and replaces `_valid_plan`; `wowlab_core.syncplan` holds the same
+check and replaces `_valid_plan`; `battlehoned.syncplan` holds the same
 shapes on the player's machine. Every body here is checked both ways: each
 good body is taken by the database and by `syncplan.parse_plan`, and each
 malformed one is refused by both. The database tests run every migration in
@@ -25,8 +25,8 @@ import pytest
 from test_sync_migration import MIGRATIONS, Postgres, _login, _q
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import notestore, practicestore, profiles, syncplan
-from wowlab_core.cli import _cmd_log
+from battlehoned import notestore, practicestore, profiles, syncplan
+from battlehoned.cli import _cmd_log
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_plan_kinds_data.sql"))
@@ -240,7 +240,7 @@ def test_every_data_kind_has_a_good_and_a_bad_body() -> None:
 
 
 @pytest.mark.parametrize(("kind", "body"), GOOD, ids=[f"{k}-{i}" for i, (k, _) in enumerate(GOOD)])
-def test_constructed_good_bodies_are_taken_by_wowlab(kind: str, body: Any) -> None:
+def test_constructed_good_bodies_are_taken_by_battlehoned(kind: str, body: Any) -> None:
     plan = syncplan.parse_plan(_raw(kind, body))
     assert plan.kind == kind
     assert syncplan.summary(plan)
@@ -250,11 +250,11 @@ def test_constructed_good_bodies_are_taken_by_wowlab(kind: str, body: Any) -> No
 @pytest.mark.parametrize(
     ("kind", "body"), [(k, b) for _, k, b in BAD], ids=[f"constructed-{n}" for n, _, _ in BAD]
 )
-def test_constructed_bad_bodies_are_refused_by_wowlab(kind: str, body: Any) -> None:
+def test_constructed_bad_bodies_are_refused_by_battlehoned(kind: str, body: Any) -> None:
     with pytest.raises(syncplan.PlanError) as refused:
         syncplan.parse_plan(_raw(kind, body))
     assert not refused.value.waiting
-    assert f"its {kind} change is not one wowlab takes" in str(refused.value)
+    assert f"its {kind} change is not one battlehoned takes" in str(refused.value)
 
 
 def test_the_limits_are_the_commands_limits() -> None:
@@ -325,7 +325,7 @@ def test_a_refusal_never_quotes_the_plans_keys() -> None:
     assert "changes.0.bind.command" in str(refused.value)
 
 
-def test_the_longest_share_string_wowlab_takes_fits_the_body_cap() -> None:
+def test_the_longest_share_string_battlehoned_takes_fits_the_body_cap() -> None:
     plain = "a" * syncplan.MAX_SHARE_CHARS
     syncplan.parse_plan(_raw("share_save", {"text": plain}))
     quoted = '"' * ((syncplan.MAX_BODY_BYTES - len('{"text": ""}')) // 2)
@@ -371,7 +371,7 @@ def test_constructed_good_bodies_are_queued(
 ) -> None:
     plan = pg.value(_insert(kind, body), role="authenticated", uid=player)
     stored = pg.value(f"select body from public.plans where id = '{plan}';")
-    # What the device reads back is still a body wowlab takes.
+    # What the device reads back is still a body battlehoned takes.
     assert syncplan.parse_plan(_raw(kind, json.loads(stored))).kind == kind
     pg.run(f"delete from public.plans where id = '{plan}';")
 

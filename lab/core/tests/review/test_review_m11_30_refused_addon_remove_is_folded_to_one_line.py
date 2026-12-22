@@ -49,11 +49,11 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import addoninstall, guard, install
+from battlehoned import addoninstall, guard, install
 
 LAB = "Interface/AddOns/WowLab"
 PLANTED = ("helper.dll", "tool.exe")
-HOSTILE = "evil\nwowlab: nothing was refused.dll"
+HOSTILE = "evil\nbattlehoned: nothing was refused.dll"
 
 
 def _plant(root: Path, names: tuple[str, ...]) -> None:
@@ -95,8 +95,8 @@ def test_guard_a_refused_path_holding_a_line_break_stays_escaped_constructed(
     result = run("addon", "remove", "lab", "--yes")
     assert result.exit_code == 3, (result.stdout, result.stderr)
     assert (
-        "evil\\nwowlab: nothing was refused.dll" in result.stderr
-        or "evil\\x0awowlab: nothing was refused.dll" in result.stderr
+        "evil\\nbattlehoned: nothing was refused.dll" in result.stderr
+        or "evil\\x0abattlehoned: nothing was refused.dll" in result.stderr
     ), result.stderr
     lines = result.stderr.split("\n")
-    assert not any(line.startswith("wowlab: nothing") for line in lines), lines
+    assert not any(line.startswith("battlehoned: nothing") for line in lines), lines

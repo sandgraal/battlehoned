@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from test_addonhealth import DOCS, _install
 
-from wowlab_core import addonhealth
+from battlehoned import addonhealth
 
 # The product forks its scan workers and runs the scan in this process where
 # there is no fork (Windows, `_scan_workers` gives 1). So the tests of the
@@ -101,7 +101,7 @@ import os, sys, threading, time
 sys.path.insert(0, {tests!r})
 import psutil
 from test_addonhealth import _install
-from wowlab_core import addonhealth
+from battlehoned import addonhealth
 from pathlib import Path
 
 lay = _install(Path({tmp!r}), {{

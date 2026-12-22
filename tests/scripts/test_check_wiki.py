@@ -9,7 +9,7 @@ Two kinds of input:
   `/Users/someone`) are invented.
 - `real`: `fixtures/wiki-a47a7ee/`, a byte-for-byte copy of every page of
   https://github.com/sandgraal/wowlab.wiki at commit a47a7ee (2026-10-14, the
-  wiki once `wowlab char list` was documented), cloned read-only on
+  wiki once `battlehoned char list` was documented), cloned read-only on
   2026-10-14. It replaced the copy of d4344c8 (2026-09-29, the wiki before
   this job existed) when the CLI outgrew it. It is public text the owner
   wrote; the checks it proves are the ones that must not fire on real prose
@@ -67,7 +67,7 @@ def _index_page(skip_command: str | None = None, skip_module: str | None = None)
     lines = ["# Index", "", "Every command:", ""]
     lines += [f"- `{name}`" for name in _leaves() if name != skip_command]
     lines += ["", "Every module:", ""]
-    lines += [f"- `wowlab_core.{m}`" for m in cw.public_modules() if m != skip_module]
+    lines += [f"- `battlehoned.{m}`" for m in cw.public_modules() if m != skip_module]
     return "\n".join(lines) + "\n"
 
 
@@ -76,7 +76,7 @@ def _build(root: Path, **pages: str) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     base = {
         "Home.md": "# Home\n\nStart at [the index](Index) or [Getting Started](Getting-Started#install).\n",
-        "Getting-Started.md": "# Getting Started\n\n## Install\n\nRun `uv run wowlab doctor --offline`.\n",
+        "Getting-Started.md": "# Getting Started\n\n## Install\n\nRun `uv run battlehoned doctor --offline`.\n",
         "_Sidebar.md": "- [Home](Home)\n- [Index](Index)\n- [CLI Reference](CLI-Reference)\n",
         "Command-Reference.md": "# Command Reference\n\nThe overview; [CLI Reference](CLI-Reference).\n",
         "Index.md": _index_page(),
@@ -139,7 +139,7 @@ def test_constructed_broken_sidebar_entry_fails(tmp_path: Path) -> None:
 def test_constructed_wiki_links_and_same_page_anchors_resolve(tmp_path: Path) -> None:
     page = (
         "# Extra\n\n## Where it keeps data\n\n[[Home]] · [[the index|Index]] · "
-        "[up](#where-it-keeps-data) · [ref][r] · [cli](CLI-Reference#wowlab-snap-gc) · "
+        "[up](#where-it-keeps-data) · [ref][r] · [cli](CLI-Reference#battlehoned-snap-gc) · "
         "[out](https://github.com/example)\n\n[r]: Getting-Started\n"
     )
     root = _build(tmp_path / "wiki", Extra=page)
@@ -155,38 +155,38 @@ def test_constructed_link_inside_code_is_not_a_link(tmp_path: Path) -> None:
 
 
 def test_constructed_unknown_command_fails(tmp_path: Path) -> None:
-    root = _build(tmp_path / "wiki", Extra="# Extra\n\nRun `wowlab snapshot create`.\n")
-    assert _failures(root) == ["Extra.md:3: unknown command `wowlab snapshot`"]
+    root = _build(tmp_path / "wiki", Extra="# Extra\n\nRun `battlehoned snapshot create`.\n")
+    assert _failures(root) == ["Extra.md:3: unknown command `battlehoned snapshot`"]
 
 
 def test_constructed_unknown_leaf_under_a_group_fails(tmp_path: Path) -> None:
     root = _build(
-        tmp_path / "wiki", Extra="# Extra\n\n```bash\nuv run wowlab snap rollback ID\n```\n"
+        tmp_path / "wiki", Extra="# Extra\n\n```bash\nuv run battlehoned snap rollback ID\n```\n"
     )
-    assert _failures(root) == ["Extra.md:4: unknown command `wowlab snap rollback`"]
+    assert _failures(root) == ["Extra.md:4: unknown command `battlehoned snap rollback`"]
 
 
 def test_constructed_unknown_option_fails(tmp_path: Path) -> None:
-    root = _build(tmp_path / "wiki", Extra="# Extra\n\n`wowlab doctor [--frobnicate]`\n")
-    assert _failures(root) == ["Extra.md:3: `wowlab doctor` has no option --frobnicate"]
+    root = _build(tmp_path / "wiki", Extra="# Extra\n\n`battlehoned doctor [--frobnicate]`\n")
+    assert _failures(root) == ["Extra.md:3: `battlehoned doctor` has no option --frobnicate"]
 
 
 def test_constructed_placeholders_and_usage_lines_are_accepted(tmp_path: Path) -> None:
     page = (
         "# Extra\n\n"
-        "`wowlab <group> <command> --help` · `wowlab snap …` · `wowlab --help` · "
-        "`wowlab --version` · `wowlab [OPTIONS] COMMAND [ARGS]...` · `wowlab`\n\n"
-        "```text\nUsage: wowlab snap create [OPTIONS]\n$ wowlab snap restore ID --paths P --yes\n```\n\n"
-        "| `wowlab cvar list [--scope global\\|account\\|character]` | x |\n"
+        "`battlehoned <group> <command> --help` · `battlehoned snap …` · `battlehoned --help` · "
+        "`battlehoned --version` · `battlehoned [OPTIONS] COMMAND [ARGS]...` · `battlehoned`\n\n"
+        "```text\nUsage: battlehoned snap create [OPTIONS]\n$ battlehoned snap restore ID --paths P --yes\n```\n\n"
+        "| `battlehoned cvar list [--scope global\\|account\\|character]` | x |\n"
     )
     root = _build(tmp_path / "wiki", Extra=page)
     assert _failures(root) == []
 
 
-def test_constructed_prose_and_paths_named_wowlab_are_not_invocations(tmp_path: Path) -> None:
+def test_constructed_prose_and_paths_named_battlehoned_are_not_invocations(tmp_path: Path) -> None:
     page = (
-        "# Extra\n\nwowlab frobnicates nothing. `~/.local/share/wowlab/` · "
-        "`sandgraal/wowlab` · `wowlab_core`\n"
+        "# Extra\n\nbattlehoned frobnicates nothing. `~/.local/share/battlehoned/` · "
+        "`sandgraal/wowlab` · `battlehoned`\n"
     )
     root = _build(tmp_path / "wiki", Extra=page)
     assert _failures(root) == []
@@ -197,24 +197,28 @@ def test_constructed_prose_and_paths_named_wowlab_are_not_invocations(tmp_path: 
 
 def test_constructed_missing_command_fails(tmp_path: Path) -> None:
     root = _build(tmp_path / "wiki")
-    (root / "Index.md").write_text(_index_page(skip_command="wowlab snap gc"), encoding="utf-8")
+    (root / "Index.md").write_text(
+        _index_page(skip_command="battlehoned snap gc"), encoding="utf-8"
+    )
     assert _failures(root) == [
-        "command `wowlab snap gc` is not named or linked on any hand-written page"
+        "command `battlehoned snap gc` is not named or linked on any hand-written page"
     ]
 
 
 def test_constructed_the_generated_page_does_not_count_as_coverage(tmp_path: Path) -> None:
     root = _build(tmp_path / "wiki")
-    (root / "Index.md").write_text(_index_page(skip_command="wowlab undo"), encoding="utf-8")
-    assert "### wowlab undo" in (root / "CLI-Reference.md").read_text(encoding="utf-8")
+    (root / "Index.md").write_text(_index_page(skip_command="battlehoned undo"), encoding="utf-8")
+    assert "### battlehoned undo" in (root / "CLI-Reference.md").read_text(encoding="utf-8")
     assert _failures(root) == [
-        "command `wowlab undo` is not named or linked on any hand-written page"
+        "command `battlehoned undo` is not named or linked on any hand-written page"
     ]
 
 
 def test_constructed_a_link_to_the_command_section_counts(tmp_path: Path) -> None:
-    root = _build(tmp_path / "wiki", Extra="# Extra\n\n[gc](CLI-Reference#wowlab-snap-gc)\n")
-    (root / "Index.md").write_text(_index_page(skip_command="wowlab snap gc"), encoding="utf-8")
+    root = _build(tmp_path / "wiki", Extra="# Extra\n\n[gc](CLI-Reference#battlehoned-snap-gc)\n")
+    (root / "Index.md").write_text(
+        _index_page(skip_command="battlehoned snap gc"), encoding="utf-8"
+    )
     assert _failures(root) == []
 
 
@@ -222,7 +226,7 @@ def test_constructed_missing_module_fails(tmp_path: Path) -> None:
     root = _build(tmp_path / "wiki")
     (root / "Index.md").write_text(_index_page(skip_module="guard"), encoding="utf-8")
     assert _failures(root) == [
-        "module `wowlab_core.guard` is not named or linked on any hand-written page"
+        "module `battlehoned.guard` is not named or linked on any hand-written page"
     ]
 
 
@@ -235,10 +239,12 @@ def test_constructed_a_module_named_by_its_file_counts(tmp_path: Path) -> None:
 def test_constructed_a_command_set_still_requires_every_command_in_it(tmp_path: Path) -> None:
     """constructed: narrowing coverage to a command set keeps the rule for the set."""
     root = _build(tmp_path / "wiki")
-    (root / "Index.md").write_text(_index_page(skip_command="wowlab snap gc"), encoding="utf-8")
+    (root / "Index.md").write_text(
+        _index_page(skip_command="battlehoned snap gc"), encoding="utf-8"
+    )
     checker = cw.check(root, commands=frozenset(_leaves()))
     assert [str(f) for f in checker.failures] == [
-        "command `wowlab snap gc` is not named or linked on any hand-written page"
+        "command `battlehoned snap gc` is not named or linked on any hand-written page"
     ]
     assert checker.added_since == []
 
@@ -246,10 +252,12 @@ def test_constructed_a_command_set_still_requires_every_command_in_it(tmp_path: 
 def test_constructed_a_command_outside_the_set_is_listed_not_failed(tmp_path: Path) -> None:
     """constructed: a leaf the set does not hold is `added_since`, not a failure."""
     root = _build(tmp_path / "wiki")
-    (root / "Index.md").write_text(_index_page(skip_command="wowlab snap gc"), encoding="utf-8")
-    checker = cw.check(root, commands=frozenset(_leaves()) - {"wowlab snap gc"})
+    (root / "Index.md").write_text(
+        _index_page(skip_command="battlehoned snap gc"), encoding="utf-8"
+    )
+    checker = cw.check(root, commands=frozenset(_leaves()) - {"battlehoned snap gc"})
     assert checker.failures == []
-    assert checker.added_since == ["wowlab snap gc"]
+    assert checker.added_since == ["battlehoned snap gc"]
     # The program has no command set: the same wiki fails there.
     assert cw.check(root).added_since == []
     assert cw.main([str(root)]) == cw.EXIT_FAILURES
@@ -257,8 +265,10 @@ def test_constructed_a_command_outside_the_set_is_listed_not_failed(tmp_path: Pa
 
 def test_constructed_command_set_file_comments_and_spacing(tmp_path: Path) -> None:
     path = tmp_path / "commands.txt"
-    path.write_text("# era\n\nwowlab  snap gc  # spaced\nwowlab undo\nwowlab undo\n", "utf-8")
-    assert cw.read_commands(path) == frozenset({"wowlab snap gc", "wowlab undo"})
+    path.write_text(
+        "# era\n\nbattlehoned  snap gc  # spaced\nbattlehoned undo\nbattlehoned undo\n", "utf-8"
+    )
+    assert cw.read_commands(path) == frozenset({"battlehoned snap gc", "battlehoned undo"})
 
 
 # ─── the generated page and the file set ─────────────────────────────────────
@@ -335,7 +345,7 @@ def test_constructed_documented_placeholders_and_defaults_pass(tmp_path: Path) -
         "`E:\\World of Warcraft`, `<drive>\\Program Files\\World of Warcraft`, "
         "`D:\\Games\\World of Warcraft`, `/Games/World of Warcraft`, "
         "`~/Games/World of Warcraft`, `~/Applications/World of Warcraft`, "
-        '`export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"`, `~/.local/share/wowlab/`, '
+        '`export BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft"`, `~/.local/share/battlehoned/`, '
         "`WTF/Account/<ACCOUNT>/<digits>/`.\n\n"
         "Links: https://github.com/sandgraal/wowlab/blob/main/docs/LAB_PLAN.md\n"
     )
@@ -444,13 +454,13 @@ def test_constructed_cli_prints_one_line_per_failure(
 ) -> None:
     root = _build(
         tmp_path / "wiki",
-        Extra="# Extra\n\n[x](Nope) `wowlab nope`\n\nBrakka#12345\n",
+        Extra="# Extra\n\n[x](Nope) `battlehoned nope`\n\nBrakka#12345\n",
     )
     assert cw.main([str(root)]) == cw.EXIT_PERSONAL
     out = capsys.readouterr().out.splitlines()
     assert out == [
         "Extra.md:3: link to a page that does not exist: Nope",
-        "Extra.md:3: unknown command `wowlab nope`",
+        "Extra.md:3: unknown command `battlehoned nope`",
         "Extra.md:5: a BattleTag (not quoted here; the log is public)",
     ]
 
@@ -497,7 +507,7 @@ def _not_covered(command: str) -> str:
 def _first_run(root: Path, tree: object = None) -> None:
     """What the first run adds: the generated page and a page naming the modules."""
     (root / "CLI-Reference.md").write_text(gen.render(tree), encoding="utf-8")
-    modules = "".join(f"- `wowlab_core.{m}`\n" for m in cw.public_modules())
+    modules = "".join(f"- `battlehoned.{m}`\n" for m in cw.public_modules())
     (root / "Library.md").write_text(f"# Library\n\n{modules}", encoding="utf-8")
 
 
@@ -509,8 +519,8 @@ def test_real_wiki_command_set_is_its_era() -> None:
         if line and not line.startswith("#")
     ]
     assert len(names) == len(set(names)) == len(ERA) == 40
-    assert all(n.startswith("wowlab ") for n in names)
-    assert "wowlab char list" in ERA  # the last command the copy documents
+    assert all(n.startswith("battlehoned ") for n in names)
+    assert "battlehoned char list" in ERA  # the last command the copy documents
 
 
 def test_real_wiki_links_personal_data_files_and_commands_are_clean(tmp_path: Path) -> None:
@@ -523,7 +533,7 @@ def test_real_wiki_links_personal_data_files_and_commands_are_clean(tmp_path: Pa
     """
     checker = cw.check(_real_copy(tmp_path), commands=ERA)
     out = [str(f) for f in checker.failures]
-    rest = [f for f in out if not f.startswith("module `wowlab_core.") and f != MISSING_GENERATED]
+    rest = [f for f in out if not f.startswith("module `battlehoned.") and f != MISSING_GENERATED]
     assert rest == []
     assert MISSING_GENERATED in out
     assert checker.added_since == [c for c in _leaves() if c not in ERA]
@@ -549,7 +559,7 @@ def _tree_with_a_new_command(group: str | None) -> tuple[object, str]:
     tree = gen.root_command()
     parent = tree if group is None else tree.commands[group]
     parent.add_command(typer.main.get_command(app), "constructed-new")
-    name = " ".join(p for p in ("wowlab", group, "constructed-new") if p)
+    name = " ".join(p for p in ("battlehoned", group, "constructed-new") if p)
     return tree, name
 
 

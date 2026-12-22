@@ -1,5 +1,5 @@
 /**
- * The segments of a synced `wowlab log practice` report (M27-11, M27-12) and
+ * The segments of a synced `battlehoned log practice` report (M27-11, M27-12) and
  * two of them side by side. Pure functions: they read the report's own
  * figures, never a combat log. Only the rates (casts a minute, damage a
  * second) are worked out here, from the segment's count and length.

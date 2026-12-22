@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { LocalCommand } from "./LocalCommand";
 
 /** A page the site does not have yet: what it will show and how to see it now. */
@@ -8,7 +8,7 @@ export function Placeholder({ title, what, words }: { title: string; what: strin
       <h1>{title}</h1>
       <p>{what}</p>
       <p className="muted">This page is not on the site yet. Until it is, on your computer:</p>
-      <LocalCommand words={[...WOWLAB, ...words]} label={title} />
+      <LocalCommand words={[...BATTLEHONED, ...words]} label={title} />
     </div>
   );
 }

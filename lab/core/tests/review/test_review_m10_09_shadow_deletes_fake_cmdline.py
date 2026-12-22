@@ -20,8 +20,8 @@ from unittest import mock
 
 import pytest
 
-from wowlab_core import process
-from wowlab_core.process import running_clients
+from battlehoned import process
+from battlehoned.process import running_clients
 
 
 @pytest.fixture

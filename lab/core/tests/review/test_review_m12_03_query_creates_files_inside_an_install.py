@@ -36,8 +36,8 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core.db2lake import Lake, LakeError
-from wowlab_core.gamedata import GameData
+from battlehoned.db2lake import Lake, LakeError
+from battlehoned.gamedata import GameData
 
 BUILD = "9.9.9.1"  # constructed
 OTHER = "9.9.9.2"  # constructed

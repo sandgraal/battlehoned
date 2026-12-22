@@ -1,6 +1,6 @@
 """The lab-addon's addon errors and resource use (M25-23, ADR-0047): the reader
 (`labaddon.Errors`, `labaddon.Resources`), the grouping (`addonruntime`) and
-`wowlab addons errors` / `wowlab addons usage`.
+`battlehoned addons errors` / `battlehoned addons usage`.
 
 No capture of these sections exists yet: the owner's in-game run (M25-O1)
 gives one. Until then they are graded on constructed records (every test
@@ -9,7 +9,7 @@ with `constructed` in its id), each spliced into the real schema-5 capture
 in `fixtures/README.md`), so everything around them is the addon's own
 output. The real capture itself, without them, is the older record that
 must read as before. `test_live_*` reads the owner's install and runs only
-with `-m live` and `WOWLAB_WOW_ROOT` set. Nothing reads or writes a real
+with `-m live` and `BATTLEHONED_WOW_ROOT` set. Nothing reads or writes a real
 install otherwise; the user data directory is redirected.
 """
 
@@ -24,7 +24,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import addonruntime, cli, install, labaddon, layout
+from battlehoned import addonruntime, cli, install, labaddon, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-71139"
@@ -496,7 +496,7 @@ def test_addons_errors_on_an_older_record_says_how_to_update(flavor: Path) -> No
     put(flavor, REAL_FILE.read_bytes())
     out = run("addons", "errors").stdout
     assert "No addon errors kept." in out
-    assert "wowlab addon install lab updates it" in out
+    assert "battlehoned addon install lab updates it" in out
 
 
 def test_constructed_a_refused_handler_is_said(flavor: Path) -> None:

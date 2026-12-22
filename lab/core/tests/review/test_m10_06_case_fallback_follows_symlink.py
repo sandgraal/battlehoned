@@ -26,8 +26,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.install import discover
-from wowlab_core.layout import Classified, classify
+from battlehoned.install import discover
+from battlehoned.layout import Classified, classify
 
 BUILD_INFO = (
     b"Branch!STRING:0|Active!DEC:1|Build Key!HEX:16|Product!STRING:0|Version!STRING:0\n"

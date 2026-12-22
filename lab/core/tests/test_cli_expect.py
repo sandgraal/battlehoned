@@ -45,7 +45,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 DBM_NAME = "DBM-Party-Vanilla.lua"
 DBM = f"WTF/Account/{ACCOUNT}/SavedVariables/{DBM_NAME}"
@@ -93,7 +93,7 @@ def test_expect_fields_name_fields_of_the_reports() -> None:
             "backup_sha256",
             "backup_written_sha256",
         ),
-        # M20-02: the player's row in wowlab's crew database joins the pin.
+        # M20-02: the player's row in battlehoned's crew database joins the pin.
         ("crew", "rate"): ("target_sha256", "written_sha256", "row_sha256"),
         ("crew", "note"): ("target_sha256", "written_sha256", "row_sha256"),
         # M22-04: the records for the in-game tooltip (test_crew_send.py).
@@ -231,7 +231,7 @@ def test_undo_expect_is_compared_again_under_the_gates_lock(
 
 
 def _flavor(root: Path) -> Any:
-    from wowlab_core import install
+    from battlehoned import install
 
     return install.discover(root).flavors[0]
 
@@ -240,7 +240,7 @@ def _flavor(root: Path) -> Any:
 
 
 def _shown(*merge: str) -> dict[str, Any]:
-    """The declined plan run of `merge` (as `wowlab ui` makes it): its report."""
+    """The declined plan run of `merge` (as `battlehoned ui` makes it): its report."""
     result = run(*merge, "--json", input="")
     assert result.exit_code == 1, _out(result)
     assert result.stderr.endswith(f"\n{cli.CONFIRM_DECLINED}\n")

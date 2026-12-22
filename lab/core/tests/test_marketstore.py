@@ -1,4 +1,4 @@
-"""`marketstore`: wowlab's own price history (M25-35): dedup, atomic writes,
+"""`marketstore`: battlehoned's own price history (M25-35): dedup, atomic writes,
 never inside an install, bounded reads, sudden moves.
 
 The rows are `auctionator.PriceRow` values built in the test (CONSTRUCTED
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import marketstore
-from wowlab_core.auctionator import PriceRow
-from wowlab_core.marketstore import BookKey, MarketStoreError, StoreFile
+from battlehoned import marketstore
+from battlehoned.auctionator import PriceRow
+from battlehoned.marketstore import BookKey, MarketStoreError, StoreFile
 
 KEY = BookKey(flavor="_forever_", account="ACCOUNT1", realm="Inventa")
 OTHER = BookKey(flavor="_forever_", account="ACCOUNT1", realm="Fakerealm")
@@ -105,8 +105,8 @@ def test_the_default_path_is_under_the_user_data_directory(
 ) -> None:
     import platformdirs
 
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "wowlab")
-    assert marketstore.default_path() == tmp_path / "wowlab" / "market" / "prices.json"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "battlehoned")
+    assert marketstore.default_path() == tmp_path / "battlehoned" / "market" / "prices.json"
 
 
 def test_a_failed_write_leaves_the_old_file_whole(
@@ -154,9 +154,9 @@ def test_a_store_inside_an_install_is_refused_before_anything_is_made(
     install = tmp_path / "World of Warcraft"
     install.mkdir()
     (install / marker).write_bytes(b"")
-    path = install / "wowlab" / "market" / "prices.json"
+    path = install / "battlehoned" / "market" / "prices.json"
     file, _ = marketstore.merge(StoreFile(), KEY, FIRST, now=NOW)
-    words = "inside a game install .*; wowlab's price history files never live in an install"
+    words = "inside a game install .*; battlehoned's price history files never live in an install"
     with pytest.raises(MarketStoreError, match=words):
         marketstore.write(file, path)
     with pytest.raises(MarketStoreError, match=words):

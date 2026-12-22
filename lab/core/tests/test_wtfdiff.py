@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import wtfdiff
-from wowlab_core.wtfdiff import NamedChange
+from battlehoned import wtfdiff
+from battlehoned.wtfdiff import NamedChange
 
 WTF = Path(__file__).resolve().parent / "fixtures" / "macos" / "forever" / "WTF"
 ACCOUNT = WTF / "Account" / "90000001#6"

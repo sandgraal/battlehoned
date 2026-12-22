@@ -2,7 +2,7 @@
 """`cli.py` (M11-33) imports `Context`, `ClickException`, `UsageError` and
 `NoArgsIsHelpError` from `typer._click`, the copy of click that typer
 vendors. `lab/core/pyproject.toml` still declares `typer>=0.16`, so the
-declared range admits versions where `import wowlab_core.cli` fails.
+declared range admits versions where `import battlehoned.cli` fails.
 
 The reviewer checked this on 2026-09-30 by importing the branch's `cli.py`
 in isolated environments (`uv run --isolated --no-project --with typer==V`).
@@ -29,7 +29,7 @@ from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[2]  # lab/core
 PYPROJECT = CORE / "pyproject.toml"
-CLI = CORE / "src" / "wowlab_core" / "cli" / "_common.py"
+CLI = CORE / "src" / "battlehoned" / "cli" / "_common.py"
 
 # The first typer release that ships `typer._click` (verified as the
 # docstring says).

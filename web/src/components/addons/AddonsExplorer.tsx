@@ -261,7 +261,7 @@ function List({ view, plans, named }: { view: FlavorView; plans: PlanRecord[]; n
             {single && allStale && stale.length > 1 ? (
               <ApplyOnMyPc key={planKey(allStale)} plan={allStale} label={`Update these ${new Set(stale).size}`} testId="update-these" />
             ) : null}
-            {single ? <ApplyOnMyPc plan={updateAllPlan()} label="Update all installed by wowlab" testId="update-all" /> : null}
+            {single ? <ApplyOnMyPc plan={updateAllPlan()} label="Update all installed by battlehoned" testId="update-all" /> : null}
           </div>
           <div className={styles.split} data-open={open ? "true" : "false"}>
             <div className={styles.listPane}>

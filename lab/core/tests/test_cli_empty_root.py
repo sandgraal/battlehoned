@@ -15,7 +15,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _user_dirs import redirect_user_dirs
@@ -47,8 +47,8 @@ LEAVES = _leaves()
 
 @pytest.fixture(autouse=True)
 def _nowhere(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     redirect_user_dirs(monkeypatch, tmp_path / "home")
     here = tmp_path / "cwd"
     here.mkdir()

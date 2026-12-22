@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 T0 = datetime(2026, 9, 22, 12, 0, 0, tzinfo=UTC)
 T1 = T0 + timedelta(minutes=1)

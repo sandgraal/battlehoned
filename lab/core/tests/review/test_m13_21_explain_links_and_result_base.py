@@ -1,5 +1,5 @@
 # Probe from review of m13/21-verdict-in-core; reproduces `explain` calling a symlinked folder a restorable file, and the round-2 fallback rewriting `result` in `explain --json` (a non-additive change).
-"""Two defects in `wowlab explain` at d0709ff, each with a positive control.
+"""Two defects in `battlehoned explain` at d0709ff, each with a positive control.
 
 1. `cli._is_folder` never follows a link, so a symlinked folder (the usual
    way an addon author puts a working copy under `Interface/AddOns/`) is not
@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it

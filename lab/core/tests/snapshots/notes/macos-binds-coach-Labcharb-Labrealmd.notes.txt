@@ -10,7 +10,7 @@ Combat log: Logs/WoWCombatLog-040126_021630.txt (the newest, whichever character
 Action bars and bindings: no lab-addon record (no WowLab.lua in
   1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one:
   1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the
-  lab-addon (wowlab addon install lab), log in on the character, then log out or
+  lab-addon (battlehoned addon install lab), log in on the character, then log out or
   /reload.)
 Key costs: the shipped default table, an opinion that assumes a QWERTY keyboard,
   the left hand on W A S D and a mouse with two side buttons
@@ -26,7 +26,7 @@ Binds to spells not cast in this log: cannot judge (no lab-addon record)
 Cannot judge because: no lab-addon record: no WowLab.lua in
   1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one:
   1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the
-  lab-addon (wowlab addon install lab), log in on the character, then log out or
+  lab-addon (battlehoned addon install lab), log in on the character, then log out or
   /reload.
 No spellbook record: casts match slots by spell id only, so a spell cast at
   another rank's id than the one on the bar reads as cast with no bind.
@@ -66,5 +66,5 @@ Notes:
     command the record leaves out may look free. A fix changes nothing by
     itself: a proposal turns it into changes you check and confirm.
   - To change what a key costs, put the values to change in
-    ~/userconfig/wowlab/binds_coach_costs.toml (create the folder if it is
+    ~/userconfig/battlehoned/binds_coach_costs.toml (create the folder if it is
     missing); a value there replaces the shipped one.

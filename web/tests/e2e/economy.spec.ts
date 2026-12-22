@@ -14,7 +14,7 @@ test("economy: open an item's chart from the list, and ask for one it does not h
     if (m.type() === "error") problems.push(m.text());
   });
   await page.goto("/economy");
-  await expect(page.getByRole("region", { name: "Sync from Auctionator" })).toContainText("wowlab market sync");
+  await expect(page.getByRole("region", { name: "Sync from Auctionator" })).toContainText("battlehoned market sync");
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
 
   await page.getByTestId("item-links").getByRole("link", { name: "Chart of item 2592" }).click();
@@ -24,7 +24,7 @@ test("economy: open an item's chart from the list, and ask for one it does not h
 
   await page.getByRole("textbox", { name: /Item number/ }).fill("999999");
   await page.getByRole("button", { name: "Show its history" }).click();
-  await expect(page.getByTestId("item-missing")).toContainText("wowlab market history -- 999999");
+  await expect(page.getByTestId("item-missing")).toContainText("battlehoned market history -- 999999");
 
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide).toBeLessThanOrEqual(0);

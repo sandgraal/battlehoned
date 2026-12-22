@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, worldpvp
+from battlehoned import combatlog, worldpvp
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 MAP_TABLE = FIXTURES / "wago" / "Map.1.60.1.71037.csv"

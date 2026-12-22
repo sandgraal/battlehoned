@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import httpsget
+from battlehoned import httpsget
 
 CDN_HOST = "cdn2.steamgriddb.com"  # constructed: any allowlisted host
 CDN = f"https://{CDN_HOST}"

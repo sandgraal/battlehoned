@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""`wowlab sync setup` (M26-43): one guided command, with the constructed
+"""`battlehoned sync setup` (M26-43): one guided command, with the constructed
 site and the capture-based install of `test_cli_sync` (constructed site
 answers; the child report runs are replaced by the committed report
 fixtures). Answers are typed through the runner's input."""
@@ -31,8 +31,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import cli, sync, syncpacket, twink
-from wowlab_core.cli import _cmd_doctor, _cmd_sync
+from battlehoned import cli, sync, syncpacket, twink
+from battlehoned.cli import _cmd_doctor, _cmd_sync
 
 
 def test_setup_without_a_site_says_how_to_name_one_constructed(site: Site) -> None:
@@ -204,7 +204,7 @@ def test_setup_declining_the_game_tables_downloads_nothing_and_says_what_stays_e
     done = run("setup", CODE, stdin="y\nn\nn\ny\n")
     assert done.exit_code == 0, done.output
     assert fake_data.asked == []
-    assert "wowlab char twink" in " ".join(done.output.split())
+    assert "battlehoned char twink" in " ".join(done.output.split())
     assert "gear upgrades you still miss stay empty" in " ".join(done.output.split())
     assert len(ingests(site)) == 1
 
@@ -411,7 +411,7 @@ def test_ten_computers_already_connected_is_said_in_plain_words_constructed(site
 
 
 def _reply(status: int, code: str | None, message: str) -> Any:
-    from wowlab_core import httpsget
+    from battlehoned import httpsget
 
     body: dict[str, Any] = {"details": None, "hint": None, "message": message}
     if code is not None:
@@ -473,8 +473,8 @@ def test_setup_never_sends_the_crew_book_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A character opted into `crew` before: setup sends no crew packet and
-    counts nothing as shown, so `wowlab sync` still shows the book first."""
-    from wowlab_core import crewsync
+    counts nothing as shown, so `battlehoned sync` still shows the book first."""
+    from battlehoned import crewsync
 
     built: list[str] = []
     monkeypatch.setattr(crewsync, "build", lambda *a, **k: built.append("crew") or [])

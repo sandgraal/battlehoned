@@ -22,8 +22,8 @@ import httpx
 import platformdirs
 import pytest
 
-from wowlab_core import gamedata
-from wowlab_core.gamedata import (
+from battlehoned import gamedata
+from battlehoned.gamedata import (
     BuildNotPublished,
     CacheLocationError,
     GameData,
@@ -108,7 +108,7 @@ def make(tmp_path: Path) -> Iterator[Callable[..., Harness]]:
             **{"require_content_disposition": True, **source},
         )
         sources.append(source)
-        cache = tmp_path / "userdata" / "wowlab" / "gamedata"
+        cache = tmp_path / "userdata" / "battlehoned" / "gamedata"
         data = GameData(source, cache_dir=cache, now=lambda: clock[0])
         return Harness(data, cache, requests, sleeps, clock)
 
@@ -141,7 +141,7 @@ def test_request_shape_matches_the_recording(make: Callable[..., Harness]) -> No
     (request,) = h.requests
     assert str(request.url) == f"https://wago.tools/db2/{TABLE}/csv?build={BUILD}"
     agent = request.headers["user-agent"]
-    assert agent.startswith("wowlab/")
+    assert agent.startswith("battlehoned/")
     assert "https://github.com/sandgraal/wowlab" in agent
 
 
@@ -717,16 +717,16 @@ def test_default_cache_is_under_the_user_data_directory(
 
     monkeypatch.setattr(platformdirs, "user_data_path", fake_user_data_path)
     data = GameData(WagoSource(transport=httpx.MockTransport(recorded)))
-    assert asked == ["wowlab"]
-    assert data.cache_dir == tmp_path / "AppData" / "wowlab" / "gamedata"
+    assert asked == ["battlehoned"]
+    assert data.cache_dir == tmp_path / "AppData" / "battlehoned" / "gamedata"
 
     path = data.table(TABLE, BUILD)
-    assert path.is_relative_to(tmp_path / "AppData" / "wowlab")
+    assert path.is_relative_to(tmp_path / "AppData" / "battlehoned")
 
 
 def test_real_default_cache_is_not_in_the_repository() -> None:
     default = gamedata.default_cache_dir().resolve()
-    assert default.is_relative_to(platformdirs.user_data_path("wowlab").resolve())
+    assert default.is_relative_to(platformdirs.user_data_path("battlehoned").resolve())
     assert not default.is_relative_to(REPO_ROOT)
 
 
@@ -739,7 +739,7 @@ def test_constructed_cache_inside_an_install_is_refused(tmp_path: Path) -> None:
     with pytest.raises(CacheLocationError):
         GameData(
             WagoSource(transport=httpx.MockTransport(recorded)),
-            cache_dir=install / "_any_flavor_" / "Cache" / "wowlab",
+            cache_dir=install / "_any_flavor_" / "Cache" / "battlehoned",
         )
     assert _tree(install) == before, "refusing must not create anything in the install (L1)"
 

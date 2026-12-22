@@ -8,7 +8,7 @@ string"` in that case, which is evidence the empty return is expected; files
 written before that change still hold `""`.
 
 The M11-04 models require the export to match `^[A-Za-z0-9+/=]{1,4096}$`, so
-the whole document is refused and `wowlab char show` prints nothing for the
+the whole document is refused and `battlehoned char show` prints nothing for the
 character. The ticket asks for "a string value accepted only in the fields
 the addon writes as strings"; `export` is one of them and `""` is a value the
 addon writes. Refusing it makes one unremarkable client return hide every
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 pytestmark = pytest.mark.parser
 

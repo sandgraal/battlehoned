@@ -2,7 +2,7 @@
 
 The character page (`/c/[id]`) reads report rows in M26-11's shape:
 `{kind, schema_version, synced_at, body}`, where `kind` is the command as typed
-after `wowlab` (`char gear`, `talents char`, …) and `body` is that command's
+after `battlehoned` (`char gear`, `talents char`, …) and `body` is that command's
 `--json` report. M26-11's own fixtures, in `../reports/`, are the canonical
 rows; this folder holds only what the page needs beyond them, under names that
 cannot collide with them. `demo-characters.json` (**constructed**) lists the
@@ -26,12 +26,12 @@ demo characters and which rows each has "synced".
    `macos-71037/forever/WTF/Account`. The user data and config folders were
    redirected into the scratch folder.
 2. The 70888 save of `Sandgraal-Rizzen`'s `WowLab.lua` was given the time
-   2026-11-12 21:00 (-0600) and kept in a snapshot (`wowlab snap create`).
+   2026-11-12 21:00 (-0600) and kept in a snapshot (`battlehoned snap create`).
 3. The later real save of the same character, `macos-71139`'s
    `Sandgraal-Rizzen/SavedVariables/WowLab.lua` (and the account's
    `WowLab.lua`), was copied over it with the time 2026-11-30 20:00 (-0600),
    so `char history` reads two real saves.
-4. `wowlab char note set` saved the note shown in Today (**constructed**
+4. `battlehoned char note set` saved the note shown in Today (**constructed**
    text, written for the demo).
 5. The game tables were served from the recorded wago.tools tables under
    `lab/core/tests/fixtures/wago/` through a stand-in source, as

@@ -773,7 +773,7 @@
         "rank_has_key": true
       }
     ],
-    "icons_absent": "the spell icon tables are not downloaded for this game version; run wowlab db2 fetch <table> --build 1.60.1.70888 for each of \"SpellMisc\" and \"ManifestInterfaceData\"",
+    "icons_absent": "the spell icon tables are not downloaded for this game version; run battlehoned db2 fetch <table> --build 1.60.1.70888 for each of \"SpellMisc\" and \"ManifestInterfaceData\"",
     "keys_absent": null,
     "no_key": [
       1,

@@ -1,9 +1,9 @@
 /**
  * The addons page's changes as plans (M27-19): each action's body for
  * `/api/plans`, in the shapes `generated/plans.ts` types and
- * `wowlab_core.syncplan` validates. A builder returns null for a value
+ * `battlehoned.syncplan` validates. A builder returns null for a value
  * `syncplan` would refuse (the checks here repeat its text rules and bounds,
- * so a plan the site queues is one the database and `wowlab sync apply` take);
+ * so a plan the site queues is one the database and `battlehoned sync apply` take);
  * the button then is not drawn, and the copied command stays.
  *
  * The page's actions are made in `lib/addons.ts` as commands. `planForAction`
@@ -13,7 +13,7 @@
  * has no plan.
  */
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { Plan } from "@/lib/plans";
 import { PROFILE_NAME, profilePlan } from "@/lib/plans";
 import { copySafe } from "@/lib/safetext";
@@ -83,7 +83,7 @@ export function updatePlan(folders: readonly string[]): Plan | null {
   return { kind: "addons_update", body: { addons: [...folders], all: false } };
 }
 
-/** Every addon wowlab installed (`addons update --all`). */
+/** Every addon battlehoned installed (`addons update --all`). */
 export function updateAllPlan(): Plan {
   return { kind: "addons_update", body: { addons: [], all: true } };
 }
@@ -247,9 +247,9 @@ export function splitCommand(command: string): string[] | null {
   return words;
 }
 
-const PREFIX = [...WOWLAB];
+const PREFIX = [...BATTLEHONED];
 
-/** An action's command, as it is written: the words after `wowlab`, or null when it is not one the page made. */
+/** An action's command, as it is written: the words after `battlehoned`, or null when it is not one the page made. */
 function wordsAfterPrefix(command: string): string[] | null {
   const words = splitCommand(command);
   if (!words || PREFIX.some((p, i) => words[i] !== p)) return null;
@@ -270,7 +270,7 @@ const isFlavor = (w: string | undefined) =>
  * The plan of one of the page's commands, or null when no plan carries it
  * (a per-addon copy names subtrees a plan cannot; an install of a missing
  * dependency names a repository a plan does not take). A plan names no game
- * folder: `wowlab sync apply` picks it on the player's computer.
+ * folder: `battlehoned sync apply` picks it on the player's computer.
  */
 export function planForCommand(command: string): Plan | null {
   const w = wordsAfterPrefix(command);

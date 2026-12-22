@@ -1,6 +1,6 @@
 """A character folder with no lab record whose record a backup holds
 (M18-11): `char list --summary`'s `records_in_backups`, and
-`wowlab char kept --character` reading it.
+`battlehoned char kept --character` reading it.
 
 The install is `test_cli_char_kept.py`'s (two real captures side by side),
 and the store is `constructed` (L8, a boundary input): the owner's beta

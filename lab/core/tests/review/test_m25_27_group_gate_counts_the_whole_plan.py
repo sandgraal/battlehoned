@@ -23,10 +23,10 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core import labaddon, talents
-from wowlab_core.db2lake import Lake
-from wowlab_core.gamedata import GameData
-from wowlab_core.talents import Plan, PlanNode, TalentData, check
+from battlehoned import labaddon, talents
+from battlehoned.db2lake import Lake
+from battlehoned.gamedata import GameData
+from battlehoned.talents import Plan, PlanNode, TalentData, check
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 WAGO = FIXTURES / "wago"

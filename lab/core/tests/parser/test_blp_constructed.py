@@ -17,7 +17,7 @@ import pytest
 from _blp_build import BLUE, GREEN, GREY, PATTERN, RED, bc1, bc4_alpha, blp_file, explicit_alpha, px
 from _cpu_clock import cpu_clock
 
-from wowlab_core import blp
+from battlehoned import blp
 
 pytestmark = pytest.mark.parser
 

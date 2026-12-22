@@ -31,8 +31,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import sync
-from wowlab_core.cli import _cmd_companion, _cmd_sync
+from battlehoned import sync
+from battlehoned.cli import _cmd_companion, _cmd_sync
 
 ACCOUNT = "LABACCOUNTA"
 
@@ -215,7 +215,7 @@ def test_a_second_login_idles_the_companion_until_the_yes_and_then_sends_constru
     companion ran, the first yes of the new login was never given, and the
     companion quit. Now it stays, says what is needed once, sends nothing,
     and sends the match by itself after the yes, with no restart."""
-    from wowlab_core import companion
+    from battlehoned import companion
 
     opt_in("--on", "matches")
     said: list[str] = []
@@ -247,7 +247,7 @@ def test_a_second_login_idles_the_companion_until_the_yes_and_then_sends_constru
         loop.tick()
     assert ingests(site) == [] and not loop.stopped
     assert len([line for line in said if "connected again" in line]) == 1
-    # the yes (setup, or `wowlab sync --show`) marks the first packet shown
+    # the yes (setup, or `battlehoned sync --show`) marks the first packet shown
     sync.update_state(lambda s: s.model_copy(update={"shown": True}))
     clock.now += 30
     box["fp"] = (("log", 9, 9),)
@@ -265,7 +265,7 @@ def test_a_crew_book_without_its_own_yes_is_held_back_and_said_once_constructed(
     told: set[str] = set()
     first = _cmd_companion._full_pass(None, None, told)
     line = (first.message or "").format(*first.values)
-    assert first.sent and "crew book" in line and "wowlab sync --show" in line
+    assert first.sent and "crew book" in line and "battlehoned sync --show" in line
     assert "crew" not in sent_scopes(site)
     sync.update_state(lambda s: s.without_sent(sync.read_device().url))  # type: ignore[union-attr]
     second = _cmd_companion._full_pass(None, None, told)
@@ -275,14 +275,14 @@ def test_a_crew_book_without_its_own_yes_is_held_back_and_said_once_constructed(
 def test_a_game_folder_that_cannot_be_opened_counts_as_the_game_running_constructed(
     site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core.errors import WowlabError
+    from battlehoned.errors import BattlehonedError
 
     opt_in("--on", "gear_talents")
     watched, running = _cmd_companion._saved_watch(None, None)
     assert running is False  # the control: it can be looked at
 
     def broken(*a: Any, **k: Any) -> Any:
-        raise WowlabError("the game folder cannot be opened")
+        raise BattlehonedError("the game folder cannot be opened")
 
     monkeypatch.setattr(_cmd_companion, "_open", broken)
     watched, running = _cmd_companion._saved_watch(None, None)
@@ -299,7 +299,7 @@ def test_a_process_list_that_cannot_be_read_counts_as_the_game_running_construct
 
 
 def test_the_full_pass_does_not_run_while_the_game_state_is_unknown_constructed() -> None:
-    from wowlab_core import companion
+    from battlehoned import companion
 
     ran: list[int] = []
     loop = companion.Companion(
@@ -355,4 +355,4 @@ def test_a_look_opens_the_install_once_however_many_characters_constructed(
 def test_the_idle_line_is_true_for_a_login_never_agreed_to_too_constructed() -> None:
     said = _cmd_companion._NOT_SHOWN
     assert "was just connected again, or setup was not finished" in said
-    assert "wowlab setup" in said and "Nothing is sent until then" in said
+    assert "battlehoned setup" in said and "Nothing is sent until then" in said

@@ -4,7 +4,7 @@ plan listed. A `*-cache` file the plan did not list (its disk held the
 pre-transaction bytes) but that changes while the prompt waits is still put
 back by `guard.undo`: the undo's own journal record names it. The plan had
 no caveat, and now neither has the result, in text or `--json` `notes`, so
-the player is told nothing about a login-read file wowlab just wrote. On
+the player is told nothing about a login-read file battlehoned just wrote. On
 main the result carried the caveat. Deciding from the paths the undo
 actually wrote (its own record, or that joined with the listed paths)
 keeps the ticket's repro silent and this case covered.
@@ -34,7 +34,7 @@ from test_cli import (
 )
 from test_undo_login_note_agrees import CONFIG_CACHE, _restored
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 
 def _cache_changes_at_the_prompt(flavor: Path, monkeypatch: pytest.MonkeyPatch) -> None:

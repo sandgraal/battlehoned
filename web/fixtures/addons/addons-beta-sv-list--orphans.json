@@ -78,8 +78,8 @@
       }
     ],
     "notes": [
-      "Not listed: 3 WowLab.lua files, the lab-addon's records, which wowlab reads whether or not the lab-addon is installed.",
-      "A file is listed when Interface/AddOns/ holds no folder of its name, or when that folder's TOC declares no SavedVariables (account-wide file) or no SavedVariablesPerCharacter (character file). Such a file is usually left by an addon that was removed, renamed, or stopped saving at that scope. The client does not delete it, and wowlab deletes it only when you run `wowlab sv remove-orphans`. If the addon is installed again it reads this file again, so deleting it loses those settings.",
+      "Not listed: 3 WowLab.lua files, the lab-addon's records, which battlehoned reads whether or not the lab-addon is installed.",
+      "A file is listed when Interface/AddOns/ holds no folder of its name, or when that folder's TOC declares no SavedVariables (account-wide file) or no SavedVariablesPerCharacter (character file). Such a file is usually left by an addon that was removed, renamed, or stopped saving at that scope. The client does not delete it, and battlehoned deletes it only when you run `battlehoned sv remove-orphans`. If the addon is installed again it reads this file again, so deleting it loses those settings.",
       "Blizzard's own files (SavedVariables.lua and Blizzard_*.lua) are never listed: the client loads its own addons from game data, not from Interface/AddOns/ [verify].",
       "SavedVariables are written at logout, /reload or a clean exit: these files are from the last save, not the session in progress, and a running client overwrites them at its next save."
     ],

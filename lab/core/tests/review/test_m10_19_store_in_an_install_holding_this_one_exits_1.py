@@ -7,7 +7,7 @@ amendment to §6.9 scopes `SnapshotStore.refuse_holding` to "the one overlap a
 store outside every install can have", and says a store inside an install is
 still refused by the gate with exit 3.
 
-`wowlab snap create` now calls `refuse_holding` before `store_lock`, and
+`battlehoned snap create` now calls `refuse_holding` before `store_lock`, and
 `refuse_holding` does not ask whether the store is outside every install. So
 a store that is inside install A and is also an ancestor of install B (the
 install being captured) is refused as an overlap with exit 1, where
@@ -44,7 +44,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import install
+from battlehoned import install
 
 
 def _user_data_at(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
@@ -68,10 +68,10 @@ def test_a_store_inside_an_install_that_holds_this_one_is_refused_by_the_gate_co
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     other = _other_install(tmp_path / "A")
-    store = other / "wowlab" / "store"
+    store = other / "battlehoned" / "store"
     shutil.copytree(root, store / "World of Warcraft")
     monkeypatch.setenv(install.ENV_ROOT, str(store / "World of Warcraft"))
-    _user_data_at(monkeypatch, other / "wowlab")
+    _user_data_at(monkeypatch, other / "battlehoned")
     code, err, created = _snap_create(tmp_path)
     assert created == []
     assert code == 3, f"a store inside an install is refused by guard (exit 3); got {code}: {err}"
@@ -82,7 +82,7 @@ def test_control_a_store_inside_another_install_exits_3_constructed(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     other = _other_install(tmp_path / "Other WoW")
-    _user_data_at(monkeypatch, other / "wowlab")
+    _user_data_at(monkeypatch, other / "battlehoned")
     code, err, created = _snap_create(tmp_path)
     assert (code, created) == (3, []), err
 

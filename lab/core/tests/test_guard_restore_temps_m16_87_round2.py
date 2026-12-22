@@ -11,7 +11,7 @@ Graders without a marker are positive controls that already hold.
 
 What is graded:
 
-1. A whole `wowlab snap restore <id> --yes` commits when the snapshot holds
+1. A whole `battlehoned snap restore <id> --yes` commits when the snapshot holds
    a journaled temp and another Edit "no" file differs (a changed
    `RareScanner.lua.bak`), the case where the command restores the rest by
    name. The temp is not written, and the dry-run text, the dry-run
@@ -70,8 +70,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install
-from wowlab_core.snapshot import Manifest, SnapshotStore, default_store_path
+from battlehoned import cli, guard, install
+from battlehoned.snapshot import Manifest, SnapshotStore, default_store_path
 
 TEMP = re.compile(r"\.wowlab-[0-9a-f]{32}\.tmp")
 CONFIG = "WTF/Config.wtf"

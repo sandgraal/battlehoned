@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().relative_to(ROOT).as_posix()  # names the grader
 FILTER_PATHS = (
     "lab/addon/**",
     "tests/addon/**",
-    "lab/core/src/wowlab_core/toc.py",
+    "lab/core/src/battlehoned/toc.py",
     "conftest.py",
     "pyproject.toml",
     "uv.lock",
@@ -36,7 +36,9 @@ FILTER_PATHS = (
 
 
 def _root_conftest() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("wowlab_root_conftest_am", ROOT / "conftest.py")
+    spec = importlib.util.spec_from_file_location(
+        "battlehoned_root_conftest_am", ROOT / "conftest.py"
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

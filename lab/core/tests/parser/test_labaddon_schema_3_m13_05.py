@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` reads schema 3, the addon format M13-05 introduces.
+"""`battlehoned.labaddon` reads schema 3, the addon format M13-05 introduces.
 
 Schema 3 is schema 2 plus `left_out_config` or `left_out_config_absent` on
 `talents.legacy` (M11-35, folded into M13-05) and three sections the addon
@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

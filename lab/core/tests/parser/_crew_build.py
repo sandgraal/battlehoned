@@ -1,4 +1,4 @@
-"""Constructed crew books for the tests of `crewbook` and `wowlab crew`
+"""Constructed crew books for the tests of `crewbook` and `battlehoned crew`
 (M19-02). CONSTRUCTED INPUT, every byte of it.
 
 ADR-0036 term 3 keeps every real crew record out of the repository, so the
@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewbook, luadata
+from battlehoned import crewbook, luadata
 
 assert crewbook.CREW_VARIABLE == "WowLabCrewDB"
 

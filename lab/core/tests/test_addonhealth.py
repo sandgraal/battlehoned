@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addonhealth, layout
-from wowlab_core.addonhealth import HealthFlag
+from battlehoned import addonhealth, layout
+from battlehoned.addonhealth import HealthFlag
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"

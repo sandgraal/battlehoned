@@ -4,7 +4,7 @@ items, in the same order); a report that names no character runs once for
 all of them, also while it is still running; the slowest start first; and
 the progress lines count truthfully.
 
-Constructed: the child `wowlab` is replaced by the committed report fixtures
+Constructed: the child `battlehoned` is replaced by the committed report fixtures
 (`web/fixtures/reports/`; provenance row in `web/fixtures/README.md`), and
 the install is a path that is never opened."""
 
@@ -21,8 +21,8 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_cli_sync import FOREVER, REPORTS, _kind_of
 
-from wowlab_core import cli, sync, syncpacket
-from wowlab_core.cli import _cmd_sync
+from battlehoned import cli, sync, syncpacket
+from battlehoned.cli import _cmd_sync
 
 ROOT = Path("/constructed/install")
 

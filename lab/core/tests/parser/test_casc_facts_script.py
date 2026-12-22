@@ -33,7 +33,7 @@ from _casc_build import (
     z_block,
 )
 
-from wowlab_core import casc
+from battlehoned import casc
 
 pytestmark = pytest.mark.parser
 

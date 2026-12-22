@@ -76,7 +76,7 @@ export function LookupReadinessView({
       <ReadinessSummary view={readiness.view} />
       <BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />
       <p className="small muted" data-testid="lookup-readiness-source">
-        The bracket&apos;s best items are the wowlab app&apos;s twink lists ({readiness.scopeWords}),
+        The bracket&apos;s best items are the battlehoned app&apos;s twink lists ({readiness.scopeWords}),
         worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what only a player&apos;s own game folder has: items
         the server sends as hotfixes, and where each item comes from. A worn item the table cannot
         score is listed as not scored.

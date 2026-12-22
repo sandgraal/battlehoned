@@ -39,8 +39,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import layout, profiles
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import layout, profiles
+from battlehoned.snapshot import SnapshotStore
 
 
 def _load_m16_03t_graders() -> types.ModuleType:

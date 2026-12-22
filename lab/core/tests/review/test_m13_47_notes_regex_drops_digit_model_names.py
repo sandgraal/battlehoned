@@ -43,7 +43,7 @@ def _notes_with(mod: ModuleType, name: str) -> str:
 
 def test_positive_control_a_listed_name_without_digits_is_not_missing() -> None:
     mod = _release_tests()
-    named = {"wowlab invented": ["CharDBReport"]}
+    named = {"battlehoned invented": ["CharDBReport"]}
     assert mod._missing(named, mod._listed(_notes_with(mod, "CharDBReport"))) == []
 
 
@@ -51,5 +51,5 @@ def test_a_listed_name_with_a_digit_is_not_missing() -> None:
     mod = _release_tests()
     # The generator's own rule accepts the name as one model name.
     assert mod.gen._MODEL_NAME.fullmatch("CharDBV3Report")
-    named = {"wowlab invented": ["CharDBV3Report"]}
+    named = {"battlehoned invented": ["CharDBV3Report"]}
     assert mod._missing(named, mod._listed(_notes_with(mod, "CharDBV3Report"))) == []

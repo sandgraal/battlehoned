@@ -6,7 +6,7 @@ gate's behaviour is graded in `test_guard_cleanup_crash_m16_93.py`)."""
 
 from __future__ import annotations
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 D = "00000001-0123abcd"
 K = "00000002-4567cdef"
@@ -33,7 +33,7 @@ def test_constructed_closing_a_stopped_change_says_nothing_was_put_back() -> Non
     k = _record(K)
     line = cli._closed_unsnapshotted(k, k)  # type: ignore[arg-type]
     assert line.startswith("Closed; that change stopped before it changed any file")
-    assert "wowlab undo --expect" not in line
+    assert "battlehoned undo --expect" not in line
 
 
 def test_constructed_closing_a_stopped_undo_names_the_change_it_was_undoing() -> None:
@@ -41,7 +41,7 @@ def test_constructed_closing_a_stopped_undo_names_the_change_it_was_undoing() ->
     d = _record(D, state="open")
     line = cli._closed_unsnapshotted(k, d)  # type: ignore[arg-type]
     assert line.startswith("Closed; that undo stopped before it changed any file.")
-    assert line.endswith(f"wowlab undo --expect {D}"), "the command stays last"
+    assert line.endswith(f"battlehoned undo --expect {D}"), "the command stays last"
 
 
 def test_constructed_doctor_names_a_stopped_change_and_the_undo_that_stopped() -> None:
@@ -49,12 +49,12 @@ def test_constructed_doctor_names_a_stopped_change_and_the_undo_that_stopped() -
         stopped = cli._stopped_before_any_file(K, removed=removed)
         assert "stopped before it changed any" in stopped
         assert ("removed temporary files" in stopped) is removed, stopped
-        assert stopped.endswith(f"wowlab undo --expect {K}")
+        assert stopped.endswith(f"battlehoned undo --expect {K}")
         assert stopped.replace(K, "<id>") != cli._interrupted(K).replace(K, "<id>")
 
     named = cli._interrupted(D, [K])
-    assert K in named and named.endswith(f"wowlab undo --expect {D}")
-    assert f"wowlab undo --expect {K}" not in named
+    assert K in named and named.endswith(f"battlehoned undo --expect {D}")
+    assert f"battlehoned undo --expect {K}" not in named
     assert cli._interrupted(D) == cli._interrupted(D, ()), "no stopped undo: the wording as before"
 
 
@@ -62,6 +62,6 @@ def test_constructed_closing_a_stopped_change_names_the_unfinished_change_before
     k = _record(K)
     d = _record(D, state="open")
     line = cli._closed_unsnapshotted(k, d)  # type: ignore[arg-type]
-    assert line.endswith(f"wowlab undo --expect {D}"), line
+    assert line.endswith(f"battlehoned undo --expect {D}"), line
     assert cli._subject(D, [K]).startswith("a later change stopped")
     assert "records" in cli._subject(D, [K, "00000003-89abcdef"])

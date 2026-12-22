@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import cli, combatlog
+from battlehoned import cli, combatlog
 
 REAL = (
     Path(__file__).resolve().parent
@@ -140,8 +140,8 @@ def test_a_path_in_the_temporary_folder_is_never_moved_as_a_real_user_folder(
     import _user_dirs
 
     local = Path(tempfile.gettempdir()).parent  # stands for `...\\AppData\\Local`
-    asked = Path(tempfile.gettempdir()) / "pytest-x" / "localappdata" / "wowlab"
-    real = local / "wowlab"
+    asked = Path(tempfile.gettempdir()) / "pytest-x" / "localappdata" / "battlehoned"
+    real = local / "battlehoned"
     answers = {"redirected": asked, "real": real}
 
     def answer(which: str = "real") -> Path:
@@ -151,7 +151,7 @@ def test_a_path_in_the_temporary_folder_is_never_moved_as_a_real_user_folder(
     _user_dirs.set_stand_in(tmp_path / "stand-in")
     try:
         assert moved("redirected") == asked
-        assert moved("real") == tmp_path / "stand-in" / "data" / "wowlab"
+        assert moved("real") == tmp_path / "stand-in" / "data" / "battlehoned"
     finally:
         _user_dirs.set_stand_in(None)
 
@@ -164,7 +164,7 @@ def test_with_no_stdout_or_stderr_what_a_run_prints_goes_to_a_log(
 ) -> None:
     import typer
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
     monkeypatch.setattr(sys, "stdout", None)
@@ -184,7 +184,7 @@ def test_with_no_stdout_or_stderr_what_a_run_prints_goes_to_a_log(
 
 
 def test_the_log_is_kept_to_a_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
     (tmp_path / "data").mkdir()
@@ -199,7 +199,7 @@ def test_the_log_is_kept_to_a_size(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 def test_a_log_inside_an_install_is_refused_and_nothing_is_lost(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     (tmp_path / ".build.info").write_text("", encoding="utf-8")
     monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
@@ -228,7 +228,7 @@ def _child_env(monkeypatch: pytest.MonkeyPatch, home: Path) -> dict[str, str]:
     import _user_dirs
 
     _user_dirs.redirect_user_dirs(monkeypatch, home)
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
     return dict(os.environ)
 
 
@@ -250,7 +250,7 @@ def test_a_process_with_no_console_is_alive_logging_and_stopped_by_its_handle(
     console and `sys.stdout` and `sys.stderr` None."""
     import subprocess
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     env = _child_env(monkeypatch, tmp_path / "home")
     log = loginitem.log_path()
@@ -258,7 +258,7 @@ def test_a_process_with_no_console_is_alive_logging_and_stopped_by_its_handle(
         _PRELUDE
         + "import time\n"
         + "none = sys.stdout is None and sys.stderr is None\n"
-        + "from wowlab_core import loginitem\n"
+        + "from battlehoned import loginitem\n"
         + "loginitem.use_log_when_no_console()\n"
         + "print('child up, no console:', none)\n"
         + "n = 0\n"
@@ -286,19 +286,19 @@ def test_a_process_with_no_console_is_alive_logging_and_stopped_by_its_handle(
 def test_the_real_companion_command_with_no_console_says_why_it_stopped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`wowlab companion` as a login runs it, on a computer that has never sent
+    """`battlehoned companion` as a login runs it, on a computer that has never sent
     a packet: it stops, and the reason is in `companion.log` and in the stop
     note `companion login show` prints, though nothing was there to read it."""
     import subprocess
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     env = _child_env(monkeypatch, tmp_path / "home")
     code = (
         _PRELUDE
         + "import runpy\n"
-        + "sys.argv = ['wowlab', 'companion']\n"
-        + "runpy.run_module('wowlab_core', run_name='__main__')\n"
+        + "sys.argv = ['battlehoned', 'companion']\n"
+        + "runpy.run_module('battlehoned', run_name='__main__')\n"
     )
     done = subprocess.run([*_no_console_launcher(), "-c", code], env=env, timeout=120, check=False)
     assert done.returncode != 0
@@ -313,26 +313,26 @@ def test_the_real_companion_command_with_no_console_says_why_it_stopped(
 def test_a_report_child_of_a_console_less_companion_runs_on_the_console_python(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from wowlab_core import cli
+    from battlehoned import cli
 
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     monkeypatch.setattr(sys, "executable", str(pythonw))
-    argv = cli._wowlab_argv()
+    argv = cli._battlehoned_argv()
     assert Path(argv[0]).name.lower() == "python.exe"
     assert cli._NO_WINDOW != 0
     code, out = cli._run_report(["--version"])
-    assert code == 0 and "wowlab" in out.lower(), (code, out)
+    assert code == 0 and "battlehoned" in out.lower(), (code, out)
 
 
 def test_command_is_the_login_command_and_has_no_console_on_windows(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`wowlab setup` starts what a login starts (`loginitem.command`)."""
-    from wowlab_core import loginitem
+    """`battlehoned setup` starts what a login starts (`loginitem.command`)."""
+    from battlehoned import loginitem
 
     tool = tmp_path / "tool"
     tool.mkdir()
-    for name in ("python", "pythonw.exe", "wowlab", "wowlab.exe"):
+    for name in ("python", "pythonw.exe", "battlehoned", "battlehoned.exe"):
         (tool / name).write_text("", encoding="utf-8")
     monkeypatch.setattr(sys, "executable", str(tool / "python"))
     monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
@@ -340,17 +340,17 @@ def test_command_is_the_login_command_and_has_no_console_on_windows(
         str(tool / "pythonw.exe"),
         "-P",
         "-m",
-        "wowlab_core",
+        "battlehoned",
         "companion",
         "--tray",
     ]
     monkeypatch.setattr(loginitem, "_platform", lambda: "darwin")
-    assert loginitem.command() == [str(tool / "wowlab"), "companion", "--tray"]
+    assert loginitem.command() == [str(tool / "battlehoned"), "companion", "--tray"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="what Windows does with a running program")
 def test_windows_will_not_replace_or_delete_a_program_while_it_runs(tmp_path: Path) -> None:
-    """Why `uv tool install --upgrade wowlab` fails while the companion runs:
+    """Why `uv tool install --upgrade battlehoned` fails while the companion runs:
     its pythonw.exe is held. The instruction is to quit the companion first
     (the tray icon, Quit). This proves what Windows does, not what uv does."""
     import shutil
@@ -380,10 +380,10 @@ def test_windows_will_not_replace_or_delete_a_program_while_it_runs(tmp_path: Pa
 def test_setup_starts_the_companion_detached_with_no_window_on_windows(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`wowlab setup`'s "start it now": no console of its own (the old
+    """`battlehoned setup`'s "start it now": no console of its own (the old
     CREATE_NEW_CONSOLE, 0x10, was a window a player could close, and closing
     it stopped the companion), not tied to this terminal, own process group."""
-    from wowlab_core.cli import _cmd_setup
+    from battlehoned.cli import _cmd_setup
 
     seen: dict[str, object] = {}
 
@@ -405,7 +405,7 @@ def test_setup_starts_the_companion_detached_with_no_window_on_windows(
 
 
 def _log_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = tmp_path / "data"
     data.mkdir()
@@ -438,7 +438,7 @@ def test_a_symbolic_link_as_the_log_is_not_written_through(
 ) -> None:
     import os
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = _log_world(tmp_path, monkeypatch)
     if into_install:
@@ -457,7 +457,7 @@ def test_a_hard_link_to_an_install_file_as_the_log_is_not_appended_to(
 ) -> None:
     import os
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = _log_world(tmp_path, monkeypatch)
     target = _install(tmp_path)
@@ -471,7 +471,7 @@ def test_a_hard_link_to_an_install_file_as_the_log_is_not_appended_to(
 def test_the_log_is_private_to_the_player(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import stat
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     _log_world(tmp_path, monkeypatch)
     path = loginitem.use_log_when_no_console()
@@ -482,7 +482,7 @@ def test_the_log_is_private_to_the_player(tmp_path: Path, monkeypatch: pytest.Mo
 def test_a_long_run_keeps_the_log_to_its_size(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = _log_world(tmp_path, monkeypatch)
     monkeypatch.setattr(loginitem, "_LOG_LIMIT", 4000)
@@ -504,7 +504,7 @@ def test_a_rotation_that_cannot_move_the_file_empties_it_and_never_raises(
     would."""
     import os
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = _log_world(tmp_path, monkeypatch)
     monkeypatch.setattr(loginitem, "_LOG_LIMIT", 2000)
@@ -530,7 +530,7 @@ def test_setup_gives_its_child_the_log_though_its_streams_are_the_null_device(
 ) -> None:
     import io
 
-    from wowlab_core import loginitem
+    from battlehoned import loginitem
 
     data = _log_world(tmp_path, monkeypatch)
     monkeypatch.setattr(sys, "stdout", io.StringIO())

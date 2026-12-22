@@ -1,10 +1,10 @@
-"""`wowlab char show` (M11-04, docs/LAB_PLAN.md §13.1) through Typer's runner.
+"""`battlehoned char show` (M11-04, docs/LAB_PLAN.md §13.1) through Typer's runner.
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 with its flavor folder named as its provenance row says (`_classic_beta_`),
 as `test_cli.py` does; it holds the M11-03 lab-addon capture (the account
 `WowLab.lua` and two characters'). Nothing here reads or writes a real
-install: `WOWLAB_WOW_ROOT` points at the copy and the user data directory is
+install: `BATTLEHONED_WOW_ROOT` points at the copy and the user data directory is
 redirected into `tmp_path`. Inputs labelled `constructed` are boundary cases
 (L8): a schema-2 file, a character with no `WowLab.lua`, a missing account
 file.
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
+from battlehoned import cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -39,8 +39,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture
@@ -127,7 +127,7 @@ def test_char_show_without_character_picks_the_latest_capture(flavor: Path) -> N
     out = ok("char", "show").stdout
     assert (
         f"Character: {SECOND} in account {ACCOUNT} (the WowLab.lua with the newest modification "
-        "time; a wowlab restore also sets it; choose another with --character)\n"
+        "time; a battlehoned restore also sets it; choose another with --character)\n"
     ) in out
     report = cli.CharShowReport.model_validate_json(ok("char", "show", "--json").stdout)
     assert report.character == SECOND and report.chosen_by == "latest"
@@ -155,7 +155,7 @@ def test_constructed_character_without_lab_file_exits_1(flavor: Path) -> None:
         in " ".join(result.stderr.split())
     )
     assert (
-        "If none is listed: install the lab-addon (wowlab addon install lab), log in on the "
+        "If none is listed: install the lab-addon (battlehoned addon install lab), log in on the "
         "character, then log out or /reload." in " ".join(result.stderr.split())
     )
 

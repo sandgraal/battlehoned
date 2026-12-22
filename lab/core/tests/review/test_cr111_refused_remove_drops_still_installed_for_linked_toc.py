@@ -38,7 +38,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import addoninstall
+from battlehoned import addoninstall
 
 LAB = "Interface/AddOns/WowLab"
 

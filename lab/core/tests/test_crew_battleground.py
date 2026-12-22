@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import crewdb, nemesis, worldpvp
+from battlehoned import crewdb, nemesis, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -65,7 +65,7 @@ def _book() -> bytes:
 
 
 def _put_match(env: Env, end: int, foes: list[str], won: int = 0) -> int:
-    """A battleground match wowlab keeps on Warsong Gulch, as a sync of the
+    """A battleground match battlehoned keeps on Warsong Gulch, as a sync of the
     scoreboard leaves it: its end read at `end`, `foes` on the other side."""
     conn = sqlite3.connect(env.db(), isolation_level=None)
     try:
@@ -222,7 +222,7 @@ def test_constructed_log_kills_replace_spys_for_their_match_and_spys_stay_elsewh
     assert by_match == {one: (2, 1, 3), two: (1, 1, 0)}
     lines = _show(env, KEY_A)["lines"]
     assert any(
-        "2 in a match whose combat log wowlab read, which counts the log's" in x for x in lines
+        "2 in a match whose combat log battlehoned read, which counts the log's" in x for x in lines
     )
     # The totals every read makes equal the rows added up.
     assert (

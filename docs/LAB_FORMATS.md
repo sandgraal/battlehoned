@@ -1,6 +1,6 @@
 # Lab — File format reference
 
-The grammar reference for every client file `wowlab_core` parses.
+The grammar reference for every client file `battlehoned` parses.
 `test-writer` derives graders from this document and from real fixtures,
 never from an implementation.
 
@@ -85,10 +85,10 @@ the client reading directives that come after the file list, so the client
 very likely does; this is the addon's design, not a client capture
 **[verify]**. Whether the client has a limit on a TOC's whole size is
 **[verify]**; QuestieDB working at 18.9 MB is evidence against a small one.
-wowlab reads at most 1 MiB of a TOC. A larger one is read in part, its
+battlehoned reads at most 1 MiB of a TOC. A larger one is read in part, its
 header only (every line before its first file line, within the 1 MiB; a
 line the limit cuts is dropped whole): a read-only summary marked
-`partial`, never a document of the file, which wowlab never serializes or
+`partial`, never a document of the file, which battlehoned never serializes or
 writes back. Its absences mean "not before the file list", never "not
 declared", and are said that way.
 
@@ -165,7 +165,7 @@ NUL byte, a lone surrogate escape.
 
 ### 4.4 The Spy addon's tables (M22-01)
 
-Spy is a third-party addon; `wowlab_core.spy` reads its two tables through
+Spy is a third-party addon; `battlehoned.spy` reads its two tables through
 `luadata` (§4.1). Read from the M22-01 capture (`fixtures/macos-71037/`,
 build 71037, 2026-11-23; the install runs a Forever port of Spy 1.3.8) and
 from the addon's own Lua on the owner's install (read, never run or
@@ -243,10 +243,10 @@ copied). Field names are Spy's.
 
 ### 4.5 The Auctionator addon's price database (M25-35)
 
-Auctionator is a third-party auction-house addon. `wowlab_core.auctionator`
+Auctionator is a third-party auction-house addon. `battlehoned.auctionator`
 reads one table of its account-wide file,
 `WTF/Account/<acct>/SavedVariables/Auctionator.lua`, through `luadata`
-(§4.1), read-only, for `wowlab market sync`. **No real capture**: the scrub
+(§4.1), read-only, for `battlehoned market sync`. **No real capture**: the scrub
 tool refuses the owner's file (the packed price strings below read as
 thousands of email addresses to it), so the reader is graded on
 constructed records and an owner-run `@live` test (owner decision
@@ -293,7 +293,7 @@ AUCTIONATOR_PRICE_DATABASE = {
   and the `@live` test counts the realm keys with a faction ending or a
   space and the keys of each kind. A change of connected realms gives a
   new root name, so the history of one place splits into two books in
-  wowlab's store.
+  battlehoned's store.
 - A realm's value is a table of items or a CBOR string. At `PLAYER_LOGOUT`
   the current realm's table is replaced by
   `C_EncodingUtil.SerializeCBOR(table)` only when the game has
@@ -325,7 +325,7 @@ AUCTIONATOR_PRICE_DATABASE = {
   items, the last chunk the rest; about 470 to 855 KB each) of item key to
   the record below, with exactly the fields `a`, `h`, `l` and `m`. The
   first chunk's keys were 2078 plain ids, 7921 `gr:` keys and one of no
-  shape wowlab knows. The reader decodes the chunks in number order and
+  shape battlehoned knows. The reader decodes the chunks in number order and
   merges them; the numbers must run 1..N with no gap, every chunk must be a
   string holding a map, and an item key in two chunks refuses the file
   (Auctionator writes each item once). Another key in such a table is
@@ -383,7 +383,7 @@ The parsers keep a leading BOM as its own prefix token, never part of line 1
 
 Identity-bearing CVars the scrubber blanks: `accountName`, `accountList`,
 `lastCharacterGuid`. The list is confirmed and extended from the first
-capture **[verify]**; the deny-list lives in `wowlab_core.redact`
+capture **[verify]**; the deny-list lives in `battlehoned.redact`
 (`IDENTITY_CVARS`, moved there from `scripts/lab_capture.py` on 2026-10-14,
 M13-09), which the scrub tool imports.
 
@@ -451,10 +451,10 @@ the account folder, character macros in the character folder.
   order in the file as the client wrote it at logout; the macro id does not
   decide it. The client writes macros with a blank name (`" "`) first, then
   by name, so the in-game window's order and the file's order agree.
-  Observed with `GetMacroIndexByName`: account `wowlab acc` = 1; with 29
+  Observed with `GetMacroIndexByName`: account `battlehoned acc` = 1; with 29
   character macros, `aa wowlab two` = 147 and `zz wowlab one` = 149, at
   positions 27 and 29 in the character file. Action slots 66, 67 and 68
-  (the bottom-left bar, buttons 6 to 8) held them. `wowlab char macros`
+  (the bottom-left bar, buttons 6 to 8) held them. `battlehoned char macros`
   placed all three correctly from the files alone, so its candidate numbering
   holds for this build. Deleting macros in game removes their records at the
   next logout, and the indices close up.
@@ -469,7 +469,7 @@ the account folder, character macros in the character folder.
   character macros numbered after 120 account slots. The lab-addon reads
   the account count from the table first since M21-11.
 - A new account macro was written as
-  `VER 3 0000000000000001 "wowlab acc" "134400"`, CRLF, like the character
+  `VER 3 0000000000000001 "battlehoned acc" "134400"`, CRLF, like the character
   file. Whether the client writes a macro with an empty body was not tested.
 
 ## 8. Combat log (`Logs/WoWCombatLog*.txt`)
@@ -794,8 +794,8 @@ the owner's install at 1.60.1.70450 on 2026-10-19 (read-only).
   locale (spoken audio, for example) is **[verify]**.
   *Amended 2026-11-18 (M15-06 domain review; `docs/LAB_PLAN.md` §17.1, the
   note of 2026-11-18):* the state is still `not_in_build`, but its words are
-  now "listed only for your speech language, which wowlab does not read",
-  and its note begins "your speech language is X; wowlab reads the files
+  now "listed only for your speech language, which battlehoned does not read",
+  and its note begins "your speech language is X; battlehoned reads the files
   for your text language (Y) alone". An id listed only in other skipped
   blocks (another locale, the other platform, `LowViolence`) is worded "not
   among the files this client loads for your language and platform"; "not
@@ -943,7 +943,7 @@ live, and the button that copies an inspected player's loadout
 import a loadout string in game at all, the serialization version, and the
 order `C_Traits.GetTreeNodes` gives on Forever are all unobserved.
 
-*Amended 2026-12-06 (M25-46, carrying M12-07; `wowlab_core.talentstring`):*
+*Amended 2026-12-06 (M25-46, carrying M12-07; `battlehoned.talentstring`):*
 the lab-addon records the client's own export string beside the class
 config (`talents.class.export`, from `C_Traits.GenerateImportString`), and
 eight are in the committed captures (`macos`, recorded by 1.60.1.70009,
@@ -957,7 +957,7 @@ is left after the last node is under one character of zero bits. Settled:
 ascending node id**, over every node the record lists for the tree; the bit
 order, the header and the selected, purchased, partially-ranked (6 bits)
 and choice bits are as above; a full-rank node carries no ranks field (a
-2-of-2 node at full, a 2-of-5 node partial). wowlab reports a granted node
+2-of-2 node at full, a 2-of-5 node partial). battlehoned reports a granted node
 as granted, with no purchased rank (none is in a capture).
 
 **The tree hash and maximum ranks.** No string's hash is zero. Tree 1116's
@@ -980,15 +980,15 @@ tiered node (none in a capture; which nodes are which is read from
 node 110298 of tree 1188 has five one-rank entries and `Type` 1, the only
 `Type` other than 0 in the tables of 1.60.1.70058), and whether the game
 lets a player import or export a string at all on Forever (the addon calls
-the API; the talent frame's buttons stay hidden). wowlab refuses what the
+the API; the talent frame's buttons stay hidden). battlehoned refuses what the
 game may tolerate (a character outside the alphabet, a record cut by the
 end, more than a character of padding after the last node), since the game
 never writes one.
 
 ## 14. QuestieDB's data (third-party addon data; M22-08)
 
-QuestieDB is the database the Questie addon reads. `wowlab lookup`
-(`wowlab_core.questiedb`, `wowlab_core.lookup`) reads the player's own
+QuestieDB is the database the Questie addon reads. `battlehoned lookup`
+(`battlehoned.questiedb`, `battlehoned.lookup`) reads the player's own
 installed copy, read-only, and executes none of it (L3). No byte of it is
 committed: the tests run on constructed slices built in this encoding
 (`lab/core/tests/_questie_build.py`) and an owner-run `@live` test reads the
@@ -1126,7 +1126,7 @@ folder, Electron's `userData` for the app (macOS
 `~/Library/Application Support/WowUp/`, seen 2026-11-23; Windows
 `%APPDATA%\WowUp\` and Linux `~/.config/WowUp/` by Electron's rule,
 **[verify]**). The same folder holds `sensitive.json` (WowUp's own keys),
-which wowlab never opens. wowlab reads both files read only, refuses a
+which battlehoned never opens. battlehoned reads both files read only, refuses a
 link (not followed), anything that is not a regular file (a FIFO is
 refused without waiting) and a file past its bound (16 MiB for the list,
 1 MiB for the settings).
@@ -1135,13 +1135,13 @@ refused without waiting) and a file past its bound (16 MiB for the list,
 newline (fixture `wowup/macos/addons.json`): one object keyed by WowUp's
 record id (a UUID), each value one addon. electron-store may add its own
 `__internal__` key (from memory, **[verify]**: the capture has none);
-wowlab skips keys that start with `__` and values that are not objects.
+battlehoned skips keys that start with `__` and values that are not objects.
 Fields in the capture, every one optional to the reader:
 
 - `id` (the key again), `name`, `author`, `summary`, `thumbnailUrl`;
 - `providerName` (`Wago` in the capture; CurseForge, GitHub and others by
   WowUp's providers; `Unknown` for an addon WowUp found on disk but did not
-  install, from WowUp's source as remembered, **[verify]**: wowlab does not
+  install, from WowUp's source as remembered, **[verify]**: battlehoned does not
   call that a source), `externalId`, `externalUrl` (the addon's page),
   `externalIds` (a list of `{id, providerName}`; DBM's dungeon pack lists
   two), `externalChannel` (`Stable`), `channelType`;
@@ -1154,7 +1154,7 @@ Fields in the capture, every one optional to the reader:
   the kind of game folder: `5` in the capture, which WowUp labels "MoP
   Classic Beta" although its folder is the Forever beta's
   `_classic_beta_`, so neither the number nor the label is a flavor; not
-  used by wowlab), `gameVersion` (a list of version strings, repeated);
+  used by battlehoned), `gameVersion` (a list of version strings, repeated);
 - `isIgnored` (the player told WowUp to leave the addon alone; whether
   WowUp then offers no update is **[verify]**), `autoUpdateEnabled`,
   `autoUpdateNotificationsEnabled`, `isLoadOnDemand`, `dependencies`,
@@ -1163,7 +1163,7 @@ Fields in the capture, every one optional to the reader:
   server-issued token of 424 characters (whether it is encrypted, signed
   or tied to an account is **[verify]**). The capture tool cannot take a
   file outside an install, so the fixture was copied by hand and that
-  query's value blanked (`REDACTED`) on all six records; wowlab never
+  query's value blanked (`REDACTED`) on all six records; battlehoned never
   reads the field.
 
 **`preferences.json`.** electron-store JSON of WowUp's settings (fixture
@@ -1171,7 +1171,7 @@ Fields in the capture, every one optional to the reader:
 `install_id` and `wow_installations`, a list of the game folders WowUp
 manages, each with `id` (the `installationId` of its records),
 `clientType`, `label`, `displayName`, `location`, `selected` and
-default-channel fields. wowlab keeps only `id` and `location`. On macOS
+default-channel fields. battlehoned keeps only `id` and `location`. On macOS
 `location` is the client's `.app` inside the flavor folder (the owner's:
 `…/World of Warcraft/_classic_beta_/World of Warcraft Classic Beta.app`);
 on Windows it is believed to be the `.exe` there (**[verify]**). A
@@ -1294,7 +1294,7 @@ build exists, and where it keeps its data, is **[verify]**), at
 folder holds a Chromium profile (`Cookies`, `Local Storage`, `Session
 Storage`, `Trust Tokens`, `IndexedDB`), `agent/database/app.db` (SQLite),
 `agent/gamesCache.json`, `agent/GameInstances/MinecraftGameInstance.json`
-and `.updaterId`; wowlab opens none of them. It reads the one file read
+and `.updaterId`; battlehoned opens none of them. It reads the one file read
 only, refuses a link there or in `agent/` or `agent/GameInstances/` (not
 followed), anything that is not a regular file (a FIFO is refused without
 waiting) and a file past 64 MiB.
@@ -1342,7 +1342,7 @@ as full paths: 9295 in the capture, most of the file's size), `dateInstalled`,
 `installSource` (`0`, `1` or `4`, **[verify]**), `modSource` (`0`),
 `isEnabled`, `isLocked`, `isModified`, `isWorkingCopy`, `isFuzzyMatch`,
 `preferenceIsIgnored` (what it changes in the app is **[verify]**;
-`isLocked` may be the "do not update" setting, **[verify]**; wowlab says
+`isLocked` may be the "do not update" setting, **[verify]**; battlehoned says
 "CurseForge marks it ignored"), `preferenceReleaseType` (`null` on every
 record; the game folder's is `2`, though every installed file has
 `releaseType` `1`: which file `latestFile` follows is **[verify]**), `installedTargets`,
@@ -1356,16 +1356,16 @@ address, no query), `dependencies`, `modules` (each `foldername`,
 more. No file object has a `displayName` or a version: the version is in
 `fileName` only, and not always (`LFGForever.zip`, `BanterBlocker.zip`).
 
-What wowlab reads: per instance `guid` and `installPath`; per record
+What battlehoned reads: per instance `guid` and `installPath`; per record
 `instanceID`, `name`, `addonID`, `webSiteURL`, `gameInstanceID`,
 `dateInstalled`, `preferenceIsIgnored`, and of `installedFile` and
-`latestFile` the `id`, `fileName` (as written, `.zip` and all: wowlab
+`latestFile` the `id`, `fileName` (as written, `.zip` and all: battlehoned
 shows it as "file Auctionator-352.zip") and `fileDate`, and of
 `installedFile` the `modules`' `foldername`s, the folders it claims. The
-record's provider is wowlab's own word, "CurseForge": the file names none.
+record's provider is battlehoned's own word, "CurseForge": the file names none.
 A record belongs to the flavor folder its instance's `installPath` names
 (paths compared, no folder name known). When `latestFile.id` differs from
-`installedFile.id`, wowlab calls it an update only when the latest file's
+`installedFile.id`, battlehoned calls it an update only when the latest file's
 `fileDate` is later, and otherwise says CurseForge lists another file;
 the two ids are equal on all 22 records in the capture (auto-install of
 updates is on for its game folder), so the rule has never been seen to
@@ -1386,7 +1386,7 @@ modules with fingerprint 4076180991, while QuestieTrace's own record
 3113565245; the folder's TOC says 1.14.0; and the `QuestieTrace` and
 `Questie` folders were both last changed at 15:34 local, the minute
 Questie was updated (the list was last written at 15:56). So
-QuestieTrace's own record no longer matches the folder, and wowlab names
+QuestieTrace's own record no longer matches the folder, and battlehoned names
 Questie's record as the one that also installs it. The app itself sees no
 problem: QuestieTrace's latest file equals the installed one, and the
 record is not flagged as modified.
@@ -1395,9 +1395,9 @@ record is not flagged as modified.
 
 A share string is one line an addon prints for the player to copy, and
 reads back when one is pasted into its import box: a profile, a set of
-sequences, a CVar profile. `wowlab share` (`wowlab_core.sharestring`)
+sequences, a CVar profile. `battlehoned share` (`battlehoned.sharestring`)
 reads one as data: nothing in it is run (L3), and nothing is written
-anywhere but wowlab's own data folder.
+anywhere but battlehoned's own data folder.
 
 **This section is an open L8 gap.** It is written from the addons' own
 sources below, read 2026-11-29 for the format only (no code is copied),
@@ -1437,10 +1437,10 @@ out (a pasted string may be wrapped):
 
 The ticket wrote `GEMSCP1` for the CVar profile; lazygrip-gg's decoder,
 which mirrors GRIP-EMS's `Import/Serialization.lua`, writes and detects
-`!GEMSCP1!`, and that is what wowlab matches (lazygrip-gg matches every
-prefix without case; wowlab does not) **[verify]** against a string
+`!GEMSCP1!`, and that is what battlehoned matches (lazygrip-gg matches every
+prefix without case; battlehoned does not) **[verify]** against a string
 exported in game. A string with no prefix here is "not a share string
-wowlab recognises". `!WA:2!` is LibDeflate's print alphabet of LibSerialize
+battlehoned recognises". `!WA:2!` is LibDeflate's print alphabet of LibSerialize
 data **[verify]**; it is named and not decoded.
 
 **C_EncodingUtil** (`!GSE3!`, `!E2!`, `!EMS1!`, `!GRIP1!`, `!GEMSCP1!`): the
@@ -1451,11 +1451,11 @@ Deflate))`.
   characters; a missing pad is accepted, a length no base64 text has
   (`len % 4 == 1`) is refused. GSE's decoder passes `string.sub(data, 6)`,
   which keeps the prefix's last `!`, to `DecodeBase64`, so the client's
-  decoder skips characters outside the alphabet **[verify]**; wowlab
+  decoder skips characters outside the alphabet **[verify]**; battlehoned
   refuses them.
 - Deflate: raw (no zlib header, `zlib.decompress(data, -15)`), as ElvUI
   names `Enum.CompressionMethod.Deflate` and GSE uses `CompressString`'s
-  default **[verify]** (lazygrip-gg falls back to zlib and gzip; wowlab
+  default **[verify]** (lazygrip-gg falls back to zlib and gzip; battlehoned
   does not). A stream cut short, or followed by more bytes, is refused.
 - CBOR (RFC 8949) as the client writes a Lua table: every string a byte
   string; a table whose keys run 1..n an array, any other a map. Read by
@@ -1466,8 +1466,8 @@ Deflate))`.
   `::<type>::<profile name>` (a profile) or `::<type>` (private, global,
   filters). ElvUI's `GetExportInfo` splits it with `(.+)::([^:]-)::(.-)$`,
   then `(.+)::([^:]-)$`, taking the type only if it is one of the four;
-  wowlab splits the same way, looking only in the last 4096 bytes. So a
-  profile name holding `::` cannot be read, by ElvUI or by wowlab.
+  battlehoned splits the same way, looking only in the last 4096 bytes. So a
+  profile name holding `::` cannot be read, by ElvUI or by battlehoned.
 - GRIP-EMS CVar profile: a map with `format` = `"GEMSCP1"`, `overrides`
   (CVar name to value), and `label`, `author`, `addonVersion`,
   `exportedAt` (Unix seconds), `wowPatch`, `wowBuild`, `wowInterface`,
@@ -1491,7 +1491,7 @@ Deflate))`.
   (`shareableMacro`); or an element that is itself a sealed `!GSE3!+`
   blob, which is never decoded. Such a string is shown as protected
   content, with none of its values. The dialog's "human readable" form
-  wraps the string in a Markdown header and fence; wowlab reads only the
+  wraps the string in a Markdown header and fence; battlehoned reads only the
   string itself, pasted alone **[verify]**.
 
 **LibDeflate print** (`!EUI_`, `!EUI<tag>_`): `EncodeForPrint` of
@@ -1502,11 +1502,11 @@ Deflate))`.
   characters, lowest six bits first; the last one or two bytes as two or
   three characters. A length of `4n + 1` cannot be written. (It is
   base64 of the bit-reversed bytes with each 6-bit group bit-reversed,
-  which is how wowlab decodes it.)
+  which is how battlehoned decodes it.)
 - The serializer: `s<length>:<bytes>` a string, `n<number>;` a number (Lua's
   `tostring`: `inf`, `nan` and the like are kept as text), `T`, `F`, `N`,
   and `{` … `}` a table, whose plain values are its array part and whose
-  `K<key><value>` pairs the rest. wowlab refuses an unknown tag, a string
+  `K<key><value>` pairs the rest. battlehoned refuses an unknown tag, a string
   longer than the bytes left, a table never closed, a key that is not a
   whole number or a string, a key given twice, and bytes after the value
   (EllesmereUI's own reader skips some of these).
@@ -1532,7 +1532,7 @@ from `client_lists/encoding-limit.txt` (§13, M22-18), not written here.
 
 ## 19. Crash reports (`<flavor>/Errors/*.txt`; M25-42)
 
-Read by `wowlab_core.crashreport`; graded on the two real reports under
+Read by `battlehoned.crashreport`; graded on the two real reports under
 `lab/core/tests/fixtures/macos-71309/forever/Errors/` (both from Forever on
 macOS, 2026-11-20, captured with `scripts/lab_capture.py --crash`).
 
@@ -1711,7 +1711,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   from memory, none observed: other line kinds a `bindings-cache.wtf` may
   carry are `BINDINGMODE <n>`, `modifiedclick <ACTION> <MODIFIER>`, and
   cleared keys written as `bind KEY NONE` or with an empty action.
-  `wowlab_core.wtfconfig` keeps `BINDINGMODE`, `modifiedclick` and an
+  `battlehoned.wtfconfig` keeps `BINDINGMODE`, `modifiedclick` and an
   empty-action line as `Unknown`, and types `bind KEY NONE` as-is (action
   `NONE`).
 - **2026-09-22, §3, the committed DBM-Challenges TOC (M10-06).** The
@@ -1728,7 +1728,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   the addon's own naming; whether the client resolves a locale suffix on
   anything but `Title`/`Notes` is **[verify]**. Directive values carry
   backslash paths (`## IconTexture: Interface\AddOns\DBM-Core\…`).
-  How `wowlab_core.toc` reads the rest of §3, none of it contradicted by the
+  How `battlehoned.toc` reads the rest of §3, none of it contradicted by the
   fixture: a key is a run of characters with no whitespace and no `:`, so
   `## Some words: text` is a comment; a `[…]` group separated from the path
   by whitespace is a load condition (after the path, seen above; before it,
@@ -1981,7 +1981,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   Forever: the empty `events_unregistered` lists show only that no refusal
   was seen. It happens at `ADDON_LOADED`, before `/wowlab skip` can be
   typed, so if it ever crashed the client, untick WowLab at character
-  select, or with the client closed `wowlab undo` the install. Schema 1
+  select, or with the client closed `battlehoned undo` the install. Schema 1
   files, these fixtures included,
   are still read as before. The cause behind each of the two rows stays open
   until a capture made after M11-29 (runbook: `lab/addon/README.md`, "M11-29
@@ -2088,7 +2088,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `|c<colour>|Hitem:<payload>|h[<name>]|h|r`, in the named colour form
   `|cnIQ0:`, `|cnIQ1:` or `|cnIQ2:`; the hex form `|cffRRGGBB` is
   unobserved on Forever (it is the hex form other clients write,
-  **[verify]**) and `wowlab_core.itemlink`
+  **[verify]**) and `battlehoned.itemlink`
   reads it from a constructed test only. The payload has 19, 20 or 22
   `:`-separated fields, which fit the field order community documentation
   gives (warcraft.wiki.gg, "ItemLink"), **[verify]** on Forever except where
@@ -2177,7 +2177,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   Written first with the client running (2026-11-17) and regenerated with it closed (2026-11-18); every read was checked against its content hash, and every count the first run also took was the same; the index-3 counters and the `null` rules on BC5 rows are from the second run only.
 - **2026-11-17, §12, the derived fixture `macos-70959/derived/m2-models.json`
   (M15-08; `humanmale_hd` 1011653 and `humanfemale_hd` 1000764 and their
-  fourteen skins, read through `wowlab_core.m2`).** Confirmed on the launch
+  fourteen skins, read through `battlehoned.m2`).** Confirmed on the launch
   client (`_forever_`, product `wowf`, 1.60.1.70959) as §12 states it for
   the beta (`_classic_beta_`, `wow_classic_beta`, 70450): version 272;
   chunks `MD21 TXAC AFID LDV1 SFID TXID BFID`, in that order, filling the
@@ -2264,7 +2264,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `first_side`, `own_side` and `winner` (whole numbers, each left out when
   not read); the shape is the one M20-04 pinned for the addon. The player
   limit is 20,000. The addon's migration of a schema 1 book that is on
-  writes only the number and an empty `matches`. `wowlab` reads schema 1
+  writes only the number and an empty `matches`. `battlehoned` reads schema 1
   and 2 and writes back the schema it read; any other number is refused
   with it. How the client writes the lists (positional entries with
   `-- [n]` comments, §4.2) is expected and not yet seen in a capture
@@ -2282,7 +2282,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   **[verify]**) and `resolved_at` (a time), all left out until the client
   answered for the player's GUID, and `resolve_tried_at` (a time: the last
   ask the client gave no name to; removed once it does). The addon's migration gives a schema 2
-  book that is on only the new number. `wowlab` reads schema 1 to 3; at 1
+  book that is on only the new number. `battlehoned` reads schema 1 to 3; at 1
   and 2 the new fields are keys it does not know.
 - **2026-11-29, §4, schema 4 of the crew book (M22-12; no fixture yet: the
   reader is graded on constructed books, and chat is never captured from
@@ -2307,7 +2307,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   are positional, as §4.2 writes any list (expected, **[verify]** until a
   capture). Every `who` and `text` holds no control character, no `|` and
   no bidirectional embedding or isolate; a `text` is at most 255 bytes and
-  a `who` at most 128, cut before a character's first byte. `wowlab`
+  a `who` at most 128, cut before a character's first byte. `battlehoned`
   (`crewchat`) reads schema 1 to 4 and counts, never quotes, an entry that
   does not hold to these bounds; at schema 1 to 3 the new fields are keys
   it does not know. The addon's migration gives a schema 3 book that is on
@@ -2402,7 +2402,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   three parts, `"<Name>-<Realm>-"`: the realm-style folder name with its spaces
   removed and no second name. So the bullet above holds for the beta only.
   On a flavor whose account folders hold `<digits>/<First>-<Second>/`
-  characters (and only there; elsewhere the old reading stands), wowlab now
+  characters (and only there; elsewhere the old reading stands), battlehoned now
   reads four or more parts as first name, second name, realm
   (the parts between, joined by `-`) and region, and keys the player
   `<First>-<Second>`, as the lab-addon keys a Forever player; three or fewer
@@ -2423,7 +2423,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   instance from the open world. The first field is the map's id in the
   game's `Map` table (33 is Shadowfang Keep there, `InstanceType` 1; the
   open-world zones of the same log are on maps 0 and 1, `InstanceType` 0);
-  wowlab now decides the open world by that table's `InstanceType` (0 the
+  battlehoned now decides the open world by that table's `InstanceType` (0 the
   open world; 1 dungeon, 2 raid, 3 battleground; 4 arena by community
   documentation **[verify]**: no map of this build has it, and the one map
   named for an arena, 2999 "Ruins of Lordaeron", is type 1), and by the
@@ -2434,7 +2434,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `ZONE_CHANGE,1,"Orgrimmar",0` (Orgrimmar on Kalimdor, map 1, type 0).
   Map 2996, "Warsong Gulch (Winter)", is type 0 in the table although it
   is named for a battleground; whether a player can enter it is
-  **[verify]**, and a fight there counts as the open world unless wowlab
+  **[verify]**, and a fight there counts as the open world unless battlehoned
   keeps a match on that map. What a battleground's or a raid's zone line
   holds is still **[verify]** (no log enters one). *Answered for a
   battleground 2026-11-30 (see that date's amendment below):
@@ -2454,7 +2454,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   advanced block: the beta log (flag 1, `macos/`) and both launch logs
   (flag 0) have the same field counts (`SWING_DAMAGE` 38,
   `SPELL_CAST_SUCCESS` 31, `SPELL_AURA_APPLIED` 13), so in these logs the
-  flag does not change a line's shape, and wowlab finds the block by its
+  flag does not change a line's shape, and battlehoned finds the block by its
   field count, never by the flag. What the flag reports is **[verify]**.
 - **2026-11-23, §6 and §7, the client's own commands (M22-18; the fixtures
   `macos-70425/…/Labchard-Labrealme/SavedVariables/WowLab.lua`,
@@ -2466,7 +2466,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   the texts a player types and the English names, the client's strings at
   1.60.1.70938 (Ketho/BlizzardInterfaceResources, commit `e230342a`), by
   `scripts/forever_api.py`, and shipped as
-  `lab/core/src/wowlab_core/client_lists/`. §6: the binding file Forever
+  `lab/core/src/battlehoned/client_lists/`. §6: the binding file Forever
   loads is taken to be `Blizzard_FrameXML/Bindings_Camelot.xml` (of five
   `Bindings_*.xml`; the TOC files load `[Game]` folders named `Camelot`
   for Forever's game type), with every Blizzard addon's `Bindings.xml`.
@@ -2497,7 +2497,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   - *The advanced block without the header's flag.* All three headers
     (lines 1, 9, 195) say `ADVANCED_LOG_ENABLED,0`, yet every
     `SPELL_CAST_SUCCESS`, `SPELL_DAMAGE`, `SWING_DAMAGE` and
-    `SWING_DAMAGE_LANDED` line carries the 19-field block. wowlab finds the
+    `SWING_DAMAGE_LANDED` line carries the 19-field block. battlehoned finds the
     block by its shape (two GUID-shaped fields where it starts, room for 19),
     never by the header. Why the flag says 0 is **[verify]**.
   - *The owner slot.* A pet's own lines name its owner: on Imaru's 18
@@ -2553,7 +2553,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
     36 s after line 194 (`ZONE_CHANGE,33,"Shadowfang Keep",1`) with no line
     between. What writes it (logging switched off and on, a relog, a
     reload, an addon that switches logging by zone) is **[verify]**;
-    wowlab treats it as a new log header and nothing more. Line 194 also
+    battlehoned treats it as a new log header and nothing more. Line 194 also
     gives Shadowfang Keep difficulty 1, and lines 2, 10 and 196 are
     `ZONE_CHANGE,0,"Shadowfang Keep",0` right after each header, each followed
     within 0.1 s by `ZONE_CHANGE,0,"Silverpine Forest",0` (lines 4, 12, 198).
@@ -2572,21 +2572,21 @@ Dated entries, newest last. Each names the fixture that prompted it.
   WowUp's, its list names each game folder by the flavor folder itself
   (one game folder seen), not the client inside it, and records no
   version, only file names.
-- **2026-11-24, §4, `WowLabDeskDB` (M22-04; a table wowlab writes, so no
-  capture: `wowlab_core.desktable` builds it and the addon's reading of it
+- **2026-11-24, §4, `WowLabDeskDB` (M22-04; a table battlehoned writes, so no
+  capture: `battlehoned.desktable` builds it and the addon's reading of it
   is graded on constructed tables).** The account `WowLab.lua` may hold a
   third top-level table, `WowLabDeskDB` (the TOC's `## SavedVariables:
-  WowLabDB, WowLabCrewDB, WowLabDeskDB`), written only by `wowlab crew
+  WowLabDB, WowLabCrewDB, WowLabDeskDB`), written only by `battlehoned crew
   send` through the write gate while the client is closed, and
   never by the addon. Its own `schema` is 1. Keys are written in the
   client's `["name"] = ` form, laid out as the file around it: `schema`
-  (1), `day` (text, `YYYY-MM-DD`, the day wowlab wrote it, the computer's
+  (1), `day` (text, `YYYY-MM-DD`, the day battlehoned wrote it, the computer's
   date), `count` (the players in `players`) and `players`, keyed by the
   crew book's stored key, each a table of whole numbers `fights`, `kills`,
   `deaths`, `matches`, `won`, `book_faced`, `book_won` and the booleans
   `nemesis`, `rival`, `kos`, a zero or false field left out. `book_faced`
   and `book_won` are the book entry's `faced` and `faced_won` as the file
-  held them when wowlab wrote the table. At most 5,000 players. A file
+  held them when battlehoned wrote the table. At most 5,000 players. A file
   with the table twice is refused, not edited. Whether the client writes
   the table back unchanged at logout (believed: the addon never touches
   it, so it saves what it loaded) is **[verify]** until a capture. The
@@ -2596,7 +2596,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `WowLabDeskDB`. The kill-on-sight keys come from Spy's `KOSData` keys
   (§4.4), assumed to be the crew book's `<First>-<Second>` form on Forever
   **[verify]** on other game versions; a key that is not a crew key
-  (`Name-Realm` within 256 bytes) is left out. `wowlab crew forget` takes a
+  (`Name-Realm` within 256 bytes) is left out. `battlehoned crew forget` takes a
   player's row out of the table, and `--all` empties it, in `WowLab.lua`
   and `WowLab.lua.bak`, keeping `count` right. The table is refused over
   4 MiB.
@@ -2635,7 +2635,7 @@ Dated entries, newest last. Each names the fixture that prompted it.
   `ENVIRONMENTAL_DAMAGE` (lines 38 and 118 of the launch slice: a fall)
   carries the 19-field block describing the unit hit, then the kind
   (`Falling`), the amount, the base amount and an overkill of 0 on a fall
-  that did not kill, the block's health then above 0. wowlab takes a hit
+  that did not kill, the block's health then above 0. battlehoned takes a hit
   on the logging player as the killing one when a block describing them
   says health 0, else when a `SWING_DAMAGE`'s overkill is 0 or more; which
   field the launch client's killing `SWING_DAMAGE_LANDED` sets, and

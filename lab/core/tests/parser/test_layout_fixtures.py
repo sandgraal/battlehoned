@@ -23,8 +23,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.install import read_install
-from wowlab_core.layout import Classified, Inventory, Layout, classify
+from battlehoned.install import read_install
+from battlehoned.layout import Classified, Inventory, Layout, classify
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 INDEX = FIXTURES / "README.md"

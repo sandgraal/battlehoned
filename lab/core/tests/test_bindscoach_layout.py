@@ -34,7 +34,7 @@ from test_cli_proposal_apply import (
 )
 from typer.testing import CliRunner
 
-from wowlab_core import bindscoach, cli, combatlog, install, labaddon
+from battlehoned import bindscoach, cli, combatlog, install, labaddon
 
 runner = CliRunner()
 HEADER = (
@@ -46,8 +46,8 @@ CASTER = 'Player-9999-00000001,"Sandgraal-Rizzen-Roleplay PvP-US",0x511,0x800000
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
 
@@ -519,7 +519,7 @@ def test_constructed_binds_coach_never_offers_a_key_the_file_binds_to_a_click(
     for command, key in (("ACTIONBUTTON8", "CTRL-SHIFT-1"), ("ACTIONBUTTON6", "CTRL-SHIFT-2")):
         data = _sole(data, command, key)
     record.write_bytes(data)
-    costs = tmp_path / "userconfig" / "wowlab" / bindscoach.COSTS_FILE
+    costs = tmp_path / "userconfig" / "battlehoned" / bindscoach.COSTS_FILE
     costs.parent.mkdir(parents=True, exist_ok=True)
     costs.write_text(
         "[coach]\nhigh_cost = 2\n[modifiers]\nSHIFT = 0\n"

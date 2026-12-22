@@ -1,5 +1,5 @@
-# Probe from review of m30/11-windows; reproduces: the companion `wowlab setup` starts writes nothing to companion.log
-"""`wowlab setup` starts the companion with stdin, stdout and stderr all
+# Probe from review of m30/11-windows; reproduces: the companion `battlehoned setup` starts writes nothing to companion.log
+"""`battlehoned setup` starts the companion with stdin, stdout and stderr all
 `DEVNULL` (`_cmd_setup._start_companion`). A child started that way has real
 (null) streams, so `loginitem.use_log_when_no_console()` returns None and
 nothing the companion prints reaches `companion.log`. On Windows that run is
@@ -21,8 +21,8 @@ from pathlib import Path
 import _user_dirs
 import pytest
 
-from wowlab_core import loginitem
-from wowlab_core.cli import _cmd_setup
+from battlehoned import loginitem
+from battlehoned.cli import _cmd_setup
 
 _MARK = "probe-m30-11-line"
 
@@ -31,7 +31,7 @@ def _child(none_streams: bool) -> list[str]:
     prelude = "import sys\nsys.stdout = sys.stderr = None\n" if none_streams else ""
     code = (
         prelude
-        + "from wowlab_core import loginitem\n"
+        + "from battlehoned import loginitem\n"
         + "loginitem.use_log_when_no_console()\n"
         + f"print({_MARK!r}, flush=True)\n"
     )
@@ -55,7 +55,7 @@ def test_control_a_child_with_no_streams_logs(
     import subprocess
 
     _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "home")
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
     subprocess.run(_child(True), check=True, timeout=60)
     assert _MARK in _wait(loginitem.log_path())
 
@@ -64,12 +64,12 @@ def test_the_companion_setup_starts_leaves_its_lines_in_the_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "home")
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
     game = tmp_path / "game"
     game.mkdir()
     _cmd_setup._start_companion(_child(False), game)
     text = _wait(loginitem.log_path())
     assert _MARK in text, (
-        "the run `wowlab setup` starts printed a line that reached no log: "
+        "the run `battlehoned setup` starts printed a line that reached no log: "
         f"{loginitem.log_path()} holds {text!r}"
     )

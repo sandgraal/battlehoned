@@ -1,4 +1,4 @@
-"""The M16-12 rulings for `wowlab sv merge` (docs/LAB_PLAN.md §13.4, the
+"""The M16-12 rulings for `battlehoned sv merge` (docs/LAB_PLAN.md §13.4, the
 2026-11-04 amendment; owner decision of 2026-10-21 on Q8,
 docs/handoffs/outside-evaluation-2026-10.md).
 
@@ -37,7 +37,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, luadata, svmerge
+from battlehoned import cli, guard, luadata, svmerge
 
 ACCT = f"WTF/Account/{ACCOUNT}"
 CHAR_A = "Labchard-Labrealmg"

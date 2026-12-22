@@ -21,7 +21,7 @@ closing bytes) and keeps the rest. The values are right (the control).
 
 from __future__ import annotations
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 OURS = (
     b'X = {\n\t"a", -- [1]\n\t"b", -- [2]\n\t-- the scale below is per character\n\tscale = 1,\n}\n'

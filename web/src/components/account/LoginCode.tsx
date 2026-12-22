@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { useState } from "react";
 
 import { CopyCommand } from "@/components/addons/CopyCommand";
@@ -10,8 +10,8 @@ import type { CompanionSite } from "@/lib/companion";
 import { setupLine } from "@/lib/setupline";
 import { commandForms } from "@/lib/shellquote";
 
-/** The commands run the installed `wowlab`, as the README's install line sets it up. */
-const RUN = [...WOWLAB];
+/** The commands run the installed `battlehoned`, as the README's install line sets it up. */
+const RUN = [...BATTLEHONED];
 
 function Command({ words, label }: { words: string[]; label: string }) {
   const { posix, powershell } = commandForms(words);
@@ -29,7 +29,7 @@ function Command({ words, label }: { words: string[]; label: string }) {
 /**
  * The steps from a signed-in page to a claimed character. The one command
  * holds the site's address, its public key and the login code (M28-10);
- * wowlab names the site and asks before it sends anything.
+ * battlehoned names the site and asks before it sends anything.
  */
 export function SetupSteps({
   site,
@@ -45,16 +45,16 @@ export function SetupSteps({
   return (
     <ol data-testid="connect-steps">
       <li>
-        Get wowlab (needs <a href="https://docs.astral.sh/uv/">uv</a>).
-        <Command words={["uv", "tool", "install", "--python", "3.12", "wowlab"]} label="Install wowlab" />
+        Get battlehoned (needs <a href="https://docs.astral.sh/uv/">uv</a>).
+        <Command words={["uv", "tool", "install", "--python", "3.12", "battlehoned"]} label="Install battlehoned" />
       </li>
       <li>
         With the game closed, install the lab-addon.
         <Command words={[...RUN, "addon", "install", "lab"]} label="Install the lab-addon" />
-        If wowlab says it found several game folders, add <code>--flavor=</code> and the folder name it lists.
+        If battlehoned says it found several game folders, add <code>--flavor=</code> and the folder name it lists.
       </li>
       <li data-testid="connect-combatlog">
-        Get your character into the combat log, which is where wowlab reads its realm. Start the game and log in on
+        Get your character into the combat log, which is where battlehoned reads its realm. Start the game and log in on
         your character. In the open world the lab-addon turns combat logging on by itself after a few seconds; wait
         for its chat line, <code>WowLab: combat log on (open world).</code>, or one saying the log was already on. With
         either, do not type <code>/combatlog</code>: it is a toggle and would turn the log off. If neither appears,
@@ -69,19 +69,19 @@ export function SetupSteps({
             Paste this one command. It works once, for one day, and is shown only now. Do not send it to anyone.
             <Command words={[...RUN, "sync", "setup", line]} label="Set up this computer" />
             <span data-testid="setup-prompt">
-              To keep it out of your terminal&rsquo;s history, run <code>wowlab sync setup</code> with nothing
+              To keep it out of your terminal&rsquo;s history, run <code>battlehoned sync setup</code> with nothing
               after it instead, and paste the line when it asks. What you paste is not shown.{" "}
               <CopyButton text={line} label="Copy the line" />
             </span>{" "}
           </>
         )}{" "}
-        wowlab first asks whether to connect to <code data-testid="setup-host">{new URL(site.url).hostname}</code>
+        battlehoned first asks whether to connect to <code data-testid="setup-host">{new URL(site.url).hostname}</code>
         , where this site keeps your data: type <code>y</code> only if it names exactly that. It then asks which of your
         characters to send, shows a summary, and asks again before anything about them leaves your computer.
       </li>
       <li>
         Reload this page. A character Blizzard listed reads &ldquo;synced from your computer&rdquo; once one with the same name and
-        region has been sent. To add another character later, run <code>wowlab sync setup</code> with nothing
+        region has been sent. To add another character later, run <code>battlehoned sync setup</code> with nothing
         after it.
       </li>
     </ol>
@@ -99,7 +99,7 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
   if (site === null) {
     return (
       <p data-testid="connect-unavailable">
-        This copy of the site is not set up with an address and key that wowlab accepts, so a computer cannot be
+        This copy of the site is not set up with an address and key that battlehoned accepts, so a computer cannot be
         connected to it.
       </p>
     );
@@ -133,7 +133,7 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
 
   return (
     <div data-testid="connect">
-      <p>The wowlab program on your computer sends your character to this site. One command sets it up.</p>
+      <p>The battlehoned program on your computer sends your character to this site. One command sets it up.</p>
       <ShellSwitch />
       {code === null ? (
         <p>

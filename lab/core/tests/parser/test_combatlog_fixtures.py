@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.combatlog import Quoted, Record, Unparsed, read_log, tail, tokenize
+from battlehoned.combatlog import Quoted, Record, Unparsed, read_log, tail, tokenize
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 INDEX = FIXTURES / "README.md"

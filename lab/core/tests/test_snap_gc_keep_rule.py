@@ -1,4 +1,4 @@
-"""The path rule `wowlab snap gc` keeps journal-named objects by (M11-31,
+"""The path rule `battlehoned snap gc` keeps journal-named objects by (M11-31,
 security review of #144, round 1).
 
 Constructed (L8: boundary and hostile inputs to our own rule, not to a
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import time
 
-from wowlab_core import cli
+from battlehoned import cli
 
 SEVEN = "WTF/Account/ACCT/Realm/Char/SavedVariables/WowLab.lua"
 

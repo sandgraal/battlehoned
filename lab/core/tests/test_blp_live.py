@@ -1,7 +1,7 @@
 """`blp` on real textures of the owner's install, by hand (M15-07; ADR-0033
 layer c). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_blp_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_blp_live.py -s
 
 The textures are those of the derived fixture
 (`fixtures/macos-70959/derived/blp.json`), read through `casc` and decoded
@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import blp, casc, png
+from battlehoned import blp, casc, png
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

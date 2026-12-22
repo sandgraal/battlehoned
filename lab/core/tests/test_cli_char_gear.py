@@ -1,4 +1,4 @@
-"""`wowlab char gear` (M14-05, docs/LAB_PLAN.md §16.2) through Typer's runner.
+"""`battlehoned char gear` (M14-05, docs/LAB_PLAN.md §16.2) through Typer's runner.
 
 Each install is a captured tree copied into `tmp_path` with its flavor
 folder named as its provenance row says (`_classic_beta_`): `macos/` (two
@@ -12,11 +12,11 @@ Character header's words). The text and `--json` of each character
 are compared with snapshot files under `tests/snapshots/char_gear/`; the
 file times are set to one fixed instant, and the text's local time and the
 two slot-table paths are put back as placeholders before the comparison.
-`WOWLAB_UPDATE_SNAPSHOTS=1` rewrites the snapshots instead.
+`BATTLEHONED_UPDATE_SNAPSHOTS=1` rewrites the snapshots instead.
 
 Inputs labelled `constructed` are boundary cases (L8): a record with `gear`
 switched off, one without `gear`, one of an unknown schema, a user slot
-table. Nothing here reads or writes a real install: `WOWLAB_WOW_ROOT`
+table. Nothing here reads or writes a real install: `BATTLEHONED_WOW_ROOT`
 points at the copy and the user data and user config directories are
 redirected into `tmp_path`.
 """
@@ -34,11 +34,11 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gear, install, labaddon
+from battlehoned import cli, gear, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SNAPSHOTS = Path(__file__).resolve().parent / "snapshots" / "char_gear"
-UPDATE = os.environ.get("WOWLAB_UPDATE_SNAPSHOTS") == "1"
+UPDATE = os.environ.get("BATTLEHONED_UPDATE_SNAPSHOTS") == "1"
 FLAVOR = "_classic_beta_"  # the provenance rows' flavor folder; tests may name it (L6)
 ACCOUNT = "90000001#6"
 ACCOUNT_DIR = f"WTF/Account/{ACCOUNT}"
@@ -63,8 +63,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config
@@ -114,7 +114,7 @@ def _snapshot(name: str, actual: str) -> None:
     if UPDATE:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(actual, encoding="utf-8", newline="\n")
-    assert path.is_file(), f"no snapshot {path.name}; run with WOWLAB_UPDATE_SNAPSHOTS=1"
+    assert path.is_file(), f"no snapshot {path.name}; run with BATTLEHONED_UPDATE_SNAPSHOTS=1"
     assert actual == path.read_text(encoding="utf-8")
 
 
@@ -271,7 +271,7 @@ def test_constructed_a_record_without_gear_exits_1_with_the_reason(
         assert result.exit_code == 1, (result.stdout, result.stderr)
         if extra:  # under --json, the error alone as a report (M16-22)
             report = cli.ErrorReport.model_validate_json(result.stdout)
-            assert f"wowlab: {report.message}" in result.stderr
+            assert f"battlehoned: {report.message}" in result.stderr
         else:
             assert result.stdout == ""
         assert reason in " ".join(result.stderr.split())
@@ -298,7 +298,9 @@ def test_constructed_a_user_slot_table_is_used_and_named(
     out = ok("char", "gear").stdout
     # Named, not printed as an absolute path (M16-16).
     flat = " ".join(out.split())
-    assert "your gear_slots.toml in wowlab's user config folder, over the shipped default" in flat
+    assert (
+        "your gear_slots.toml in battlehoned's user config folder, over the shipped default" in flat
+    )
     assert str(user_dirs) not in out
     assert "slot 18 Wand" in out and "Shadow Wand: Green" in out
     report = cli.CharGearReport.model_validate_json(ok("char", "gear", "--json").stdout)

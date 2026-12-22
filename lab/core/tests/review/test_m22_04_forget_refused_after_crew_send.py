@@ -13,7 +13,7 @@ still edits only the book's `players` and `current`, and its own check
 players) then refuses every forget of a sent player, and `--all` whenever
 the table holds anyone: "The name is also elsewhere in ... WowLab.lua,
 outside the crew book's players ... Nothing was changed." The only way out
-is `wowlab undo` of the send, which the refusal does not name.
+is `battlehoned undo` of the send, which the refusal does not name.
 
 Positive control: the same forget with no send first removes the player
 from the file.

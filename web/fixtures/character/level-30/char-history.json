@@ -433,7 +433,7 @@
       "Item names are each link's bracketed text, and item levels and the average are the client's figures as recorded; nothing is fetched.",
       "A gear change is a slot whose item differs: another item id; the same item id as a different instance (another enchant, gems, bonus ids or modifiers in its link); or the same instance whose item level, the client's figure, changed. A link also carries the character's level and spec, and its name and colour are display text; none of these is counted as a change to the item.",
       "Currencies are what the currency panel listed through your filter and collapsed headers at that save; a currency under a collapsed header is not listed, so a row says when the panel was read differently.",
-      "Spec and currency names come from game-data tables already downloaded for the installed client (wowlab db2 fetch), even for older saves; without them the id is shown.",
+      "Spec and currency names come from game-data tables already downloaded for the installed client (battlehoned db2 fetch), even for older saves; without them the id is shown.",
       "A profession change is a skill or a skill cap that differs from the save before, by its skill line. A talent change is a class talent export string that differs between two saves of the same client build and spec; across builds or specs (a patch can reshape a tree, and the string names the spec) or when a save holds no string, it is the purchased talents of the active class config, by tree and node. A spec switch is named on its own talent line."
     ],
     "texts": [
@@ -442,7 +442,7 @@
         "head": "2026-11-12 21:00:00 -0600  level 13, equipped item level 8.1875, spec Warlock (spec id 1490)",
         "lines": [
           "from 1 snapshot (20261214T060755.724542Z-fa817c11)",
-          "the oldest record wowlab has"
+          "the oldest record battlehoned has"
         ]
       },
       {

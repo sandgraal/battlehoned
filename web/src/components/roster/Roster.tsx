@@ -78,7 +78,7 @@ function Card({ card }: { card: SyncedCard }) {
         <Since gains={card.gains} />
       </div>
       {card.unreadable ? (
-        <p className="muted">Some of this character could not be read. Update wowlab on your computer and sync again.</p>
+        <p className="muted">Some of this character could not be read. Update battlehoned on your computer and sync again.</p>
       ) : null}
       <SyncedAt at={card.syncedAt} />
     </li>

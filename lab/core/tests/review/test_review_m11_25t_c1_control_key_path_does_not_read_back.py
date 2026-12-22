@@ -29,7 +29,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 DOC = (
     b"\r\nC1DB = {\r\n"
@@ -43,7 +43,7 @@ DOC = (
 
 @pytest.fixture(autouse=True)
 def _user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
 
 

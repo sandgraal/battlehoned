@@ -40,9 +40,9 @@ test("the line follows the fields, in either shell", async ({ page }) => {
   const line = box.getByTestId("local-command-text");
   // The first shell is guessed from the browser (Desktop Chrome says Windows).
   await box.getByTestId("shell-posix").check();
-  await expect(line).toHaveText("wowlab addons enable --character=Rizzen -- 'My Addon'\\''s'");
+  await expect(line).toHaveText("battlehoned addons enable --character=Rizzen -- 'My Addon'\\''s'");
   await box.getByTestId("shell-powershell").check();
-  await expect(line).toHaveText("wowlab addons enable --character=Rizzen '--' 'My Addon''s'");
+  await expect(line).toHaveText("battlehoned addons enable --character=Rizzen '--' 'My Addon''s'");
 });
 
 test("a command-line only command shows its reason", async ({ page }) => {

@@ -10,7 +10,7 @@ separator, and with no row it is reported as "not found", at verdict level
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`
 with its flavor folder named as its provenance row says (`_classic_beta_`),
-as `test_cli.py` does. `WOWLAB_WOW_ROOT` points at the copy, the user data
+as `test_cli.py` does. `BATTLEHONED_WOW_ROOT` points at the copy, the user data
 directory is redirected into `tmp_path`, and `psutil.process_iter` is an
 empty table. Nothing reads or writes a real install.
 
@@ -32,8 +32,8 @@ import pytest
 from _explain_exit import expected_exit
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, install, layout
-from wowlab_core.verdict import verdict_of
+from battlehoned import cli, filemap, install, layout
+from battlehoned.verdict import verdict_of
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -56,8 +56,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -164,7 +164,10 @@ def test_a_missing_path_gets_its_row_or_not_found(
             )
             # No view or view hint: each would fail on a path with nothing on it.
             assert report.views == []
-            assert report.views_note == "nothing is at this path, so no wowlab command can show it"
+            assert (
+                report.views_note
+                == "nothing is at this path, so no battlehoned command can show it"
+            )
             assert all(h.argv[0] == "snap" for h in report.hints), report.hints
 
 

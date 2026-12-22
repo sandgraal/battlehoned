@@ -10,7 +10,7 @@ type Props = { params: Promise<{ command: string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = findCommand((await params).command);
-  return { title: found ? `wowlab ${found.command}` : "Commands" };
+  return { title: found ? `battlehoned ${found.command}` : "Commands" };
 }
 
 export default async function CommandPage({ params }: Props) {
@@ -21,7 +21,7 @@ export default async function CommandPage({ params }: Props) {
       <p className="small">
         <Link href="/commands">All commands</Link>
       </p>
-      <h1>wowlab {command.command}</h1>
+      <h1>battlehoned {command.command}</h1>
       {command.help.map((paragraph, i) => (
         <p key={i}>
           <Help text={paragraph} />

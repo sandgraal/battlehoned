@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotNotFoundError, SnapshotStore, resolve_reference
+from battlehoned.snapshot import SnapshotNotFoundError, SnapshotStore, resolve_reference
 
 OLDER = "20250101T000000.000000Z-aaaaaaaa"
 NEWER = "20260101T000000.000000Z-bbbb2025"

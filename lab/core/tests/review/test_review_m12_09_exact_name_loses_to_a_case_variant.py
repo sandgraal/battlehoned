@@ -11,7 +11,7 @@ of it alone are more than one candidate", "as `sv merge` refuses them"
    says "none spelled exactly so", which is false. `_character_sv` reads
    `WowLab.lua` there.
 
-2. `CharacterFile.character` is documented as "what `wowlab char show
+2. `CharacterFile.character` is documented as "what `battlehoned char show
    --character` takes". With `WowLab.lua` and `WOWLAB.lua` both listed,
    `char list` reads `WowLab.lua` and `char show --character <that>` reads
    `WOWLAB.lua` (`_lab_char_file` takes the first match in path order, and
@@ -41,7 +41,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, layout
+from battlehoned import cli, install, labaddon, layout
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -54,8 +54,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

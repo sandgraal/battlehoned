@@ -1,6 +1,6 @@
 """The companion applies the site's plans by itself (M28-04, ADR-0054).
 
-Two layers. The loop's timing (`wowlab_core.companion`) with constructed
+Two layers. The loop's timing (`battlehoned.companion`) with constructed
 passes: the plans pass runs at start, every `PLANS_EVERY` seconds and on
 Sync now, never while paused, and a lost login stops the loop. Then the
 companion's own plans pass (`_plans_pass`), on `test_cli_sync_apply.py`'s
@@ -35,7 +35,7 @@ from test_cli_sync_apply import no_listening as no_listening
 from test_cli_sync_apply import site as site
 from test_cli_sync_apply import user_data as user_data
 
-from wowlab_core import cli, companion, guard, sync
+from battlehoned import cli, companion, guard, sync
 
 # ─── the loop (constructed passes) ───────────────────────────────────────────
 
@@ -237,13 +237,13 @@ def test_a_failed_plan_is_reported_once_across_passes(
 def test_a_plan_waiting_for_this_computer_is_printed_once(
     site: Site, flavor: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    plan = proposal_plan(schema_version=2)  # a newer plan shape: update wowlab
+    plan = proposal_plan(schema_version=2)  # a newer plan shape: update battlehoned
     site.plans = [plan]
     seen: set[str] = set()
     _pass(seen)
-    assert "update wowlab" in capsys.readouterr().out
+    assert "update battlehoned" in capsys.readouterr().out
     _pass(seen)
-    assert "update wowlab" not in capsys.readouterr().out
+    assert "update battlehoned" not in capsys.readouterr().out
     assert site.marks == []
 
 
@@ -288,7 +288,7 @@ def test_a_plan_expired_by_this_clock_is_given_back_and_not_reported_each_pass(
 def test_the_command_runs_the_plans_pass(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`wowlab companion` wires the plans pass in: one tick applies a plan."""
+    """`battlehoned companion` wires the plans pass in: one tick applies a plan."""
     sync.save_state(sync.read_state().model_copy(update={"shown": True}))
     monkeypatch.setattr(
         cli._cmd_companion, "_one_pass", lambda root, flavor: companion.PassResult()

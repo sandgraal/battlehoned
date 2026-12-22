@@ -1,6 +1,6 @@
 """Render "What leaves your machine" into docs/INSTALL.md and, at a release, README.md (M16-07).
 
-`lab/core/src/wowlab_core/disclosure.py` holds the block's only text. This
+`lab/core/src/battlehoned/disclosure.py` holds the block's only text. This
 script rewrites what lies between the `<!-- network:begin -->` and
 `<!-- network:end -->` markers in each document and leaves every other line
 alone. A document without exactly one pair of markers fails both modes.
@@ -23,7 +23,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from wowlab_core.disclosure import BEGIN, END, has_block, render_doc
+from battlehoned.disclosure import BEGIN, END, has_block, render_doc
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = (ROOT / "docs" / "INSTALL.md",)

@@ -151,7 +151,7 @@ Left out of the bindings record, counted with no list: 1 command not named in
 Notes:
   - Account bindings: a character with character-specific key bindings on uses
     its own file instead. The server can replace this file at login when binding
-    sync is on; see wowlab doctor.
+    sync is on; see battlehoned doctor.
   - Character bindings: a character has its own bindings-cache.wtf only when
     character-specific key bindings are on; without one it uses the account
     bindings.

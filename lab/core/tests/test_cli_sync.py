@@ -1,4 +1,4 @@
-"""`wowlab sync` (M26-07): config, login, scopes, sending, the log and the pause switch.
+"""`battlehoned sync` (M26-07): config, login, scopes, sending, the log and the pause switch.
 
 The install is the `macos-71139` capture's flavor folder (the first real
 schema-5 lab-addon record, with gear, bindings and macros), with the
@@ -37,7 +37,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from typer.testing import CliRunner
 
-from wowlab_core import addonupdates, cli, httpsget, install, sync, syncpacket
+from battlehoned import addonupdates, cli, httpsget, install, sync, syncpacket
 
 # The real function, kept before a fixture replaces it in this process: the
 # child processes of the no-network test resolve their data folder with it.
@@ -137,9 +137,9 @@ class Site:
 def user_data(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
-    config = redirected if request.param == "same" else tmp_path / "userconfig" / "wowlab"
+    config = redirected if request.param == "same" else tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     monkeypatch.delenv(sync.ENV_URL, raising=False)
     monkeypatch.delenv(sync.ENV_KEY, raising=False)
@@ -255,7 +255,7 @@ def matches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[syncpacket.MatchSu
 def test_without_a_site_or_a_login_nothing_is_sent_constructed(site: Site) -> None:
     done = run("--yes")
     assert done.exit_code == 1
-    assert "wowlab sync config" in " ".join(done.stderr.split())
+    assert "battlehoned sync config" in " ".join(done.stderr.split())
     configure()
     done = run("--yes", "--json")
     assert done.exit_code == 1
@@ -383,7 +383,7 @@ def test_the_token_file_is_refused_inside_an_install_constructed(
     site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure()
-    inside = root / FOREVER / "wowlab"
+    inside = root / FOREVER / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
     done = run("login", CODE)
     assert done.exit_code == 1
@@ -589,7 +589,7 @@ def test_a_bad_token_is_refused_and_logged_constructed(site: Site) -> None:
     done = run("--yes", "--json")
     assert done.exit_code == 1
     error = json.loads(done.stdout)
-    assert error["kind"] == "SyncAuthError" and "wowlab sync login" in error["message"]
+    assert error["kind"] == "SyncAuthError" and "battlehoned sync login" in error["message"]
     log = json.loads(run("log", "--json").stdout)
     assert log["entries"][-1]["outcome"] == "refused"
     # Nothing was remembered as sent: a new token sends it again.
@@ -784,7 +784,7 @@ def _assert_told(
     source: str = "record",
 ) -> None:
     said = f'using "{realm}", taken from {sibling}\'s {source}'
-    assert any(said in n and "as wowlab's owner states it" in n for n in report["notes"])
+    assert any(said in n and "as battlehoned's owner states it" in n for n in report["notes"])
     assert not any(said in n for n in report["skipped"])
 
 
@@ -842,7 +842,7 @@ def test_a_record_with_no_realm_takes_its_siblings_constructed(site: Site, root:
     assert {i["character"]["realm"] for i in packet["items"]} == {"Roleplay PvP"}
     _assert_told(report, "Sandgraal-Other")
     text = run("--dry-run").stdout
-    assert "as wowlab's owner states it" in " ".join(text.split())
+    assert "as battlehoned's owner states it" in " ".join(text.split())
 
 
 def test_siblings_that_disagree_give_no_realm_constructed(site: Site, root: Path) -> None:
@@ -932,7 +932,7 @@ def test_a_realm_disagreement_comes_before_the_question_constructed(site: Site, 
 
 
 def test_the_matches_are_recaps_own_constructed(site: Site) -> None:
-    """No stand-in: `wowlab sync` reads the capture's logs through `wowlab
+    """No stand-in: `battlehoned sync` reads the capture's logs through `battlehoned
     recap`; a match it sends is one recap shows with a summary."""
     login()
     opt_in("--on", "matches")
@@ -1035,7 +1035,7 @@ def _kind_of(argv: list[str]) -> str:
 
 @pytest.fixture
 def reports(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
-    """The child `wowlab` runs, replaced: each answers with the committed
+    """The child `battlehoned` runs, replaced: each answers with the committed
     fixture's body (`web/fixtures/reports/`; provenance row in
     `web/fixtures/README.md`), or with what a test puts in `over`. Every
     argv run is kept in `argv`."""
@@ -1229,10 +1229,10 @@ def test_a_report_that_cannot_be_read_is_left_out_and_said(reports: dict[str, An
     assert "snap list (a report the site does not take)" in note
 
 
-def test_a_report_command_runs_as_a_child_wowlab(
+def test_a_report_command_runs_as_a_child_battlehoned(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The real runner: a child `wowlab` with stdin closed, its home moved
+    """The real runner: a child `battlehoned` with stdin closed, its home moved
     under `tmp_path` so it reads and writes nothing of the machine's."""
     for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME"):
         monkeypatch.setenv(name, str(tmp_path / "childhome"))
@@ -1275,13 +1275,13 @@ def test_a_sync_with_reports_refuses_without_an_absolute_interpreter_constructed
 
 # A constructed `sitecustomize`, put first on the children's import path:
 # every socket a child opens, and every name it looks up, is written to the
-# file `WOWLAB_TEST_NET_LOG` names and refused. Each child also leaves a file
-# of its own in the folder `WOWLAB_TEST_NET_LOADED` names: children run at
+# file `BATTLEHONED_TEST_NET_LOG` names and refused. Each child also leaves a file
+# of its own in the folder `BATTLEHONED_TEST_NET_LOADED` names: children run at
 # once, and on Windows their appends to one shared file overwrite each other.
 _NO_NETWORK = """
 import os, socket, tempfile
-_log = os.environ["WOWLAB_TEST_NET_LOG"]
-os.close(tempfile.mkstemp(dir=os.environ["WOWLAB_TEST_NET_LOADED"])[0])
+_log = os.environ["BATTLEHONED_TEST_NET_LOG"]
+os.close(tempfile.mkstemp(dir=os.environ["BATTLEHONED_TEST_NET_LOADED"])[0])
 def _refuse(*args, **kwargs):
     with open(_log, "a", encoding="utf-8") as f:
         f.write(repr(args[:2]) + "\\n")
@@ -1306,10 +1306,10 @@ def test_no_report_a_sync_runs_asks_the_network(
     (hook / "sitecustomize.py").write_text(_NO_NETWORK, encoding="utf-8")
     log = tmp_path / "net.log"
     monkeypatch.setenv("PYTHONPATH", str(hook))
-    monkeypatch.setenv("WOWLAB_TEST_NET_LOG", str(log))
+    monkeypatch.setenv("BATTLEHONED_TEST_NET_LOG", str(log))
     loaded = tmp_path / "net.loaded"
     loaded.mkdir()
-    monkeypatch.setenv("WOWLAB_TEST_NET_LOADED", str(loaded))
+    monkeypatch.setenv("BATTLEHONED_TEST_NET_LOADED", str(loaded))
     _user_dirs.redirect_user_dirs(monkeypatch, tmp_path / "emptyhome", separate=False)
     row = sync.CharacterScopes(
         flavor=FOREVER, account=_account(root), character=CHARACTER, scopes=["reports"], set_at="t"
@@ -1345,11 +1345,11 @@ def test_no_report_a_sync_runs_asks_the_network(
 def _cache_twink_tables() -> None:
     """Put the recorded tables of the capture's build in the (redirected)
     user data folder the children read; the same files a download makes."""
-    from wowlab_core import twink
+    from battlehoned import twink
 
     wago = FIXTURES / "wago"
     build = "1.60.1.70888"
-    folder = _REAL_USER_DATA_PATH("wowlab") / "gamedata" / "tables" / build
+    folder = _REAL_USER_DATA_PATH("battlehoned") / "gamedata" / "tables" / build
     folder.mkdir(parents=True, exist_ok=True)
     for name in twink.TABLES:
         whole = wago / f"{name}.{build}.csv"
@@ -1369,7 +1369,7 @@ def test_a_child_that_prints_too_much_is_stopped_constructed(
     monkeypatch.setattr(cli, "_REPORT_OUTPUT_CAP", 1024)
     script = tmp_path / "loud.py"
     script.write_text("import sys\nwhile True: sys.stdout.write('x' * 4096)\n", encoding="utf-8")
-    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    monkeypatch.setattr(cli, "_battlehoned_argv", lambda: [sys.executable, str(script)])
     assert cli._run_report([]) == (cli._REPORT_TOO_LARGE, "")
 
 
@@ -1379,7 +1379,7 @@ def test_a_child_that_does_not_finish_is_stopped_constructed(
     monkeypatch.setattr(cli, "_REPORT_TIMEOUT_S", 0.5)
     script = tmp_path / "slow.py"
     script.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
-    monkeypatch.setattr(cli, "_wowlab_argv", lambda: [sys.executable, str(script)])
+    monkeypatch.setattr(cli, "_battlehoned_argv", lambda: [sys.executable, str(script)])
     assert cli._run_report([]) == (cli._REPORT_TIMED_OUT, "")
 
 
@@ -1397,7 +1397,7 @@ _CREW_REF = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name=
 
 def _crew_bodies() -> list[tuple[str, str, dict[str, Any]]]:
     """Constructed: a book of no players, as `crewsync.build` returns it."""
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     page = crewsync.CrewListBody(
         page=1,
@@ -1417,7 +1417,7 @@ def _sent(site: Site, function: str) -> int:
 def test_a_book_empty_in_the_shown_run_is_shown_before_it_goes_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "gear-talents", "--on", "crew")
@@ -1444,7 +1444,7 @@ def test_a_book_empty_in_the_shown_run_is_shown_before_it_goes_constructed(
 def test_crew_turned_on_during_a_send_is_shown_next_time_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "gear-talents")
@@ -1468,7 +1468,7 @@ def test_crew_turned_on_during_a_send_is_shown_next_time_constructed(
 def test_a_crew_book_left_out_by_flavor_is_not_counted_as_shown_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "gear-talents")
@@ -1487,7 +1487,7 @@ def test_a_crew_book_left_out_by_flavor_is_not_counted_as_shown_constructed(
 def test_crew_turned_on_for_a_second_character_during_a_send_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "crew")
@@ -1520,7 +1520,7 @@ def test_crew_turned_on_for_a_second_character_during_a_send_constructed(
 def test_an_empty_book_is_sent_only_for_what_this_site_was_sent_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "crew")
@@ -1558,7 +1558,7 @@ def test_turning_crew_on_again_shows_the_book_again_constructed() -> None:
 def test_crew_turned_off_between_two_crew_packets_sends_nothing_more_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import crewsync
+    from battlehoned import crewsync
 
     login()
     opt_in("--on", "crew")
@@ -1600,7 +1600,7 @@ def test_constructed_the_shown_packet_says_level_unknown(
     """M26-42: a match sent with no level is named in what the player is shown."""
     from test_syncpacket import constructed_match, constructed_packet
 
-    from wowlab_core.cli import _cmd_sync
+    from battlehoned.cli import _cmd_sync
 
     for over, expected in (({}, False), ({"bracket": None, "level": None}, True)):
         packet = syncpacket.SyncPacket.model_validate(

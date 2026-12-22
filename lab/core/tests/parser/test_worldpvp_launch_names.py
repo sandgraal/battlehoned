@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, worldpvp
+from battlehoned import combatlog, worldpvp
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 LAUNCH_LOG = FIXTURES / "macos-71037" / "forever" / "Logs" / "WoWCombatLog-010926_073444.txt"

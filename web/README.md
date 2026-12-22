@@ -72,7 +72,7 @@ The best items come from `src/generated/twink-best/` (M26-31), which
 (`tests/scripts/test_gen_web_twink.py`). Never edit it by hand.
 
 - **Data source.** The generator runs the local `char twink`
-  (`wowlab_core.twink`, with the shipped `twink.toml`) over the wago.tools
+  (`battlehoned.twink`, with the shipped `twink.toml`) over the wago.tools
   game tables recorded in `lab/core/tests/fixtures/wago/` (provenance in
   `lab/core/tests/fixtures/README.md`). Build 1.60.1.71542 is the whole
   tables, so every class, race, weight set and bracket of `twink.toml` has
@@ -105,7 +105,7 @@ The best items come from `src/generated/twink-best/` (M26-31), which
 
 What a page ticket builds on, so it need not edit a shared file:
 
-- **Look.** `src/app/globals.css` holds `wowlab ui`'s tokens and type, with a
+- **Look.** `src/app/globals.css` holds `battlehoned ui`'s tokens and type, with a
   light theme of the site's own. Use the tokens, not literal colours. Fonts are
   in `public/fonts/`, the owner's pictures in `public/art/` (no other art).
 - **Navigation.** `src/lib/nav.ts` already lists every planned route; the

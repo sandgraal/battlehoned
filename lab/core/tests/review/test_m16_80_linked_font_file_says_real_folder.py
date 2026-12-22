@@ -2,7 +2,7 @@
 """`tree`'s link note picks "real folder", "real file" or "real one" from the
 file map (`cli._link_stands_for`, M16-80). Under `Fonts/` (and
 `Screenshots/`, `Interface/AddOns/<addon>/`) one row covers files and
-folders alike, and the link is never followed, so wowlab cannot tell what a
+folders alike, and the link is never followed, so battlehoned cannot tell what a
 link below that folder stands in place of. The probe first caught a linked
 font file (`FRIZQT__.TTF`, the file the `fonts` row names) told "it reads
 this only when the real folder is there"; after the conductor's ruling in
@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -42,7 +42,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     install = tmp_path / "wow"
     install.mkdir()
     shutil.copy2(CAPTURE / ".build.info", install / ".build.info")

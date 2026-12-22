@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 
 def _merged(ours: bytes, theirs: bytes, base: bytes | None = None) -> object:

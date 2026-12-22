@@ -34,8 +34,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, snapshot
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli, snapshot
+from battlehoned.snapshot import SnapshotStore
 
 CONFIG_BYTES = b'SET portal "US"\n'
 
@@ -46,7 +46,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _linked_objects_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
-    redirected = tmp_path / "redirected-userdata" / "wowlab"
+    redirected = tmp_path / "redirected-userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     root = tmp_path / "Install"
     (root / "WTF").mkdir(parents=True)

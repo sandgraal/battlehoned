@@ -30,7 +30,7 @@ from test_cli_binds_coach import (
 )
 from test_cli_binds_coach_inputs import caster_log
 
-from wowlab_core import combatlog
+from battlehoned import combatlog
 
 
 def _newest_by_someone_else(flavor: Path) -> Path:

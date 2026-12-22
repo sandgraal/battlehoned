@@ -8,7 +8,7 @@ import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** The command a kind is the `--json` report of: the kind is the command's words. */
 export function reportCommand(kind: PageKind): string {
-  return `wowlab ${kind}`;
+  return `battlehoned ${kind}`;
 }
 
 /** When a report was synced, or that it was not. */

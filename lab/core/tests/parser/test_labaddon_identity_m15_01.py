@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` reads schema 4, the addon format M15-01 introduces.
+"""`battlehoned.labaddon` reads schema 4, the addon format M15-01 introduces.
 
 Schema 4 is schema 3 plus one section, `identity`: `race_id`, `sex_raw`
 (`UnitSex()`'s value, kept raw), `class_id` and `class_file`, each exactly
@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 
@@ -107,7 +107,7 @@ def test_real_capture_reports_identity_absent(name: str) -> None:
     # In player words, with no ticket id (M16-31 review).
     reason = (
         "this record predates the identity section; log in and out on this character with "
-        "a current lab-addon (wowlab addon install lab updates it)"
+        "a current lab-addon (battlehoned addon install lab updates it)"
     )
     for field in FIELDS:
         assert getattr(got, field) is None

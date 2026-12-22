@@ -36,7 +36,6 @@ from typing import Any
 
 import pytest
 import test_lab_addon as g
-
 from wowlab_core import crewbook, crewchat
 
 sys.path.insert(0, str(g.ROOT / "lab" / "core" / "tests" / "parser"))

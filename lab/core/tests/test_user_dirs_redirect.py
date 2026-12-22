@@ -23,7 +23,7 @@ import platformdirs.windows
 import pytest
 from _user_dirs import WINDOWS_OVERRIDES, redirect_user_dirs
 
-from wowlab_core import snapshot
+from battlehoned import snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNNER_LOCAL = "C:\\Users\\runneradmin\\AppData\\Local"
@@ -41,7 +41,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _root_conftest() -> object:
     spec = importlib.util.spec_from_file_location(
-        "wowlab_root_conftest_m18_14", ROOT / "conftest.py"
+        "battlehoned_root_conftest_m18_14", ROOT / "conftest.py"
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -135,7 +135,7 @@ def test_the_shared_home_keeps_the_store_in_tmp_path_on_windows_constructed(
     """The stand-in `home` (`redirect_user_dirs` on a tmp_path folder) moves
     the Windows store into tmp_path."""
     data = snapshot.user_data_dir()
-    assert data == home / "localappdata" / "wowlab" / "wowlab"
+    assert data == home / "localappdata" / "battlehoned" / "battlehoned"
     assert tmp_path in data.parents
     leaks = _root_conftest().user_store_leaks(  # type: ignore[attr-defined]
         os.environ, tmp_path, data, windows=True

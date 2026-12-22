@@ -96,7 +96,7 @@ export default async function CharacterPage({ params }: Props) {
         {demo ? (
           <>
             {" "}
-            In this preview it shows a demo character: a real one, read by wowlab from its own
+            In this preview it shows a demo character: a real one, read by battlehoned from its own
             captured test install, not made up.
           </>
         ) : null}
@@ -202,7 +202,7 @@ export default async function CharacterPage({ params }: Props) {
 
       <p className="muted small char-foot">
         Everything here is what the game saved at the character&apos;s last logout or /reload, read on
-        your computer by wowlab and synced by the companion. Nothing on this page changes the game:
+        your computer by battlehoned and synced by the companion. Nothing on this page changes the game:
         notes and links are edited in the local tool.
       </p>
     </div>

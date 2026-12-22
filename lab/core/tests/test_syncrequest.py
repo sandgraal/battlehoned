@@ -1,4 +1,4 @@
-"""`wowlab_core.syncrequest` (M27-23): what a read request may ask, and the argv it becomes.
+"""`battlehoned.syncrequest` (M27-23): what a read request may ask, and the argv it becomes.
 
 Every request here is **constructed**: the site's rows as `requests_pending`
 returns them, with hostile arguments (paths out of the game folder, option
@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import syncrequest
-from wowlab_core.syncrequest import Opted, RequestError
+from battlehoned import syncrequest
+from battlehoned.syncrequest import Opted, RequestError
 
 FLAVOR = "_forever_"  # tests may name a flavor (L6)
 ME = Opted(FLAVOR, "LABACCOUNTA", "1/Sandgraal-Rizzen")

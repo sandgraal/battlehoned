@@ -1,7 +1,7 @@
-"""`wowlab char sim-export` (M21-08) on the `macos-70888` capture.
+"""`battlehoned char sim-export` (M21-08) on the `macos-70888` capture.
 
 The install is a copy of `fixtures/macos-70888/` (`_forever_`, one schema-4
-character, Sandgraal-Rizzen) in `tmp_path`; `WOWLAB_WOW_ROOT` points at it
+character, Sandgraal-Rizzen) in `tmp_path`; `BATTLEHONED_WOW_ROOT` points at it
 and the user data directory is redirected into `tmp_path`. Where a test
 places the recorded `TraitNodeEntry.1.60.1.70888.csv` in that cache, the
 cache is `constructed` (the table is real, its place is set up by the
@@ -26,7 +26,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, links, simexport
+from battlehoned import cli, gamedata, install, links, simexport
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -46,7 +46,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
 
@@ -123,7 +123,7 @@ def test_without_the_cached_table_the_talents_are_left_out_and_said(launch: Path
     assert "talents" not in export
     assert export["gear"] == json.loads(EXPECTED)["gear"]
     assert (
-        f"Left out: talents: the game table TraitNodeEntry is not cached for {BUILD}; wowlab "
+        f"Left out: talents: the game table TraitNodeEntry is not cached for {BUILD}; battlehoned "
         f"db2 fetch TraitNodeEntry --build {BUILD} downloads it once"
     ) in done.stderr.splitlines()
 
@@ -189,7 +189,9 @@ def test_with_no_table_a_malformed_build_is_named_beside_the_fetch_line_construc
     done = run()
     assert done.exit_code == 0, done.output
     [line] = [x for x in done.stderr.splitlines() if x.startswith("Left out: talents: ")]
-    assert f"is not cached for {BUILD}; wowlab db2 fetch TraitNodeEntry --build {BUILD}" in line
+    assert (
+        f"is not cached for {BUILD}; battlehoned db2 fetch TraitNodeEntry --build {BUILD}" in line
+    )
     assert "'1.60.70888' cannot be used (not a full build string" in line
 
 
@@ -305,5 +307,7 @@ def test_link_with_no_link_exits_1_and_says_why_constructed(
     monkeypatch.setattr(links, "room_of", lambda _version: None)
     done = run("--link")
     assert done.exit_code == 1
-    assert "no WoWSims link: WoWSims has no sim wowlab knows for this game version" in done.stderr
+    assert (
+        "no WoWSims link: WoWSims has no sim battlehoned knows for this game version" in done.stderr
+    )
     assert done.stdout == ""

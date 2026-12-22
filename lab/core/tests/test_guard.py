@@ -1,4 +1,4 @@
-"""Graders for `wowlab_core.guard`, the write gate (M10-11T).
+"""Graders for `battlehoned.guard`, the write gate (M10-11T).
 
 Written before `guard.py` exists, from `docs/LAB_PLAN.md` §6.10 (with §6.7 as
 amended and §6.9 for the two modules it consumes), ADR-0021, ADR-0023 and
@@ -35,7 +35,7 @@ parameter, so they are pinned here, as small as they could be made:
   `SnapshotStore` itself, and `None` means `snapshot.default_store_path()`.
   A store that overlaps the install (inside it, equal to it, or containing
   it) is refused on enter before anything is written anywhere (L1).
-  There is no probe parameter. The client check is `wowlab_core.process`
+  There is no probe parameter. The client check is `battlehoned.process`
   with its default probe, given the install root, the flavor folder and the
   executable names found in the flavor folder (`extra_names`); `unknown`
   and any exception out of the probe count as running.
@@ -156,7 +156,7 @@ import psutil
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from wowlab_core.snapshot import (
+from battlehoned.snapshot import (
     Entry,
     Manifest,
     SnapshotError,
@@ -296,7 +296,7 @@ DENIED = object()
 
 
 class FakeProcess:
-    """The `ProcessLike` surface of `wowlab_core.process`, and nothing more."""
+    """The `ProcessLike` surface of `battlehoned.process`, and nothing more."""
 
     def __init__(
         self, pid: int, *, name: Any = "", exe: Any = "", cmdline: Any = (), status: Any = "running"
@@ -355,7 +355,7 @@ def running_table(tmp_path: Path) -> ProcessTable:
 
 
 def use_probe(monkeypatch: pytest.MonkeyPatch, probe: ProcessTable) -> None:
-    """`wowlab_core.process` reads `psutil.process_iter` per call, so this is
+    """`battlehoned.process` reads `psutil.process_iter` per call, so this is
     the whole of the injection: the real process table is never listed."""
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: probe())
 
@@ -367,7 +367,7 @@ def use_probe(monkeypatch: pytest.MonkeyPatch, probe: ProcessTable) -> None:
 def _user_data_redirected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A default store, if `guard` ever reaches for one, lands in `tmp_path`."""
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     return redirected
 
 
@@ -386,7 +386,7 @@ def _real_process_table_is_never_listed(monkeypatch: pytest.MonkeyPatch) -> None
 def guard() -> Any:
     """The module under test. Imported here, not at the top of the file, so a
     missing `guard.py` fails each grader rather than collection."""
-    return importlib.import_module("wowlab_core.guard")
+    return importlib.import_module("battlehoned.guard")
 
 
 @pytest.fixture
@@ -645,7 +645,7 @@ def test_constructed_default_store_is_under_the_user_data_directory(
         tx.write(CONFIG, NEW_CONFIG)
 
     assert content(world) == expected
-    default_store = SnapshotStore(_user_data_redirected / "wowlab" / "store")
+    default_store = SnapshotStore(_user_data_redirected / "battlehoned" / "store")
     assert default_store.path.is_dir()
     assert len(default_store.list()) == 1
     assert {r.label for r in guard.history()} == {"default-store"}
@@ -798,9 +798,9 @@ FORBIDDEN_OS_NAMES = {
 
 
 def test_constructed_guard_never_touches_psutil_or_the_environment_itself(guard: Any) -> None:
-    """Process listing belongs to `wowlab_core.process` (ADR-0023, §6.7 as
+    """Process listing belongs to `battlehoned.process` (ADR-0023, §6.7 as
     amended: production callers use the default probe and never wrap psutil
-    objects); the store location belongs to `wowlab_core.snapshot`; and no
+    objects); the store location belongs to `battlehoned.snapshot`; and no
     environment variable may steer the gate (ADR-0021), so `guard` has no
     reason to read one."""
     tree = ast.parse(Path(guard.__file__).read_text(encoding="utf-8"))
@@ -820,9 +820,9 @@ def test_constructed_guard_never_touches_psutil_or_the_environment_itself(guard:
             os_names.add(node.attr)
     assert imported.isdisjoint(FORBIDDEN_IMPORTS), sorted(imported & FORBIDDEN_IMPORTS)
     assert os_names.isdisjoint(FORBIDDEN_OS_NAMES), sorted(os_names & FORBIDDEN_OS_NAMES)
-    assert "wowlab_core" in imported or any(
+    assert "battlehoned" in imported or any(
         isinstance(node, ast.ImportFrom) and node.level > 0 for node in ast.walk(tree)
-    ), "guard must reach the process check and the store through wowlab_core"
+    ), "guard must reach the process check and the store through battlehoned"
 
 
 @pytest.mark.parametrize("which", [pytest.param(w, id=f"constructed-{w}") for w in REFUSING_TABLES])
@@ -1504,8 +1504,8 @@ def test_constructed_journal_lives_with_the_store_and_leaves_the_store_healthy(
         else set()
     )
     assert all(
-        rel in ("wowlab", "wowlab/locks")
-        or (rel.startswith("wowlab/locks/") and rel.count("/") == 2 and rel.endswith(".lock"))
+        rel in ("battlehoned", "battlehoned/locks")
+        or (rel.startswith("battlehoned/locks/") and rel.count("/") == 2 and rel.endswith(".lock"))
         for rel in under_user_data
     ), sorted(under_user_data)
 
@@ -1929,7 +1929,7 @@ def test_constructed_undo_restores_the_pre_transaction_bytes(
 
     # `undo()` is a transaction like any other (L2): the bytes it discarded
     # are in its pre-write snapshot and its journal names every path, so the
-    # owner's `wowlab undo` after a play session never loses the
+    # owner's `battlehoned undo` after a play session never loses the
     # SavedVariables the client wrote at logout.
     records = list(guard.history(store=store.path))
     assert [r.label for r in records[:-1]] == ["undo-me"]
@@ -3435,14 +3435,14 @@ def test_constructed_no_boolean_flag_skips_the_client_check_or_the_snapshot(
     [
         pytest.param(name, id=f"constructed-{name}")
         for name in (
-            "WOWLAB_FORCE",
-            "WOWLAB_UNSAFE",
-            "WOWLAB_SKIP_SNAPSHOT",
-            "WOWLAB_NO_SNAPSHOT",
-            "WOWLAB_SKIP_CLIENT_CHECK",
-            "WOWLAB_NO_CLIENT_CHECK",
-            "WOWLAB_ASSUME_NOT_RUNNING",
-            "WOWLAB_GUARD_DISABLE",
+            "BATTLEHONED_FORCE",
+            "BATTLEHONED_UNSAFE",
+            "BATTLEHONED_SKIP_SNAPSHOT",
+            "BATTLEHONED_NO_SNAPSHOT",
+            "BATTLEHONED_SKIP_CLIENT_CHECK",
+            "BATTLEHONED_NO_CLIENT_CHECK",
+            "BATTLEHONED_ASSUME_NOT_RUNNING",
+            "BATTLEHONED_GUARD_DISABLE",
         )
     ],
 )

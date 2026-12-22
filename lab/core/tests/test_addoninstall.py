@@ -1,4 +1,4 @@
-"""`wowlab addon install|remove lab` and `wowlab_core.addoninstall` (§13.1, M11-02).
+"""`battlehoned addon install|remove lab` and `battlehoned.addoninstall` (§13.1, M11-02).
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 as `test_cli.py` builds it: nothing here reads or writes a real install, the
@@ -37,9 +37,9 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-import wowlab_core
-from wowlab_core import addoninstall, cli, guard, install, profiles
-from wowlab_core.toc import parse_toc
+import battlehoned
+from battlehoned import addoninstall, cli, guard, install, profiles
+from battlehoned.toc import parse_toc
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "lab" / "addon" / "WowLab"
@@ -169,9 +169,9 @@ def test_find_source_is_the_repository_addon_folder() -> None:
 
 
 def _empty_package(tmp_path: Path) -> Path:
-    """Constructed: an installed `wowlab_core` with no bundled copy, so a
-    test never depends on which `wowlab_core` this run imported."""
-    package = tmp_path / "empty-install" / "wowlab_core"
+    """Constructed: an installed `battlehoned` with no bundled copy, so a
+    test never depends on which `battlehoned` this run imported."""
+    package = tmp_path / "empty-install" / "battlehoned"
     package.mkdir(parents=True, exist_ok=True)
     return package
 
@@ -216,14 +216,14 @@ def test_the_install_folder_is_the_one_profiles_exclude() -> None:
 def test_install_writes_the_addon_with_the_discovered_interface(flavor: Path) -> None:
     result = ok("addon", "install", "lab", "--yes")
     assert "## Interface: 16001" in result.stdout
-    assert "wowlab undo" in result.stdout
+    assert "battlehoned undo" in result.stdout
     installed = flavor / LAB
     assert sorted(p.name for p in installed.iterdir()) == sorted(["WowLab.toc", *_source_lua()])
     toc = (installed / "WowLab.toc").read_bytes()
     assert toc == addoninstall.installed_toc(
-        (SOURCE / "WowLab.toc").read_bytes(), INTERFACE, wowlab_core.__version__
+        (SOURCE / "WowLab.toc").read_bytes(), INTERFACE, battlehoned.__version__
     )
-    assert f"## Version: {wowlab_core.__version__}".encode() in toc
+    assert f"## Version: {battlehoned.__version__}".encode() in toc
     for name in _source_lua():
         assert (installed / name).read_bytes() == (SOURCE / name).read_bytes()
     (record,) = guard.history()
@@ -244,7 +244,7 @@ def test_install_writes_the_crew_book_file_and_its_toc_line(flavor: Path) -> Non
     files = [line.path for line in toc.files]
     assert "Crew.lua" in files and files.index("Crew.lua") > files.index("Core.lua")
     assert toc.saved_variables == source.saved_variables
-    # M22-04: and the records wowlab writes for the in-game tooltip.
+    # M22-04: and the records battlehoned writes for the in-game tooltip.
     assert len(toc.saved_variables) == 3 and toc.saved_variables[0] == "WowLabDB"
     assert toc.saved_variables[1].endswith("CrewDB")
     assert toc.saved_variables[2].endswith("DeskDB")
@@ -381,7 +381,7 @@ def test_remove_refused_by_the_gate_exits_3_with_its_reason_constructed(root: Pa
     assert f"'{LAB}/helper.dll' is an executable" in err  # every refused path is named
     assert f"'{LAB}/tool.exe' is an executable" in err
     assert " ".join(addoninstall.REMOVE_REFUSED_NOTE.split()) in err
-    assert "the path(s) named above are not ones wowlab will delete" in err
+    assert "the path(s) named above are not ones battlehoned will delete" in err
     assert "this path is not one" not in err
     # WowLab.toc is among the files found: the addon still loads.
     assert " ".join(addoninstall.STILL_INSTALLED_NOTE.split()) in err
@@ -403,7 +403,7 @@ def test_a_refused_remove_prints_one_line_per_refused_path_then_the_notes_constr
     result = run("addon", "remove", "lab", "--yes")
     assert result.exit_code == 3, (result.stdout, result.stderr)
     assert result.stderr.split("\n") == [
-        f"wowlab: refused by the write gate: '{LAB}/helper.dll' is an executable; "
+        f"battlehoned: refused by the write gate: '{LAB}/helper.dll' is an executable; "
         "guard never writes one",
         f"'{LAB}/tool.exe' is an executable; guard never writes one",
         f"{addoninstall.REMOVE_REFUSED_NOTE} {addoninstall.STILL_INSTALLED_NOTE}",
@@ -468,8 +468,8 @@ def test_the_note_texts_are_pinned() -> None:
         "alone, so the client may still find an addon there."
     )
     assert addoninstall.REMOVE_REFUSED_NOTE == (
-        "Nothing was deleted: `wowlab addon remove lab` removes the folder's files all together "
-        "or not at all, and the path(s) named above are not ones wowlab will delete."
+        "Nothing was deleted: `battlehoned addon remove lab` removes the folder's files all together "
+        "or not at all, and the path(s) named above are not ones battlehoned will delete."
     )
     assert addoninstall.STILL_INSTALLED_NOTE.startswith("The lab-addon is still installed")
     assert "still installed" not in addoninstall.REMOVE_REFUSED_NOTE
@@ -499,7 +499,7 @@ def test_only_the_lab_addon_is_known(root: Path) -> None:
 def test_install_outside_a_checkout_fails_clearly(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(addoninstall, "_HERE", tmp_path / "site-packages" / "wowlab_core")
+    monkeypatch.setattr(addoninstall, "_HERE", tmp_path / "site-packages" / "battlehoned")
     monkeypatch.setattr(addoninstall, "_package", lambda: _empty_package(tmp_path))
     before = _tree(root)
     result = run("addon", "install", "lab", "--yes")
@@ -720,7 +720,7 @@ def test_a_package_outside_the_checkout_layout_never_uses_a_root_above_it_constr
     tmp_path: Path, marker: str
 ) -> None:
     """A workspace root right above the package holds `lab/addon/WowLab/`,
-    but the package is not that root's `lab/core/src/wowlab_core`: it is
+    but the package is not that root's `lab/core/src/battlehoned`: it is
     not a checkout, and with no bundle the sources are not found."""
     ws = tmp_path / "ws"
     _root_marker(ws, marker)
@@ -752,11 +752,11 @@ def test_an_installed_package_never_uses_a_lab_folder_above_it_constructed(
 
 
 def _site_packages(tmp_path: Path) -> Path:
-    return tmp_path / "venv" / "lib" / "python3.12" / "site-packages" / "wowlab_core"
+    return tmp_path / "venv" / "lib" / "python3.12" / "site-packages" / "battlehoned"
 
 
 def _bundled_package(tmp_path: Path) -> Path:
-    """Constructed: an installed `wowlab_core` laid out as the wheel lays it
+    """Constructed: an installed `battlehoned` laid out as the wheel lays it
     out, with the repository's TOC and `.lua` files under `_addon/WowLab/`."""
     package = _site_packages(tmp_path)
     bundle = package.joinpath(*addoninstall.BUNDLE_PARTS)
@@ -776,8 +776,8 @@ def test_the_sdist_bundles_the_addon_where_find_source_looks() -> None:
     """The build copies `lab/addon/WowLab/` to the folder `BUNDLE_PARTS` names."""
     config = tomllib.loads((REPO / "lab" / "core" / "pyproject.toml").read_text("utf-8"))
     build = config["tool"]["hatch"]["build"]["targets"]
-    assert build["wheel"]["packages"] == ["src/wowlab_core"]
-    target = "src/wowlab_core/" + "/".join(addoninstall.BUNDLE_PARTS)
+    assert build["wheel"]["packages"] == ["src/battlehoned"]
+    target = "src/battlehoned/" + "/".join(addoninstall.BUNDLE_PARTS)
     assert build["sdist"]["force-include"]["../addon/WowLab"] == target
     assert "force-include" not in build["wheel"]
 
@@ -814,7 +814,7 @@ def test_a_workspace_root_without_sources_falls_back_to_the_bundle_constructed(
 def test_an_installed_package_under_a_root_with_sources_uses_its_bundle_constructed(
     tmp_path: Path, marker: str
 ) -> None:
-    """Security finding 1 on PR #182: an installed wowlab inside any folder
+    """Security finding 1 on PR #182: an installed battlehoned inside any folder
     holding `.git` (even an empty one) or a uv-workspace `pyproject.toml`,
     and `lab/addon/WowLab/` beside it. That folder's Lua is never used; the
     package's bundled copy is."""
@@ -853,7 +853,7 @@ def test_a_lab_folder_in_a_second_root_further_up_is_ignored_constructed(
 @pytest.mark.parametrize("marker", ["git", "git-file", "pyproject"])
 def test_the_checkout_wins_over_the_bundled_copy_constructed(tmp_path: Path, marker: str) -> None:
     """The real checkout layout: the package's folder is exactly
-    `<root>/lab/core/src/wowlab_core` and `<root>` is the workspace root, so
+    `<root>/lab/core/src/battlehoned` and `<root>` is the workspace root, so
     `<root>/lab/addon/WowLab/` is used even when a bundled copy exists."""
     ws = tmp_path / "ws"
     _root_marker(ws, marker)
@@ -869,7 +869,7 @@ def test_the_checkout_wins_over_the_bundled_copy_constructed(tmp_path: Path, mar
 
 
 def test_the_checkout_layout_needs_a_workspace_root_constructed(tmp_path: Path) -> None:
-    """`lab/core/src/wowlab_core` under a folder with no `.git` and no
+    """`lab/core/src/battlehoned` under a folder with no `.git` and no
     uv-workspace `pyproject.toml` is not a checkout."""
     _sources_in(tmp_path / "ws")
     package = (tmp_path / "ws").joinpath(*addoninstall.CHECKOUT_PACKAGE_PARTS)
@@ -885,18 +885,20 @@ def test_a_zip_imported_package_is_refused_constructed(
     not a folder on disk, and its bundled copy is never read."""
     archive = tmp_path / "zipped.zip"
     with zipfile.ZipFile(archive, "w") as zf:
-        zf.writestr("zipped_wowlab/__init__.py", "")
-        zf.writestr("zipped_wowlab/_addon/WowLab/WowLab.toc", (SOURCE / "WowLab.toc").read_bytes())
+        zf.writestr("zipped_battlehoned/__init__.py", "")
+        zf.writestr(
+            "zipped_battlehoned/_addon/WowLab/WowLab.toc", (SOURCE / "WowLab.toc").read_bytes()
+        )
     monkeypatch.syspath_prepend(str(archive))
-    monkeypatch.delitem(sys.modules, "zipped_wowlab", raising=False)
-    importlib.import_module("zipped_wowlab")
+    monkeypatch.delitem(sys.modules, "zipped_battlehoned", raising=False)
+    importlib.import_module("zipped_battlehoned")
     try:
-        package = resources.files("zipped_wowlab")
+        package = resources.files("zipped_battlehoned")
         assert not isinstance(package, Path)
         with pytest.raises(addoninstall.AddonSourceError, match="not a real folder on disk"):
             addoninstall.find_source(tmp_path / "elsewhere", package=package)
     finally:
-        sys.modules.pop("zipped_wowlab", None)
+        sys.modules.pop("zipped_battlehoned", None)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="symlinks need a privilege on Windows")
@@ -908,7 +910,7 @@ def test_a_zip_imported_package_is_refused_constructed(
         ("_addon/WowLab/WowLab.toc", "not a regular file"),
         ("_addon/WowLab/Core.lua", "not a regular file"),
     ],
-    ids=["addon-folder", "wowlab-folder", "toc", "lua"],
+    ids=["addon-folder", "battlehoned-folder", "toc", "lua"],
 )
 def test_a_link_in_the_bundled_copy_is_refused_constructed(
     tmp_path: Path, linked: str, match: str
@@ -926,7 +928,7 @@ def test_a_link_in_the_bundled_copy_is_refused_constructed(
 def test_install_from_an_installed_package_uses_the_bundled_copy_constructed(
     root: Path, flavor: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The CLI end to end, wowlab running from a constructed installed package."""
+    """The CLI end to end, battlehoned running from a constructed installed package."""
     package = _bundled_package(tmp_path / "inst")
     monkeypatch.setattr(addoninstall, "_HERE", package)
     monkeypatch.setattr(addoninstall, "_package", lambda: package)
@@ -979,7 +981,7 @@ PATCH_TEXT = (
     "The TOC says ## Interface: 16001, derived from the client version 1.60.1.69913 in "
     ".build.info (flavor folder _classic_beta_). When a client update changes the first three "
     "numbers of that version, the AddOns list may mark WowLab out of date: close the client "
-    "and run `wowlab addon install lab` again. An update that changes only the build number "
+    "and run `battlehoned addon install lab` again. An update that changes only the build number "
     "needs no reinstall."
 )
 

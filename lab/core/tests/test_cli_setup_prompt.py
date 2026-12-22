@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""The folder prompt of `wowlab setup` never quotes a setup line or a login
+"""The folder prompt of `battlehoned setup` never quotes a setup line or a login
 code back (M30-02), in any form the player may paste them."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 from test_cli_setup import LINE, quiet, run  # noqa: F401
 from test_cli_sync import CODE, Site, root, runner, site, user_data  # noqa: F401
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 
 @pytest.mark.parametrize(
@@ -27,8 +27,8 @@ def test_a_line_or_code_in_any_form_at_the_folder_prompt_is_never_quoted_constru
         "line": LINE,
         "quoted": f'"{LINE}"',
         "single": f"'{LINE}'",
-        "command": f"wowlab setup {LINE}",
-        "quoted-command": f'"wowlab setup {LINE}"',
+        "command": f"battlehoned setup {LINE}",
+        "quoted-command": f'"battlehoned setup {LINE}"',
         "spaces": f"   {LINE}   ",
         "code": CODE,
     }[form]
@@ -55,7 +55,7 @@ def test_setup_root_in_a_usual_place_forgets_the_folder_kept_before_constructed(
 ) -> None:
     import shutil
 
-    from wowlab_core import keptroot
+    from battlehoned import keptroot
 
     other = tmp_path / "Other Games" / "World of Warcraft"
     shutil.copytree(root, other)
@@ -64,7 +64,7 @@ def test_setup_root_in_a_usual_place_forgets_the_folder_kept_before_constructed(
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: [root])
     done = run("--root", str(root), LINE, stdin="y\ny\ny\nn\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
-    assert "wowlab forgot the folder it kept before" in " ".join(done.output.split())
+    assert "battlehoned forgot the folder it kept before" in " ".join(done.output.split())
     assert keptroot.read() is None
     assert install.discover().root == root  # what every later command and the companion find
 
@@ -74,7 +74,7 @@ def test_step_five_claims_nothing_false_when_the_older_folder_could_not_be_forgo
 ) -> None:
     import shutil
 
-    from wowlab_core import keptroot, sync
+    from battlehoned import keptroot, sync
 
     other = tmp_path / "Other Games" / "World of Warcraft"
     shutil.copytree(root, other)
@@ -89,5 +89,5 @@ def test_step_five_claims_nothing_false_when_the_older_folder_could_not_be_forgo
     done = run("--root", str(root), LINE, stdin="y\ny\ny\nn\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
-    assert f"wowlab and the companion at login still use {other}" in said
-    assert "only in the usual places" not in said and "Set WOWLAB_WOW_ROOT" not in said
+    assert f"battlehoned and the companion at login still use {other}" in said
+    assert "only in the usual places" not in said and "Set BATTLEHONED_WOW_ROOT" not in said

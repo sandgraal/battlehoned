@@ -1,4 +1,4 @@
-"""keptroot (M30-09): the game folder wowlab keeps, and where discovery looks
+"""keptroot (M30-09): the game folder battlehoned keeps, and where discovery looks
 for it. Constructed installs (a `.build.info` copied from a real capture)."""
 
 from __future__ import annotations
@@ -11,14 +11,14 @@ from pathlib import Path
 import platformdirs
 import pytest
 
-from wowlab_core import install, keptroot, sync
+from battlehoned import install, keptroot, sync
 
 BUILD_INFO = Path(__file__).resolve().parent / "fixtures" / "macos-70888" / ".build.info"
 
 
 @pytest.fixture(autouse=True)
 def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    folder = tmp_path / "userconfig" / "wowlab"
+    folder = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: folder)
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "data")
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
@@ -94,7 +94,7 @@ def test_a_kept_folder_that_is_gone_falls_through_with_words_constructed(
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: [usual])
     assert install.discover().root == usual
     said = keptroot.problem()
-    assert said is not None and "not there any more" in said and "wowlab setup --root" in said
+    assert said is not None and "not there any more" in said and "battlehoned setup --root" in said
 
 
 def test_a_kept_folder_that_no_longer_holds_the_game_is_said_constructed(
@@ -137,11 +137,11 @@ def test_a_usual_place_is_found_without_walking_the_places_after_it_constructed(
     assert walked == [usual]  # the volumes listed after it were never touched
 
 
-# ─── `wowlab setup`: after it, discovery finds the folder it used ────────────
+# ─── `battlehoned setup`: after it, discovery finds the folder it used ────────────
 
 
 def _setup_keeps(chosen: Path, monkeypatch: pytest.MonkeyPatch, usual: list[Path]) -> bool:
-    from wowlab_core.cli import _cmd_setup
+    from battlehoned.cli import _cmd_setup
 
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: list(usual))
     return _cmd_setup._keep_folder(install.read_install(chosen))
@@ -160,7 +160,7 @@ def test_a_kept_folder_is_forgotten_when_the_chosen_one_is_in_a_usual_place_cons
     assert keptroot.read() is None
     assert install.discover().root == b  # no --root, no environment
     said = _said(capsys)
-    assert f"wowlab forgot the folder it kept before, {a}: {b} is in a usual place" in said
+    assert f"battlehoned forgot the folder it kept before, {a}: {b} is in a usual place" in said
 
 
 def test_with_two_usual_places_the_chosen_second_one_is_kept_constructed(
@@ -173,7 +173,7 @@ def test_with_two_usual_places_the_chosen_second_one_is_kept_constructed(
     assert install.discover().root == second
     said = _said(capsys)
     assert (
-        f"wowlab would find another game folder by itself ({first}), so wowlab keeps its folder, {second}"
+        f"battlehoned would find another game folder by itself ({first}), so battlehoned keeps its folder, {second}"
         in said
     )
 
@@ -237,7 +237,7 @@ def test_a_settings_file_that_cannot_be_read_or_written_ends_in_the_warning_cons
     keptroot.kept_path().mkdir(parents=True)  # a folder where the file should be
     assert _setup_keeps(outside, monkeypatch, []) is False  # no crash
     said = _said(capsys)
-    assert "wowlab could not keep this folder for next time" in said
+    assert "battlehoned could not keep this folder for next time" in said
     assert "Next time run" in said and "--root" in said
 
 
@@ -253,7 +253,7 @@ def test_a_settings_file_that_cannot_be_removed_ends_in_a_warning_constructed(
     monkeypatch.setattr(keptroot, "forget", refuse)
     assert _setup_keeps(b, monkeypatch, [b]) is False
     said = _said(capsys)
-    assert "wowlab could not forget the folder it kept before (no permission)" in said
+    assert "battlehoned could not forget the folder it kept before (no permission)" in said
     assert f"still use {a}" in said
 
 
@@ -271,7 +271,7 @@ def test_a_settings_file_that_cannot_be_removed_for_a_vanished_folder_says_it_is
     assert _setup_keeps(b, monkeypatch, [b]) is True
     said = " ".join(_said(capsys).split())
     assert "could not forget the folder it kept before (no permission)" in said
-    assert "no longer holds a game, so wowlab ignores it" in said
+    assert "no longer holds a game, so battlehoned ignores it" in said
     assert "still use" not in said
 
 
@@ -287,7 +287,7 @@ def test_a_save_that_fails_with_an_older_folder_kept_says_what_login_will_use_co
     monkeypatch.setattr(keptroot, "save", refuse)
     assert _setup_keeps(outside, monkeypatch, []) is False
     said = _said(capsys)
-    assert "wowlab could not keep this folder for next time (no permission)." in said
+    assert "battlehoned could not keep this folder for next time (no permission)." in said
     assert f"At login the companion will use {a}." in said
     assert "Next time run" in said
 
@@ -308,7 +308,7 @@ def test_a_save_that_fails_with_nothing_kept_says_login_will_not_find_the_game_c
 def test_same_falls_back_to_the_spelling_when_a_folder_cannot_be_looked_at_constructed(
     tmp_path: Path,
 ) -> None:
-    from wowlab_core.cli import _cmd_setup
+    from battlehoned.cli import _cmd_setup
 
     gone = tmp_path / "gone"
     assert _cmd_setup._same(gone, gone) is True

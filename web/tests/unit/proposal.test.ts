@@ -32,7 +32,7 @@ import { readReport, type ReportBodies } from "@/lib/reports";
 // checked against the JSON Schema that lab/core/tests/test_web_proposal_m26_13.py
 // generates from the Python format, and compared with its file under
 // web/fixtures/proposal/. That Python test then reads each file with the
-// real validator (`wowlab_core.proposal.validate`). WEB_WRITE_PROPOSALS=1
+// real validator (`battlehoned.proposal.validate`). WEB_WRITE_PROPOSALS=1
 // rewrites the files after a deliberate change.
 
 const DIR = fileURLToPath(new URL("../../fixtures/proposal/", import.meta.url));
@@ -194,18 +194,18 @@ describe("the proposal file", () => {
 
   it("picks the command that applies it, naming the character", () => {
     expect(applyCommands(SCENARIOS["swap-keys.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")).toEqual({
-      check: "wowlab char proposal --file f.toml --character 1/Sandgraal-Rizzen",
-      apply: "wowlab binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
+      check: "battlehoned char proposal --file f.toml --character 1/Sandgraal-Rizzen",
+      apply: "battlehoned binds coach --apply f.toml --character 1/Sandgraal-Rizzen",
       powershell: {
-        check: "wowlab char proposal --file f.toml --character '1/Sandgraal-Rizzen'",
-        apply: "wowlab binds coach --apply f.toml --character '1/Sandgraal-Rizzen'",
+        check: "battlehoned char proposal --file f.toml --character '1/Sandgraal-Rizzen'",
+        apply: "battlehoned binds coach --apply f.toml --character '1/Sandgraal-Rizzen'",
       },
     });
     expect(applyCommands(SCENARIOS["macros.toml"]?.() ?? [], "f.toml", "1/Sandgraal-Rizzen")?.apply).toBe(
-      "wowlab macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
+      "battlehoned macros fix --apply f.toml --character 1/Sandgraal-Rizzen",
     );
-    expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("wowlab char proposal --file f.toml --character 'Some Realm/Zoë'");
-    expect(applyCommands([], "f.toml", "1/Zoë-Rizzen")?.check).toBe("wowlab char proposal --file f.toml --character 1/Zoë-Rizzen");
+    expect(applyCommands([], "f.toml", "Some Realm/Zoë")?.check).toBe("battlehoned char proposal --file f.toml --character 'Some Realm/Zoë'");
+    expect(applyCommands([], "f.toml", "1/Zoë-Rizzen")?.check).toBe("battlehoned char proposal --file f.toml --character 1/Zoë-Rizzen");
     for (const bad of [null, "", "a\u202eb", "a'b", "-x", 'a"b', "a\u2019b", "a\u201cb", "a$b", "a`b", "a;b", "a\nb"]) expect(applyCommands([], "f.toml", bad)).toBeNull();
   });
 });

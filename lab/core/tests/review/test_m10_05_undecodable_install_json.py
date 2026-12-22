@@ -4,7 +4,7 @@
 lone surrogates (surrogateescape). Pydantic's JSON serializer refuses lone
 surrogates, so `Install.model_dump_json()` raises `PydanticSerializationError`
 for an install that discovery accepted and returned. `docs/LAB_PLAN.md` §6.11
-gives `wowlab install show` a `--json` flag, and M10-14's acceptance
+gives `battlehoned install show` a `--json` flag, and M10-14's acceptance
 requires every data command's `--json` output to validate against its
 Pydantic model, so a single stray byte would crash the command.
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wowlab_core.install import Install, read_install
+from battlehoned.install import Install, read_install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 BUILD_INFO = (FIXTURES / ".build.info").read_bytes()

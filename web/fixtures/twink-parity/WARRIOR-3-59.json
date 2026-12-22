@@ -1,5 +1,5 @@
 {
- "constructed": "a class, race and level with no gear; the panel is the CLI's own path over wowlab's cached tables",
+ "constructed": "a class, race and level with no gear; the panel is the CLI's own path over battlehoned's cached tables",
  "build": "1.60.1.71542",
  "class_file": "WARRIOR",
  "class_id": 1,

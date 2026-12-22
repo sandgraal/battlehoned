@@ -15,10 +15,10 @@
     "chosen_by": "--character",
     "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",
     "database": "none",
-    "database_words": "wowlab keeps no crew database for this game account yet; turn on the crew book in the game, then run wowlab crew list",
+    "database_words": "battlehoned keeps no crew database for this game account yet; turn on the crew book in the game, then run battlehoned crew list",
     "matches_scope": "account",
     "matches": [],
-    "character_absent": "this record does not hold the character's game id, so its own fights cannot be told apart; log in and out on it with a current lab-addon (wowlab addon install lab updates it)",
+    "character_absent": "this record does not hold the character's game id, so its own fights cannot be told apart; log in and out on it with a current lab-addon (battlehoned addon install lab updates it)",
     "world_encounters": null,
     "world_kills": null,
     "world_deaths": null,
@@ -29,12 +29,12 @@
     "first_kill": null,
     "words": "PvP record of 1/Sandgraal-Rizzen.",
     "lines": [
-      "No PvP record: wowlab keeps no crew database for this game account yet; turn on the crew book in the game, then run wowlab crew list."
+      "No PvP record: battlehoned keeps no crew database for this game account yet; turn on the crew book in the game, then run battlehoned crew list."
     ],
     "notes": [
       "The battleground and arena results are those of every character of this game account: the crew book keeps the account's matches and does not say which character played.",
-      "Open-world fights and battleground killing blows come from the combat logs `wowlab crew scan-log` read, tied to this character by its game id; turn on combat logging in the game and run it after you play.",
-      "This reads wowlab's crew database as the last `wowlab crew list` or `crew sync` left it; run one of them to add the matches the game saved since."
+      "Open-world fights and battleground killing blows come from the combat logs `battlehoned crew scan-log` read, tied to this character by its game id; turn on combat logging in the game and run it after you play.",
+      "This reads battlehoned's crew database as the last `battlehoned crew list` or `crew sync` left it; run one of them to add the matches the game saved since."
     ]
   }
 }

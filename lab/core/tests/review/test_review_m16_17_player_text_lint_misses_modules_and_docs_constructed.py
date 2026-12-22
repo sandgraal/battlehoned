@@ -2,7 +2,7 @@
 """The M16-17 lint in `test_filemap.py` (`test_what_and_written_by_are_a_players_text`)
 is said to refuse, in a row's `what` or `written_by`, "a module name in
 backticks" and "a doc pointer". Its module set is a hand-written list of 14
-names; `wowlab_core` has 36 modules, so text such as "read by `gamedata`" or
+names; `battlehoned` has 36 modules, so text such as "read by `gamedata`" or
 "`keymap`" passes. Its doc pattern names `docs/`, `LAB_PLAN`, `LAB_FORMATS` and
 `GLOSSARY` only, so "see LAB_FILE_MAP.md" or "DECISIONS.md" passes.
 
@@ -11,7 +11,7 @@ parser.
 
 Cases:
 - control: `luadata` in backticks and `docs/` are refused today;
-- probe: every `wowlab_core` module in backticks, and the other top-level doc
+- probe: every `battlehoned` module in backticks, and the other top-level doc
   names, are refused (fails at ba7b4bd).
 """
 
@@ -25,7 +25,7 @@ from types import ModuleType
 
 import pytest
 
-import wowlab_core
+import battlehoned
 
 _TESTS = Path(__file__).resolve().parents[1]
 
@@ -51,7 +51,7 @@ def test_control_known_module_and_docs_path_are_refused() -> None:
 
 
 _MODULE_NAMES = sorted(
-    m.name for m in pkgutil.iter_modules(wowlab_core.__path__) if not m.name.startswith("_")
+    m.name for m in pkgutil.iter_modules(battlehoned.__path__) if not m.name.startswith("_")
 )
 # INSTALL.md is written for players; every other top-level doc is the spec's.
 _DOC_NAMES = sorted(

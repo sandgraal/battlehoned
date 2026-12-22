@@ -362,19 +362,19 @@
       "  currency 3402: none to 35",
       "  New items: Syndicator's saved file is not in this game account.",
       "  No players met against you.",
-      "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: wowlab db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance."
+      "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: battlehoned db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance."
     ],
     "notes": [
       "Only this character: a match its own game id is in, its own save, and nothing from the crew book.",
       "The game saves addon data, the crew book included, only at /reload or logout. The match recap reads the combat log, which the game writes as you play, a little at a time.",
       "A match shows its fights only when the combat log was on during it. The lab-addon turns the combat log on in a battleground 15 s after the loading screen and says so in chat. Do not type /combatlog then: it switches the log off.",
-      "Gear, currency and level changes compare your last save with the save before it that your backups hold: take a backup after you play (wowlab snap create) to compare the next session with it.",
+      "Gear, currency and level changes compare your last save with the save before it that your backups hold: take a backup after you play (battlehoned snap create) to compare the next session with it.",
       "New items count everything Syndicator lists for the character: bags, bank, mail, auctions and what you wear. An item moved from one to another is not new.",
       "Not yet confirmed: how a battleground and its end show in the combat log, the arena's result line, the layout of Syndicator's saved file, whether an expired auction coming back by mail is counted twice, and whether a hunter's Feign Death is logged as a death."
     ],
     "map_table": "missing",
     "map_version": "1.60.1.71139",
-    "map_words": "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: wowlab db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance.",
+    "map_words": "The game's map table for 1.60.1.71139 is not downloaded, so fights in a dungeon, raid or battleground whose zone line looks like the open world's may be counted: battlehoned db2 fetch Map --flavor _forever_ downloads it from wago.tools, and the next read removes what it shows was in an instance.",
     "world_set_aside": 0,
     "world_set_aside_maps": [],
     "crew_words": null,

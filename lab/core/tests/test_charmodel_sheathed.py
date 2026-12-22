@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import charmodel, gltf, renderplan
+from battlehoned import charmodel, gltf, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
@@ -220,11 +220,11 @@ def _build(plan: renderplan.RenderPlan, files: dict[int, bytes]) -> charmodel.Ch
         ({"sheathe_type": None}, "the game's tables give no sheathe type for this item"),
         (
             {"sheathe_type": 0},
-            "its sheathe type in the game's tables (0) is not one wowlab places",
+            "its sheathe type in the game's tables (0) is not one battlehoned places",
         ),
         (
             {"sheathe_type": 7},
-            "its sheathe type in the game's tables (7) is not one wowlab places",
+            "its sheathe type in the game's tables (7) is not one battlehoned places",
         ),
     ],
 )
@@ -296,7 +296,7 @@ def test_a_bone_without_an_angle_stays_not_drawn_constructed(
     assert staff.sheath_reason.startswith(why)
     # The player reads plain words; the detail stays in `sheath_reason`.
     assert staff.reason == (
-        "the game's model file does not hold what wowlab needs to place it on the back or hip, "
+        "the game's model file does not hold what battlehoned needs to place it on the back or hip, "
         "so it is not drawn sheathed, and in this pose the model keeps no place for it in the hand"
     )
     assert "sequence" not in staff.reason and "bone" not in staff.reason

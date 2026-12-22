@@ -1,9 +1,9 @@
-"""The `wowlab` CLI through Typer's runner (M10-14, docs/LAB_PLAN.md §6.11).
+"""The `battlehoned` CLI through Typer's runner (M10-14, docs/LAB_PLAN.md §6.11).
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`
 with its flavor folder named as its provenance row says (`_classic_beta_`),
 because discovery only reports `_*_` folders. Nothing here reads or writes a
-real install: `WOWLAB_WOW_ROOT` points at the copy, the platform defaults
+real install: `BATTLEHONED_WOW_ROOT` points at the copy, the platform defaults
 are replaced where a test needs discovery to search, the user data
 directory (the snapshot store, the journal, the locks, the game-data cache)
 is redirected into `tmp_path`, `psutil.process_iter` is replaced by a fake
@@ -38,11 +38,11 @@ from _user_dirs import no_wowup_list
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, guard, install, luadata, snapshot
-from wowlab_core.gamedata import GameData, WagoSource
-from wowlab_core.install import Install
-from wowlab_core.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
-from wowlab_core.verdict import verdict_of
+from battlehoned import cli, filemap, guard, install, luadata, snapshot
+from battlehoned.gamedata import GameData, WagoSource
+from battlehoned.install import Install
+from battlehoned.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
+from battlehoned.verdict import verdict_of
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -67,7 +67,7 @@ def _plain(text: str) -> str:
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -122,8 +122,8 @@ def _recorded(request: httpx.Request) -> httpx.Response:
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
     no_wowup_list(monkeypatch, tmp_path / "wowup")
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -159,7 +159,7 @@ def replayed(monkeypatch: pytest.MonkeyPatch, user_data: Path) -> list[httpx.Req
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The captured tree as an install, named by `WOWLAB_WOW_ROOT`."""
+    """The captured tree as an install, named by `BATTLEHONED_WOW_ROOT`."""
     root = tmp_path / "World of Warcraft"
     root.mkdir()
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
@@ -219,7 +219,7 @@ def test_doctor_reports_install_flavor_client_and_store(root: Path) -> None:
     assert f"Game data: wago.tools lists version {VERSION}" in out
     # Six unset sync settings fold into one line (M16-16).
     assert (
-        "Server sync: the three sync settings wowlab reads are not set in WTF/Config.wtf or "
+        "Server sync: the three sync settings battlehoned reads are not set in WTF/Config.wtf or "
         "WTF/Account/" in " ".join(out.split())
     )
     assert "Client: not running" in out
@@ -416,10 +416,10 @@ def test_install_show_not_found_names_what_could_not_be_checked(
     assert result.exit_code == 1
     assert f"could not check: {a_file} (not a directory)" in result.stderr
     assert (
-        "no WoW install found in the folders wowlab searches "
+        "no WoW install found in the folders battlehoned searches "
         "(1 checked, listed below)" in result.stderr
     )
-    assert "--root" in result.stderr and "WOWLAB_WOW_ROOT" in result.stderr
+    assert "--root" in result.stderr and "BATTLEHONED_WOW_ROOT" in result.stderr
 
 
 def test_several_flavors_without_flavor_is_a_usage_error_constructed(
@@ -513,7 +513,7 @@ def test_explain_a_path_with_no_row(root: Path) -> None:
     report = _json(cli.ExplainReport, "explain", "unknown-constructed.txt")
     assert report.result.status == "unclassified"
     assert report.verdict.level == "unclassified"
-    assert report.verdict.words == "no file-map row; wowlab does not know what this file is"
+    assert report.verdict.words == "no file-map row; battlehoned does not know what this file is"
 
 
 VERDICT_CASES = [
@@ -572,7 +572,7 @@ def test_tree_items_always_carry_a_verdict(root: Path, flavor: Path) -> None:
         assert unknown.explained is None
         assert unknown.verdict.level == "unclassified"
         assert unknown.verdict.restorable is False
-        assert "wowlab does not know what this file is" in unknown.verdict.words
+        assert "battlehoned does not know what this file is" in unknown.verdict.words
         for folder in ("WTF", "Interface", "Logs", "Interface/AddOns/DBM-Brawlers"):
             assert by_path[folder].verdict.restorable is None, folder
 
@@ -600,7 +600,7 @@ def test_tree_a_linked_addon_folder_is_not_restorable(
 
 
 LINK_WORDS = (
-    "a link, or inside one; wowlab never follows it or writes through it, "
+    "a link, or inside one; battlehoned never follows it or writes through it, "
     "and a restore does not put it back"
 )
 
@@ -631,7 +631,7 @@ def test_explain_a_path_inside_a_linked_folder_is_behind_a_link(
     (flavor / "Interface" / "AddOns" / "MyAddon-dev").unlink()
     shutil.copytree(work, flavor / "Interface" / "AddOns" / "MyAddon-dev")
     plain = _json(cli.ExplainReport, "explain", rel).verdict
-    assert plain.words.startswith("yes, through wowlab's write gate")
+    assert plain.words.startswith("yes, through battlehoned's write gate")
     assert plain.restorable is (None if inside.endswith("/") else True)
 
 
@@ -654,7 +654,7 @@ def test_explain_a_folder_has_no_restorable_answer(root: Path, flavor: Path) -> 
     for path in ("Logs", "Logs/", "Interface/AddOns/DBM-Brawlers", "WTF/Weird-constructed"):
         assert _json(cli.ExplainReport, "explain", path).verdict.restorable is None, path
     weird = _json(cli.ExplainReport, "explain", "WTF/Weird-constructed").verdict
-    assert weird.words == "no file-map row; wowlab does not know what this folder is"
+    assert weird.words == "no file-map row; battlehoned does not know what this folder is"
 
 
 @pytest.mark.parametrize("with_flavor", [True, False], ids=["--flavor", "implied"])
@@ -794,7 +794,7 @@ def test_sv_dump_refuses_code_constructed(tmp_path: Path, root: Path) -> None:
     hostile.write_bytes(b"X = os.execute('true')\n")  # constructed: never run (L3)
     result = run("sv", "dump", str(hostile))
     assert result.exit_code == 1
-    assert "not SavedVariables data wowlab can read: " in result.stderr
+    assert "not SavedVariables data battlehoned can read: " in result.stderr
     assert "at line 1, column 5" in result.stderr
     # --json keeps the parser's own message, rule id included (M16-15).
     as_json = run("sv", "dump", str(hostile), "--json")
@@ -957,11 +957,11 @@ def test_db2_table_the_build_lacks_exits_1_with_the_reason(
     if json_out:  # under --json, the error alone as a report (M16-22)
         report = cli.ErrorReport.model_validate_json(result.stdout)
         assert (report.kind, report.exit_code) == ("TableNotPublished", 1)
-        assert f"wowlab: {report.message}\n" == result.stderr
+        assert f"battlehoned: {report.message}\n" == result.stderr
     else:
         assert result.stdout == ""
     assert result.stderr == (
-        f"wowlab: table {LACKING_TABLE!r} is not published for build {LISTED_BUILD!r}: "
+        f"battlehoned: table {LACKING_TABLE!r} is not published for build {LISTED_BUILD!r}: "
         f"wago.tools answered HTTP 400 for "
         f"https://wago.tools/db2/{LACKING_TABLE}/csv?build={LISTED_BUILD}; "
         "the table may not exist in this game version\n"
@@ -1405,8 +1405,8 @@ def test_whole_restore_skips_files_the_client_manages(root: Path, flavor: Path) 
     }
     text = ok("snap", "restore", a.id, "--dry-run").stdout
     assert (
-        '  Skipped 2 file(s) wowlab leaves alone (file-map Edit "no": client-written backups, '
-        "wowlab's leftover temp files, Blizzard_* folders, file-browser metadata; name one "
+        '  Skipped 2 file(s) battlehoned leaves alone (file-map Edit "no": client-written backups, '
+        "battlehoned's leftover temp files, Blizzard_* folders, file-browser metadata; name one "
         "with --paths to restore it):"
     ) in text
     assert "name one with --paths to restore it" in text
@@ -1591,7 +1591,7 @@ def test_a_user_data_dir_linked_into_an_install_creates_nothing_there_constructe
     """Security repro A: the user data directory is a symlink into the install."""
     link = tmp_path / "linked-user-data"
     link.symlink_to(flavor / "WTF", target_is_directory=True)
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: link / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: link / "battlehoned")
     before = _tree_names(root)
     result = run("snap", "create")
     # M10-17: the first create goes through `guard.store_lock(create=True)`,
@@ -1612,7 +1612,7 @@ def test_home_inside_an_install_creates_nothing_there_constructed(
     home = flavor / "WTF" / "home"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
-    assert root in platformdirs.user_data_path("wowlab").parents
+    assert root in platformdirs.user_data_path("battlehoned").parents
     before = _tree_names(root)
     result = run("snap", "create")
     assert result.exit_code == 3  # refused by the gate's store_lock(create=True) (M10-17)
@@ -1625,7 +1625,7 @@ def test_a_user_data_dir_inside_another_install_creates_nothing_there_constructe
     """The store is refused inside any install, not only the one captured."""
     other = tmp_path / "other" / "World of Warcraft"
     shutil.copytree(root, other)
-    inside = other / FLAVOR / "WTF" / "ud" / "wowlab"
+    inside = other / FLAVOR / "WTF" / "ud" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
     before = _tree_names(other)
     result = run("snap", "create")
@@ -1635,10 +1635,10 @@ def test_a_user_data_dir_inside_another_install_creates_nothing_there_constructe
 
 
 def _install_under_the_store(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The captured install copied to `<user data>/wowlab/store/World of
+    """The captured install copied to `<user data>/battlehoned/store/World of
     Warcraft`, so the store is an existing ancestor of the install, outside
-    every install; `WOWLAB_WOW_ROOT` names the copy. Returns the store."""
-    store = tmp_path / "ud" / "wowlab" / "store"
+    every install; `BATTLEHONED_WOW_ROOT` names the copy. Returns the store."""
+    store = tmp_path / "ud" / "battlehoned" / "store"
     shutil.copytree(root, store / "World of Warcraft")
     monkeypatch.setenv(install.ENV_ROOT, str(store / "World of Warcraft"))
     return store
@@ -1674,7 +1674,7 @@ def test_a_store_that_holds_the_install_through_a_link_is_refused_constructed(
     store = _install_under_the_store(root, tmp_path, monkeypatch)
     alias = tmp_path / "alias"
     alias.symlink_to(store.parent.parent, target_is_directory=True)
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: alias / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: alias / "battlehoned")
     _refused_as_overlap_with_nothing_created(tmp_path, store)
 
 
@@ -1696,7 +1696,7 @@ def test_a_store_that_holds_the_install_in_another_case_is_refused_constructed(
     if not _folds_case(tmp_path):
         pytest.skip("the temporary directory's volume is case-sensitive")
     store = _install_under_the_store(root, tmp_path, monkeypatch)
-    respelled = tmp_path / "UD" / "WOWLAB"
+    respelled = tmp_path / "UD" / "BATTLEHONED"
     assert str(respelled / "store") != str(store)
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: respelled)
     _refused_as_overlap_with_nothing_created(tmp_path, store)
@@ -1786,7 +1786,7 @@ _NEW_EXPLAIN_LINES = (
 def test_explain_words_for_edit_and_tier(root: Path) -> None:
     bak = ok("explain", BAK, "--verbose").stdout
     assert (
-        "edit:         no; wowlab leaves it alone (a restore writes it only if you name it "
+        "edit:         no; battlehoned leaves it alone (a restore writes it only if you name it "
         "with --paths)"
     ) in bak
     assert "tier:         A (read): reading it is ordinary addon-user behaviour" in bak
@@ -1797,11 +1797,11 @@ def test_explain_words_for_edit_and_tier(root: Path) -> None:
     assert lines[row].startswith("  file-map row: savedvariables-backup")
     assert all(line.startswith(_NEW_EXPLAIN_LINES) for line in lines[row + 1 :])
     build = ok("explain", ".build.info").stdout
-    assert "edit:         no; wowlab never writes it" in build
+    assert "edit:         no; battlehoned never writes it" in build
     cache = ok("explain", f"WTF/Account/{ACCOUNT}/config-cache.wtf").stdout
     assert (
-        "edit:         yes, through wowlab's write gate only, with the client closed; the server "
-        "may replace it at login (sync settings: wowlab doctor)"
+        "edit:         yes, through battlehoned's write gate only, with the client closed; the server "
+        "may replace it at login (sync settings: battlehoned doctor)"
     ) in cache
     fonts = ok("explain", f"{FLAVOR}/Fonts/FRIZQT__.TTF", "--verbose").stdout
     assert "; unsupported by Blizzard, a patch can reset it" in fonts
@@ -1812,7 +1812,7 @@ def test_explain_words_for_edit_and_tier(root: Path) -> None:
 
 def test_explain_names_the_curseforge_sync_on_a_savedvariables_file(root: Path) -> None:
     """M22-26: an addon's SavedVariables file names the CurseForge app as a
-    possible writer, in who writes it and in whether wowlab may edit it, in
+    possible writer, in who writes it and in whether battlehoned may edit it, in
     the text and in the `--json` the Explorer shows."""
     out = ok("explain", SYNDICATOR).stdout
     assert (
@@ -1820,7 +1820,7 @@ def test_explain_names_the_curseforge_sync_on_a_savedvariables_file(root: Path) 
         "if its addon sync backs up SavedVariables"
     ) in out
     assert (
-        "edit:         yes, through wowlab's write gate only, with the client closed; if the "
+        "edit:         yes, through battlehoned's write gate only, with the client closed; if the "
         "CurseForge app's addon sync backs up your SavedVariables, it may write its own copy "
         "over this file"
     ) in out
@@ -1834,7 +1834,7 @@ def test_explain_names_the_curseforge_sync_on_a_savedvariables_file(root: Path) 
 
 def test_explain_prints_tier_and_reader_only_when_verbose(root: Path) -> None:
     """M16-17: by default `explain` answers what the file is, who writes it
-    and whether wowlab may edit it, and names its file-map row; the tier,
+    and whether battlehoned may edit it, and names its file-map row; the tier,
     the reader and the row's path pattern are `--verbose`'s. `--json`
     carries them either way, and the row's spec notes."""
     path = f"WTF/Account/{ACCOUNT}/config-cache.wtf"

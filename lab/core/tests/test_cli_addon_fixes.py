@@ -2,7 +2,7 @@
 `sv remove-orphans`, through Typer's runner.
 
 Each is graded for its plan (no `--yes`: nothing written, the prompt
-declined), its apply (one guard transaction, journaled), `wowlab undo`
+declined), its apply (one guard transaction, journaled), `battlehoned undo`
 (the old bytes back), its refusal while the client runs (exit 3, nothing
 written, nothing journaled) and its `--expect` pin.
 
@@ -13,7 +13,7 @@ CRLF, `enabled` and `disabled`), its `Config.wtf` (LF, no
 `checkAddonVersion`), and its SavedVariables, of which `Purist.lua`
 (account, with its `.lua.bak`, and character), `QuestieTrace.lua` and
 `GodMacro.lua` belong to no installed addon. Inputs labelled `constructed` are boundary cases (L8).
-Nothing here reads or writes a real install: `WOWLAB_WOW_ROOT` points at the
+Nothing here reads or writes a real install: `BATTLEHONED_WOW_ROOT` points at the
 copy, the process table is a fake one and the user data directory is
 redirected into `tmp_path`.
 """
@@ -31,7 +31,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install, layout, wtfconfig, wtfedit
+from battlehoned import cli, guard, install, layout, wtfconfig, wtfedit
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -56,7 +56,7 @@ runner = CliRunner()
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -85,8 +85,8 @@ def _use_table(monkeypatch: pytest.MonkeyPatch, *procs: FakeProcess) -> None:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -160,7 +160,7 @@ def test_each_pins_its_plan_and_its_leaf_has_the_declined_shape(
 ) -> None:
     import typer
 
-    from wowlab_core.cli import leaftree
+    from battlehoned.cli import leaftree
 
     assert cli.EXPECT_FIELDS[path] == pin
     leaf = leaftree._read_tree(typer.main.get_command(cli.app))[path]
@@ -219,7 +219,7 @@ def test_enable_a_disabled_addon_and_undo(flavor: Path) -> None:
     before = (flavor / ADDONS_TXT).read_bytes()
     out = ok("addons", "enable", "Purist", "--character", CHARACTER, "--yes").stdout
     assert f"Purist is now enabled for 1/{CHARACTER} in {ADDONS_TXT}." in out
-    assert "`wowlab undo` puts the old file back." in out
+    assert "`battlehoned undo` puts the old file back." in out
     after = (flavor / ADDONS_TXT).read_bytes()
     assert after == before.replace(b"\r\nPurist: disabled\r\n", b"\r\nPurist: enabled\r\n")
     _undo()
@@ -542,7 +542,7 @@ def test_enable_points_to_the_out_of_date_switch(flavor: Path) -> None:
     result = run("addons", "disable", "BanterBlocker", "--character", CHARACTER, "--yes")
     assert result.exit_code == 0
     result = run("addons", "enable", "BanterBlocker", "--character", CHARACTER, input="")
-    assert "wowlab cvar set checkAddonVersion 0" in result.stdout
+    assert "battlehoned cvar set checkAddonVersion 0" in result.stdout
 
 
 def test_disable_names_the_installed_addons_that_need_it_constructed(flavor: Path) -> None:

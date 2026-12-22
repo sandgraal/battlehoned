@@ -39,7 +39,7 @@ GRADER = REPO / "tests" / "addon" / "test_lab_addon.py"
 REFRESH = "function ns.Refresh()\n"
 GEAR_TOP = "local _, ns = ...\n"
 DISPATCH = 'frame:SetScript("OnEvent", function(_, event, ...)\n'
-SLASH = "SlashCmdList.WOWLAB = function(message)\n"
+SLASH = "SlashCmdList.BATTLEHONED = function(message)\n"
 
 # (file, text found exactly once, its replacement)
 Edit = tuple[str, str, str]
@@ -60,7 +60,7 @@ CASES: dict[str, list[Edit]] = {
         (
             "Core.lua",
             SLASH,
-            "SlashCmdList.WOWLAB = function(message, box)\n"
+            "SlashCmdList.BATTLEHONED = function(message, box)\n"
             '    if box then\n        box:SetText("")\n    end\n',
         ),
     ],

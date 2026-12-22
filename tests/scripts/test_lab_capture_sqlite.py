@@ -1,6 +1,6 @@
 """`scripts/lab_capture.py` refuses any SQLite file (M20-02).
 
-`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3: wowlab's crew database
+`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3: battlehoned's crew database
 keeps other players' names and the player's notes, and no SQLite file is a
 format the Lab's fixtures need. The capture tool refuses a file, whatever its
 name or kind, that holds the SQLite database header or starts with a rollback

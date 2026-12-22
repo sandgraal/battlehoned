@@ -1,6 +1,6 @@
 """A stdlib reader of glTF 2.0 binary files for the `gltf` and `char model`
 tests (M15-11). Written from the glTF 2.0 specification, not from
-`wowlab_core.gltf`: it checks what a viewer relies on and returns what the
+`battlehoned.gltf`: it checks what a viewer relies on and returns what the
 tests assert.
 
 Checked: the 12-byte header (`glTF`, version 2, the total length equal to

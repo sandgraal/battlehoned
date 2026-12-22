@@ -159,7 +159,7 @@ def test_constructed_ctrl_c_is_not_turned_into_an_exit_code(
 def test_constructed_sorting_the_failures_that_raises_exits_3_or_2(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, page: str, code: int
 ) -> None:
-    root = _build(tmp_path / "wiki", Extra=page + "`wowlab nope`\n")
+    root = _build(tmp_path / "wiki", Extra=page + "`battlehoned nope`\n")
     monkeypatch.setattr(cw, "_order", _raise)
     assert cw.main([str(root)]) == code
 
@@ -187,9 +187,9 @@ def test_constructed_a_line_stdout_cannot_encode_is_escaped(
 def test_constructed_an_import_that_fails_exits_2_when_run_as_the_gate(
     tmp_path: Path, body: str
 ) -> None:
-    # A `wowlab_core` ahead of the real one on the path stands in for a broken
+    # A `battlehoned` ahead of the real one on the path stands in for a broken
     # install: a missing dependency, or a module that exits as it loads.
-    fake = tmp_path / "fake" / "wowlab_core"
+    fake = tmp_path / "fake" / "battlehoned"
     fake.mkdir(parents=True)
     (fake / "__init__.py").write_text(body, encoding="utf-8")
     root = _build(tmp_path / "wiki", Extra=PERSONAL)
@@ -212,7 +212,7 @@ def _break_render(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _break_default_roots(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys.modules["wowlab_core.install"], "default_roots", _raise)
+    monkeypatch.setattr(sys.modules["battlehoned.install"], "default_roots", _raise)
 
 
 @pytest.mark.parametrize("breaks", [_break_render, _break_default_roots])

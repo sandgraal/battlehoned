@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import profiles
-from wowlab_core.snapshot import Entry
+from battlehoned import profiles
+from battlehoned.snapshot import Entry
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="counts descriptors via /dev/fd")
 

@@ -1,4 +1,4 @@
-"""`wowlab crew send` and `wowlab_core.desktable` (M22-04): each
+"""`battlehoned crew send` and `battlehoned.desktable` (M22-04): each
 player's record, written into the account's `WowLab.lua` as `WowLabDeskDB`
 for the line the lab-addon adds to a player's tooltip in game.
 
@@ -27,8 +27,8 @@ import psutil
 import pytest
 import typer
 
-from wowlab_core import cli, crewbook, crewdb, desktable, guard, luadata, nemesis, worldpvp
-from wowlab_core.cli import leaftree
+from battlehoned import cli, crewbook, crewdb, desktable, guard, luadata, nemesis, worldpvp
+from battlehoned.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -126,7 +126,7 @@ def _spy(env: Env, key: str = KOS_ONLY) -> None:
     path.write_bytes(text.encode())
 
 
-# The installed lab-addon's TOC, as `wowlab addon install lab` writes it
+# The installed lab-addon's TOC, as `battlehoned addon install lab` writes it
 # (constructed: only the line `crew send` reads, and an older addon's).
 TOC = "Interface/AddOns/WowLab/WowLab.toc"
 TOC_NOW = b"## Interface: 11508\n## SavedVariables: WowLabDB, WowLabCrewDB, WowLabDeskDB\n"
@@ -490,19 +490,19 @@ def test_a_send_the_installed_addon_would_not_keep_is_refused_constructed(
     before = env.data()
     result = env.run("crew", "send", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
-    assert words in result.stderr and "wowlab addon install lab" in result.stderr
+    assert words in result.stderr and "battlehoned addon install lab" in result.stderr
     assert env.data() == before and guard.history() == ()
     result = env.run("crew", "send", "--yes", "--json")
     assert result.exit_code == 1 and words in json.loads(result.stdout)["message"]
 
 
-def test_an_addon_wowlab_cannot_judge_is_said_in_the_plan_constructed(make: Any) -> None:
+def test_an_addon_battlehoned_cannot_judge_is_said_in_the_plan_constructed(make: Any) -> None:
     """Another TOC in the addon's folder (the client may load it instead):
-    wowlab cannot tell, so the plan says so and the send still writes."""
+    battlehoned cannot tell, so the plan says so and the send still writes."""
     env = _built(make)
     (env.flavor / "Interface/AddOns/WowLab/WowLab_Vanilla.toc").write_bytes(TOC_OLD)
     result = env.run("crew", "send", input="n\n")
-    assert "wowlab cannot tell whether the installed WowLab addon keeps these records" in (
+    assert "battlehoned cannot tell whether the installed WowLab addon keeps these records" in (
         result.stdout
     )
     done = _send(env)
@@ -573,7 +573,9 @@ def test_forget_takes_the_player_out_of_the_records_in_both_files_constructed(
     bak = env.file.with_name("WowLab.lua.bak")
     bak.write_bytes(env.data())
     result = env.run("crew", "forget", KEY_C, input="n\n")
-    assert "take them out of the records wowlab sent for the in-game tooltip too" in (result.stdout)
+    assert "take them out of the records battlehoned sent for the in-game tooltip too" in (
+        result.stdout
+    )
     result = env.run("crew", "forget", KEY_C, "--yes")
     assert result.exit_code == 0, (result.stdout, result.stderr)
     for data in (env.data(), bak.read_bytes()):
@@ -642,7 +644,7 @@ def test_the_undo_of_a_send_the_game_saved_over_still_holds_the_sync_constructed
     is as the send left it. A rating set in game after the send (the game
     saves the book with the table kept) is taken back by the undo, so that
     undo is a put-back and the next sync is held, as before M22-04."""
-    from wowlab_core import crewedit
+    from battlehoned import crewedit
 
     env = _built(make)
     done = _send(env)
@@ -670,5 +672,5 @@ def test_a_hand_edited_list_of_players_is_refused_in_words_constructed(make: Any
     before = env.data()
     result = env.run("crew", "forget", "--all", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
-    assert "in a shape wowlab never writes" in result.stderr
+    assert "in a shape battlehoned never writes" in result.stderr
     assert "Traceback" not in result.stderr and env.data() == before

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX matter")
 

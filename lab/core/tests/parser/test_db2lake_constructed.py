@@ -18,8 +18,8 @@ from typing import BinaryIO
 import pytest
 from _cpu_clock import cpu_clock
 
-from wowlab_core.db2lake import MAX_RECORD_BYTES, Cell, Lake
-from wowlab_core.gamedata import GameData, MalformedTable
+from battlehoned.db2lake import MAX_RECORD_BYTES, Cell, Lake
+from battlehoned.gamedata import GameData, MalformedTable
 
 pytestmark = pytest.mark.parser
 

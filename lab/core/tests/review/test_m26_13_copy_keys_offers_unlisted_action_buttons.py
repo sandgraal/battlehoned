@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 REPO = Path(__file__).resolve().parents[4]
 CAPTURE = REPO / "lab/core/tests/fixtures/macos-70888"

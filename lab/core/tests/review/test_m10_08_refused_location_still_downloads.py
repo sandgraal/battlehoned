@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import pytest
 
-from wowlab_core.gamedata import CacheLocationError, GameData, WagoSource
+from battlehoned.gamedata import CacheLocationError, GameData, WagoSource
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 TABLE = "ChrClasses"

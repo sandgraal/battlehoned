@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""The setup line of `wowlab sync setup` (M28-10): constructed lines (no real
+"""The setup line of `battlehoned sync setup` (M28-10): constructed lines (no real
 key or code), the constructed site of `test_cli_sync`."""
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
 )
 from typer.testing import CliRunner
 
-from wowlab_core import cli, companion, sync
-from wowlab_core.cli import _cmd_companion, _cmd_sync
+from battlehoned import cli, companion, sync
+from battlehoned.cli import _cmd_companion, _cmd_sync
 
 # The site's unit test of its setup line holds the same vector.
 VECTOR_URL = "https://abcdefgh.supabase.co"

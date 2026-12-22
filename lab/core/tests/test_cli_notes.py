@@ -4,7 +4,7 @@
 `doctor` print the data, then at most one caveat that applies to this
 result, then one footer line counting the standing notes ("N notes: --notes
 shows them"). With `--notes` the notes are printed instead of the footer.
-Prose wraps to the terminal width; no absolute path to wowlab's own files
+Prose wraps to the terminal width; no absolute path to battlehoned's own files
 is printed; `--json` is what it was before this change.
 
 The text of each command on the fixture sandbox is compared with a snapshot
@@ -14,7 +14,7 @@ written by `main`'s code before this change (4f1bb29), so they prove that
 folder is put back as `<tmp>`, the package folder as `<package>` and a local
 time as `<local time>`; every file time in the sandbox is one fixed
 instant, so the character taken without --character is the same on every
-machine. `WOWLAB_UPDATE_SNAPSHOTS=1` rewrites the snapshots instead.
+machine. `BATTLEHONED_UPDATE_SNAPSHOTS=1` rewrites the snapshots instead.
 
 The sandbox is `test_cli_player_copy.sandbox`: the captured trees copied
 into `tmp_path`, the user data directory redirected, no client running and
@@ -37,14 +37,14 @@ import pytest
 from test_cli_player_copy import Install, hits, sandbox
 from typer.testing import CliRunner
 
-import wowlab_core
-from wowlab_core import bindscoach, cli, gear, snapshot
+import battlehoned
+from battlehoned import bindscoach, cli, gear, snapshot
 
 SNAPSHOTS = Path(__file__).resolve().parent / "snapshots" / "notes"
-UPDATE = os.environ.get("WOWLAB_UPDATE_SNAPSHOTS") == "1"
+UPDATE = os.environ.get("BATTLEHONED_UPDATE_SNAPSHOTS") == "1"
 MTIME_NS = 1_700_000_000_000_000_000
 WIDTH = 80
-PACKAGE = str(Path(wowlab_core.__file__).resolve().parent)
+PACKAGE = str(Path(battlehoned.__file__).resolve().parent)
 _LOCAL_TIME = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}")
 FOOTER = re.compile(r"(\d+) notes?: --notes shows (?:them|it)")
 
@@ -94,7 +94,7 @@ def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], Pat
         for p in [root, *root.rglob("*")]:
             if not p.is_symlink():
                 os.utime(p, ns=(MTIME_NS, MTIME_NS))
-        config = tmp_path / "userconfig" / "wowlab"
+        config = tmp_path / "userconfig" / "battlehoned"
         monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
         monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
         # Who else can open the store depends on the platform (modes are
@@ -106,14 +106,14 @@ def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], Pat
             "exposure",
             lambda self: snapshot.StoreExposure(checked=True, count=0, entries=()),
         )
-        # Which wowlab runs, and from where, depends on the machine and how
+        # Which battlehoned runs, and from where, depends on the machine and how
         # it was installed: one answer, an installed copy in the sandbox. Its
-        # own tests are in test_doctor_running_wowlab.py (M16-122).
+        # own tests are in test_doctor_running_battlehoned.py (M16-122).
         env = tmp_path / "env"
-        package = env / "lib" / "python3.12" / "site-packages" / "wowlab_core"
+        package = env / "lib" / "python3.12" / "site-packages" / "battlehoned"
         package.mkdir(parents=True)  # so `_known_paths` finds it, for Windows
         probe = ("0.1.0", package, None, True, tmp_path, env)
-        monkeypatch.setattr(cli, "_wowlab_probe", lambda: probe)
+        monkeypatch.setattr(cli, "_battlehoned_probe", lambda: probe)
         return root
 
     return build
@@ -129,8 +129,8 @@ def _known_paths(tmp_path: Path) -> list[str]:
     """Every path a run on the sandbox can print: each file and folder under
     `tmp_path` (the install copy, the store, the user folders), the two the
     output names before they exist, and the package's own files."""
-    config = tmp_path / "userconfig" / "wowlab"
-    found = [tmp_path, *tmp_path.rglob("*"), tmp_path / "userdata" / "wowlab" / "store"]
+    config = tmp_path / "userconfig" / "battlehoned"
+    found = [tmp_path, *tmp_path.rglob("*"), tmp_path / "userdata" / "battlehoned" / "store"]
     found += [config / gear.SLOTS_FILE, config / bindscoach.COSTS_FILE]
     # Doctor also names this before it exists (the addon key folder).
     found += [config / "addon-key"]
@@ -166,26 +166,26 @@ def test_placeholders_put_windows_paths_in_forward_slashes_constructed() -> None
     """Constructed: the spellings a Windows run prints, in text and in JSON."""
     tmp = Path(str(PureWindowsPath("C:/Users/x/AppData/Local/Temp/pytest-1/t0")))
     root = PureWindowsPath(str(tmp), "World of Warcraft")
-    store = PureWindowsPath(str(tmp), "userdata", "wowlab", "store")
-    config = PureWindowsPath(str(tmp), "userconfig", "wowlab", "gear_slots.toml")
-    user = PureWindowsPath("~", "userconfig", "wowlab", "gear_slots.toml")
+    store = PureWindowsPath(str(tmp), "userdata", "battlehoned", "store")
+    config = PureWindowsPath(str(tmp), "userconfig", "battlehoned", "gear_slots.toml")
+    user = PureWindowsPath("~", "userconfig", "battlehoned", "gear_slots.toml")
     known = [str(tmp), str(root), str(store), str(config)]
     text = f"Install: {root} (found by --root)\nSnapshot store: {store}\n  - put them in {user} (x)"
     assert _placeholders(text, tmp, known) == (
         "Install: <tmp>/World of Warcraft (found by --root)\n"
-        "Snapshot store: <tmp>/userdata/wowlab/store\n"
-        "  - put them in ~/userconfig/wowlab/gear_slots.toml (x)"
+        "Snapshot store: <tmp>/userdata/battlehoned/store\n"
+        "  - put them in ~/userconfig/battlehoned/gear_slots.toml (x)"
     )
     as_json = json.dumps({"path": str(store), "root": str(root)})
     assert json.loads(_placeholders(as_json, tmp, known)) == {
-        "path": "<tmp>/userdata/wowlab/store",
+        "path": "<tmp>/userdata/battlehoned/store",
         "root": "<tmp>/World of Warcraft",
     }
     # An escape after a path is kept (the review probe's cases), in JSON and
     # in text, and so is a later path that is not one of the known ones.
     after = json.dumps({"error": f"{store}\nsecond line", "other": "D:\\elsewhere\\x"})
     assert json.loads(_placeholders(after, tmp, known)) == {
-        "error": "<tmp>/userdata/wowlab/store\nsecond line",
+        "error": "<tmp>/userdata/battlehoned/store\nsecond line",
         "other": "D:\\elsewhere\\x",
     }
     escaped = f"File: {root}\\x85bar and {root}\\foo\\x85"
@@ -204,7 +204,7 @@ def _snapshot(name: str, actual: str) -> None:
     if UPDATE:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(actual, encoding="utf-8", newline="\n")
-    assert path.is_file(), f"no snapshot {path.name}; run with WOWLAB_UPDATE_SNAPSHOTS=1"
+    assert path.is_file(), f"no snapshot {path.name}; run with BATTLEHONED_UPDATE_SNAPSHOTS=1"
     assert actual == path.read_text(encoding="utf-8")
 
 
@@ -350,7 +350,7 @@ def test_prose_wraps_to_the_terminal_width_and_never_inside_a_path(
 
 
 @pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
-def test_no_absolute_path_of_wowlabs_own_files(
+def test_no_absolute_path_of_battlehoneds_own_files(
     case: Case, make: Callable[[str], Path], tmp_path: Path
 ) -> None:
     """No shipped table's path (the package folder) and no path under the
@@ -368,10 +368,10 @@ def test_doctor_folds_six_unset_sync_lines_into_one(make: Callable[[str], Path])
     out = run(["doctor", "--offline"], width=1000).stdout
     synced = [line for line in out.splitlines() if line.startswith("  Server sync")]
     assert synced == [
-        "  Server sync: the three sync settings wowlab reads are not set in WTF/Config.wtf or "
+        "  Server sync: the three sync settings battlehoned reads are not set in WTF/Config.wtf or "
         "WTF/Account/90000001#6/config-cache.wtf (when on, the server can replace your "
         "bindings, macros or settings at login; with no line, the client may treat a setting "
-        "as on or may not have it at all, and wowlab cannot tell which)"
+        "as on or may not have it at all, and battlehoned cannot tell which)"
     ]
     assert "synchronizeBindings" not in out
 
@@ -385,7 +385,7 @@ def test_doctor_with_problems_matches_its_snapshot_constructed(
     item 5); doctor exits 1, as `problems` in --json says."""
     make("macos")
     _past_first_run(("doctor",))
-    manifests = tmp_path / "userdata" / "wowlab" / "store" / "manifests"
+    manifests = tmp_path / "userdata" / "battlehoned" / "store" / "manifests"
     (manifests / "constructed-bad.json").write_text("{", encoding="utf-8")
     result = run(["doctor", "--offline"])
     assert result.exit_code == 1
@@ -397,7 +397,7 @@ def test_doctor_with_problems_matches_its_snapshot_constructed(
     _snapshot(
         "macos-doctor-problems-constructed.txt",
         # Why the manifest does not load is the JSON library's message, which
-        # names its own version: not wowlab's words to pin.
+        # names its own version: not battlehoned's words to pin.
         re.sub(
             r"^(  damaged: constructed-bad\.json: ).*$",
             r"\1<why it does not load>",

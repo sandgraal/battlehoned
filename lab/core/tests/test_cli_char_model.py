@@ -1,4 +1,4 @@
-"""`wowlab char model` (M15-11, docs/LAB_PLAN.md §17.6).
+"""`battlehoned char model` (M15-11, docs/LAB_PLAN.md §17.6).
 
 The install is constructed (ADR-0033 layer a) in `tmp_path` by the parser
 suite's `_casc_build`: its archives hold a constructed stand-in for every
@@ -27,8 +27,8 @@ from typing import Any, BinaryIO
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cascfiles, charmodel, cli, renderplan
-from wowlab_core.gamedata import GameData
+from battlehoned import cascfiles, charmodel, cli, renderplan
+from battlehoned.gamedata import GameData
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -160,8 +160,8 @@ def _env(
     copy_to: tuple[str, str] | None = None,
     fixture: bool = False,
 ) -> Iterator[Env]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -204,7 +204,7 @@ def test_writes_the_glb_and_its_pngs_into_characters(env: Env) -> None:
     assert names == sorted(
         [
             "Sangraal-Sett.glb",
-            "Sangraal-Sett.json",  # M25-43: the facts `wowlab ui` shows with it
+            "Sangraal-Sett.json",  # M25-43: the facts `battlehoned ui` shows with it
             *(f"Sangraal-Sett.{n}.png" for n in ("body", "hair", "eyes")),
         ]
     )

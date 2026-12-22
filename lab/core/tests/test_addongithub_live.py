@@ -2,7 +2,7 @@
 ADR-0043 (7)).
 
 Never run in CI or by an agent (ADR-0012): it asks GitHub. Run it by hand;
-with a token kept (`uv run wowlab addons key set github`) it goes with the
+with a token kept (`uv run battlehoned addons key set github`) it goes with the
 requests, without one GitHub answers at its lower rate:
 
     uv run pytest -m live lab/core/tests/test_addongithub_live.py -q -s
@@ -25,7 +25,7 @@ import urllib.parse
 
 import pytest
 
-from wowlab_core import addonfetch, addongithub, addonupdates, httpsget
+from battlehoned import addonfetch, addongithub, addonupdates, httpsget
 
 REPOS = (
     "Questie/Questie",

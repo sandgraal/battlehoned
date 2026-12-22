@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { useState } from "react";
 
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -144,7 +144,7 @@ function Compare({ view }: { view: SegmentsView }) {
       </p>
       <LocalCommand
         label="Full comparison"
-        words={[...WOWLAB, "log", "practice", "--segment", String(other.index), "--with", String(base.index), ...file, ...gap]}
+        words={[...BATTLEHONED, "log", "practice", "--segment", String(other.index), "--with", String(base.index), ...file, ...gap]}
       />
     </>
   );

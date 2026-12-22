@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core.luadata import LuaDataError, parse
+from battlehoned.luadata import LuaDataError, parse
 
 pytestmark = pytest.mark.parser
 

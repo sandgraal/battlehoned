@@ -1,6 +1,6 @@
 # Probe from review of m25/42-crash-files; reproduces `addons crashes --json` growing past the UI's output cap on one report far under the reader's own size bound
 """A crash report of 400 KB of short lines, well under `MAX_REPORT_BYTES`
-(4 MiB), makes `wowlab addons crashes --json` print more than the UI
+(4 MiB), makes `battlehoned addons crashes --json` print more than the UI
 server's `DEFAULT_OUTPUT_CAP_BYTES` (16 MiB), because every line is sent as
 its own object. The Addons page's Crashes panel runs that command, so one
 such report costs the panel every report of the flavor. At the reader's
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crashreport, install
+from battlehoned import cli, crashreport, install
 
 # The 16 MiB a run's output was held to by the local server that ADR-0055
 # removed; kept here as the bound this probe measures the command against.

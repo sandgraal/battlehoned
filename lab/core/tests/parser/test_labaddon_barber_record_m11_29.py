@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` reads schema 2, the addon format M11-29 introduces.
+"""`battlehoned.labaddon` reads schema 2, the addon format M11-29 introduces.
 
 Schema 2 is schema 1 plus two keys on the customization record:
 `chr_model_id_absent` (which outcome the `GetViewingChrModel` call had when
@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

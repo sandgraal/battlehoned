@@ -1,4 +1,4 @@
-"""`wowlab_core.live` (M22-05): the Live view's watcher and its two recaps.
+"""`battlehoned.live` (M22-05): the Live view's watcher and its two recaps.
 
 Real input: the repository's one real combat log
 (`fixtures/macos/forever/Logs/WoWCombatLog-040126_021630.txt`, one solo
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import crewbook, live, worldpvp
+from battlehoned import crewbook, live, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -450,7 +450,7 @@ def test_the_open_world_rule_lives_in_one_place() -> None:
 
 
 def test_place_counts_fights_where_the_caller_says_constructed() -> None:
-    from wowlab_core import combatlog
+    from battlehoned import combatlog
 
     data = log(zone(100, instance=BG, name=BG_NAME, difficulty=34), you_hit(FOE_D, 105))
     entries = list(combatlog.tokenize(data))
@@ -585,7 +585,7 @@ def test_a_match_that_ends_a_session_keeps_its_own_end_constructed(tmp_path: Pat
 def test_the_text_says_over_by_at_the_latest_only_when_the_log_was_off_constructed(
     tmp_path: Path,
 ) -> None:
-    from wowlab_core.cli import _cmd_live
+    from battlehoned.cli import _cmd_live
 
     off = live.match_recap(
         [_write(_flavor(tmp_path), log(zone(100, instance=BG, name=BG_NAME), zone(1420)))],
@@ -611,7 +611,7 @@ def test_the_text_says_over_by_at_the_latest_only_when_the_log_was_off_construct
 def test_a_match_the_log_was_off_for_and_shows_no_end_reads_from_only_constructed(
     tmp_path: Path,
 ) -> None:
-    from wowlab_core.cli import _cmd_live
+    from battlehoned.cli import _cmd_live
 
     path = _write(_flavor(tmp_path), log(zone(100, instance=BG, name=BG_NAME)))
     recap = live.match_recap([path], OWNERS, pvp_maps=[BG])

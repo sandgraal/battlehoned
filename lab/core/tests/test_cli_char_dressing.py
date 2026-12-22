@@ -1,4 +1,4 @@
-"""`dressing` in `wowlab char gear --json` (M15-02, §16.3's amendment of 2026-10-19).
+"""`dressing` in `battlehoned char gear --json` (M15-02, §16.3's amendment of 2026-10-19).
 
 The install is the M15-01 capture (`macos-70450/`, files-only) copied into
 `tmp_path` inside the install root borrowed from `macos/`, as its fixture
@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, dressing, install
+from battlehoned import cli, dressing, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -36,10 +36,10 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
 
 

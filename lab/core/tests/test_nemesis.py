@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import nemesis
+from battlehoned import nemesis
 
 KEY_A = "Inventeda-Fakerealm"
 KEY_C = "Inventedc-Otherfakerealm"

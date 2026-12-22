@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 
 from _world_lines import FOE_B, FOE_D, HEADER, OWNER_GUID, _at, log, you_hit, you_kill, zone
 
-from wowlab_core import recap, worldpvp
+from battlehoned import recap, worldpvp
 
 BG = 489
 NAME = "Warsong Gulch"

@@ -27,8 +27,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import cli, install, sync, syncpacket
-from wowlab_core.cli import _cmd_companion, _cmd_sync
+from battlehoned import cli, install, sync, syncpacket
+from battlehoned.cli import _cmd_companion, _cmd_sync
 
 ACCOUNT = "LABACCOUNTA"
 KEY = "1/Sandgraal-Rizzen"
@@ -251,7 +251,7 @@ def test_the_companion_starts_in_the_user_data_folder_constructed(
     monkeypatch.setattr(subprocess, "Popen", popen)
     from test_cli_setup import _ORIGINAL_START
 
-    _ORIGINAL_START(["/x/wowlab", "companion"], root)
+    _ORIGINAL_START(["/x/battlehoned", "companion"], root)
     assert Path(seen["cwd"]) == user_data
 
 
@@ -278,10 +278,10 @@ def test_a_companion_that_cannot_read_the_state_says_so_and_stops_constructed(
 ) -> None:
     covered_run(root)
     body = json.loads(sync.state_path().read_text())
-    body["a_field_from_a_newer_wowlab"] = 1
+    body["a_field_from_a_newer_battlehoned"] = 1
     sync.state_path().write_text(json.dumps(body))
     result = _cmd_companion._one_pass(None, None)
-    assert result.stop and "wowlab was updated" in (result.message or "")
+    assert result.stop and "battlehoned was updated" in (result.message or "")
 
 
 def test_a_search_of_the_older_logs_that_found_nothing_is_not_repeated_constructed(

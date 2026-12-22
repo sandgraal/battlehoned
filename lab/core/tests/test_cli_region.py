@@ -23,7 +23,7 @@ import test_cli_char_kept as kept_cli
 import test_cli_char_summary as hub_cli
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -45,7 +45,7 @@ kept = kept_cli.kept
 runner = CliRunner()
 BETA_REASON = 'the portal setting in WTF/Config.wtf is "test", not one of us, eu, kr, tw, cn'
 CREW_SOURCE = (
-    "from your game's settings at its last exit; wowlab assumes every player is in your "
+    "from your game's settings at its last exit; battlehoned assumes every player is in your "
     "region, not yet confirmed"
 )
 
@@ -179,8 +179,8 @@ def test_a_kept_row_whose_flavor_folder_is_gone_says_so_constructed(
 
 @pytest.fixture
 def crew_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)

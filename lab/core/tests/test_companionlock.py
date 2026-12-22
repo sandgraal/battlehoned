@@ -14,15 +14,15 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, companionlock
-from wowlab_core.cli import _cmd_companion
+from battlehoned import cli, companionlock
+from battlehoned.cli import _cmd_companion
 
 posix = pytest.mark.skipif(sys.platform == "win32", reason="flock is POSIX")
 
 
 @pytest.fixture(autouse=True)
 def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    folder = tmp_path / "data" / "wowlab"
+    folder = tmp_path / "data" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: folder)
     return folder
 
@@ -46,7 +46,7 @@ def test_a_crashed_holder_leaves_no_stale_lock_constructed(data: Path, tmp_path:
         from pathlib import Path
         folder = Path(sys.argv[1])
         platformdirs.user_data_path = lambda *a, **k: folder
-        from wowlab_core import companionlock
+        from battlehoned import companionlock
         with companionlock.hold():
             print("held", flush=True)
             sys.stdin.read()

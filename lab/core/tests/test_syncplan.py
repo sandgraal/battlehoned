@@ -1,9 +1,9 @@
-"""`wowlab_core.syncplan` and the plan calls of `wowlab_core.sync` (M26-16).
+"""`battlehoned.syncplan` and the plan calls of `battlehoned.sync` (M26-16).
 
 The plans are constructed, in the shapes `plans_pending` returns; the site
 examples under `web/fixtures/plans/` are the ones the web page's builders
 write (`web/tests/unit/plans.test.ts` holds them to the builders), so this
-file also proves the site queues only plans wowlab takes. The RPC transport
+file also proves the site queues only plans battlehoned takes. The RPC transport
 is a constructed stand-in; no test reaches a network.
 """
 
@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every connection refused)
 
-from wowlab_core import httpsget, proposal, sync, syncplan
+from battlehoned import httpsget, proposal, sync, syncplan
 
 WEB_PLANS = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "plans"
 URL = "https://constructedsite.supabase.co"
@@ -56,7 +56,7 @@ PROPOSAL = {
 }
 
 
-def test_a_proposal_plan_becomes_the_proposal_document_wowlab_reads() -> None:
+def test_a_proposal_plan_becomes_the_proposal_document_battlehoned_reads() -> None:
     plan = syncplan.parse_plan(raw("proposal", PROPOSAL))
     assert isinstance(plan.body, syncplan.ProposalPlan)
     data = syncplan.proposal_toml(plan.body)
@@ -212,7 +212,7 @@ def test_toml_strings_keep_every_character() -> None:
 
 
 @pytest.mark.parametrize("path", sorted(WEB_PLANS.glob("*.json")), ids=lambda p: p.name)
-def test_the_sites_plans_are_plans_wowlab_takes(path: Path) -> None:
+def test_the_sites_plans_are_plans_battlehoned_takes(path: Path) -> None:
     sample = json.loads(path.read_text(encoding="utf-8"))
     plan = syncplan.parse_plan(raw(sample["kind"], sample["body"]))
     assert plan.kind == sample["kind"]

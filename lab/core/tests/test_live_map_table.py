@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewdb, gamedata, install, live, maptable, worldpvp
+from battlehoned import crewdb, gamedata, install, live, maptable, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -156,7 +156,7 @@ def test_constructed_live_says_what_it_set_aside(make: Any) -> None:
     seen, _ = live.world_since([path], {OWNER_GUID: None}, 0, maps=table.usable(), set_aside=aside)
     assert [e.zone for e in seen] == ["Silverpine Forest"]
     assert [(e.instance_id, e.unknown_map) for e in aside] == [(4242, True)]
-    from wowlab_core import cli
+    from battlehoned import cli
 
     words = cli._set_aside_words(1, [4242])
     assert words.startswith(
@@ -171,7 +171,7 @@ def test_constructed_an_unknown_place_is_not_called_a_match(make: Any) -> None:
     table = maptable.load(_version(env))
     recap = live.match_recap([path], {OWNER_GUID: None}, maps=table.usable())
     assert recap is not None and recap.unknown_map and recap.instance_id == 4242
-    from wowlab_core import cli
+    from battlehoned import cli
 
     first = cli._live_match_lines(recap, cli._LiveBook([]))[0]
     assert first.startswith("A place the game's map table does not hold (map 4242): Invented Hold")

@@ -1,4 +1,4 @@
-"""`wowlab macros fix` (M13-07) through Typer's runner, and `macrofix` itself.
+"""`battlehoned macros fix` (M13-07) through Typer's runner, and `macrofix` itself.
 
 The install is the captured launch-client tree (`fixtures/macos-70888/`,
 build 70888) copied into `tmp_path` with its flavor folder named as its
@@ -12,7 +12,7 @@ written by the test, in the captured grammar (`VER 3`, a hex id, CRLF), with
 made-up names, or such a record appended to the real character file
 (`real-plus-constructed`), so the bytes of the real file that the fix must not
 touch are the captured ones. Nothing here reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, the process table is a fake one and
+`BATTLEHONED_WOW_ROOT` points at the copy, the process table is a fake one and
 the user data directory is redirected into `tmp_path`.
 """
 
@@ -29,7 +29,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install, macrocheck, macrofix, wtfconfig
+from battlehoned import cli, guard, install, macrocheck, macrofix, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -44,7 +44,7 @@ runner = CliRunner()
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -73,8 +73,8 @@ def _use_table(monkeypatch: pytest.MonkeyPatch, *procs: FakeProcess) -> None:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -329,7 +329,7 @@ def test_macros_check_marks_the_fixable_finding_and_says_so_constructed(flavor: 
     marks = {(f.macro.id, f.fixable) for f in rep.findings if f.rule == "showtooltip-not-first"}
     assert marks == {(_id(1), True), (_id(2), False)}
     text = ok("macros", "check", "--character", CHARACTER).stdout
-    hint = f"(wowlab macros fix --character {CHARACTER} moves it to the first line)"
+    hint = f"(battlehoned macros fix --character {CHARACTER} moves it to the first line)"
     assert text.count(hint) == 1
     assert text.count("moves it to the first line") == 1
 
@@ -342,12 +342,12 @@ def test_the_hint_names_the_options_that_reach_the_file_constructed(flavor: Path
     text = ok("macros", "check", "--character", CHARACTER, "--account", ACCOUNT).stdout
     assert (
         f'"Mac char" (line 3): #showtooltip is on body line 2, not the first '
-        f"(wowlab macros fix --character {CHARACTER} --account {ACCOUNT} moves it to the "
+        f"(battlehoned macros fix --character {CHARACTER} --account {ACCOUNT} moves it to the "
         "first line)"
     ) in text
-    assert f"(wowlab macros fix --account {ACCOUNT} moves it to the first line)" in text
+    assert f"(battlehoned macros fix --account {ACCOUNT} moves it to the first line)" in text
     bare = ok("macros", "check").stdout
-    assert "(wowlab macros fix moves it to the first line)" in bare
+    assert "(battlehoned macros fix moves it to the first line)" in bare
     # Following each hint fixes that finding.
     ok("macros", "fix", "--character", CHARACTER, "--account", ACCOUNT, "--yes")
     ok("macros", "fix", "--account", ACCOUNT, "--yes")
@@ -366,7 +366,7 @@ def test_the_hint_quotes_a_realm_folder_with_a_space_constructed(flavor: Path) -
         _macro(1, "Mac spaced", "/cast Fear", "#showtooltip Fear")
     )
     spec = "Lab Realm/Labchar"
-    hint = "wowlab macros fix --character 'Lab Realm/Labchar' moves it to the first line"
+    hint = "battlehoned macros fix --character 'Lab Realm/Labchar' moves it to the first line"
     wide = ok("macros", "check", "--character", spec).stdout
     assert f"({hint})" in wide
     narrow = runner.invoke(cli.app, ["macros", "check", "--character", spec], terminal_width=40)
@@ -457,7 +457,7 @@ def test_text_run_with_yes_says_what_it_did_constructed(flavor: Path) -> None:
     _append_fixable(flavor)
     out = ok("macros", "fix", "--character", CHARACTER, "--yes").stdout
     assert f"Fixed 1 macro in {CHAR_FILE}." in out
-    assert "`wowlab undo` puts the old macros back." in out
+    assert "`battlehoned undo` puts the old macros back." in out
     assert (
         "Character macros changed this way were kept after login in tests on one game "
         "version; account macros were not tested."
@@ -552,7 +552,7 @@ def test_help_says_persistence_is_unconfirmed_and_undo_goes_back() -> None:
         "not tested."
     ) in text
     assert "not yet confirmed" not in text
-    assert "`wowlab undo` puts the old macros back" in text
+    assert "`battlehoned undo` puts the old macros back" in text
     assert "--yes" in text and "--expect" in text
 
 

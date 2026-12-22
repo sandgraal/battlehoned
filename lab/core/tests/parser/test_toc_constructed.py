@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from _cpu_clock import cpu_clock
 
-from wowlab_core.toc import (
+from battlehoned.toc import (
     Blank,
     Comment,
     Directive,

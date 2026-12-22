@@ -13,7 +13,7 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
-from wowlab_core import disclosure
+from battlehoned import disclosure
 
 REPO = Path(__file__).resolve().parents[4]
 

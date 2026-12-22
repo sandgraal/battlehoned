@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wowlab_core import keymap, labaddon, macrocheck
+from battlehoned import keymap, labaddon, macrocheck
 
 SCHEMA_3 = (
     Path(__file__).resolve().parent

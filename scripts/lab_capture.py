@@ -102,7 +102,7 @@ and `--confirm-free-text` both name the file.
 SQLite files (M20-02, `docs/LAB_PLAN.md` §21.4 term 3): any file, whatever its
 name or kind, holding the SQLite database header, or starting with a rollback
 journal's header, is refused with one fixed reason (SQLITE_LABEL,
-sqlite_problems); wowlab's crew database is one. Nothing in it is quoted.
+sqlite_problems); battlehoned's crew database is one. Nothing in it is quoted.
 
 `Identity` still accepts realms, characters and second names; since M13-49
 discovery passes none, and the inputs are kept for the unit tests that grade
@@ -123,7 +123,7 @@ Invariants: the install is opened read-only and nothing is created inside it
 (L1); the only writes are regular files under `--out`, and nothing is ever
 deleted. Flavor folders, product codes and versions are discovered from
 `.flavor.info` and `.build.info`, never named here (L6). Standard library only:
-the identifier patterns come from `lab/core/src/wowlab_core/redact.py`, which
+the identifier patterns come from `lab/core/src/battlehoned/redact.py`, which
 is itself standard library only and is loaded from its file (M13-09).
 """
 
@@ -155,11 +155,11 @@ from xml.parsers.expat import ExpatError
 
 # The identifier detectors (email, BattleTag and GUID patterns, the identity
 # CVar deny-list, a realm's spellings, the whole-word length rule) live in the
-# package, `wowlab_core.redact`, which `wowlab doctor --redact` uses too
+# package, `battlehoned.redact`, which `battlehoned doctor --redact` uses too
 # (M13-09, docs/LAB_PLAN.md §15.2). That module imports the standard library
 # only, and is loaded here from its file in this repository, so this tool
 # still runs on the standard library alone, without the package installed.
-REDACT_SOURCE = Path(__file__).resolve().parent.parent / "lab/core/src/wowlab_core/redact.py"
+REDACT_SOURCE = Path(__file__).resolve().parent.parent / "lab/core/src/battlehoned/redact.py"
 
 
 def _load_redact() -> ModuleType:
@@ -245,10 +245,10 @@ _realm_forms: Callable[[str], list[str]] = _redact.realm_forms
 def _home_pattern() -> re.Pattern[bytes]:
     """A home folder in a file's text (M13-49): one that carries a login.
 
-    The shape `wowlab doctor --redact` uses (`/Users/<name>`, `/home/<name>`,
+    The shape `battlehoned doctor --redact` uses (`/Users/<name>`, `/home/<name>`,
     `C:\\Users\\<name>`, XP's `Documents and Settings`, Wine's
     `drive_c/users/<name>`), and this machine's own home in every spelling
-    `home_forms` gives, both taken from `wowlab_core.redact` unchanged and
+    `home_forms` gives, both taken from `battlehoned.redact` unchanged and
     applied to bytes. A path with no login in it (`/Applications/...`,
     `C:\\Program Files\\...`) matches neither.
     """
@@ -3071,7 +3071,7 @@ def sv_stats(data: bytes) -> SvStats:
 
 # An SQLite database is never captured (docs/LAB_PLAN.md §21.4 term 3,
 # M20-02; kept by ADR-0036's note of 2026-11-23, M21-01): it is a binary
-# file no parser of the Lab needs as a fixture; wowlab's crew database is one.
+# file no parser of the Lab needs as a fixture; battlehoned's crew database is one.
 # Decided by content, never by name: the database header anywhere (a
 # journal or a write-ahead log may hold a copy of the database's first
 # page), or a rollback journal's own header at the start.
@@ -3227,7 +3227,7 @@ def _book_holds_chat(data: bytes) -> bool:
     bracket, or a bare `whispers = {` (fix round 2, security review). By
     bytes, as the rest of this tool works: nothing is parsed into a value
     or written back. A key whose escapes cannot be read counts as chat:
-    wowlab would rather refuse than miss it."""
+    battlehoned would rather refuse than miss it."""
     for m in _KEYED_TABLE_RE.finditer(data):
         if m.group("n") is not None:
             key: bytes | None = m.group("n")
@@ -3695,7 +3695,7 @@ def process(
         dest = moved
     if sqlite := sqlite_problems(original):
         # By content, for every file kind and name: no SQLite file is captured
-        # (wowlab's crew database, its copies and journals among them).
+        # (battlehoned's crew database, its copies and journals among them).
         return Outcome(item, dest, ScrubResult(b"", (), tuple(sqlite)), [*sqlite, *path_problems])
     if kind == "combatlog" and (binary := _log_content_refusals(original)):
         # Not a plain-text log: nothing below could scrub it, so nothing runs.

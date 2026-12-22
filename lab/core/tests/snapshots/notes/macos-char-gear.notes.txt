@@ -1,6 +1,6 @@
 exit 0
 Character: 1/Labchard-Labrealmg in account 90000001#6 (the WowLab.lua with the
-  newest modification time; a wowlab restore also sets it; tied with
+  newest modification time; a battlehoned restore also sets it; tied with
   1/Labcharb-Labrealmf on that time, taken by path order; choose another with
   --character)
 File: WTF/Account/90000001#6/1/Labchard-Labrealmg/SavedVariables/WowLab.lua
@@ -9,11 +9,11 @@ Region: not known: the portal setting in WTF/Config.wtf is "test", not one of us
 Profile links: none (the character's region is not known)
 Talents on WoW Forever Builds: no link: the character's class is not known
 Level: 13
-Class: not recorded: this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)
+Class: not recorded: this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)
 Race: not recorded: as for Class
 Spec: spec id 1490 (index 1, from C_SpecializationInfo)
 As of your last logout or /reload (<local time>):
-  Rested XP: not recorded (no file wowlab reads records rested XP)
+  Rested XP: not recorded (no file battlehoned reads records rested XP)
   Bags: not recorded (Syndicator lists no character of this name)
   skill line 182: 8, 67 to this rank's cap of 75
   skill line 393: 88, 62 to this rank's cap of 150
@@ -57,7 +57,7 @@ Notes:
     documentation, not yet confirmed on Forever).
   - Spec is the client's specialization, not the talent points spent.
   - To use your own slot names or quality words, put the values to change in
-    ~/userconfig/wowlab/gear_slots.toml (create the folder if it is missing); a
+    ~/userconfig/battlehoned/gear_slots.toml (create the folder if it is missing); a
     value there replaces the shipped one.
   - WowLab.lua is written at logout, /reload or a clean exit (a crash writes
     nothing): this is the character as of that save, not the session in

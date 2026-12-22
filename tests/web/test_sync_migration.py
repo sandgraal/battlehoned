@@ -47,8 +47,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import syncpacket
-from wowlab_core.syncpacket import (
+from battlehoned import syncpacket
+from battlehoned.syncpacket import (
     CharacterRef,
     CharacterSnapshot,
     ClassRecord,
@@ -195,7 +195,7 @@ def pg() -> Iterator[Postgres]:
     reason = _docker_reason()
     if reason:
         pytest.skip(reason)
-    name = f"wowlab-m26-05-pg-{uuid.uuid4().hex[:12]}"
+    name = f"battlehoned-m26-05-pg-{uuid.uuid4().hex[:12]}"
     subprocess.run(
         [
             "docker",

@@ -1,4 +1,4 @@
-"""`identity` in `wowlab char show` and `wowlab char gear` (M15-01).
+"""`identity` in `battlehoned char show` and `battlehoned char gear` (M15-01).
 
 The install is the M13-05 capture (`macos-70425/`, schema 3) copied into
 `tmp_path`, inside the install root borrowed from `macos/` as its fixture
@@ -21,7 +21,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
+from battlehoned import cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -58,10 +58,10 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
 
 

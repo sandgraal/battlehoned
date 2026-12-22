@@ -28,8 +28,8 @@ from collections.abc import Iterator
 import psutil
 import pytest
 
-from wowlab_core import process
-from wowlab_core.process import ClientState, client_state, running_clients
+from battlehoned import process
+from battlehoned.process import ClientState, client_state, running_clients
 
 
 def _denied(self: object) -> str:

@@ -1,4 +1,4 @@
-"""Graders for `wowlab_core.luadata` against the real SavedVariables captures
+"""Graders for `battlehoned.luadata` against the real SavedVariables captures
 (M10-04T; L1, L3, L4, L8).
 
 Written before `luadata.py` exists, from `docs/LAB_PLAN.md` §6.4 (parsing

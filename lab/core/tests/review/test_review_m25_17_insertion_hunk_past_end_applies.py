@@ -17,7 +17,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from wowlab_core import proposal
+from battlehoned import proposal
 
 DATA = b"one\ntwo\nthree\n"
 

@@ -17,7 +17,7 @@ export function SimcGuide({ checks }: { checks: { ok: boolean; text: string }[] 
           missing, so treat small differences as a tie.
         </li>
       </ul>
-      <p className="small muted">wowlab runs no simulation itself. It writes the text a simulator reads.</p>
+      <p className="small muted">battlehoned runs no simulation itself. It writes the text a simulator reads.</p>
 
       <div className="sim-paths">
         <section>

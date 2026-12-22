@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import struct
 
-from wowlab_core import blp
+from battlehoned import blp
 
 
 def blp_file(

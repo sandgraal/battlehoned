@@ -23,7 +23,7 @@ from typing import Any
 import pytest
 import test_m20_16_schema_5_first_run as m16
 
-from wowlab_core import cli, labaddon
+from battlehoned import cli, labaddon
 
 # The members of Enum.BindingSet in the API list at 70938.
 BINDING_SETS = {"Default": 0, "Account": 1, "Character": 2, "Current": 3}

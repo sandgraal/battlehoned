@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import gamedata, hotfix
+from battlehoned import gamedata, hotfix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -134,7 +134,7 @@ def test_a_cache_of_another_build_is_refused_with_its_reason_constructed(
     assert not report.applied and report.tables == []
     assert report.cache_build == 71100
     assert report.refused == (
-        "the hotfix cache is of build 71100 and the game tables of 1.60.1.71037; wowlab lays "
+        "the hotfix cache is of build 71100 and the game tables of 1.60.1.71037; battlehoned lays "
         "a hotfix cache only over the game tables of its own build"
     )
     rows = _rows(overlay, tables["ItemSparse"])
@@ -150,14 +150,16 @@ def test_other_refusals_constructed(tables: dict[str, Path], tmp_path: Path) -> 
     missing = gamedata.overlay_hotfixes(
         good, BUILD, {"Item": tables["Item"]}.get, tables=ITEMS
     ).report()
-    assert missing.refused == "the game table ItemSparse of 1.60.1.71037 is not in wowlab's cache"
+    assert (
+        missing.refused == "the game table ItemSparse of 1.60.1.71037 is not in battlehoned's cache"
+    )
     # A table whose columns are not the layout's: another layout, not decoded.
     other = tmp_path / "other"
     other.mkdir()
     (other / "ItemSparse.csv").write_text("ID,Display_lang\n1,One\n", encoding="utf-8")
     wrong = {"Item": tables["Item"], "ItemSparse": other / "ItemSparse.csv"}
     refused = gamedata.overlay_hotfixes(good, BUILD, wrong.get, tables=ITEMS).report().refused
-    assert refused is not None and "are not the ones wowlab decodes" in refused
+    assert refused is not None and "are not the ones battlehoned decodes" in refused
     # A row that does not decode refuses the whole overlay.
     bad = _cache(NUMBER, [Rec("ItemSparse", 9, b"short\0")])
     refused = gamedata.overlay_hotfixes(bad, BUILD, tables.get, tables=ITEMS).report().refused
@@ -171,7 +173,7 @@ def test_other_refusals_constructed(tables: dict[str, Path], tmp_path: Path) -> 
     # Every table with a layout, by default: TraitNodeEntry is not given here.
     default = gamedata.overlay_hotfixes(good, BUILD, tables.get).report()
     assert default.refused == (
-        "the game table TraitNodeEntry of 1.60.1.71037 is not in wowlab's cache"
+        "the game table TraitNodeEntry of 1.60.1.71037 is not in battlehoned's cache"
     )
 
 
@@ -215,7 +217,7 @@ def test_too_many_rows_of_one_table_refuse_the_overlay_constructed(
     ).report()
     assert not report.applied
     assert report.refused == (
-        "the hotfix cache holds 3 ItemSparse records, more than the 2 wowlab reads"
+        "the hotfix cache holds 3 ItemSparse records, more than the 2 battlehoned reads"
     )
 
 

@@ -1,7 +1,7 @@
 """Long paths on Windows: the readers and writers M13-15 left on plain paths (M13-44).
 
 M13-15 routed `guard`, `snapshot`, `layout` and `install` through
-`wowlab_core.longpath`; the review of #247 listed the modules that still
+`battlehoned.longpath`; the review of #247 listed the modules that still
 handed the system a plain path, so on Windows, with `LongPathsEnabled` off,
 each failed past the 240-character plain limit: `profiles`, `luadata`'s
 sibling reads, `pathfacts`, `gaps`, `addoninstall`, `combatlog.find_logs` and
@@ -27,7 +27,7 @@ Two parts:
   call reaches the file. They skip off Windows, and skip on Windows where
   plain long paths work in this process (`LongPathsEnabled` = 1, the runner
   image's default); the `long-paths` step of `windows.yml` turns the setting
-  off and runs this module with `WOWLAB_EXPECT_LONG_PATHS_OFF=1`, where a
+  off and runs this module with `BATTLEHONED_EXPECT_LONG_PATHS_OFF=1`, where a
   process in which plain long paths work is a failure, never a skip.
   `test_constructed_windows_refuses_the_plain_paths_of_the_deep_install`
   shows the operating system refusing the plain paths, which is why each
@@ -58,7 +58,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner, Result
 
-from wowlab_core import (
+from battlehoned import (
     addoninstall,
     cli,
     combatlog,
@@ -69,7 +69,7 @@ from wowlab_core import (
     pathfacts,
     profiles,
 )
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -91,7 +91,7 @@ THEIRS = b'LabLongPathMergeDB = {\n["kept"] = 1,\n["added"] = 2,\n}\n'  # constr
 SOURCE = Path(__file__).resolve().parents[3] / "lab" / "addon" / "WowLab"
 
 MAX_PATH = 260  # UTF-16 units, the terminator included
-EXPECT_OFF = "WOWLAB_EXPECT_LONG_PATHS_OFF"
+EXPECT_OFF = "BATTLEHONED_EXPECT_LONG_PATHS_OFF"
 ON_WINDOWS = sys.platform == "win32"
 EXTENDED = "\\\\?\\"  # the prefix `longpath.plain` strips; never in the Lab's output
 REFUSED = {2, 3, 206}  # ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_FILENAME_EXCED_RANGE
@@ -175,7 +175,7 @@ def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         raise AssertionError("no test in this module may ask wago.tools anything")
 
     monkeypatch.setattr(cli, "_open_gamedata", no_network)
-    data = tmp_path / "data" / "wowlab"
+    data = tmp_path / "data" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     return data / "store"
@@ -432,7 +432,7 @@ def test_constructed_char_list_refused_row_advice_names_the_root_plainly(
     build: Callable[[bool], Tree], json_out: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A row refused on the listing's total size bound ends with the
-    `wowlab char show --root ...` command that reads it alone; with the root
+    `battlehoned char show --root ...` command that reads it alone; with the root
     handed over in `\\\\?\\` form that command names it plainly (M13-58).
     The 1-byte bound is constructed, so every file is over it."""
     survey = labaddon.survey
@@ -445,7 +445,7 @@ def test_constructed_char_list_refused_row_advice_names_the_root_plainly(
     extra = ["--json"] if json_out else []
     plain = _same_both_ways(lambda root, _f: ["char", "list", "--root", str(root), *extra], tree)
     assert plain.exit_code == 1, (plain.stdout, plain.stderr)
-    assert "wowlab char show --root" in plain.stdout, plain.stdout
+    assert "battlehoned char show --root" in plain.stdout, plain.stdout
 
 
 @pytest.mark.parametrize("install_flag", [False, True], ids=["flavor", "install"])
@@ -764,7 +764,7 @@ def test_constructed_windows_char_list_refused_row_advice_past_max_path(
     assert all(c.error is None for c in report.characters if c.no_lab_record is not None)
     for row in rows:
         assert row.error is not None and "total size bound" in row.error, row
-        assert "wowlab char show --root" in row.error and str(deep.root) in row.error, row
+        assert "battlehoned char show --root" in row.error and str(deep.root) in row.error, row
 
 
 # gaps

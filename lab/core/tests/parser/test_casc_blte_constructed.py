@@ -38,8 +38,8 @@ from _casc_build import (
     z_block,
 )
 
-from wowlab_core import casc
-from wowlab_core.install import read_install
+from battlehoned import casc
+from battlehoned.install import read_install
 
 pytestmark = pytest.mark.parser
 
@@ -99,7 +99,7 @@ def test_an_e_block_is_refused_with_its_key_name_constructed() -> None:
     # The key name is stored little-endian; key lists print it as a number.
     assert caught.value.key_name == "50505078126ACB3E"
     assert (caught.value.block, caught.value.cipher) == (1, "S")
-    assert "wowlab does not decrypt" in str(caught.value)
+    assert "battlehoned does not decrypt" in str(caught.value)
     assert isinstance(caught.value, casc.CascError)
 
 

@@ -7,7 +7,7 @@ recorded example and the same final check as every outside link, and a
 player's own `twink.toml` changes only the class and race words.
 
 Graded on the template's example (rebuilt byte for byte; it is marked
-[verify]: the owner's browser history gave the shape, and wowlab never
+[verify]: the owner's browser history gave the shape, and battlehoned never
 opens forevertwinking.com, whose terms bar automated agents) and on
 constructed hostile words and levels (labelled `constructed`, L8). No
 network.
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import links, twink
+from battlehoned import links, twink
 
 FOREVER = "1.60.1.70888"  # a launch client's version (the macos-70888 fixture's)
 SITES = links.load_link_sites()

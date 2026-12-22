@@ -2,7 +2,7 @@
 """Constructed store from the M11-03 capture (test_cli's fixtures): a link
 planted in place of a manifest, pointing at a readable file outside the
 store. `snap gc` refuses (right), but its new M19-12 sentence says
-"`wowlab snap rm <full id> --break-undo` removes it", and `snap rm` of that
+"`battlehoned snap rm <full id> --break-undo` removes it", and `snap rm` of that
 full id with `--break-undo` refuses the link. The refusal must not point at
 a command that will refuse. Positive control: for a manifest cut short
 (constructed), the same advice is true and `snap rm` removes it."""

@@ -91,7 +91,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 
 def _load_m10_11t_graders() -> types.ModuleType:
@@ -1078,7 +1078,7 @@ def test_constructed_target_root_that_overlaps_the_store_is_refused(
     source = make_install(world / "Source WoW", SOURCE_FOLDER, source_files(SRC_ACCOUNT))
     if overlap == "store-inside-the-target-root":
         target_root = world / "Target WoW"
-        store = SnapshotStore(target_root / "wowlab-store")
+        store = SnapshotStore(target_root / "battlehoned-store")
     else:
         store = SnapshotStore(world / "store")
         target_root = store.path / "Target WoW"

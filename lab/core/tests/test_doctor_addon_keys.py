@@ -1,4 +1,4 @@
-"""`wowlab doctor` names each addon site's key: set or not, and where, never
+"""`battlehoned doctor` names each addon site's key: set or not, and where, never
 the key (M25-24, ADR-0043 consequences).
 
 The user's folders are redirected into `tmp_path`, so the key folder is the
@@ -19,7 +19,7 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import addonfetch, cli, install
+from battlehoned import addonfetch, cli, install
 
 CAPTURE = Path(__file__).resolve().parent / "fixtures" / "macos"
 TOKEN = "ghp_" + "z" * 36  # constructed
@@ -70,7 +70,7 @@ def test_no_key_says_so_and_names_the_command_constructed(root: Path) -> None:
     text, report = _doctor(root)
     assert _line(text) == (
         "Addon updates: no GitHub key is kept, which is optional "
-        f"(`wowlab addons key set github` keeps one in {_where()})"
+        f"(`battlehoned addons key set github` keeps one in {_where()})"
     )
     assert report["addon_keys"] == [
         {
@@ -105,10 +105,10 @@ def test_a_key_others_can_read_is_a_problem_constructed(root: Path) -> None:
     assert key["key_state"] == "readable_by_others" and key["key_set"] is True
     assert any(
         "other users of this computer can read the GitHub key's file" in p
-        and "`wowlab addons key set github`" in p
+        and "`battlehoned addons key set github`" in p
         for p in report["problems"]
     )
-    assert "can read its file, so wowlab does not use it" in _line(text)
+    assert "can read its file, so battlehoned does not use it" in _line(text)
 
 
 def test_a_damaged_key_file_is_unusable_constructed(root: Path) -> None:
@@ -121,7 +121,7 @@ def test_a_damaged_key_file_is_unusable_constructed(root: Path) -> None:
     [key] = report["addon_keys"]
     assert key["key_state"] == "unusable"
     assert any("the GitHub key's file cannot be used" in p for p in report["problems"])
-    assert "wowlab cannot use it" in _line(text)
+    assert "battlehoned cannot use it" in _line(text)
 
 
 def test_the_redacted_report_hides_the_folder_constructed(root: Path) -> None:

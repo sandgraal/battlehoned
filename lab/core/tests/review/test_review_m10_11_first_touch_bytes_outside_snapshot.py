@@ -5,7 +5,7 @@ restores the pre-write snapshot of the most recent transaction.
 
 If a file changes on disk inside the transaction body, after the pre-write
 snapshot and before `tx.write` first touches it (the client started after
-the enter-time check, or a second wowlab process committed its own
+the enter-time check, or a second battlehoned process committed its own
 transaction), the gate overwrites those bytes, the transaction commits, and
 the overwritten bytes are held nowhere: not in the pre-write snapshot, not in
 the store. `undo()` then refuses, because the snapshot does not hold the
@@ -38,8 +38,8 @@ import psutil
 import pytest
 from pydantic import BaseModel
 
-from wowlab_core import guard
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import guard
+from battlehoned.snapshot import SnapshotStore
 
 FLAVOR_FOLDER = "_retail_"  # tests may name a flavor folder (L6)
 CONFIG = "WTF/Config.wtf"
@@ -76,7 +76,7 @@ class _Bystander:
 @pytest.fixture(autouse=True)
 def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     bystander = _Bystander(str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([bystander]))

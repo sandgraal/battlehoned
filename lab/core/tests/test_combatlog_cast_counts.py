@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog
+from battlehoned import combatlog
 
 LOG = Path(__file__).resolve().parent / "fixtures/macos/forever/Logs/WoWCombatLog-040126_021630.txt"
 HEADER = "4/1/2026 02:16:30.666-4  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,BUILD_VERSION,1.60.1,PROJECT_ID,18"

@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -92,13 +92,13 @@ def test_forget_drops_what_the_log_gave_constructed(make: Any, owner: Any) -> No
     assert TAY.encode() not in env.db().read_bytes()
 
 
-# ─── the schema-5 step re-reads launch logs an earlier wowlab keyed ──────────
+# ─── the schema-5 step re-reads launch logs an earlier battlehoned keyed ──────────
 
-OLD_TAY = "Tay-SoulrendRoleplayPvP"  # how schema 4's wowlab keyed the four-part name
+OLD_TAY = "Tay-SoulrendRoleplayPvP"  # how schema 4's battlehoned keyed the four-part name
 
 
 def _as_schema_4_with_old_keys(env: Env) -> None:
-    """Rewrite the database as the schema-4 wowlab left it after reading the
+    """Rewrite the database as the schema-4 battlehoned left it after reading the
     same log: no `log_names`, user_version 4, and the four-part name keyed
     `<First>-<Second><Realm>` (second name and realm run together, spaces
     dropped). The read state keeps the raw unit names, as it always has."""

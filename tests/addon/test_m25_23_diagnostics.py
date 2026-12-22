@@ -27,7 +27,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import test_lab_addon as g
-
 from wowlab_core import labaddon
 
 DIAG = g.ADDON / "Diagnostics.lua"

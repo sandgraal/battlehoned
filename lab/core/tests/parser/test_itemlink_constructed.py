@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import itemlink
+from battlehoned import itemlink
 
 pytestmark = pytest.mark.parser
 

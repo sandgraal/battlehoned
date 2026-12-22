@@ -1,4 +1,4 @@
-"""`wowlab_core.crewdb` and `wowlab crew sync` (M20-01, docs/LAB_PLAN.md
+"""`battlehoned.crewdb` and `battlehoned crew sync` (M20-01, docs/LAB_PLAN.md
 §21.3, ADR-0039). CONSTRUCTED INPUT, every byte: each crew book is built at
 run time by `parser/_crew_build.py` (ADR-0036 term 3: no real crew record
 enters the repository) inside a copy of the captured install
@@ -29,7 +29,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, crewdb, crewedit, guard, install, snapshot
+from battlehoned import cli, crewbook, crewdb, crewedit, guard, install, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -149,8 +149,8 @@ class Env:
 
 @pytest.fixture
 def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., Env]]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -228,7 +228,7 @@ def before_schema_8(conn: sqlite3.Connection) -> None:
 def before_schema_7(conn: sqlite3.Connection) -> None:
     """Drop what schema 7 added to `players` (M21-12), and what every later
     schema added (`before_schema_8`), inside the caller's transaction, so
-    the database is as an older wowlab left it."""
+    the database is as an older battlehoned left it."""
     before_schema_8(conn)
     for column in SCHEMA_7_COLUMNS:
         conn.execute(f"ALTER TABLE players DROP COLUMN {column}")
@@ -371,7 +371,7 @@ def test_a_copy_is_kept_before_a_schema_change_constructed(
     env = make(_three())
     env.sync()
     before = env.db().read_bytes()
-    # One schema past this wowlab's (M20-12 made it 3, M20-18 4, M21-02 5,
+    # One schema past this battlehoned's (M20-12 made it 3, M20-18 4, M21-02 5,
     # M22-22 6, M21-12 7, M22-02 8, M22-15 9, M22-12 10, M24-02 11).
     monkeypatch.setattr(crewdb, "SCHEMA", 12)
     monkeypatch.setitem(crewdb._MIGRATIONS, (11, 1), "CREATE TABLE later (x INTEGER) STRICT")
@@ -394,7 +394,7 @@ def test_a_copy_is_kept_before_a_schema_change_constructed(
         conn.close()
 
 
-def test_a_database_from_a_newer_wowlab_is_refused_and_not_written_constructed(
+def test_a_database_from_a_newer_battlehoned_is_refused_and_not_written_constructed(
     make: Any,
 ) -> None:
     env = make(_three())
@@ -407,7 +407,10 @@ def test_a_database_from_a_newer_wowlab_is_refused_and_not_written_constructed(
     for args in (("crew", "list"), ("crew", "sync"), ("crew", "show", KEY_A)):
         result = env.run(*args)
         assert result.exit_code == 1, args
-        assert "written by a newer wowlab" in result.stderr and "update wowlab" in result.stderr
+        assert (
+            "written by a newer battlehoned" in result.stderr
+            and "update battlehoned" in result.stderr
+        )
     assert env.db().read_bytes() == before
     assert len(crewdb.copies(FLAVOR, ACCOUNT)) == 0
 
@@ -420,7 +423,7 @@ def test_a_file_that_is_not_a_crew_database_is_refused_constructed(make: Any) ->
     conn.close()
     before = env.db().read_bytes()
     result = env.run("crew", "list")
-    assert result.exit_code == 1 and "is not a crew database wowlab made" in result.stderr
+    assert result.exit_code == 1 and "is not a crew database battlehoned made" in result.stderr
     assert env.db().read_bytes() == before
 
 
@@ -448,10 +451,10 @@ def test_the_path_is_refused_when_it_would_resolve_outside_crew_constructed(
     crew = snapshot.user_data_dir() / "crew"
     crew.mkdir(parents=True)
     (crew / FLAVOR).symlink_to(outside, target_is_directory=True)
-    with pytest.raises(crewdb.CrewDbError, match="would lead outside wowlab's crew folder"):
+    with pytest.raises(crewdb.CrewDbError, match="would lead outside battlehoned's crew folder"):
         crewdb.database_path(FLAVOR, ACCOUNT)
     result = env.run("crew", "list")
-    assert result.exit_code == 1 and "outside wowlab's crew folder" in result.stderr
+    assert result.exit_code == 1 and "outside battlehoned's crew folder" in result.stderr
     assert list(outside.iterdir()) == []
 
 
@@ -775,7 +778,7 @@ def test_a_restored_book_is_held_until_a_sync_by_hand_constructed(make: Any) -> 
     assert env.db_sha() == before
     result = env.run("crew", "list")
     assert result.exit_code == 0
-    assert "wowlab put WowLab.lua back since the last sync" in result.stdout
+    assert "battlehoned put WowLab.lua back since the last sync" in result.stdout
     assert "grouped 4 times" in result.stdout  # answered from the database as it was
     report = cli.CrewReport.model_validate_json(env.run("crew", "list", "--json").stdout)
     assert report.sync is not None and report.sync.state == "held"
@@ -832,7 +835,7 @@ def test_a_new_book_after_the_old_was_lost_is_held_once_then_syncs_constructed(
     env.save(book({KEY_D: player(met=1)}, started=T1))  # the addon started a new book
     outcome = env.sync()
     assert outcome.state == "held" and outcome.held == ["other_book"]
-    assert "is not the one wowlab's crew database was filled from" in outcome.words
+    assert "is not the one battlehoned's crew database was filled from" in outcome.words
     done = env.run("crew", "sync", input="y\n")
     assert done.exit_code == 0, done.output
     env.save(book({KEY_D: player(met=2)}, started=T1))
@@ -880,7 +883,7 @@ def test_a_forget_leaves_the_key_in_no_database_file_free_page_or_copy_construct
     assert all(KEY_C.encode() in data for _, data in _all_db_bytes(env))
     result = env.run("crew", "forget", KEY_C, "--yes")
     assert result.exit_code == 0, result.output
-    assert "nor wowlab's crew database or its copies" in result.stdout
+    assert "nor battlehoned's crew database or its copies" in result.stdout
     files = _all_db_bytes(env)
     assert len(files) == 3  # the database and both copies, rewritten
     for name, data in files:
@@ -903,10 +906,10 @@ def test_the_forget_plan_says_what_undo_brings_back_and_what_it_cannot_construct
     plan = env.run("crew", "forget", KEY_A, input="")
     assert plan.exit_code == 1
     flat = " ".join(plan.stdout.split())
-    assert "remove them from wowlab's crew database and every copy it keeps" in flat
+    assert "remove them from battlehoned's crew database and every copy it keeps" in flat
     assert "bring them back into WowLab.lua" in flat
     assert "the history the database held" in flat and "is gone for good" in flat
-    assert "Backups your system made of wowlab's folder" in flat
+    assert "Backups your system made of battlehoned's folder" in flat
     assert KEY_A in env.rows()  # declined: nothing changed
 
 
@@ -1058,7 +1061,7 @@ def test_a_second_install_root_is_refused_until_adopted_constructed(make: Any) -
     assert "crew sync --adopt" in outcome.words and os.path.realpath(first.root) in outcome.words
     assert first.db_sha() == before
     listed = second.run("crew", "list")
-    assert listed.exit_code == 0 and "run `wowlab crew sync --adopt`" in listed.stdout
+    assert listed.exit_code == 0 and "run `battlehoned crew sync --adopt`" in listed.stdout
     assert second.run("crew", "sync").exit_code == 1
     assert first.db_sha() == before
     adopted = second.run("crew", "sync", "--adopt", input="y\n")
@@ -1099,7 +1102,7 @@ def test_a_renamed_flavor_folder_is_refused_until_adopted_constructed(make: Any)
     assert {r.key for r in crewdb.read("_renamed_", ACCOUNT)} == {KEY_A, KEY_B, KEY_C}
 
 
-def test_adopt_never_merges_and_takes_only_wowlabs_files_constructed(make: Any) -> None:
+def test_adopt_never_merges_and_takes_only_battlehoneds_files_constructed(make: Any) -> None:
     env = make(_three())
     env.sync()
     data, parsed = env.data(), env.book()
@@ -1379,11 +1382,11 @@ def test_only_the_crew_commands_import_crewdb() -> None:
 
     code = (
         "import importlib, pkgutil, sys\n"
-        "import wowlab_core.cli as cli\n"
+        "import battlehoned.cli as cli\n"
         "for m in pkgutil.iter_modules(cli.__path__):\n"
         "    if m.name not in ('_cmd_crew', '_cmd_crewsend'):\n"
-        "        importlib.import_module('wowlab_core.cli.' + m.name)\n"
-        "print('wowlab_core.crewdb' in sys.modules)\n"
+        "        importlib.import_module('battlehoned.cli.' + m.name)\n"
+        "print('battlehoned.crewdb' in sys.modules)\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, timeout=120, check=True
@@ -1406,7 +1409,7 @@ def test_crewdb_imports_no_network_module_and_nothing_of_db2lake() -> None:
 
 def test_crew_help_names_the_database() -> None:
     result = runner.invoke(cli.app, ["crew", "--help"], terminal_width=200)
-    assert "wowlab's own crew database" in " ".join(result.stdout.split())
+    assert "battlehoned's own crew database" in " ".join(result.stdout.split())
     sync_help = runner.invoke(cli.app, ["crew", "sync", "--help"], terminal_width=200)
     assert sync_help.exit_code == 0 and "--adopt" in sync_help.stdout
 
@@ -1420,7 +1423,7 @@ def test_a_database_file_with_a_second_hard_link_is_refused_constructed(
     os.link(env.db(), other)
     before = other.read_bytes()
     env.save(_three(met_a=6))
-    with pytest.raises(crewdb.CrewDbError, match="is not a crew database wowlab made"):
+    with pytest.raises(crewdb.CrewDbError, match="is not a crew database battlehoned made"):
         env.sync()
     assert other.read_bytes() == before
 
@@ -1430,7 +1433,7 @@ def test_a_database_file_with_a_second_hard_link_is_refused_constructed(
 _KILLED_COPY = """
 import os, sys
 from pathlib import Path
-from wowlab_core import crewbook, crewdb
+from battlehoned import crewbook, crewdb
 target = crewdb.Target.model_validate_json(sys.argv[1])
 data = Path(sys.argv[2]).read_bytes()
 def killed(self, other):
@@ -1505,7 +1508,7 @@ def test_a_sync_that_read_the_book_before_a_forget_does_not_bring_the_player_bac
     stale_data, stale_book, target = env.data(), env.book(), env.target()
     assert env.run("crew", "forget", KEY_A, "--yes").exit_code == 0
     outcome = crewdb.sync(target, stale_data, stale_book, reread=env.data)
-    assert outcome.state == "skipped" and "changed while wowlab was syncing" in outcome.words
+    assert outcome.state == "skipped" and "changed while battlehoned was syncing" in outcome.words
     assert KEY_A not in env.rows()
     assert KEY_A.encode() not in env.db().read_bytes()
 
@@ -1524,7 +1527,9 @@ def test_a_forget_waits_for_the_database_lock_before_it_writes_constructed(
     finally:
         other.execute("ROLLBACK")
         other.close()
-    assert result.exit_code == 1 and "Another wowlab is using the crew database" in result.stderr
+    assert (
+        result.exit_code == 1 and "Another battlehoned is using the crew database" in result.stderr
+    )
     assert env.data() == before and guard.history() == records  # nothing written
     assert KEY_A in env.rows()
 
@@ -1558,7 +1563,7 @@ def test_a_forget_cleans_the_copy_a_schema_change_makes_on_its_open_constructed(
 ) -> None:
     env = make(_three())
     env.sync()
-    monkeypatch.setattr(crewdb, "SCHEMA", 12)  # one past this wowlab's
+    monkeypatch.setattr(crewdb, "SCHEMA", 12)  # one past this battlehoned's
     monkeypatch.setitem(crewdb._MIGRATIONS, (11, 1), "CREATE TABLE later (x INTEGER) STRICT")
     monkeypatch.setitem(crewdb._SQL_SET_VERSION, 12, "PRAGMA user_version = 12")
     monkeypatch.setattr(crewdb, "read", lambda *a, **k: [])  # the forget's first open migrates
@@ -1651,7 +1656,7 @@ def test_forget_all_racing_a_sync_leaves_no_copy_constructed(
     ran = _forget_before_the_lock(monkeypatch, None)
     outcome = env.sync()
     assert ran and outcome.state == "skipped"
-    assert outcome.words.startswith("wowlab's crew database was deleted or replaced")
+    assert outcome.words.startswith("battlehoned's crew database was deleted or replaced")
     for f in _crew_files():  # nothing made again, nothing holds the key
         assert KEY_A.encode() not in f.read_bytes(), f
     assert not os.path.lexists(env.db()) and crewdb.copies(FLAVOR, ACCOUNT) == []
@@ -1723,7 +1728,7 @@ def test_forget_all_racing_a_sync_on_windows_empties_the_held_file_constructed(
     ran = _forget_before_the_lock(monkeypatch, None)
     outcome = env.sync()
     assert refused and ran and outcome.state == "skipped", outcome.words
-    assert outcome.words.startswith("wowlab's crew database was deleted or replaced")
+    assert outcome.words.startswith("battlehoned's crew database was deleted or replaced")
     for f in _crew_files():
         assert KEY_A.encode() not in f.read_bytes(), f
     assert not os.path.lexists(env.db()) and crewdb.copies(FLAVOR, ACCOUNT) == []
@@ -1754,4 +1759,6 @@ def test_the_cli_says_a_plain_sentence_when_the_database_goes_mid_sync_construct
     result = env.run("crew", "list")
     assert result.exit_code == 0, result.output
     assert "Traceback" not in result.output
-    assert "wowlab's crew database was deleted or replaced while this sync ran" in result.stdout
+    assert (
+        "battlehoned's crew database was deleted or replaced while this sync ran" in result.stdout
+    )

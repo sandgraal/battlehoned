@@ -1,4 +1,4 @@
-"""Graders for `wowlab sv merge` and `wowlab_core.svmerge` (docs/LAB_PLAN.md §13.4, M11-09T).
+"""Graders for `battlehoned sv merge` and `battlehoned.svmerge` (docs/LAB_PLAN.md §13.4, M11-09T).
 
 Written before the implementation (ADR-0013): every test carries one
 `xfail(strict=True)` marker line, which M11-09 deletes and does not otherwise
@@ -28,7 +28,7 @@ changed after a snapshot (`["Enabled"]`, `["filter"]`).
 The interface these graders assume, and where §13.4 leads to it (the gaps
 it leaves are decided here and reported with M11-09T):
 
-Library, `wowlab_core.svmerge` (imported inside each test, so collection
+Library, `battlehoned.svmerge` (imported inside each test, so collection
 works before the module exists):
 
 - `merge(ours, theirs, *, base=None, keys=(), take=None) -> MergeResult`,
@@ -36,7 +36,7 @@ works before the module exists):
   target; theirs: the source"; `base` present is the three-way merge, absent
   the two-way one. `keys` holds `--key` strings; `take` is `"ours"`,
   `"theirs"` or `None` (`--take`).
-- A `--key` string is a path in `wowlab sv dump --path` syntax
+- A `--key` string is a path in `battlehoned sv dump --path` syntax
   (`Var.key[3]["some key"]`), or `SRC=DST`: theirs' subtree at `SRC` copied to
   `DST` in ours. A copy within one file (§13.4: per-character settings kept
   in the account file) is `merge(doc, doc, keys=["SRC=DST"])`, and on the CLI
@@ -44,7 +44,7 @@ works before the module exists):
 - `MergeResult.document`: the merged document, which is ours where nothing is
   taken. `.conflicts`, `.taken`: items with `.path`. `.absent`: items with
   `.path` and `.missing_from` (`"ours"` or `"theirs"`). A path is spelled as
-  `wowlab sv dump` prints it: `WowLabCharDB["probe"]["loads"]`, `[n]` for a
+  `battlehoned sv dump` prints it: `WowLabCharDB["probe"]["loads"]`, `[n]` for a
   number key or a positional entry (the Lua key it loads as).
 - Tables on both sides are merged key by key. A conflict is a leaf: a scalar,
   or a key holding a table on one side and a scalar on the other. A key on one
@@ -54,7 +54,7 @@ works before the module exists):
 - Unchanged nodes keep their bytes, keys keep ours' order, taken numbers keep
   theirs' text, and taken nodes are laid out in ours' style when serialized.
 
-CLI, `wowlab sv merge FILE [--from CHARACTER|SNAPSHOT] --into CHARACTER
+CLI, `battlehoned sv merge FILE [--from CHARACTER|SNAPSHOT] --into CHARACTER
 [--base SNAPSHOT] [--key PATH|SRC=DST]... [--take ours|theirs]
 [--force-loader-check] [--yes] [--json]`:
 
@@ -122,7 +122,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, luadata
+from battlehoned import cli, guard, luadata
 
 ACCT = f"WTF/Account/{ACCOUNT}"
 CHAR_A = "Labchard-Labrealmg"  # level 13, probe.loads = 4 (M11-03)
@@ -160,14 +160,14 @@ def _under_probe(path: str) -> bool:
 
 
 def _svmerge() -> ModuleType:
-    return importlib.import_module("wowlab_core.svmerge")
+    return importlib.import_module("battlehoned.svmerge")
 
 
 # ─── helpers: expectations computed from the documents, not from a merge ─────
 
 
 def _path(head: str, *steps: object) -> str:
-    """A key path as `wowlab sv dump` spells it."""
+    """A key path as `battlehoned sv dump` spells it."""
     out = head
     for step in steps:
         out += f"[{step}]" if isinstance(step, int) else f'["{step}"]'

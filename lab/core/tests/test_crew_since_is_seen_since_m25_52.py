@@ -17,7 +17,7 @@ import pytest
 import test_crew_paging as paging
 from test_crew_paging import Book, N
 
-from wowlab_core.cli import _cmd_crew
+from battlehoned.cli import _cmd_crew
 
 big = paging.big
 

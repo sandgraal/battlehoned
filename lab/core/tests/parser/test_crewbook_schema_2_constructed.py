@@ -36,7 +36,7 @@ from _crew_build import (
     probe_run,
 )
 
-from wowlab_core import crewbook, crewcount, crewedit, luadata
+from battlehoned import crewbook, crewcount, crewedit, luadata
 
 pytestmark = pytest.mark.parser
 
@@ -202,7 +202,7 @@ def test_constructed_a_schema_4_book_is_still_refused_with_its_number() -> None:
     # refused.
     with pytest.raises(crewbook.CrewBookError) as caught:
         crewbook.parse_book(account_file(book({KEY_A: player()}, schema=5)))
-    assert "book version 5; this wowlab reads versions 1, 2, 3 and 4" in str(caught.value)
+    assert "book version 5; this battlehoned reads versions 1, 2, 3 and 4" in str(caught.value)
 
 
 # ─── the probe block: fixed names and values only ────────────────────────────
@@ -284,7 +284,7 @@ OTHER = "invented_unknown_field"
 
 
 def _full(**more: Any) -> bytes:
-    """A schema 2 book with every field §21.2 adds and one this wowlab does
+    """A schema 2 book with every field §21.2 adds and one this battlehoned does
     not know, in the book and in a match."""
     return _book2(
         {KEY_A: player(**PVP), KEY_B: player(note=NOTE), KEY_C: player(), KEY_D: player()},
@@ -397,7 +397,7 @@ def _entry(key: str) -> bytes:
 
 
 def test_constructed_a_schema_1_book_keeps_a_matches_field_it_does_not_know() -> None:
-    """At schema 1 `matches` is a field this wowlab does not know: a forget
+    """At schema 1 `matches` is a field this battlehoned does not know: a forget
     leaves it byte for byte, as it leaves any other."""
     data = account_file(book({KEY_A: player()}, schema=1, matches=[match([KEY_A])]))
     out = crewedit.forget(data, [KEY_A])

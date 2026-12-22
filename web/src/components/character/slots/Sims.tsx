@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { CopyButton } from "@/components/character/CopyButton";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
@@ -50,7 +50,7 @@ export async function SimsSlot({ characterId }: { characterId: string }) {
           ) : null}
         </div>
       ) : (
-        <EmptyReport words={[...WOWLAB, "char", "sim-export"]} label="WoWSims export" unreadable={unreadable} />
+        <EmptyReport words={[...BATTLEHONED, "char", "sim-export"]} label="WoWSims export" unreadable={unreadable} />
       )}
     </Panel>
   );

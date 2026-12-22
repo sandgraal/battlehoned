@@ -37,8 +37,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install, profiles, wtfdiff
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, guard, install, profiles, wtfdiff
+from battlehoned.snapshot import Manifest
 
 ACC = f"WTF/Account/{ACCOUNT}"
 CHAR = f"{ACC}/1/{CHARACTER}"
@@ -67,7 +67,7 @@ SCOPE = (
 CHANGED_SINCE = (
     "      (changed since that transaction, probably by the game at logout or /reload: the "
     "lines below compare what is on disk now with what undo puts back, and include those "
-    "later changes; undo replaces those changes, but keeps a copy first, and running wowlab "
+    "later changes; undo replaces those changes, but keeps a copy first, and running battlehoned "
     "undo again next, before you play, brings them back)"
 )
 GLOBAL_CVAR = '      CVar useTargetFPS: "0" -> "1"'
@@ -434,14 +434,14 @@ def test_the_login_caveat_text() -> None:
     assert cli._RELOGIN == (
         "The client reads the *-cache files at login. The server may replace binds, macros "
         "and account or character settings at login when their sync setting is on (see "
-        "wowlab doctor); it may also replace other *-cache files then, and under which "
+        "battlehoned doctor); it may also replace other *-cache files then, and under which "
         "setting is not yet known."
     )
     assert cli._RESTART == "The next time you start the client, it reads Config.wtf again."
     assert cli._RESTART_RELOGIN == (
         "The next time you start the client, it reads Config.wtf again; it reads the other "
         "files at login. The server may replace binds, macros and account or character "
-        "settings at login when their sync setting is on (see wowlab doctor); it may also "
+        "settings at login when their sync setting is on (see battlehoned doctor); it may also "
         "replace other *-cache files then, and under which setting is not yet known."
     )
     assert profiles.LOGIN_NOTE == (
@@ -623,26 +623,26 @@ OTHER_LINES = {
         b"bind Q MULTIACTIONBAR1BUTTON1\r\n",
         b"constructed other line\r\nbind Q MULTIACTIONBAR1BUTTON1\r\n",
         "      other lines differ too (for example a binding mode or modifier line), which "
-        "wowlab does not read by name",
+        "battlehoned does not read by name",
     ),
     "macros": (
         b'VER 3 0000000000000001 " " "134400"\r\n/say constructed\r\nEND\r\n',
         b'VER 3 0000000000000001 " " "134400"\r\n/say constructed\r\nEND\r\nconstructed\r\n',
-        "      other lines differ too (lines outside any macro wowlab can read), which "
-        "wowlab does not read by name",
+        "      other lines differ too (lines outside any macro battlehoned can read), which "
+        "battlehoned does not read by name",
     ),
     "cvars": (
         b'SET useTargetFPS "0"\r\n',
         # A setting typed in by hand: the client may read it, the parser does not.
         b'SET useTargetFPS "0"\r\nset useTargetFPS 1\r\n',
         "      other lines differ too (lines not in the game's usual setting form, such as a "
-        "setting typed in by hand), which wowlab does not read by name",
+        "setting typed in by hand), which battlehoned does not read by name",
     ),
 }
 
 
 def test_every_kind_names_its_own_other_lines_constructed() -> None:
-    """The example of a line wowlab does not read by name fits the file:
+    """The example of a line battlehoned does not read by name fits the file:
     no binding under a macros or a CVar file."""
     assert set(OTHER_LINES) == set(typing.get_args(wtfdiff.Kind))
     for kind, (before, after, line) in OTHER_LINES.items():

@@ -1,6 +1,6 @@
 # Machine setup
 
-wowlab targets machines without a system package manager. Every tool below
+battlehoned targets machines without a system package manager. Every tool below
 installs into the user's home directory from a verified release artifact.
 On Homebrew, apt or winget, install the same versions your own way.
 
@@ -57,7 +57,7 @@ Then:
 ```bash
 make setup    # uv sync --frozen, git hooks via core.hooksPath, pre-commit hook envs, .env
 make ci       # lint, Lua lint, the whole suite (parser and hook tests included), hook tests on 3.9
-uv run wowlab --version
+uv run battlehoned --version
 ```
 
 While you work, `make test-fast` runs the suite without the review probes
@@ -85,20 +85,20 @@ installs under Wine, Lutris or Proton, set the install root, the directory
 that holds `.build.info`:
 
 ```bash
-export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"
+export BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft"
 ```
 
-On Windows, in PowerShell: `$env:WOWLAB_WOW_ROOT = "D:\Games\World of Warcraft"`
-(this window only), or `setx WOWLAB_WOW_ROOT "D:\Games\World of Warcraft"` for
-new windows. Windows is supported; nobody has yet run wowlab on a real
+On Windows, in PowerShell: `$env:BATTLEHONED_WOW_ROOT = "D:\Games\World of Warcraft"`
+(this window only), or `setx BATTLEHONED_WOW_ROOT "D:\Games\World of Warcraft"` for
+new windows. Windows is supported; nobody has yet run battlehoned on a real
 Windows PC (`docs/INSTALL.md`, "Platforms").
 
 `.env.example` documents the variable; an explicit `--root` argument wins
-over it. There are no credentials anywhere in this project: wowlab reads a
+over it. There are no credentials anywhere in this project: battlehoned reads a
 local install and public game tables, and uploads nothing.
 
-Where wowlab keeps its own data (the snapshot store, the game-table cache):
-the platform user data directory, `platformdirs.user_data_path("wowlab")`.
+Where battlehoned keeps its own data (the snapshot store, the game-table cache):
+the platform user data directory, `platformdirs.user_data_path("battlehoned")`.
 Never inside the install and never inside the repository.
 
 ## GitHub Actions secrets (owner)
@@ -179,6 +179,6 @@ gitignored. A `CLAUDE.local.md` template:
 ```markdown
 # Local notes (not committed)
 - No Homebrew; user binaries in ~/.local/bin (uv, go, gh).
-- WoW install: <path>; flavors present: <list>. WOWLAB_WOW_ROOT is exported in ~/.zshrc.
+- WoW install: <path>; flavors present: <list>. BATTLEHONED_WOW_ROOT is exported in ~/.zshrc.
 - This volume has dropped writes before: verify pushes with `git ls-remote`.
 ```

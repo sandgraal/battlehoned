@@ -25,8 +25,8 @@ from typing import BinaryIO
 import platformdirs
 import pytest
 
-from wowlab_core import db2lake
-from wowlab_core.db2lake import (
+from battlehoned import db2lake
+from battlehoned.db2lake import (
     Lake,
     LakeError,
     LakeLocationError,
@@ -35,7 +35,7 @@ from wowlab_core.db2lake import (
     attach_alias,
     default_lake_dir,
 )
-from wowlab_core.gamedata import GameData
+from battlehoned.gamedata import GameData
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 B70058 = "1.60.1.70058"
@@ -880,7 +880,7 @@ def test_constructed_a_symlink_loop_is_refused(tmp_path: Path) -> None:
 
 
 def test_the_default_lake_directory_is_under_user_data() -> None:
-    assert default_lake_dir() == platformdirs.user_data_path("wowlab") / "db2lake"
+    assert default_lake_dir() == platformdirs.user_data_path("battlehoned") / "db2lake"
 
 
 def test_lake_files_are_named_by_build_under_the_lake_directory(tmp_path: Path) -> None:

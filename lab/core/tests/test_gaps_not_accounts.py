@@ -12,7 +12,7 @@ The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 with its flavor folder named as its provenance row says (`_classic_beta_`).
 Every test here is `constructed` (L8): the client's folder, the stray file
 in it, the old-style folder and the links are added by the test to that
-copy. Nothing reads or writes a real install: `WOWLAB_WOW_ROOT` points at
+copy. Nothing reads or writes a real install: `BATTLEHONED_WOW_ROOT` points at
 the copy, and the user data directory is redirected into `tmp_path`.
 """
 
@@ -26,7 +26,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gaps, install, layout
+from battlehoned import cli, gaps, install, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -41,7 +41,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
 
 

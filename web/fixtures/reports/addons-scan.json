@@ -546,7 +546,7 @@
       }
     },
     "notes": [
-      "Calls were not checked against the game's API documentation: wowlab could not read it from this game version's own files (--json says why).",
+      "Calls were not checked against the game's API documentation: battlehoned could not read it from this game version's own files (--json says why).",
       "A flag says what is in an addon's code, not that it is wrong: libraries build code from text on purpose, packed data is normal in a database addon, and many addons set a global or two by design.",
       "Only the addons' .lua files are read, as text; nothing in them is run. Every .lua file in an addon's folder is read, whether or not the addon loads it. XML files are not read: their scripts, the files their <Include> and <Script> lines name, and the globals they or Bindings.xml name, so code that sets a global the XML relies on is flagged although the XML needs it. A function handed to a timer or an OnUpdate script by its name, rather than written in place, is not followed.",
       "Calls such as C_Something.Function() are checked against the API documentation inside this game version's own files. A call is flagged although it works when the game's own interface code adds the function (it is not documented), when another addon or a library the addon carries adds it, or when the code runs only on another game version (behind a version check)."

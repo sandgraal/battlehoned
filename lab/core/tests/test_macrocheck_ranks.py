@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from test_m25_28_macrocheck_subtyped_slots import _load, _raw
 
-from wowlab_core import macrocheck, wtfconfig
+from battlehoned import macrocheck, wtfconfig
 
 SPELLS = (
     ("Heal", 4),

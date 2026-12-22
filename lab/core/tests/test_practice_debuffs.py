@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from test_practice import _HEADER, BETA, DUMMY, FIXTURES, ME, _cast, _entries, _rec, _unit
 
-from wowlab_core import combatlog, practice
+from battlehoned import combatlog, practice
 
 PVP = FIXTURES / "macos-71139" / "forever" / "Logs" / "WoWCombatLog-080227_122158.txt"
 SECOND = "Creature-0-1-1-1-31146-0000000002"

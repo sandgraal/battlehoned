@@ -1,4 +1,4 @@
-"""The companion's full pass (M30-10): the timing in `wowlab_core.companion`.
+"""The companion's full pass (M30-10): the timing in `battlehoned.companion`.
 Constructed: fingerprints are tuples the test changes, the game is a flag."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import companion
+from battlehoned import companion
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 

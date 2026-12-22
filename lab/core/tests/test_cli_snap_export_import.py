@@ -1,4 +1,4 @@
-"""`wowlab snap export` and `wowlab snap import` (M16-04).
+"""`battlehoned snap export` and `battlehoned snap import` (M16-04).
 
 Two sandboxes stand for two computers. Each is the real capture
 (`fixtures/macos/`, copied into `tmp_path` as `test_cli.py` builds it) with
@@ -39,8 +39,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, snaparchive
-from wowlab_core.snapshot import Manifest, SnapshotStore
+from battlehoned import cli, guard, snaparchive
+from battlehoned.snapshot import Manifest, SnapshotStore
 
 CONFIG = "WTF/Config.wtf"
 LAUNCH = "_classic_"  # constructed: the name the launch rename gives the folder
@@ -60,9 +60,9 @@ def _second_computer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: st
     shutil.copytree(CAPTURE / "forever", other / folder)
     config = other / folder / CONFIG
     config.write_bytes(config.read_bytes() + b'SET constructed "later session"\n')
-    data_b = tmp_path / "computer-b" / "userdata" / "wowlab"
+    data_b = tmp_path / "computer-b" / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data_b)
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
     return other
 
 

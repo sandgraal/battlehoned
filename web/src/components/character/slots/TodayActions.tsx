@@ -45,7 +45,7 @@ export function SaveNote({ target, draft, setup }: { target: Target; draft: stri
       {text.includes("\n") ? (
         <div data-testid="note-lines">
           <p className="small">
-            This note has line breaks. wowlab keeps them, but a command with line breaks is not offered to copy. Join
+            This note has line breaks. battlehoned keeps them, but a command with line breaks is not offered to copy. Join
             the lines here, or type the command in your terminal yourself, with the note in quotes.
           </p>
           <button

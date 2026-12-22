@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""`wowlab setup` (M30-02): the whole setup in one command, on the capture-based
+"""`battlehoned setup` (M30-02): the whole setup in one command, on the capture-based
 install and the constructed site of `test_cli_sync`. The game-open check, the
 tray libraries, the login entry and the companion's start are replaced; the
 addon goes into a copy of the fixture install through the real write gate."""
@@ -33,8 +33,8 @@ from test_cli_sync import runner as runner
 from test_cli_sync_setup_line import make
 from test_loginitem import RUN, FakeRegistry
 
-from wowlab_core import cli, companionlock, install, keptroot, loginitem, sync, tray
-from wowlab_core.cli import _cmd_companion, _cmd_setup, _cmd_sync
+from battlehoned import cli, companionlock, install, keptroot, loginitem, sync, tray
+from battlehoned.cli import _cmd_companion, _cmd_setup, _cmd_sync
 
 _ORIGINAL_START = _cmd_setup._start_companion
 _REAL_LOGIN = (loginitem.current, loginitem.command, loginitem.turn_on)
@@ -66,11 +66,11 @@ def quiet(monkeypatch: pytest.MonkeyPatch) -> Companion:
     monkeypatch.setattr(tray, "_platform", lambda: "darwin")
     monkeypatch.setattr(tray, "load", lambda: object())
     monkeypatch.setattr(_cmd_setup.loginitem, "current", lambda: "on" if seen.login_on else None)
-    monkeypatch.setattr(_cmd_setup.loginitem, "command", lambda: ["/x/wowlab", "companion"])
+    monkeypatch.setattr(_cmd_setup.loginitem, "command", lambda: ["/x/battlehoned", "companion"])
 
     def turn_on() -> list[str]:
         seen.login_on = True
-        return ["/x/wowlab"]
+        return ["/x/battlehoned"]
 
     monkeypatch.setattr(_cmd_companion.loginitem, "turn_on", turn_on)
     monkeypatch.setattr(_cmd_setup, "_start_companion", lambda c, g: seen.started.append(c))
@@ -90,7 +90,7 @@ def test_a_first_run_does_every_step_constructed(
     assert addon_dir(root).is_dir() and (addon_dir(root) / "WowLab.toc").is_file()
     assert len(ingests(site)) == 1
     assert sync.read_state().shown is True
-    assert quiet.login_on and quiet.started == [["/x/wowlab", "companion"]]
+    assert quiet.login_on and quiet.started == [["/x/battlehoned", "companion"]]
     assert CODE not in done.output and LINE not in done.output and KEY not in done.output
     for step in ("Step 1 of 5", "Step 2 of 5", "Steps 3 and 4 of 5", "Step 5 of 5"):
         assert step in done.output
@@ -142,7 +142,7 @@ def test_game_not_found_and_no_answer_stops_constructed(
     monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
     done = run(LINE, stdin="")
     assert done.exit_code != 0
-    assert "wowlab setup --root" in done.output
+    assert "battlehoned setup --root" in done.output
     assert site.requests == []
 
 
@@ -194,7 +194,7 @@ def test_no_tray_extra_says_the_one_command_and_succeeds_constructed(
     monkeypatch.setattr(tray, "load", missing)
     done = run(LINE, stdin="y\ny\ny\nn\ny\n")
     assert done.exit_code == 0, done.output
-    assert 'uv tool install --python 3.12 "wowlab[tray]"' in " ".join(done.output.split())
+    assert 'uv tool install --python 3.12 "battlehoned[tray]"' in " ".join(done.output.split())
     assert not quiet.login_on and quiet.started == []
     assert len(ingests(site)) == 1
 
@@ -205,7 +205,7 @@ def test_declining_the_addon_goes_on_constructed(
     done = run(LINE, stdin="n\ny\ny\nn\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert not addon_dir(root).exists()
-    assert "wowlab addon install lab" in done.output
+    assert "battlehoned addon install lab" in done.output
     assert len(ingests(site)) == 1
 
 
@@ -250,7 +250,7 @@ def test_a_typed_windows_folder_in_quotes_with_crlf_is_taken_constructed(
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     # PowerShell quoting for the path with a space in it
-    assert f"wowlab setup --root '{root}'" in said
+    assert f"battlehoned setup --root '{root}'" in said
 
 
 def test_windows_login_writes_the_run_value_and_starts_the_exe_detached_constructed(
@@ -264,7 +264,7 @@ def test_windows_login_writes_the_run_value_and_starts_the_exe_detached_construc
     registry = FakeRegistry()
     tool = tmp_path / "tool bin"
     tool.mkdir()
-    for name in ("python", "wowlab.exe"):
+    for name in ("python", "battlehoned.exe"):
         (tool / name).write_text("", encoding="utf-8")
     monkeypatch.setattr(sys, "executable", str(tool / "python"))
     monkeypatch.setattr(tray, "_platform", lambda: "win32")
@@ -275,9 +275,9 @@ def test_windows_login_writes_the_run_value_and_starts_the_exe_detached_construc
     monkeypatch.setattr(_cmd_companion.loginitem, "turn_on", _REAL_LOGIN[2])
     done = run(LINE, stdin=ALL_YES)
     assert done.exit_code == 0, done.output
-    line = f'"{tool / "wowlab.exe"}" companion --tray'
+    line = f'"{tool / "battlehoned.exe"}" companion --tray'
     assert registry.keys[RUN][loginitem.VALUE] == (line, 1)
-    assert quiet.started == [[str(tool / "wowlab.exe"), "companion", "--tray"]]
+    assert quiet.started == [[str(tool / "battlehoned.exe"), "companion", "--tray"]]
 
 
 def test_windows_starts_the_companion_detached_with_no_console_constructed(
@@ -291,7 +291,7 @@ def test_windows_starts_the_companion_detached_with_no_console_constructed(
 
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(subprocess, "Popen", popen)
-    _ORIGINAL_START(["C:\\tool bin\\wowlab.exe", "companion", "--tray"], tmp_path)
+    _ORIGINAL_START(["C:\\tool bin\\battlehoned.exe", "companion", "--tray"], tmp_path)
     # CREATE_NO_WINDOW and CREATE_NEW_PROCESS_GROUP; never CREATE_NEW_CONSOLE
     # (0x10), a window whose closing stopped the companion (M30-11).
     assert seen["creationflags"] == 0x08000000 | 0x200
@@ -329,7 +329,7 @@ def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_construc
     assert "Nothing is ready to send yet" in said
     assert "Look at an example of a packet first?" in said
     state = sync.read_state()
-    # setup's yes is its own record, tied to this login; `shown` is `wowlab sync`'s
+    # setup's yes is its own record, tied to this login; `shown` is `battlehoned sync`'s
     assert state.shown is False and state.consent is not None and ingests(site) == []
     assert [(r.character, r.scopes) for r in state.consent.rows] == [
         ("1/Sandgraal-Rizzen", ["matches", "gear_talents", "reports"])
@@ -356,7 +356,7 @@ def test_a_no_to_the_consent_changes_nothing_and_says_what_to_do_constructed(
     done = run(LINE, stdin="y\ny\ny\nn\nn\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
-    assert "Run wowlab setup again after you have played" in said
+    assert "Run battlehoned setup again after you have played" in said
     assert sync.read_state().shown is False and not quiet.login_on and quiet.started == []
 
 
@@ -399,7 +399,7 @@ def test_the_sync_setup_line_is_not_rebuilt_into_the_flavor_error_constructed(
     shutil.copytree(root / FOREVER, root / "_retail_")
     done = runner.invoke(cli.app, ["sync", "setup", LINE, "--flavor", "nope"], input="n\n")
     assert LINE not in "".join(done.output.split()) and CODE not in done.output
-    from wowlab_core.cli import _common
+    from battlehoned.cli import _common
 
     shown = _common._with_flavor_lines(install.discover())
     assert "wls1." not in shown and CODE not in shown
@@ -446,10 +446,10 @@ def test_a_crew_book_from_an_old_login_waits_and_the_companion_goes_on_construct
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "its crew book is switched on from before" in said
-    assert "wowlab sync --show" in said and "--off crew" in said
+    assert "battlehoned sync --show" in said and "--off crew" in said
     assert sync.read_state().crew_shown == [] and sync.read_state().shown is True
     matches.append(constructed_match("final"))
-    from wowlab_core.cli import _cmd_companion
+    from battlehoned.cli import _cmd_companion
 
     result = _cmd_companion._one_pass(None, None)
     assert result.sent and not result.stop
@@ -460,7 +460,7 @@ def test_a_crew_book_from_an_old_login_waits_and_the_companion_goes_on_construct
 def test_the_companion_names_what_is_missing_when_nothing_was_agreed_constructed(
     site: Site, root: Path
 ) -> None:
-    from wowlab_core.cli import _cmd_companion
+    from battlehoned.cli import _cmd_companion
 
     result = _cmd_companion._one_pass(None, None)
     assert result.idle and not result.stop and "Finish the setup" in (result.message or "")
@@ -474,7 +474,7 @@ def test_an_unreachable_site_says_what_to_do_next_constructed(
     sync.save_site("https://constructedsite.supabase.co", "sb_publishable_" + "constructed" * 2)
     done = run(stdin="y\n")  # not logged in: it asks for a line, gets none
     assert done.exit_code != 0
-    from wowlab_core.cli import _cmd_companion
+    from battlehoned.cli import _cmd_companion
 
     assert "internet connection" in _cmd_companion._UNREACHABLE
     assert "My matches" in _cmd_companion._UNREACHABLE
@@ -487,7 +487,7 @@ def test_a_login_that_cannot_reach_the_site_says_what_to_do_constructed(
     done = run(LINE, stdin="y\ny\n")
     assert done.exit_code != 0
     said = " ".join(done.output.split())
-    assert "internet connection" in said and "wowlab setup again" in said
+    assert "internet connection" in said and "battlehoned setup again" in said
 
 
 # ─── M30-09: the kept folder, one companion, a declined send ─────────────────
@@ -507,7 +507,7 @@ def test_a_folder_outside_the_usual_places_is_kept_and_said_constructed(
     # next time, with nothing named, the kept folder is found
     monkeypatch.delenv(install.ENV_ROOT)
     again = runner.invoke(cli.app, ["install", "show"])
-    assert "found by the folder wowlab kept" in again.output
+    assert "found by the folder battlehoned kept" in again.output
 
 
 def test_a_usual_place_is_not_kept_constructed(
@@ -570,7 +570,7 @@ def test_a_no_to_the_send_says_nothing_was_sent_and_a_rerun_goes_on_constructed(
     done = run(LINE, stdin="y\ny\ny\nn\nn\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
-    assert "Nothing was sent. Run wowlab setup again and it goes on from here" in said
+    assert "Nothing was sent. Run battlehoned setup again and it goes on from here" in said
     assert ingests(site) == [] and not quiet.login_on and quiet.started == []
     assert "Step 5 of 5" not in done.output
     # the second run: addon current, already logged in, this time yes

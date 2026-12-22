@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addoncheck, snapshot, wtfconfig
+from battlehoned import addoncheck, snapshot, wtfconfig
 
 
 def _words_for(folder: Path) -> str:

@@ -1,4 +1,4 @@
-"""`wowlab snap diff`: the SavedVariables value diff keeps the parser's size
+"""`battlehoned snap diff`: the SavedVariables value diff keeps the parser's size
 bound (M16-72, from the M16-04 to M16-26 reviews).
 
 `_lua_diff` used to inflate both sides of a changed SavedVariables file from
@@ -22,7 +22,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, snapshot
+from battlehoned import cli, install, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -47,7 +47,7 @@ class _Proc:
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([_Proc()]))
     root = tmp_path / "World of Warcraft"

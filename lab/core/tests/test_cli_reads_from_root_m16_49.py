@@ -22,7 +22,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import addoncheck, cli, install, snapshot, wtfconfig
+from battlehoned import addoncheck, cli, install, snapshot, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -55,7 +55,7 @@ class _Proc:
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     other = _Proc(101, "python3", str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([other]))
@@ -106,7 +106,7 @@ def test_constructed_sv_dump_through_a_linked_folder_is_refused_with_the_folder_
     assert done.exception is None or isinstance(done.exception, SystemExit), done.exception
     assert done.stdout == ""
     first = done.stderr.strip().splitlines()[0]
-    assert first.startswith("wowlab: "), first
+    assert first.startswith("battlehoned: "), first
     assert "linked folder" in first, first
     assert str(folder) in first, first
 
@@ -142,7 +142,7 @@ def test_constructed_sv_dump_install_only_reads_the_real_path_from_the_root(
 ) -> None:
     """`--install-only` reads the real path it checked, from the install's
     real path: no note, and the walk is given that root."""
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     seen: list[tuple[Path, Any]] = []
     real_read = luadata.read
@@ -183,7 +183,7 @@ def test_constructed_cvar_list_refuses_a_config_swapped_behind_a_linked_folder(
     first = done.stderr.strip().splitlines()[0]
     # Named relative to the flavor folder, and said to have changed (M16-65).
     assert first.endswith(
-        " is reached through a linked folder: WTF became a link while wowlab read it; "
+        " is reached through a linked folder: WTF became a link while battlehoned read it; "
         "run the command again"
     ), first
 

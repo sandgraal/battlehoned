@@ -1,4 +1,4 @@
-"""`wowlab names fetch` (M18-02), and where `doctor` and `char list
+"""`battlehoned names fetch` (M18-02), and where `doctor` and `char list
 --summary` name it.
 
 The install is the captured tree `fixtures/macos-70058/` (version
@@ -34,8 +34,8 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the user data directory in tmp_path)
 )
 
-from wowlab_core import cli, gamedata, install
-from wowlab_core.gamedata import GameData, WagoSource
+from battlehoned import cli, gamedata, install
+from battlehoned.gamedata import GameData, WagoSource
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 EARLY = FIXTURES / "macos-70058"
@@ -50,7 +50,7 @@ CLASSIC_VERSION = "1.60.1.69913"
 RECORDED = ("ChrClasses", "ChrRaces")  # recorded whole for VERSION
 SUBSETS = ("ChrSpecialization", "SkillLine")  # committed only as subsets
 ALL = ("ChrRaces", "ChrClasses", "ChrSpecialization", "SkillLine")
-COMMAND = "wowlab names fetch"
+COMMAND = "battlehoned names fetch"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -389,7 +389,7 @@ def test_doctor_names_the_command_when_a_table_is_missing(
     assert f.names_command == COMMAND
     text = " ".join(run("doctor").stdout.split())
     assert (
-        "Names: wowlab shows ids for races, classes, specs and professions until you "
+        "Names: battlehoned shows ids for races, classes, specs and professions until you "
         f"download their names once per game version: run `{COMMAND}`."
     ) in text
     assert requests == []  # doctor reads the cache only
@@ -429,7 +429,7 @@ def test_summary_names_the_command_when_names_are_missing(
         (FLAVOR, VERSION, list(ALL), COMMAND)
     ]
     assert (
-        "Names: wowlab shows ids for races, classes, specs and professions until you "
+        "Names: battlehoned shows ids for races, classes, specs and professions until you "
         f"download their names once per game version: run `{COMMAND}`."
     ) in " ".join(text.split())
     assert requests == []

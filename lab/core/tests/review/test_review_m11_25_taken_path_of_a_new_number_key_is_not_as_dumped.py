@@ -1,5 +1,5 @@
 # Probe from review of m11/25-path-grammar; reproduces `sv merge --key SRC=DST` reporting a new number key as typed (`A[0x11]`, `A[2.0]`) while it writes and `sv dump` prints `A[17]`, `A[2]`
-"""`docs/LAB_PLAN.md` §13.4, M11-09T rulings: "Paths are spelled as `wowlab
+"""`docs/LAB_PLAN.md` §13.4, M11-09T rulings: "Paths are spelled as `battlehoned
 sv dump` prints them". On main, a `--key` copy to a number key ours lacks
 reported the path in the canonical text it also wrote (`[17]`). M11-25 made
 a number step keep its typed text (so `[1e400]` reads back), and `_Placer`
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 SOURCE = b'A = {\n\t["x"] = 1,\n}\n'
 

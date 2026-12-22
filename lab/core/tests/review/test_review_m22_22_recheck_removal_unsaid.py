@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import gamedata, install, worldpvp
+from battlehoned import gamedata, install, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
