@@ -6561,7 +6561,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Acceptance:** a test fails on "twink" and on the old name in anything a page shows; every sentence is true of what the site does; no page calls the app Sandgraal; old links and the owner's sign-in work after the move; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
 
 ## Withdrawn: M30-16 — Your next upgrade
-Withdrawn on 2026-12-22 under the same amendment: Forever Leveling BiS and UpgradeScout already do this in game.
+Withdrawn on 2026-12-22 (ADR-0050 amendment "the glue"): Forever Leveling BiS and UpgradeScout already do this in game.
 
 ## Withdrawn: M30-17 — One bright keep-or-sell line on items
 Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree already shows it. See the ADR-0050 amendment "the glue".
