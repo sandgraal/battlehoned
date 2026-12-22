@@ -495,16 +495,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     ),
     (
         "lab/core/src/wowlab_core/companionlock.py",
-        "return os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)",
-    ): (
-        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
-    ),
-    ("lab/core/src/wowlab_core/companionlock.py", "os.ftruncate(fd, 0)"): (
-        "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
-    ),
-    (
-        "lab/core/src/wowlab_core/companionlock.py",
-        'os.write(fd, f"{os.getpid()}\\n".encode("ascii"))',
+        "fd = os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)",
     ): (
         "`companionlock` (M30-09): the companion's one-at-a-time lock file in the user data directory, never in an install (its folder is refused when it holds one, as `sync` does); the process id is written for a human and the lock itself is the system's"
     ),

@@ -144,3 +144,34 @@ def test_a_run_that_fails_keeps_its_reason_and_lets_go_constructed(
     done = run()
     assert done.exit_code != 0 and noted == ["stopped"]
     assert companionlock.running() is False
+
+
+@posix
+def test_a_hard_link_or_a_symlink_is_refused_and_nothing_is_written_constructed(
+    data: Path, tmp_path: Path
+) -> None:
+    import os
+
+    elsewhere = tmp_path / "players-file.txt"
+    elsewhere.write_text("the player's own data\n")
+    data.mkdir(parents=True)
+    os.link(elsewhere, companionlock.lock_path())  # a hard link anywhere
+    with pytest.raises(Exception, match="one name"), companionlock.hold():
+        pass
+    assert elsewhere.read_text() == "the player's own data\n"
+    companionlock.lock_path().unlink()
+    companionlock.lock_path().symlink_to(elsewhere)
+    with pytest.raises(Exception, match="link"), companionlock.hold():
+        pass
+    assert elsewhere.read_text() == "the player's own data\n"
+
+
+@posix
+def test_the_lock_file_is_never_written_to_constructed(data: Path) -> None:
+    with companionlock.hold():
+        pass
+    assert companionlock.lock_path().stat().st_size == 0
+    companionlock.lock_path().write_text("kept\n")
+    with companionlock.hold():
+        pass
+    assert companionlock.lock_path().read_text() == "kept\n"  # not truncated

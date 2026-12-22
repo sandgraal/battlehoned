@@ -4,13 +4,13 @@ A lock on a small file in the user data directory (never in an install). The
 system holds it for the running process and releases it when the process ends
 for any reason, a crash included, so a stale lock cannot stop the next start:
 `fcntl.flock` on macOS and Linux, `msvcrt.locking` on Windows (both standard
-library; no new dependency, no ctypes). The file's content (the process id) is
-only for a human; the lock is what counts.
+library; no new dependency, no ctypes). The file is never written to or truncated; the lock is what counts.
 """
 
 from __future__ import annotations
 
 import os
+import stat
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -26,6 +26,7 @@ __all__ = ["AlreadyRunningError", "hold", "lock_path", "running"]
 _FILE = "companion.lock"
 _O_BINARY = getattr(os, "O_BINARY", 0)
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_REPARSE = 0x400  # Windows FILE_ATTRIBUTE_REPARSE_POINT: a link, a junction
 
 
 class AlreadyRunningError(WowlabError):
@@ -82,6 +83,10 @@ def _unlock(fd: int) -> None:
 
 
 def _open() -> int:
+    """The lock file, opened as it is: never truncated or written (the lock
+    is the system's, the content is nothing). Refused when the name is a link
+    or anything but a regular file with one name, so a link or a hard link
+    cannot point the open at a file of the player's."""
     path = lock_path()
     sync._refuse_place(path.parent)
     try:
@@ -90,9 +95,26 @@ def _open() -> int:
         raise WowlabError(f"{path.parent}: {exc.strerror or exc}") from None
     sync._refuse_place(path.parent)
     try:
-        return os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)
+        before = os.lstat(path)
+    except FileNotFoundError:
+        before = None
+    except OSError as exc:
+        raise WowlabError(f"{path} could not be looked at ({exc.strerror or exc})") from None
+    if before is not None and (
+        stat.S_ISLNK(before.st_mode) or getattr(before, "st_file_attributes", 0) & _REPARSE
+    ):
+        raise WowlabError(f"{path} is a link; wowlab does not use it for the companion's lock")
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | _O_BINARY | _O_NOFOLLOW, 0o600)
     except OSError as exc:
         raise WowlabError(f"{path} could not be opened ({exc.strerror or exc})") from None
+    held = os.fstat(fd)
+    if not stat.S_ISREG(held.st_mode) or held.st_nlink != 1:
+        os.close(fd)
+        raise WowlabError(
+            f"{path} is not a plain file with one name; wowlab does not use it for the lock"
+        )
+    return fd
 
 
 @contextmanager
@@ -103,11 +125,6 @@ def hold() -> Iterator[None]:
     try:
         if not _try_lock(fd):
             raise AlreadyRunningError("the companion is already running")
-        try:
-            os.ftruncate(fd, 0)
-            os.write(fd, f"{os.getpid()}\n".encode("ascii"))
-        except OSError:
-            pass
         try:
             yield
         finally:
