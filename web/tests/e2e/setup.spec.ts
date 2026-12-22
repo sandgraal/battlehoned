@@ -118,14 +118,27 @@ test("Copy the line copies the whole command, for the chosen system", async ({ p
   const posix = await page.evaluate(() => navigator.clipboard.readText());
   expect(posix).toBe(shown);
   expect(posix).toMatch(
-    /^command -v uv >\/dev\/null 2>&1 \|\| curl -LsSf https:\/\/astral\.sh\/uv\/install\.sh \| sh; export PATH="\$HOME\/\.local\/bin:\$PATH"; uv tool install --python 3\.12 --upgrade 'wowlab\[tray\]' && wowlab setup 'wls1\.[A-Za-z0-9_-]+'$/,
+    /^command -v uv >\/dev\/null 2>&1 \|\| curl -LsSf https:\/\/astral\.sh\/uv\/install\.sh \| sh; export PATH="\$HOME\/\.local\/bin:\$PATH"; uv tool install --python 3\.12 --upgrade 'wowlab\[tray\]>=0\.8\.0' && wowlab setup 'wls1\.[A-Za-z0-9_-]+'$/,
   );
   expect(posix).not.toContain(CODE);
   await page.getByTestId("connect-terminal").getByTestId("shell-powershell").check();
   await page.getByRole("button", { name: "Copy the command: Set up this computer" }).click();
   const windows = await page.evaluate(() => navigator.clipboard.readText());
-  expect(windows).toMatch(/^if \(-not \(Get-Command uv .*\) \{ powershell -ExecutionPolicy ByPass -c "irm https:\/\/astral\.sh\/uv\/install\.ps1 \| iex" \};/);
+  expect(windows).toMatch(
+    /^if \(-not \(Get-Command uv .*\) \{ powershell -ExecutionPolicy ByPass -c "irm https:\/\/astral\.sh\/uv\/install\.ps1 \| iex" \};/,
+  );
   expect(windows).toMatch(/if \(\$\?\) \{ wowlab setup 'wls1\.[A-Za-z0-9_-]+' \}$/);
+});
+
+test("the history note's button copies the setup line alone", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mock(page, [WAITING]);
+  await makeLine(page);
+  await page.getByTestId("setup-prompt").locator("summary").click();
+  await page.getByTestId("copy-line-alone").click();
+  const alone = await page.evaluate(() => navigator.clipboard.readText());
+  expect(alone).toMatch(/^wls1\.[A-Za-z0-9_-]+$/);
+  expect(await page.getByTestId("setup-line").getByTestId("local-command-text").textContent()).toContain(`'${alone}'`);
 });
 
 test("stays inside the window, with the line shown", async ({ page }) => {

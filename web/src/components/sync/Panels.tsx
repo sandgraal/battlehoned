@@ -54,7 +54,7 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
           </div>
           <p className="muted small">
             A removed computer can send nothing more. What it already sent stays on the site. To connect it again,
-            make a new setup command on <a href="/me">My matches</a>.
+            press &ldquo;Make my setup line&rdquo; in <a href="#setup">Set up a computer</a>, below.
           </p>
         </>
       )}

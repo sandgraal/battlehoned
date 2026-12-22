@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { ConnectStatus, lookAtComputers, useConnectionWatch } from "@/components/account/ConnectWatch";
 import { CopyCommand } from "@/components/addons/CopyCommand";
+import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
 import type { Connection } from "@/lib/connection";
@@ -69,7 +70,8 @@ export function SetupSteps({
         ) : (
           <>
             {" "}
-            It works once, for one day, and is shown only now. Do not send it to anyone.
+            It works once, for one day, and is shown only now. Do not send it to anyone. If you set up before and the
+            companion is running, quit it from its icon first.
             <CopyCommand command={posix} powershell={powershell} label="Set up this computer" button="Copy the line" />
             {windows ? (
               <>Click in the PowerShell window, press Ctrl and V (or right-click), then press Enter.</>
@@ -82,16 +84,37 @@ export function SetupSteps({
       </li>
       <li data-testid="connect-see">
         <strong>Answer its questions.</strong> The first time, words scroll by for a minute or two while it gets what it
-        needs. Then wowlab asks in plain words: where the game is, if it cannot find it, whether to connect to{" "}
-        <code data-testid="setup-host">{new URL(site.url).hostname}</code> (type <code>y</code> only if it names exactly
-        that), and which of your characters to send. It shows what it will send and asks again before anything about a
-        character leaves your computer. Type <code>y</code> for yes or <code>n</code> for no and press{" "}
-        {windows ? "Enter" : "Return"}. When it says it is done, close the window.
+        needs. Then wowlab asks, one at a time, in plain words:
+        <ul>
+          <li>which game version to set up, if you have more than one (type its number or its name, not y);</li>
+          <li>whether to put the addon in the game, and whether to connect to this site;</li>
+          <li>which of your characters to send (one yes covers all it lists);</li>
+          <li>whether to download the game&rsquo;s item data, and whether to send;</li>
+          <li>whether to start the companion now and each time you log in.</li>
+        </ul>
+        Type <code>y</code> for yes or <code>n</code> for no and press {windows ? "Enter" : "Return"}. Say yes to the
+        companion: it is what brings your later matches and gear by itself. You are done when your prompt is back.
+        <p data-testid="setup-host">
+          Before you say yes to connecting, look at this page&rsquo;s address bar, then at the line in the terminal that
+          says <code>&quot;Open the site&quot; will open:</code>. The two should show the same address; if they do not,
+          answer <code>n</code>. The question itself names the site&rsquo;s database address, a <code>supabase.co</code>{" "}
+          name (here <code>{new URL(site.url).hostname}</code>): that is expected.
+        </p>
         <details data-testid="setup-prompt">
           <summary>Keep the line out of your terminal&rsquo;s history</summary>
-          Once wowlab is installed, you can run <code>wowlab setup</code> with nothing after it and paste the line when
-          it asks. What you paste is not shown.
+          Once wowlab is installed, run <code>wowlab setup</code> with nothing after it and paste the line when it asks.
+          What you paste is not shown.
+          {line === null ? null : (
+            <p>
+              <CopyButton text={line} label="Copy the setup line alone" testId="copy-line-alone" />
+            </p>
+          )}
         </details>
+        <p data-testid="setup-help">
+          <strong>If you see red text or an error:</strong> check your internet connection, quit the companion from its
+          icon in the menu bar or the tray (a running program cannot be replaced, so this matters most on Windows),
+          reload this page, make a new line and paste it again.
+        </p>
       </li>
       <li data-testid="connect-combatlog">
         <strong>Play.</strong> Start the game and log in on your character. In the open world the addon turns the combat

@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { setupLine } from "@/lib/setupline";
-import { isSetupLine, setupCommand, UV_POSIX, UV_WINDOWS } from "@/lib/setupcommand";
+import { isSetupLine, setupCommand, UV_POSIX, UV_WINDOWS, WOWLAB_REQUIREMENT } from "@/lib/setupcommand";
 
 // The one line a player pastes (M30-03). The POSIX form is run for real in
 // bash, zsh and dash against stand-in `uv`, `curl` and `wowlab` programs, so
@@ -30,13 +30,22 @@ describe("setupCommand", () => {
       expect(text).not.toMatch(/[\r\n]/);
       expect(text.split(LINE)).toHaveLength(2);
       expect(text).toContain(`wowlab setup '${LINE}'`);
-      expect(text).toContain("uv tool install --python 3.12 --upgrade 'wowlab[tray]'");
+      expect(text).toContain(`uv tool install --python 3.12 --upgrade '${WOWLAB_REQUIREMENT}'`);
       expect(text).not.toContain("wli_");
     }
   });
 
   it("makes none from anything but a setup line", () => {
-    for (const bad of ["", "wls1.", "wls1.a b", "wls1.a'; rm -rf ~; '", "wls1.a\nb", "wli_x", "wls1.a$(id)", `${LINE}"`]) {
+    for (const bad of [
+      "",
+      "wls1.",
+      "wls1.a b",
+      "wls1.a'; rm -rf ~; '",
+      "wls1.a\nb",
+      "wli_x",
+      "wls1.a$(id)",
+      `${LINE}"`,
+    ]) {
       expect(isSetupLine(bad)).toBe(false);
       expect(setupCommand("posix", bad)).toBeNull();
       expect(setupCommand("powershell", bad)).toBeNull();
@@ -57,13 +66,13 @@ describe("setupCommand", () => {
     expect(setupCommand("posix", "wls1.EXAMPLE")).toBe(
       "command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh; " +
         'export PATH="$HOME/.local/bin:$PATH"; ' +
-        "uv tool install --python 3.12 --upgrade 'wowlab[tray]' && wowlab setup 'wls1.EXAMPLE'",
+        "uv tool install --python 3.12 --upgrade 'wowlab[tray]>=0.8.0' && wowlab setup 'wls1.EXAMPLE'",
     );
     expect(setupCommand("powershell", "wls1.EXAMPLE")).toBe(
       "if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { " +
         'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex" }; ' +
         '$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; ' +
-        "uv tool install --python 3.12 --upgrade 'wowlab[tray]'; " +
+        "uv tool install --python 3.12 --upgrade 'wowlab[tray]>=0.8.0'; " +
         "if ($?) { wowlab setup 'wls1.EXAMPLE' }",
     );
   });
@@ -75,7 +84,7 @@ describe("the PowerShell form, by rule (pwsh is not run here)", () => {
   it("holds the setup line only inside single quotes, where PowerShell expands nothing", () => {
     // Everything between single quotes, then what is left outside them.
     const inside = [...text.matchAll(/'([^']*)'/g)].map((m) => m[1]);
-    expect(inside).toEqual(["wowlab[tray]", LINE]);
+    expect(inside).toEqual([WOWLAB_REQUIREMENT, LINE]);
     const outside = text.replace(/'[^']*'/g, "''");
     expect(outside).not.toContain(LINE);
     expect(text.split("'").length % 2).toBe(1);
@@ -98,20 +107,43 @@ describe("the PowerShell form, by rule (pwsh is not run here)", () => {
 
   it("goes on to wowlab only when uv's install succeeded, and takes care of the PATH of this window", () => {
     expect(text).toContain("if ($?) { wowlab setup");
-    expect(text.indexOf('$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"')).toBeLessThan(text.indexOf("uv tool install"));
+    expect(text.indexOf('$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"')).toBeLessThan(
+      text.indexOf("uv tool install"),
+    );
     expect(text.indexOf("Get-Command uv")).toBeLessThan(text.indexOf("install.ps1"));
   });
 
   it("uses only the characters PowerShell and its pasting handle plainly", () => {
-    expect(text).toMatch(/^[A-Za-z0-9 _.:;$?\\/\-'"(){}[\]|=,]+$/);
+    expect(text).toMatch(/^[A-Za-z0-9 _.:;$?\\/\-'"(){}[\]|=,>]+$/);
+    // `>` (inside the requirement) is a redirect anywhere outside single quotes.
+    expect(text.replace(/'[^']*'/g, "''")).not.toContain(">");
   });
 });
 
 // ─── the POSIX form, really parsed and run ──────────────────────────────
 
-function have(shell: string): boolean {
-  return spawnSync(shell, ["-c", "exit 0"], { stdio: "ignore" }).status === 0;
+// Under CI (GitHub sets CI=true) a missing shell fails the run, as in
+// shellquote.test.ts: web.yml installs zsh, and ubuntu-latest ships bash, dash
+// and pwsh. Locally a missing one is skipped.
+const ON_CI = Boolean(process.env.CI);
+
+function which(name: string): string | null {
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    const p = join(dir, name);
+    if (dir && existsSync(p)) return p;
+  }
+  return null;
 }
+
+const FOUND = { bash: which("bash"), zsh: which("zsh"), dash: which("dash"), sh: which("sh"), pwsh: which("pwsh") };
+
+describe("the shells the line is run through", () => {
+  for (const [name, path] of Object.entries(FOUND)) {
+    it.skipIf(!ON_CI)(`${name} is installed under CI`, () => {
+      expect(path, `${name} is missing: web.yml must provide it`).not.toBeNull();
+    });
+  }
+});
 
 const SHELLS: [string, string[]][] = [
   ["bash", []],
@@ -123,11 +155,11 @@ const SHELLS: [string, string[]][] = [
   ["sh", []],
 ];
 
-const recorder = (out: string, name: string) =>
-  `#!/bin/sh\nprintf '%s\\n' "$@" > '${out}/${name}.args'\n`;
+const recorder = (out: string, name: string, exit = 0) =>
+  `#!/bin/sh\nprintf '%s\\n' "$@" > '${out}/${name}.args'\nexit ${exit}\n`;
 
 /** A fresh home and a folder of stand-ins; `withUv` has `uv` and `wowlab` already on the PATH. */
-function sandbox(withUv: boolean) {
+function sandbox(withUv: boolean, uvExit = 0) {
   const dir = mkdtempSync(join(scratch, "box-"));
   const home = join(dir, "home");
   const stubs = join(dir, "stubs");
@@ -138,7 +170,7 @@ function sandbox(withUv: boolean) {
     chmodSync(join(folder, name), 0o755);
   };
   if (withUv) {
-    put(stubs, "uv", recorder(out, "uv"));
+    put(stubs, "uv", recorder(out, "uv", uvExit));
     put(stubs, "wowlab", recorder(out, "wowlab"));
     put(stubs, "curl", `#!/bin/sh\ntouch '${out}/curl-called'\n`);
   } else {
@@ -148,8 +180,7 @@ function sandbox(withUv: boolean) {
       `#!/bin/sh\nprintf '%s\\n' "$@" > '${out}/uv.args'\n` +
       `printf '#!/bin/sh\\nprintf "%%s\\\\n" "$@" > "${out}/wowlab.args"\\n' > "$HOME/.local/bin/wowlab"\n` +
       `chmod +x "$HOME/.local/bin/wowlab"\n`;
-    const installer =
-      `mkdir -p "$HOME/.local/bin"\ncat > "$HOME/.local/bin/uv" <<'UV'\n${uv}UV\nchmod +x "$HOME/.local/bin/uv"\n`;
+    const installer = `mkdir -p "$HOME/.local/bin"\ncat > "$HOME/.local/bin/uv" <<'UV'\n${uv}UV\nchmod +x "$HOME/.local/bin/uv"\n`;
     put(stubs, "curl", `#!/bin/sh\ntouch '${out}/curl-called'\ncat <<'EOS'\n${installer}EOS\n`);
   }
   const run = (shell: string, flags: string[], command: string) =>
@@ -158,9 +189,20 @@ function sandbox(withUv: boolean) {
       encoding: "utf-8",
       cwd: dir,
     });
+  /** PowerShell needs more of its own environment than a POSIX shell does. */
+  const runPwsh = (pwsh: string, command: string) =>
+    spawnSync(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command], {
+      env: { ...process.env, PATH: `${stubs}${delimiter}${process.env.PATH ?? ""}`, HOME: home, OUT: out },
+      encoding: "utf-8",
+      cwd: dir,
+    });
   const args = (name: string) =>
-    existsSync(join(out, `${name}.args`)) ? readFileSync(join(out, `${name}.args`), "utf-8").split("\n").slice(0, -1) : null;
-  return { run, args, called: (name: string) => existsSync(join(out, name)), home };
+    existsSync(join(out, `${name}.args`))
+      ? readFileSync(join(out, `${name}.args`), "utf-8")
+          .split("\n")
+          .slice(0, -1)
+      : null;
+  return { run, runPwsh, args, called: (name: string) => existsSync(join(out, name)), home };
 }
 
 describe("the POSIX form in real shells", () => {
@@ -173,14 +215,14 @@ describe("the POSIX form in real shells", () => {
 
   for (const [shell, flags] of SHELLS) {
     const name = `${shell} ${flags.join(" ")}`.trim();
-    const it_ = have(shell) ? it : it.skip;
+    const it_ = which(shell) !== null ? it : it.skip;
 
     it_(`${name}: with uv present, passes the right words and never downloads`, () => {
       const box = sandbox(true);
       const result = box.run(shell, flags, command);
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", "wowlab[tray]"]);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
       expect(box.args("wowlab")).toEqual(["setup", LINE]);
       expect(box.called("curl-called")).toBe(false);
     });
@@ -191,7 +233,7 @@ describe("the POSIX form in real shells", () => {
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
       expect(box.called("curl-called")).toBe(true);
-      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", "wowlab[tray]"]);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
       expect(box.args("wowlab")).toEqual(["setup", LINE]);
     });
   }
@@ -201,6 +243,33 @@ describe("the POSIX form in real shells", () => {
     const failing = command.replace("uv tool install", "false tool install");
     const result = box.run("bash", [], failing);
     expect(result.status).not.toBe(0);
+    expect(box.args("wowlab")).toBeNull();
+  });
+});
+
+describe("the PowerShell form in a real pwsh", () => {
+  const command = setupCommand("powershell", LINE) ?? "";
+  const pwsh = FOUND.pwsh;
+
+  // The branch that installs uv runs the Windows installer and cannot run
+  // here; what only a Windows PC proves is listed in the PR.
+  it.skipIf(pwsh === null)(
+    "with uv present, passes the right words, and the redirect-looking requirement is one word",
+    () => {
+      const box = sandbox(true);
+      const result = box.runPwsh(pwsh ?? "", command);
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
+      expect(box.args("wowlab")).toEqual(["setup", LINE]);
+      expect(box.called("curl-called")).toBe(false);
+    },
+  );
+
+  it.skipIf(pwsh === null)("does not run `wowlab setup` when the install failed", () => {
+    const box = sandbox(true, 1);
+    box.runPwsh(pwsh ?? "", command);
+    expect(box.args("uv")).not.toBeNull();
     expect(box.args("wowlab")).toBeNull();
   });
 });

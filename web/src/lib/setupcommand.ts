@@ -31,7 +31,15 @@ export const UV_POSIX = "curl -LsSf https://astral.sh/uv/install.sh | sh";
 /** The official uv installer, for Windows. */
 export const UV_WINDOWS = 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"';
 
-const INSTALL = "uv tool install --python 3.12 --upgrade 'wowlab[tray]'";
+/**
+ * What `uv tool install` is asked for, in one place: the first release that
+ * has `wowlab setup`. An older one fails here, before the login code is used.
+ * It is single-quoted for both shells, so `[`, `]` and `>` are never read as a
+ * glob or a redirect.
+ */
+export const WOWLAB_REQUIREMENT = "wowlab[tray]>=0.8.0";
+
+const INSTALL = `uv tool install --python 3.12 --upgrade '${WOWLAB_REQUIREMENT}'`;
 
 /** The command for a shell, or null for anything but a setup line. */
 export function setupCommand(shell: Shell, line: string): string | null {

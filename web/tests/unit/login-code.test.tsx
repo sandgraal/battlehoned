@@ -186,8 +186,14 @@ describe("the steps", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
     const line = setupLine(site, CODE, null) ?? "";
     expect(html).toContain(`wowlab setup &#x27;${line}&#x27;`);
-    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;wowlab[tray]&#x27;");
+    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;wowlab[tray]&gt;=0.8.0&#x27;");
     expect(html).toContain(">abcdefgh.supabase.co<");
+    expect(html).toContain("Open the site");
+    expect(html).toContain("Copy the setup line alone");
+    expect(html).toContain("If you see red text or an error");
+    expect(html).toContain("quit it from its icon first");
+    expect(html).toContain("You are done when your prompt is back");
+    expect(html).not.toContain("When it says it is done");
     expect(html).toContain("Copy the line");
     expect(html).not.toContain("sync setup");
     expect(html).not.toContain("sync config");
