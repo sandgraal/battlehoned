@@ -61,7 +61,11 @@ export default async function ReadinessPage({ params }: Props) {
         {view ? (
           <p className="small muted" data-testid="ready-when">
             {view.words ? `${view.words}. ` : ""}
-            {view.savedAt ? `From the game's save of ${formatDate(view.savedAt)}` : "From the last save"}
+            {view.keptAt
+              ? `From gear the lab-addon kept from ${formatDate(view.keptAt)} (a later session ended before it read the gear again)`
+              : view.savedAt
+                ? `From the game's save of ${formatDate(view.savedAt)}`
+                : "From the last save"}
             {view.tablesBuild ? `, scored with the game tables of ${view.tablesBuild}` : ""}.
           </p>
         ) : null}

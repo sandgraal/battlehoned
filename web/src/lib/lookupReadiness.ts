@@ -305,6 +305,8 @@ export function lookupReport(
     config_source: "default",
     downloaded: [],
     icons_absent: null,
+    gear_kept: null,
+    gear_gathered_at_ns: null,
     twink: {
       bracket,
       brackets: [...table.brackets],

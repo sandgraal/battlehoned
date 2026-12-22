@@ -83,6 +83,10 @@ export interface ReadinessView {
   sourcesAbsent: string | null;
   /** When the game saved the file the report read. */
   savedAt: string | null;
+  /** When the lab-addon kept the gear from an earlier session: the gear's own time
+   *  (`savedAt` is then the file's save, which is later). Null when not kept
+   *  and for a report from an older wowlab. */
+  keptAt: string | null;
   tablesBuild: string | null;
   notes: string[];
 }
@@ -199,6 +203,7 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     slots,
     sourcesAbsent: sourced ? null : (shown(t.sources_absent) ?? "the report read no item sources"),
     savedAt: nsToIso(body.mtime_ns),
+    keptAt: body.gear_kept === true ? nsToIso(body.gear_gathered_at_ns) : null,
     tablesBuild: shown(t.tables_build),
     notes: tv.notes,
   };
