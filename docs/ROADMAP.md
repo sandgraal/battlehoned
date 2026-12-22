@@ -2,13 +2,13 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-22, when the owner chose the smaller plan (ADR-0050, amendment of that date).*
+*Last updated 2026-12-22, when the owner chose the smaller plan and the name Sandgraal (ADR-0050, amendments of that date).*
 
 ## The plan
 
-**The goal:** the owner and their friends use wowlab, and a friend can join from a link without help.
+**The goal:** the owner and their friends use Sandgraal (wowlab until the rename), and a friend can join from a link without help.
 
-**What it is for:** seeing how your gear compares with the best for your bracket, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
+**What it is for:** enjoying your whole journey through Forever: seeing how your gear compares with the best for your bracket and what to get before the next 9, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
 ### 1. Build, until about 2026-12-28
 
@@ -22,6 +22,8 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13 |
 | Readiness for every class | Gear help for more than warlocks | M26-31 |
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08 |
+| Sandgraal: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15 |
+| Your next 9 (dropped first if the week runs short) | What to get before 19, 29, 39 and so on | M30-16 |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06 |
 
 ### 2. Test, until 2027-01-26, with no new features
@@ -33,7 +35,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 - **Both pass:** the owner picks the next work from what those players asked for.
 - **One passes:** only what blocked the other is fixed.
-- **Both fail:** building for other people stops, and wowlab stays the owner's own tool.
+- **Both fail:** building for other people stops, and it stays the owner's own tool.
 
 ### 3. Frozen
 
@@ -44,9 +46,10 @@ These keep working and get bug fixes only: match recaps, the crew book, 3D, look
 - [ ] Install the new lab-addon with the game closed, once M30-08 has merged.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] With the game closed, run the last safety check before the release. The conductor gives you the command.
+- [ ] Create the new PyPI project and let the release workflow publish to it. The conductor gives you the steps.
 - [ ] Tag v0.8.0 and approve the two release jobs.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch.
-- [ ] Pick the site's name, before it is announced to anyone outside your friends, then rename the GitHub repository, the Supabase project and the Vercel project. The name may contain neither "WoW" nor "Warcraft".
+- [ ] Sandgraal (picked 2026-12-22): decide on a web address, add it to the Battle.net client when the conductor asks, and run the one-time data move with the game closed.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
 Done since the last version of this page: the Battle.net client is registered, sign-in and character lookups run live (so the two Blizzard keys are set), and v0.7.0 is published.
