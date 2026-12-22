@@ -36,6 +36,7 @@ lab/core/tests/review/test_review_m26_30_companion_sends_unshown_after_relogin.p
 lab/core/tests/test_companion.py
 lab/core/tests/test_cli_setup.py
 lab/core/tests/test_cli_setup_consent.py
+lab/core/tests/test_cli_setup_prompt.py
 lab/core/tests/review/test_review_m30_02_setup_consent_kept_for_a_login_made_meanwhile.py
 lab/core/tests/review/test_review_m30_02_setup_rerun_asks_the_one_yes_without_the_list.py
 lab/core/tests/test_cli_sync_realm_kept.py

@@ -92,10 +92,23 @@ def _keep_folder(inst: install.Install) -> bool:
     return True
 
 
+def _holds_a_secret(text: str) -> bool:
+    """Whether `text` holds a setup line or a login code, bare, in quotes or as
+    the whole command (`wowlab setup wls1.…`): never quoted back."""
+    flat = text.strip().strip("\"'` ").strip()
+    return "wls1." in flat or "wli_" in flat or sync.is_setup_line(flat)
+
+
 def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
     """The install, and whether wowlab will find it by itself next time. When
     none is found, ask for its folder in plain words (at a terminal). A folder
     outside the usual places that proved to be a game is kept."""
+    if root is not None and _holds_a_secret(str(root)):
+        raise CliError(
+            "--root wants the folder that holds the game, not the setup line; run wowlab setup "
+            "LINE, and give --root a folder",
+            EXIT_USAGE,
+        )
     try:
         inst, how = _discover(root)
         return inst, _keep_folder(inst) if how != "a default location" else True
@@ -116,7 +129,7 @@ def _setup_find_game(root: Path | None) -> tuple[install.Install, bool]:
                 "naming the folder that holds the game",
                 EXIT_USAGE,
             ) from first
-        if sync.is_setup_line(answer) or answer.strip().startswith("wli_"):
+        if _holds_a_secret(answer):
             # Never quoted back: it holds the one-time login code.
             _say_prose(
                 "That is the setup line from the site, not a folder. It is already used "

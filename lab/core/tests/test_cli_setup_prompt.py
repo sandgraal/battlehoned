@@ -1,0 +1,50 @@
+# ruff: noqa: F811
+"""The folder prompt of `wowlab setup` never quotes a setup line or a login
+code back (M30-02), in any form the player may paste them."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_cli_setup import LINE, quiet, run  # noqa: F401
+from test_cli_sync import CODE, Site, root, runner, site, user_data  # noqa: F401
+
+from wowlab_core import cli, install
+
+
+@pytest.mark.parametrize(
+    "form",
+    ["line", "quoted", "single", "command", "quoted-command", "spaces", "code"],
+)
+def test_a_line_or_code_in_any_form_at_the_folder_prompt_is_never_quoted_constructed(
+    form: str, root: Path, site: Site, quiet: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(install.ENV_ROOT)
+    monkeypatch.setattr(install, "default_roots", lambda *a, **k: [])
+    typed = {
+        "line": LINE,
+        "quoted": f'"{LINE}"',
+        "single": f"'{LINE}'",
+        "command": f"wowlab setup {LINE}",
+        "quoted-command": f'"wowlab setup {LINE}"',
+        "spaces": f"   {LINE}   ",
+        "code": CODE,
+    }[form]
+    done = run(LINE, stdin=(typed + "\n") * 3)
+    assert done.exit_code != 0
+    out = done.output.replace(typed, "")  # the terminal's own echo of what was typed
+    flat = "".join(out.split())
+    assert LINE not in flat and CODE not in flat and "wls1." not in flat
+    assert "setup line from the site, not a folder" in " ".join(out.split())
+    assert CODE not in str(done.exception or "") and LINE not in str(done.exception or "")
+
+
+def test_the_line_given_as_the_root_option_is_never_quoted_constructed(
+    site: Site, quiet: Any
+) -> None:
+    done = runner.invoke(cli.app, ["setup", "--root", LINE])
+    assert done.exit_code != 0
+    assert LINE not in "".join(done.output.split()).replace(LINE, "", 0)
+    assert "".join(done.output.split()).count(LINE) == 0
