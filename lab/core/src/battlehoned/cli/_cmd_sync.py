@@ -60,6 +60,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -115,6 +116,7 @@ from battlehoned.cli._common import (
     _confirm,
     _discover,
     _emit,
+    _enter_words,
     _given_flavor,
     _handled,
     _is_lab_file,
@@ -304,7 +306,7 @@ def _site_or_raise() -> sync.Site:
     site = sync.load_site()
     if site is None:
         raise sync.SyncNotConfiguredError(
-            "no site is set, so nothing was sent; copy the setup command from My matches on the "
+            "no site is set, so nothing was sent; copy the setup command from My account on the "
             "site and run it (`battlehoned sync config` sets a site by hand)"
         )
     return site
@@ -333,7 +335,7 @@ def _log_in(site: sync.Site, code: str) -> Path:
     except sync.SyncError as exc:
         raise sync.SyncError(
             f"this computer was not logged in: {exc}. The code is used up, so take a new "
-            "setup command from My matches on the site"
+            "setup command from My account on the site"
         ) from None
 
 
@@ -345,7 +347,7 @@ def sync_login(
         typer.Argument(
             metavar="[CODE]",
             help="A bare one-time invite code (wli_...), if you have one. Without it, it is "
-            "asked for, hidden. My matches on the site gives a setup line for `battlehoned sync "
+            "asked for, hidden. My account on the site gives a setup line for `battlehoned sync "
             "setup` instead.",
         ),
     ] = None,
@@ -415,10 +417,12 @@ def sync_scopes(
             metavar="SCOPE",
             help="A scope to opt the character into: matches (your figures, the result, who "
             "killed you, your record against each opponent and class), gear_talents (level, "
-            "class, item ids, enchants, gems and talent string) or binds_macros (how many key "
-            "bindings and macros, never their text) or reports (the --json report of each "
+            "class, item ids, enchants, gems and talent string) or binds_macros (only how many "
+            "key bindings and macros you have, as two numbers: the bindings and the macros' text "
+            "are not in it, they go with reports) or reports (the --json report of each "
             "read command the site's pages show: character, kept characters, sim export, "
-            "advice packet, latest match, talents, saved plans and looks, binds, macros, "
+            "advice packet, latest match, talents, saved plans and looks, binds (your key "
+            "bindings), macros (the full text of every macro), "
             "addons and your last update check, practice, your deaths (the time and length "
             "of each fight, what you cast and tried with the game's reasons, the debuffs on "
             "you, and what killed you: a creature's name, or only that it was a player), "
@@ -1979,7 +1983,7 @@ def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
     for line in _packet_readable(packets):
         _say(line)
     _say_prose(
-        "The whole packet, word for word, is what `battlehoned sync --dry-run --json` prints."
+        "Everything that would be sent, word for word, is what `battlehoned sync --dry-run --json` prints."
     )
     for packet in packets:
         for item in packet.items:
@@ -3325,7 +3329,7 @@ class _SetupCharacter:
     def describe(self, *, later: bool = False) -> str:
         if not self.has_record:
             if later:
-                return f"{self.name}: not played with the lab-addon yet, so it is sent after you do"
+                return f"{self.name}: not played with the Battlehoned addon yet, so it is sent after you do"
             return f"{self.name}: no record yet (log in on it, then log out once)"
         bits = []
         if self.level is not None:
@@ -3403,9 +3407,17 @@ def _setup_line_site(line: sync.SetupLine) -> sync.Site:
 def _setup_ask_site(site: sync.Site, web: str | None) -> None:
     """A pasted line can name any site, so it is named and agreed to before
     anything goes to it, the login code included (ADR-0050, 2026-12-15)."""
-    _say(f"This line connects this computer to: {site.host}")
-    if web is not None:
-        _say(f'"Open the site" will open: {web}')
+    official = _is_official_site(site, web)
+    name = (
+        (urllib.parse.urlsplit(sync.OFFICIAL_WEB).hostname or site.host) if official else site.host
+    )
+    if official:
+        _say(f"This line connects this computer to {name}.")
+        _say(f"Where the site keeps its data: {site.host}")
+    else:
+        _say(f"This line connects this computer to: {site.host} (where that site keeps its data)")
+        if web is not None:
+            _say(f'"Open the site" will open: {web}')
     kept = sync.read_site_file().url
     if kept is not None and kept != site.url:
         old = kept.removeprefix("https://")
@@ -3413,20 +3425,48 @@ def _setup_ask_site(site: sync.Site, web: str | None) -> None:
             f"It replaces {old}, the site this computer uses now. The characters you already "
             f"opted in would be offered to {site.host}."
         )
-    _say_prose(
-        "Say yes only if you copied the line from that site yourself. A connected site "
-        "receives what you choose to send, and changes queued on it are applied to your game on "
-        "this computer without asking again."
-    )
-    if not _setup_ask(f"Connect to {site.host}?", default=False):
+    if official:
+        _say_prose(
+            "This is the official site. A connected site receives what you choose to send, and "
+            "changes queued on it are applied to your game on this computer without asking again."
+        )
+    else:
+        _say_prose(
+            f"{site.host} is not the official site. Say yes only if you copied the line from a site "
+            "you trust yourself: a connected site receives what you choose to send, and changes "
+            "queued on it are applied to your game on this computer without asking again."
+        )
+    question = f"Connect this computer to {name}?" if official else f"Connect to {site.host}?"
+    if not _setup_ask(question, default=official):
         _say("Nothing was saved and nothing was sent.")
+        _say_prose(
+            "To start again, run the setup command from My account on the site again, or run "
+            "`battlehoned sync setup` and paste its line when it asks. The line works until you "
+            "say yes to it, or for a day."
+        )
         raise typer.Exit(1)
 
 
+def _is_official_site(site: sync.Site, web: str | None) -> bool:
+    """Whether a pasted line is for our own site: the official database, and
+    no web address but the official one (or the one it had before its domain).
+    Only then is yes the answer Enter gives; a line for any other address is
+    what a stranger would hand over, so there Enter is no."""
+    if site.host != sync.OFFICIAL_HOST:
+        return False
+    if web is None:
+        return True
+    host = (urllib.parse.urlsplit(web).hostname or "").lower()
+    return host in {urllib.parse.urlsplit(sync.OFFICIAL_WEB).hostname, *sync.OLD_WEB_HOSTS}
+
+
 def _setup_ask(question: str, *, default: bool) -> bool:
-    """A yes or no at the terminal; no answer (end of input) is a no."""
+    """A yes or no at the terminal, saying what Enter does; no answer (end of
+    input) is a no."""
     try:
-        return typer.confirm(question, default=default, err=True)
+        return typer.confirm(
+            _enter_words(question, default), default=default, show_default=False, err=True
+        )
     except typer.Abort:
         _note("")
         return False
@@ -3580,7 +3620,7 @@ def _realm_once(lines: Sequence[str]) -> list[str]:
         who = ", ".join(names) if names else "a character"
         kept.append(
             f"The realm is not known yet for {who}, so what they hold was not sent. "
-            "Fight anything for a minute with the lab-addon on, log out, then run this again."
+            "Fight anything for a minute with the Battlehoned addon on, log out, then run this again."
         )
     return kept
 
@@ -3602,14 +3642,14 @@ def sync_setup(
 ) -> None:
     """Log this computer in, choose the characters to sync and send the
     first batch, asking in plain words at each step. With the setup line from
-    My matches on the site, it first names the site and asks: nothing is sent
+    My account on the site, it first names the site and asks: nothing is sent
     to it or saved until you say yes, and then its address and publishable key
     are kept. Unless this computer is already logged in to the site (a line
     given on the command line is always used), it asks for the line, hidden:
     paste it there. It lists your characters, asks once whether to send their
     gear, talents, reports and match summaries to your account, then shows a
     short summary of what would be sent (a longer list is one answer away, and `battlehoned
-    sync --dry-run --json` prints the whole packet) and asks again
+    sync --dry-run --json` prints everything that would be sent) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
@@ -3679,14 +3719,14 @@ def _sync_setup_run(
     if code is None and not logged_in:
         try:
             code = typer.prompt(
-                "Paste the setup line from My matches on the site (nothing you type shows)",
+                "Paste the setup line from My account on the site (nothing you type shows)",
                 hide_input=True,
                 err=True,
             )
         except typer.Abort:
             raise CliError(
                 "nothing was given, so nothing was set up; copy the setup command from "
-                "My matches on the site",
+                "My account on the site",
                 EXIT_USAGE,
             ) from None
         if sync.is_setup_line(code):
@@ -3697,7 +3737,7 @@ def _sync_setup_run(
         code = setup_line.code
     elif found_site is None:
         raise sync.SyncNotConfiguredError(
-            "no site is set, so nothing was sent; copy the whole setup command from My matches "
+            "no site is set, so nothing was sent; copy the whole setup command from My account "
             "on the site and run it"
         )
     else:
@@ -3748,8 +3788,9 @@ def _sync_setup_run(
         _say(
             "No new character to add."
             if found
-            else "No character was found. Log in on one in the game with the lab-addon "
-            "installed, log out once, then run this again."
+            else "No character was found yet. That is normal right after the Battlehoned addon was "
+            "installed: it records a character only when you play it. Next, start the game, log in on "
+            "a character, play for a few minutes, log out, then run this again."
         )
     else:
         _say("Characters found:")
@@ -3999,18 +4040,20 @@ def _setup_consent_for_later(
         _say("")
     _say_prose(
         f"Nothing is ready to send yet: {_plural(len(names), 'character')} still to play "
-        f"({', '.join(names)}). Once you have played, battlehoned can send {', '.join(parts)} for "
-        f"them to your account on {label}."
+        f"({', '.join(names)}). That is normal right after the Battlehoned addon was installed: a "
+        "character has nothing to send until you have played it with the addon on. Next, play it "
+        "for a few minutes, fight something, and log out. Then battlehoned can send "
+        f"{', '.join(parts)} for them to your account on {label}."
     )
     _say_prose(
         "Match summaries go by themselves while the companion runs. Gear, talents and reports "
         "go by themselves too, once you have logged out and closed the game."
     )
-    if _setup_ask("Look at an example of a packet first?", default=False):
+    if _setup_ask("Look at an example of what would be sent first?", default=False):
         _say("An example with made-up values, one character's gear and talents:")
         for line in _example_packet_lines():
             _say(line)
-        _say_prose("Match summaries and reports travel in packets of their own.")
+        _say_prose("Match summaries and reports are sent in the same way, each in its own message.")
     if not _setup_ask(
         f"Allow battlehoned to send these to {label} once you have played?", default=False
     ):
@@ -4100,20 +4143,21 @@ def _setup_first_send(
     _say("Ready to send to " + sync.site_label(site) + ":")
     for line in _packet_summary(packets):
         _say(f"  {line}")
-    if _setup_ask("Show a short list of everything first?", default=False):
-        for line in _packet_readable(packets):
-            _say(line)
-        _say_prose(
-            "The whole packet, word for word, is what `battlehoned sync --dry-run --json` prints."
-        )
-    # A yes to the question below, which follows the summary and the offer of
-    # the list, marks the first packet shown whether or not the list was
-    # opened (ADR-0050 amendment of 2026-12-15).
+    # The short list is always shown, so one question is enough (owner,
+    # 2026-12-22): a yes to it, which follows the summary and the list, marks the
+    # first send shown (ADR-0050 amendments of 2026-12-15 and 2026-12-22).
+    _say("The short list of everything:")
+    for line in _packet_readable(packets):
+        _say(line)
+    _say_prose(
+        "Everything that would be sent, word for word, is what `battlehoned sync --dry-run --json` "
+        "prints."
+    )
     if go_on_if_declined:
         if not _setup_ask(f"Send this to {sync.site_label(site)}?", default=False):
             raise _SendDeclinedError
     else:
-        _confirm(f"Send this to {sync.site_label(site)}?", False)
+        _confirm(f"Send this to {sync.site_label(site)}?", False, enter_hint=True)
     # The yes covers these characters and scopes for this login (kept apart
     # from `shown`, which the 2026-12-15 amendment's summary yes also sets).
     _record_consent(token, rows)
@@ -4129,6 +4173,6 @@ def _setup_first_send(
     )
     where = sync.web_address(site) or "the site"
     _say(
-        f"Open {where} and look under My matches to see it. `battlehoned sync log` lists what was sent."
+        f"Open {where} and look under My account to see it. `battlehoned sync log` lists what was sent."
     )
     return no_realm, True

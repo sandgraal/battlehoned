@@ -1697,7 +1697,14 @@ site: the button pressed there is the player's yes (ADR-0054). The recheck
 and the answers above still apply, so an expired plan still writes nothing."""
 
 
-def _confirm(question: str, yes: bool) -> None:
+def _enter_words(question: str, default: bool) -> str:
+    """The question a player of the setup is asked, with what Enter does, in the
+    same words every time (M30-20)."""
+    return f"{question} (y or n; Enter for {'yes' if default else 'no'})"
+
+
+def _confirm(question: str, yes: bool, *, enter_hint: bool = False) -> None:
+    """`enter_hint` says what Enter does, for the questions the setup asks."""
     if yes:
         return
     answered: bool | None
@@ -1707,7 +1714,13 @@ def _confirm(question: str, yes: bool) -> None:
         agreed = answered = True
     else:
         try:
-            agreed = typer.confirm(question, default=False, err=True)
+            agreed = (
+                typer.confirm(
+                    _enter_words(question, False), default=False, show_default=False, err=True
+                )
+                if enter_hint
+                else typer.confirm(question, default=False, err=True)
+            )
             answered = agreed
         except typer.Abort:  # end of input: no answer is not a yes
             agreed = False

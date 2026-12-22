@@ -259,6 +259,7 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
             "tests/repo/test_site_address.py",
             "lab/core/src/battlehoned/sync.py",
             "lab/core/tests/test_cli_sync_setup_line.py",
+            "lab/core/tests/test_cli_setup_words.py",
         ),
         r"(?i:wowlab-peach\.vercel\.app)|(?<=https://)x-wowlab-peach\.vercel\.app",
         "the old site address: it is kept to send page visitors on and to accept sign-in on it",

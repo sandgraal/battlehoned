@@ -97,7 +97,7 @@ def _show_install_plan(
     lists the same through this)."""
     target = addoninstall.ADDON_FOLDER
     show(
-        f"Install the lab-addon into {chosen.path / target}: {len(plan.plan)} change(s), "
+        f"Install the Battlehoned addon into {chosen.path / target}: {len(plan.plan)} change(s), "
         f"## Interface: {plan.interface}, ## Version: {plan.addon_version}"
     )
     show(f"  from {plan.source}")
@@ -198,7 +198,7 @@ def addon_install(
         _emit(done)
         return
     _say(
-        f"Installed the lab-addon: {len(plan.plan)} change(s). `battlehoned undo` puts back what "
+        f"Installed the Battlehoned addon: {len(plan.plan)} change(s). `battlehoned undo` puts back what "
         "was there before."
     )
     if addoninstall.LOAD_NOTE in plan.notes:

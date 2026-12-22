@@ -12,8 +12,8 @@ import type { Device, SyncEntry } from "./rows";
 const SCOPE_WORDS: Record<string, string> = {
   matches: "matches",
   gear_talents: "gear and talents",
-  binds_macros: "binding and macro counts",
-  reports: "reports",
+  binds_macros: "binding and macro counts (their text goes with reports)",
+  reports: "reports (with your key bindings and the full text of your macros)",
   crew: "your crew book",
 };
 

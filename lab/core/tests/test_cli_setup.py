@@ -39,9 +39,9 @@ from battlehoned.cli import _cmd_companion, _cmd_setup, _cmd_sync
 _ORIGINAL_START = _cmd_setup._start_companion
 _REAL_LOGIN = (loginitem.current, loginitem.command, loginitem.turn_on)
 LINE = make(URL, KEY, CODE)
-# addon yes, connect yes, opt in yes, show everything no, send yes,
+# addon yes, connect yes, opt in yes, send yes,
 # start at login yes, start now yes
-ALL_YES = "y\ny\ny\nn\ny\ny\ny\n"
+ALL_YES = "y\ny\ny\ny\ny\ny\n"
 
 
 class Companion:
@@ -92,8 +92,40 @@ def test_a_first_run_does_every_step_constructed(
     assert sync.read_state().shown is True
     assert quiet.login_on and quiet.started == [["/x/battlehoned", "companion"]]
     assert CODE not in done.output and LINE not in done.output and KEY not in done.output
-    for step in ("Step 1 of 5", "Step 2 of 5", "Steps 3 and 4 of 5", "Step 5 of 5"):
+    for step in ("Step 1 of 4", "Step 2 of 4", "Step 3 of 4", "Step 4 of 4"):
         assert step in done.output
+    # In order, once each, and the last number is the number of steps.
+    # What a newcomer reads says the Battlehoned addon, never the lab-addon or a packet, and the
+    # first send is asked once: the short list is shown, not offered (M30-20).
+    said = " ".join(done.output.split())
+    assert "lab-addon" not in said and "packet" not in said.lower()
+    assert "Show a short list" not in said and said.count("Send this to") == 1
+    assert said.index("The short list of everything:") < said.index("Send this to")
+    # In order, once each, and the last number is the number of steps.
+    heads = [ln for ln in done.output.splitlines() if ln.startswith("Step ")]
+    assert [h.split(":")[0] for h in heads] == [f"Step {n} of 4" for n in (1, 2, 3, 4)]
+
+
+def test_the_official_site_a_newcomer_presses_enter_and_is_asked_once_to_send_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """M30-20. The constructed site stands in for the official one. Enter is yes at
+    the addon, the connection, the characters and both companion questions;
+    the only answer typed is the one to the send, whose default is no."""
+    monkeypatch.setattr(sync, "OFFICIAL_HOST", URL.removeprefix("https://"))
+    done = run(LINE, stdin="\n\n\ny\n\n\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "Connect this computer to battlehoned.com? (y or n; Enter for yes)" in said
+    assert "Install the Battlehoned addon? (y or n; Enter for yes)" in said
+    assert "Send this to " in said and "(y or n; Enter for no)" in said
+    assert said.count("Send this to") == 1 and len(ingests(site)) == 1
+    assert quiet.login_on and quiet.started
+    print(done.output)
 
 
 def test_a_second_run_goes_on_from_there_constructed(
@@ -164,7 +196,7 @@ def test_a_character_with_no_record_yet_says_so_and_still_succeeds_constructed(
     done = run(LINE, stdin=ALL_YES)
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
-    assert "Newcomer: not played with the lab-addon yet" in said
+    assert "Newcomer: not played with the Battlehoned addon yet" in said
     assert "play each new character for a few minutes" in said
     rows = {r.character for r in sync.read_state().characters}
     assert "1/Newcomer" in rows and "1/Sandgraal-Rizzen" in rows
@@ -192,7 +224,7 @@ def test_no_tray_extra_says_the_one_command_and_succeeds_constructed(
         raise tray.TrayUnavailableError("no")
 
     monkeypatch.setattr(tray, "load", missing)
-    done = run(LINE, stdin="y\ny\ny\nn\ny\n")
+    done = run(LINE, stdin="y\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert 'uv tool install --python 3.12 "battlehoned[tray]"' in " ".join(done.output.split())
     assert not quiet.login_on and quiet.started == []
@@ -202,7 +234,7 @@ def test_no_tray_extra_says_the_one_command_and_succeeds_constructed(
 def test_declining_the_addon_goes_on_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
-    done = run(LINE, stdin="n\ny\ny\nn\ny\ny\ny\n")
+    done = run(LINE, stdin="n\ny\ny\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert not addon_dir(root).exists()
     assert "battlehoned addon install lab" in done.output
@@ -213,7 +245,7 @@ def test_sync_setup_still_leaves_a_character_with_no_record_for_later_constructe
     site: Site, reports: dict[str, Any], root: Path
 ) -> None:
     (root / FOREVER / "WTF" / "Account" / "LABACCOUNTA" / "1" / "Newcomer").mkdir()
-    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\nn\ny\n")
+    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert {r.character for r in sync.read_state().characters} == {"1/Sandgraal-Rizzen"}
 
@@ -303,7 +335,7 @@ def test_no_tray_on_another_system_says_so_and_succeeds_constructed(
     site: Site, reports: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(tray, "_platform", lambda: "linux")
-    done = run(LINE, stdin="y\ny\ny\nn\ny\n")
+    done = run(LINE, stdin="y\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert "macOS and Windows" in " ".join(done.output.split())
 
@@ -321,13 +353,14 @@ def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_construc
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
     _no_records(root)
-    done = run(LINE, stdin=ALL_YES)
-    print(done.output)
+    # addon yes, connect yes, opt in yes, example no, allow yes, login yes, now yes
+    done = run(LINE, stdin="y\ny\ny\nn\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "not read (" not in said and "Nothing new to send" not in said
     assert "Nothing is ready to send yet" in said
-    assert "Look at an example of a packet first?" in said
+    assert "Look at an example of what would be sent first?" in said
+    assert "normal right after the Battlehoned addon was installed" in said
     state = sync.read_state()
     # setup's yes is its own record, tied to this login; `shown` is `battlehoned sync`'s
     assert state.shown is False and state.consent is not None and ingests(site) == []
@@ -335,7 +368,7 @@ def test_a_first_run_with_no_record_asks_once_and_sets_up_the_companion_construc
         ("1/Sandgraal-Rizzen", ["matches", "gear_talents", "reports"])
     ]
     assert quiet.login_on and quiet.started
-    tail = said.split("Step 5 of 5")[-1]
+    tail = said.split("Step 4 of 4")[-1]
     assert "play each new character for a few minutes" in tail
     assert "sends everything you chose by itself once the game is closed" in tail
 
@@ -353,7 +386,7 @@ def test_a_no_to_the_consent_changes_nothing_and_says_what_to_do_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
     _no_records(root)
-    done = run(LINE, stdin="y\ny\ny\nn\nn\n")
+    done = run(LINE, stdin="y\ny\ny\nn\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "Run battlehoned setup again after you have played" in said
@@ -409,7 +442,7 @@ def test_the_addon_step_lists_the_files_as_addon_install_does_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
     done = run(LINE, stdin=ALL_YES)
-    assert "Install the lab-addon into" in done.output
+    assert "Install the Battlehoned addon into" in done.output
     assert "create   " in done.output and "Battlehoned.toc" in done.output
     assert "  from " in done.output
 
@@ -441,8 +474,8 @@ def test_a_crew_book_from_an_old_login_waits_and_the_companion_goes_on_construct
     sync.update_state(
         lambda s: s.with_scopes(old).model_copy(update={"crew_shown": [(flavor, "LABACCOUNTA")]})
     )
-    # addon yes, connect yes (no new character to ask about), list no, send yes
-    done = run(LINE, stdin="y\ny\nn\ny\ny\ny\n")
+    # addon yes, connect yes (no new character to ask about), send yes
+    done = run(LINE, stdin="y\ny\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "its crew book is switched on from before" in said
@@ -477,7 +510,7 @@ def test_an_unreachable_site_says_what_to_do_next_constructed(
     from battlehoned.cli import _cmd_companion
 
     assert "internet connection" in _cmd_companion._UNREACHABLE
-    assert "My matches" in _cmd_companion._UNREACHABLE
+    assert "My account" in _cmd_companion._UNREACHABLE
 
 
 def test_a_login_that_cannot_reach_the_site_says_what_to_do_constructed(
@@ -557,7 +590,7 @@ def test_an_already_running_companion_is_said_and_not_started_again_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(companionlock, "running", lambda: True)
-    done = run(LINE, stdin="y\ny\ny\nn\ny\ny\n")
+    done = run(LINE, stdin="y\ny\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert "The companion is already running." in done.output
     assert "Start the companion now?" not in done.output
@@ -567,14 +600,14 @@ def test_an_already_running_companion_is_said_and_not_started_again_constructed(
 def test_a_no_to_the_send_says_nothing_was_sent_and_a_rerun_goes_on_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
-    done = run(LINE, stdin="y\ny\ny\nn\nn\n")
+    done = run(LINE, stdin="y\ny\ny\nn\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "Nothing was sent. Run battlehoned setup again and it goes on from here" in said
     assert ingests(site) == [] and not quiet.login_on and quiet.started == []
-    assert "Step 5 of 5" not in done.output
+    assert "Step 4 of 4" not in done.output
     # the second run: addon current, already logged in, this time yes
-    second = run(stdin="n\ny\ny\ny\n")
+    second = run(stdin="y\ny\ny\n")
     assert second.exit_code == 0, second.output
     assert "already installed" in second.output and len(ingests(site)) == 1
     assert quiet.login_on
@@ -583,17 +616,17 @@ def test_a_no_to_the_send_says_nothing_was_sent_and_a_rerun_goes_on_constructed(
 def test_a_no_to_the_send_still_offers_the_companion_when_a_packet_was_shown_before_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
-    assert run(LINE, stdin="y\ny\ny\nn\nn\n").exit_code == 0
+    assert run(LINE, stdin="y\ny\ny\nn\n").exit_code == 0
     sync.update_state(lambda s: s.model_copy(update={"shown": True}))
-    done = run(stdin="n\nn\ny\ny\n")
+    done = run(stdin="n\ny\ny\n")
     assert done.exit_code == 0, done.output
-    assert "Nothing was sent" in done.output and "Step 5 of 5" in done.output
+    assert "Nothing was sent" in done.output and "Step 4 of 4" in done.output
     assert quiet.login_on
 
 
 def test_the_same_no_in_sync_setup_still_ends_the_command_constructed(
     site: Site, reports: dict[str, Any], root: Path
 ) -> None:
-    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\nn\nn\n")
+    done = runner.invoke(cli.app, ["sync", "setup", LINE], input="y\ny\nn\n")
     assert ingests(site) == []
     assert "Step 5" not in done.output

@@ -116,7 +116,7 @@ def test_a_yes_saves_the_site_logs_in_and_goes_on_constructed(
 ) -> None:
     line = make(URL, KEY, CODE)
     # connect yes, opt in yes, show no, send yes
-    done = run("setup", line, stdin="y\ny\nn\ny\n")
+    done = run("setup", line, stdin="y\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert CODE not in done.output and line not in done.output
     kept = sync.read_site_file()
@@ -170,7 +170,7 @@ def test_a_line_pasted_at_the_hidden_prompt_is_taken_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     line = make(URL, KEY, CODE)
-    done = run("setup", stdin=f"{line}\ny\ny\nn\ny\n")
+    done = run("setup", stdin=f"{line}\ny\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert line not in done.output and CODE not in done.output
     assert sync.read_site_file().url == URL
@@ -225,11 +225,11 @@ def test_a_hostile_web_address_is_refused_constructed(web: str) -> None:
 def test_setup_shows_and_keeps_the_web_address_and_sends_it_nothing_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
-    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\ny\nn\ny\n")
+    done = run("setup", make(URL, KEY, CODE, WEB), stdin="y\ny\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert said.index(f'"Open the site" will open: {WEB}') < said.index("Connect to ")
-    assert f"Open {WEB} and look under My matches" in said
+    assert f"Open {WEB} and look under My account" in said
     assert sync.read_site_file().web == WEB
     assert all(r["url"].startswith(URL + "/") for r in site.requests)
     loaded = sync.load_site()
@@ -304,7 +304,7 @@ def test_the_companion_opens_the_web_address_never_the_database_constructed(
 def test_a_used_line_is_refused_and_nothing_is_saved_or_sent_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
-    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
+    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\ny\n").exit_code == 0
     kept, token, state = sync.read_site_file(), sync.read_device(), sync.read_state()
     sent = len(site.requests)
     # The same site and code again, with a web address: the code is used up.
@@ -321,7 +321,7 @@ def test_a_used_line_is_refused_and_nothing_is_saved_or_sent_constructed(
 def test_a_used_code_for_another_site_keeps_nothing_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
-    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\nn\ny\n").exit_code == 0
+    assert run("setup", make(URL, KEY, CODE), stdin="y\ny\ny\n").exit_code == 0
     kept = sync.read_site_file()
     done = run("setup", make("https://other.example.org", KEY, CODE, WEB), stdin="y\n")
     assert done.exit_code != 0

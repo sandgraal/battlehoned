@@ -273,7 +273,7 @@ export function queueWords(result: QueueRequestResult): string {
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
-      return "Follow \"Set up your computer\" on My matches first, then ask again.";
+      return "Follow \"Set up your computer\" on My account first, then ask again.";
     case "too-many":
       return "You have 5 requests waiting, or have asked 30 times this hour. Wait for your PC to answer or for them to expire.";
     default:

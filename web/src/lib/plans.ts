@@ -216,7 +216,7 @@ export function queueWords(result: QueueResult): string {
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
-      return "Follow \"Set up your computer\" on My matches first, then press again.";
+      return "Follow \"Set up your computer\" on My account first, then press again.";
     case "too-many":
       return "You have 20 plans waiting. Let your computer apply them first (close the game, start the companion), or delete some.";
     default:

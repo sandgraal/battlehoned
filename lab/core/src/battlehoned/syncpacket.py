@@ -531,7 +531,8 @@ class GearItem(_Model):
 
 
 class BindsSummary(_Model):
-    """How many binds and macros the character has; never their text."""
+    """How many binds and macros the character has, as numbers. Not the bindings and not
+    the macros' text: those travel in the `reports` scope."""
 
     binds: Count
     account_macros: Count

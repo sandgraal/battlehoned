@@ -1,8 +1,8 @@
 """`battlehoned setup` (M30-02): one command for the whole setup.
 
-It runs five steps in order and each only when needed: find the game, put
-the lab-addon in it, connect to the site with its setup line, choose the
-characters and send the first batch, and offer the companion now and at
+It runs four steps in order and each only when needed: find the game, put
+the Battlehoned addon in it, connect to the site with its setup line, choose the
+characters and send the first batch (one step), and offer the companion now and at
 login. It writes nothing itself: the addon goes in through
 `addoninstall.install` (the write gate), the connection and the first send are
 `sync setup`'s own steps (`_sync_setup_run`), the login entry is
@@ -246,11 +246,11 @@ def _setup_choose_flavor(inst: install.Install, flavor: str | None) -> install.F
 
 
 def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
-    """Put the lab-addon into the game, or say it is there. False when the
+    """Put the Battlehoned addon into the game, or say it is there. False when the
     game is open and the addon has to go in, so nothing else should start."""
     plan = addoninstall.plan_install(chosen)
     if not plan.plan:
-        _say("The lab-addon is already installed and up to date.")
+        _say("The Battlehoned addon is already installed and up to date.")
         return True
     if _client_running(inst, chosen) is not False:
         _say_prose(
@@ -266,7 +266,7 @@ def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
         "It is copied through battlehoned's safe writer, which saves a copy of what was there "
         "first. `battlehoned undo` puts it back."
     )
-    if not _setup_ask("Install the lab-addon?", default=True):
+    if not _setup_ask("Install the Battlehoned addon?", default=True):
         _say("Skipped. `battlehoned addon install lab` installs it later.")
         return True
     try:
@@ -274,7 +274,7 @@ def _setup_addon(inst: install.Install, chosen: install.Flavor) -> bool:
     except guard.ClientRunningError:
         _say_prose("The game is open. Close it, then run the same command again.")
         return False
-    _say("Installed the lab-addon.")
+    _say("Installed the Battlehoned addon.")
     if addoninstall.LOAD_NOTE in plan.notes:
         _say_prose(addoninstall.LOAD_NOTE)
     return True
@@ -371,7 +371,7 @@ def _setup_companion(result: SetupResult, inst: install.Install) -> None:
     if result.waiting or result.no_realm:
         _say("")
         _say_prose(
-            "One thing is left: play each new character for a few minutes with the lab-addon on, "
+            "One thing is left: play each new character for a few minutes with the Battlehoned addon on, "
             "fight something, then log out. battlehoned then learns its realm, and the companion "
             "sends everything you chose by itself once the game is closed."
         )
@@ -394,7 +394,7 @@ def setup(
     flavor: FlavorOpt = None,
 ) -> None:
     """Do the whole setup with plain questions: find the game, put the
-    lab-addon in it, connect this computer to the site with the setup line,
+    Battlehoned addon in it, connect this computer to the site with the setup line,
     choose your characters and send the first batch, then offer to start the
     companion now and at login. Each step runs only when it is needed, so run
     it again at any time and it goes on from where it stopped.
@@ -403,8 +403,8 @@ def setup(
     setup` ask: the game must be closed to install the addon, the addon is
     saved first and `battlehoned undo` puts it back, the site is named and agreed
     to before anything goes to it, and nothing about a character is sent
-    without your yes. A character you have not yet played with the lab-addon
-    on is opted in too, and its data goes after you play it once and log
+    without your yes. A character you have not yet played with the Battlehoned
+    addon on is opted in too, and its data goes after you play it once and log
     out. A game folder outside the usual places, once found, is kept in
     battlehoned's own settings (never in the game), so every command and the
     companion find it later; `--root` changes it. A second companion exits
@@ -412,16 +412,16 @@ def setup(
     the one command that adds it is printed. The crew book is never part of
     it.
     """
-    _say("Step 1 of 5: the game")
+    _say("Step 1 of 4: the game")
     inst, _found = _setup_find_game(root)
     chosen = _setup_choose_flavor(inst, flavor)
     _say(f"Found the game at {_safe(str(chosen.path))}.")
     _say("")
-    _say("Step 2 of 5: the lab-addon")
+    _say("Step 2 of 4: the Battlehoned addon")
     if not _setup_addon(inst, chosen):
         raise typer.Exit(1)
     _say("")
-    _say("Steps 3 and 4 of 5: connect, choose characters, first send")
+    _say("Step 3 of 4: connect to the site, choose your characters, first send")
     try:
         result = _sync_setup_run(
             code, account, inst.root, chosen.folder, include_waiting=True, go_on_if_declined=True
@@ -430,7 +430,7 @@ def setup(
         _say_prose(
             f"The site could not be reached ({exc}). Nothing was sent. Check this computer's "
             "internet connection and run battlehoned setup again. If it says the address could not "
-            "be found, copy a new setup command from My matches on the site."
+            "be found, copy a new setup command from My account on the site."
         )
         raise typer.Exit(1) from exc
     if result.declined:
@@ -439,7 +439,7 @@ def setup(
             "about the site or the addon again."
         )
         if not sync.read_state().shown:
-            return  # the companion starts once a first packet has been sent
+            return  # the companion starts once the first send has been agreed to
     _say("")
-    _say("Step 5 of 5: the companion")
+    _say("Step 4 of 4: the companion")
     _setup_companion(result, inst)

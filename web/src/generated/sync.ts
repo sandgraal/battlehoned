@@ -3,7 +3,10 @@
 /** The packet version the site's sync_ingest accepts. */
 export const SCHEMA_VERSION = 1 as const;
 
-/** How many binds and macros the character has; never their text. */
+/**
+ * How many binds and macros the character has, as numbers. Not the bindings and not
+ * the macros' text: those travel in the `reports` scope.
+ */
 export interface BindsSummary {
   binds: number;
   account_macros: number;

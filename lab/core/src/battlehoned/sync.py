@@ -309,7 +309,7 @@ def check_code(code: str) -> str:
 
 SETUP_PREFIX: Final = "wls1."
 NEW_SETUP: Final = (
-    "make a new setup command on My matches on the site and run it (`battlehoned sync setup`)"
+    "make a new setup command on My account on the site and run it (`battlehoned sync setup`)"
 )
 """What every message about a missing or refused login tells the player to do."""
 OFFICIAL_HOST: Final = "prfydbxypuuhdctkehzx.supabase.co"
@@ -361,7 +361,7 @@ def parse_setup_line(line: str) -> SetupLine:
     it. Anything else is `SyncSettingsError`; no message quotes the
     line, since it holds the code. Reads nothing, sends nothing."""
     broken = SyncSettingsError(
-        "that setup line is incomplete or changed; copy the whole command again from My matches "
+        "that setup line is incomplete or changed; copy the whole command again from My account "
         "on the site"
     )
     text = line.strip()

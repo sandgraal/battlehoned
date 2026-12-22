@@ -1011,7 +1011,7 @@ def test_install_notes_are_the_same_in_text_and_json_on_every_path(root: Path) -
     body = declined.stdout[declined.stdout.index("{") :]
     assert cli.AddonInstallReport.model_validate_json(body).notes == [PATCH_TEXT]
     done = ok("addon", "install", "lab", "--yes").stdout
-    installed = done.index("Installed the lab-addon")
+    installed = done.index("Installed the Battlehoned addon")
     assert done.index(PATCH_TEXT) < installed < done.index(addoninstall.LOAD_NOTE)
     again = ok("addon", "install", "lab", "--yes").stdout
     assert "Nothing to install" in again and PATCH_TEXT in again

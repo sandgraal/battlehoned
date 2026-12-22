@@ -143,7 +143,7 @@ _NOT_SHOWN = (
 _UNREACHABLE = (
     "The site could not be reached ({}). battlehoned tries again by itself. If it keeps saying this, "
     "check this computer's internet connection; if the address could not be found, the site's "
-    "address may be wrong: copy a new setup command from My matches on the site and run it."
+    "address may be wrong: copy a new setup command from My account on the site and run it."
 )
 
 
@@ -563,7 +563,7 @@ def _companion_loop(
     if web is None and libraries is not None:
         _note(
             "The site's web address is not known on this computer, so the icon has no Open the "
-            "site. A new setup command from My matches gives it."
+            "site. A new setup command from My account gives it."
         )
     _note(
         "Watching the combat logs and the plans you queue; syncing with {}. Control-C stops it.",

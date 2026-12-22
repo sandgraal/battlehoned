@@ -4121,9 +4121,7 @@ if TYPE_CHECKING:
     from battlehoned.cli._common import (
         _closed_pipe as _closed_pipe,
     )
-    from battlehoned.cli._common import (
-        _confirm as _confirm,
-    )
+    from battlehoned.cli._common import _confirm as _confirm
     from battlehoned.cli._common import (
         _crew_export_line as _crew_export_line,
     )
@@ -4151,6 +4149,7 @@ if TYPE_CHECKING:
     from battlehoned.cli._common import (
         _emit_manifest as _emit_manifest,
     )
+    from battlehoned.cli._common import _enter_words as _enter_words
     from battlehoned.cli._common import (
         _env_flavor as _env_flavor,
     )
