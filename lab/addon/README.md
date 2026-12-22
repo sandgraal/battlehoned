@@ -59,7 +59,7 @@ WowLabCharDB = {
   skip = { "<section key>", ... },            -- sections the owner switched off; left out when none (M11-21)
   debug = true,                               -- schema 5: /wowlab debug on; left out when off
   announced = <schema>,                       -- schema 5: the schema whose first-pass line was last printed in a session the addon wrote
-  gathered = { { section = "<key>", at = <time()>, at_logout = true?, again_at_logout = "realm"? } },  -- schema 5: each section's last gather this session; at_logout (M20-17): gathered by the pass at logout; again_at_logout: only that field's keys came from a read at logout
+  gathered = { { section = "<key>", at = <time()>, at_logout = true?, again_at_logout = "realm"?, kept = true?, build = "<n>"? } },  -- schema 5: each section's last gather this session; at_logout (M20-17): gathered by the pass at logout; again_at_logout: only that field's keys came from a read at logout; kept (M25-72): no normal pass gathered it this session, so the record is the one the file held, `at` is its original time, `build` the client build the earlier file named (the top-level `client` is the writing session's, not the kept section's)
   written_at = <time()>, written_by = "logout"|"save",  -- schema 5: this write, and what made it
   client = { version, build, interface },     -- GetBuildInfo(); its date is not kept
   spec = { index, id?, api } | { absent },
@@ -220,7 +220,11 @@ owner's own account shows, kept as the client gives it, and a quieter addon:
   30 s, out of combat (a pass whose timer ends in combat waits for
   `PLAYER_REGEN_ENABLED`), and at logout. Nothing is gathered in combat: a
   logout or `/reload` in combat writes what earlier passes gathered, and
-  `/wowlab save` in combat says so and gathers nothing. The `Constants`
+  `/wowlab save` in combat says so and gathers nothing. A section no normal pass
+  gathered this session (a session that ended before the first pass, or a
+  logout in combat before it) keeps the record the saved file held, with its
+  original time, and `kept = true` in its `gathered` entry (M25-72); see
+  "A short session keeps the last good record" below. The `Constants`
   sweep of `talents.legacy` runs once per session; a later gather asks only
   the system ids that answered then.
 - `probes` (spellbook, actionbars, bindings, macros) and the count-only
@@ -672,9 +676,10 @@ Until that pass has run, change events gather nothing (what they would have
 gathered is taken by the pass); after it, change events mark their
 section dirty and one pass gathers every dirty section at most once every
 30 s, out of combat (2 s before schema 5). A `/wowlab skip` typed inside the 15 s takes effect for that pass.
-A logout or `/reload` inside the 15 s still records: `PLAYER_LOGOUT` gathers
-every section still waiting, the crashing one included unless it was
-switched off first. `/wowlab save` inside the 15 s gathers at once, as
+A logout or `/reload` inside the 15 s still records. M25-72: `PLAYER_LOGOUT`
+no longer reads a section that has a usable record in the saved file (see
+below); it gathers, as a last resort, only a section with nothing to keep, the
+crashing one included unless it was switched off first. `/wowlab save` inside the 15 s gathers at once, as
 always. If the client has no `C_Timer`, there is no window: the pass runs at
 once, as before. After the first pass, a section that crashes on a later
 change event (a pass at most every 30 s) gives no window; switch it off at the next
@@ -2118,3 +2123,32 @@ refusal was seen. It happens at `ADDON_LOADED`, before
 `/wowlab skip` can be typed, so if it ever crashed the client, untick WowLab
 at character select (`docs/handoffs/M11-03.md` §2 step 4), or with the
 client closed `wowlab undo` the step 1 install.
+
+## A short session keeps the last good record (M25-72)
+
+On the owner's run on build 71542 (2026-12-21) a session of about 9 s ended
+before the first pass; the pass at logout read every on-world section while
+the client answered nothing (0 gear slots, spec id 0, 0 of 180 action slots)
+and the write replaced the earlier full record.
+
+- At `ADDON_LOADED` Core.lua keeps, apart from the session's state, the saved
+  record of every on-world section with a gather and no `carry`, when the file
+  is of this schema, has a `gathered` time for it, and the record is not an
+  `absent` reason, not blocked, and (identity) has its realm. A copy is built
+  from checked scalars; the earlier `events_unregistered` and
+  `events_received` are dropped (this session's are written instead).
+- A section no normal pass gathered by the write (`section.gathered` false)
+  is written with that record, its original `at` and `at_logout` /
+  `again_at_logout` marks, `kept = true`, and `build` (the build the earlier
+  file's `client` named, or the one its own kept entry named, so two short
+  sessions in a row keep the original). The pass at logout does not read such a
+  section. It still reads one with nothing to keep, as a last resort.
+- A normal pass this session always wins, including an empty result; a
+  switched-off section keeps its owner reason; `carry` (customization, errors,
+  resources, combat log), identity's realm re-read and `heavy` sections work as
+  before (a kept record never enters the session's state, so a heavy section
+  is still gathered on entering the world).
+- An earlier record that was itself a read at logout is kept as it is (its
+  `at_logout` mark stays), the same as a read at logout would give; the first
+  normal pass replaces it.
+- The top-level `client` describes the writing session, not a kept section.

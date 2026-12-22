@@ -2920,6 +2920,25 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
     therefore not recorded; `/wowlab save` before logging out takes it.
     The crew book has no pass at logout: its passes run on a timer, which
     does not run after `PLAYER_LOGOUT`.
+  - *Amended by M25-72 (2026-12-21; owner's run on 71542).* A session of
+    about 9 s ended before the first pass, and the pass at logout read
+    every on-world section as the client answered nothing (0 gear slots,
+    spec id 0, no talents, empty spellbook, 0 of 180 slots), replacing the
+    previous full record; a logout in combat before the first pass wrote
+    "not gathered this session" over it the same way. Now the addon keeps,
+    at load, the saved record of each on-world section with a gather and no
+    `carry` (this schema, a `gathered` time, not absent, not blocked,
+    identity with its realm). A section no normal pass gathered by the
+    write is written with that record, its original `at` and marks, and
+    `kept = true` plus `build` (the earlier file's client build) in its
+    `gathered` entry (additive; schema stays 5). The logout pass does not
+    read it; a section with nothing to keep is still read as a last resort.
+    A normal pass, even an empty one, wins; a skipped section keeps its
+    owner reason; heavy sections are still gathered (the kept record never
+    enters the session's state). A kept record that was a read at logout
+    stays marked `at_logout` and is replaced by the first normal pass. The
+    top-level `client` describes the writing session, not a kept section.
+    `char show` says which sections were kept and from when.
   - The crew book's home realm (the realm part of a same-realm player's
     key) is `GetNormalizedRealmName()`, else the second return of
     `UnitFullName("player")` (dropped in M21-11: see the note below), each

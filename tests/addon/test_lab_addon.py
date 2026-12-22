@@ -1339,6 +1339,21 @@ def _crew_book_walk(path: Path, tokens: list[Token], i: int) -> bool:
     )
 
 
+def _kept_copy_walk(path: Path, tokens: list[Token], i: int) -> bool:
+    """M25-72: Core.lua's `copyChecked` walks `value`, a table of the file the
+    addon itself wrote last session, once, to copy it scalar by scalar into a
+    table of its own. It is the one `pairs` in Core.lua over a parameter, and
+    it stands exactly in that function."""
+    if path.name != "Core.lua":
+        return False
+    flow = _Flow(path, tokens)
+    return (
+        tokens[i].text == "pairs"
+        and flow.label_at(i) == "copyChecked"
+        and [x.text for x in tokens[i + 1 : i + 4]] == ["(", "value", ")"]
+    )
+
+
 def _pairs_problems(path: Path, tokens: list[Token]) -> list[str]:
     std = _std_globals()
     params = _function_params(tokens)
@@ -1362,6 +1377,8 @@ def _pairs_problems(path: Path, tokens: list[Token]) -> list[str]:
         if t.kind != "name" or t.text not in {"pairs", "next"} or _is_field(tokens, i):
             continue
         if _crew_book_walk(path, tokens, i) or _crew_row_walk(path, tokens, i):
+            continue
+        if _kept_copy_walk(path, tokens, i):
             continue
         arg, close = tokens[i + 2], tokens[i + 3]
         if tokens[i + 1].text != "(" or arg.kind != "name" or close.text != ")":
@@ -2883,8 +2900,12 @@ def test_gather_does_nothing_for_a_switched_off_section() -> None:
             else:
                 read.append((*where, _render(tokens[i - 4 : i + 4])))
     assert called == [("Core.lua", "gather")], called
-    # The one other mention is ns.Write testing whether the section has a gather.
-    assert read == [("Core.lua", "ns.Write", "section . off and section . gather then")], read
+    # The other mentions: loadKept (M25-72) choosing the sections that have a
+    # gather, and ns.Write testing whether the section has a gather.
+    assert read == [
+        ("Core.lua", "loadKept", "section . on_world and section . gather and"),
+        ("Core.lua", "ns.Write", "section . off and section . gather then"),
+    ], read
 
 
 def test_no_entry_point_marks_a_switched_off_section() -> None:
@@ -3074,9 +3095,10 @@ def test_skip_before_the_first_pass_takes_effect() -> None:
     assert 'if not inCombat then gatherAtLogout ( ) end ns . Write ( "logout" )' in _body(
         flow, 'ns.On("PLAYER_LOGOUT")'
     )
-    assert "if section . dirty and not section . gathered then gather ( section )" in _body(
-        flow, "gatherAtLogout"
-    )
+    assert (
+        "if section . dirty and not section . gathered and not keptRecords [ section . key ] "
+        "then gather ( section )"
+    ) in _body(flow, "gatherAtLogout")
 
 
 def test_unskip_of_a_section_already_back_on_says_so() -> None:
@@ -3148,7 +3170,10 @@ def test_never_gathered_section_is_written_with_events_unregistered() -> None:
     write = _body(flow, "ns.Write")
     assert (
         "if section . off and section . gather then record = ns . Absent ( SWITCHED_OFF ) "
-        'else record = ns . state [ section . key ] or ns . Absent ( section . not_gathered or "not gathered this session" ) '
+        # M25-72: a record kept from the saved file comes first.
+        "else local keep = keptFor ( section ) "
+        "record = keep and keep . record or ns . state [ section . key ] "
+        'or ns . Absent ( section . not_gathered or "not gathered this session" ) '
         'if section . listener and type ( section . events ) == "table" and # section . events > 0 then '
         "record . events_unregistered = section . events_unregistered or { } end "
         # M20-13 (schema 5): `probes` only in a debug session.
@@ -3416,7 +3441,8 @@ def test_m11_29_write_puts_events_received_on_every_record_of_a_listening_sectio
         f"if section . listener and section . events_received then {attach} end end putSkip ( db )"
     ) in write, write
     rendered = [_render(_tokens(path)) for path in SOURCES]
-    assert sum(text.count("events_received =") for text in rendered) == 2  # listen and here
+    # listen, here, and loadKept (M25-72), which clears the earlier session's.
+    assert sum(text.count("events_received =") for text in rendered) == 3
     assert sum(text.count(attach) for text in rendered) == 1
     section = _section_source(_customization_lua(), "customization")
     assert "events_received" not in section
@@ -5359,6 +5385,8 @@ def test_m11_37_section_code_runs_only_behind_the_off_switch() -> None:
     assert sorted(reads) == sorted(
         [
             ("Core.lua", "gather", "section . gather"),
+            ("Core.lua", "loadKept", "section . gather"),
+            ("Core.lua", "loadKept", "section . carry"),
             ("Core.lua", "ns.Write", "section . gather"),
             ("Core.lua", 'ns.On("ADDON_LOADED")', "section . carry"),
             ("Core.lua", 'ns.On("ADDON_LOADED")', "section . carry"),
@@ -9402,7 +9430,7 @@ _M20_13_GATHER_GUARDS: dict[tuple[str | None, str], tuple[str, ...]] = {
     # reached only from the guarded call in the PLAYER_LOGOUT handler.
     ('ns.On("PLAYER_LOGOUT")', "gatherAtLogout"): ("if not inCombat then",),
     ("gatherAtLogout", "gather"): (
-        "if section . dirty and not section . gathered then",
+        "if section . dirty and not section . gathered and not keptRecords [ section . key ] then",
         "elseif section . dirty and lacksAgain ( section ) then "
         "local held , heldAt = ns . state [ section . key ] , gatheredAt [ section . key ]",
     ),

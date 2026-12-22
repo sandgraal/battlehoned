@@ -2011,6 +2011,15 @@ class Gathered(_Record):
     # supplied, with the keys that belong to it, into the record gathered
     # at `at`; the rest of the record is from that earlier gather.
     again_at_logout: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,32}$")] | None = None
+    # M25-72: True when no normal pass gathered the section in the session that
+    # wrote the file, and its record is the one the file held before, with its
+    # original `at` (and `at_logout` / `again_at_logout`, if that record had
+    # them). `build` is the client build the earlier file's top-level `client`
+    # named when it was written, left out when that file had none. The
+    # top-level `client` of this file describes the writing session, not a
+    # kept section.
+    kept: bool | None = None
+    build: Annotated[str, StringConstraints(pattern=r"^[\x20-\x7e]{1,32}$")] | None = None
 
 
 class AccountDBV5(_Record):
@@ -4312,19 +4321,43 @@ def _gathered_lines(char: CharDBV5) -> list[str]:
         return []
     times = []
     late = []
+    kept = []
     for entry in char.gathered:
+        if entry.kept:
+            stamp = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%Y-%m-%d %H:%M:%S")
+            times.append(f"{entry.section} {stamp}")
+            kept.append(entry)
+            continue
         at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
         times.append(f"{entry.section} {at}")
         if entry.at_logout:
             late.append(entry.section)
     lines = [f"Gathered (UTC): {', '.join(times)}"]
+    if kept:
+        # M25-72. The file's `client` is the writing session's, so each build
+        # is the one the earlier file named, not this file's.
+        parts = [
+            f"{e.section} (gathered {datetime.fromtimestamp(e.at, tz=UTC):%Y-%m-%d %H:%M:%S} UTC"
+            + (f", client build {e.build} then" if e.build else "")
+            + (", itself a read at logout" if e.at_logout else "")
+            + ")"
+            for e in kept
+        ]
+        lines.append(
+            "  Kept from an earlier session (the session that wrote this file ended before it "
+            f"gathered them; the record and its time are the earlier ones): {', '.join(parts)}"
+        )
+        lines.append(
+            "  The file's client line is the writing session's; a kept section may have been "
+            "read on another build"
+        )
     if late:
         lines.append(
             f"  Gathered at logout (nothing earlier that session; may be emptier than the "
             f"game was): {', '.join(late)}"
         )
     for entry in char.gathered:
-        if entry.again_at_logout and not entry.at_logout:
+        if entry.again_at_logout and not entry.at_logout and not entry.kept:
             at = datetime.fromtimestamp(entry.at, tz=UTC).strftime("%H:%M:%S")
             lines.append(
                 f"  {entry.section}: the {entry.again_at_logout.replace('_', ' ')} was read at "
