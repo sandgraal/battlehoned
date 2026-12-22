@@ -69,7 +69,7 @@ export default function HomePage() {
           </div>
           <p className="small" data-testid="home-signin-gives">
             At sign-in you get your characters from Blizzard: portrait, level, class, guild and gear, with
-            readiness for the classes the site covers so far, with more on the way. The companion adds your match recaps and history. Anyone can sign in.
+            readiness for every class. The companion adds your match recaps and history. Anyone can sign in.
           </p>
         </div>
       </section>

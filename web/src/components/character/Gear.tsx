@@ -265,7 +265,7 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
 }
 
 /** The brackets the report knows: the synced one and the site's table's are on the gear, another is a command to run. */
-function BracketChoice({
+export function BracketChoice({
   view,
   picked,
   pick,

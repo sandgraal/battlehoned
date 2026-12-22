@@ -73,7 +73,7 @@ FIXTURES = "lab/core/tests/fixtures/"
 FIXTURE_INDEX = FIXTURES + "README.md"
 # The capture types under the fixtures (lab/core/tests/fixtures/README.md).
 CAPTURE_SUFFIXES = frozenset(
-    {".lua", ".wtf", ".txt", ".csv", ".json", ".gz", ".info", ".html", ".toc", ".bak"}
+    {".lua", ".wtf", ".txt", ".csv", ".json", ".gz", ".xz", ".info", ".html", ".toc", ".bak"}
 )
 # The eight WOFF2 files of ADR-0035 (M16-51; Inter and Sora since its
 # amendment of 2026-11-14, M18-03), as the web app keeps them: compressed
@@ -387,7 +387,13 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
     assert _bidi_in_bytes(f"docs/a{BIDI[4]}b.md".encode()) == ["U+202E"]
     assert _scanned(FIXTURE_INDEX)
     assert _scanned("docs/LAB_PLAN.md")
-    for capture in ("wago/x.csv", "wago/x.json.gz", "SavedVariables/WowLab.lua.bak", "a.WTF"):
+    for capture in (
+        "wago/x.csv",
+        "wago/x.json.gz",
+        "wago/x.csv.xz",
+        "SavedVariables/WowLab.lua.bak",
+        "a.WTF",
+    ):
         assert not _scanned(FIXTURES + capture), capture
     assert _scanned(FIXTURES + "notes.md")
     assert _scanned(FIXTURES + "conftest.py")
@@ -662,3 +668,17 @@ def test_constructed_gitlink_is_checked_by_name_only(tmp_path: Path) -> None:
     assert count == 2
     assert list(found.values()) == [["U+202E"]]
     assert next(iter(found)).startswith("file name ")
+
+
+def test_the_compressed_wago_recordings_hold_no_bidi_control() -> None:
+    """The scan leaves captures out, and a compressed one is opaque to it: the
+    two compressed whole-table recordings of M26-31 are read decompressed."""
+    import gzip
+    import lzma
+
+    wago = Path(__file__).resolve().parents[2] / "lab" / "core" / "tests" / "fixtures" / "wago"
+    packed = [*wago.glob("*.1.60.1.71542.csv.gz"), *wago.glob("*.1.60.1.71542.csv.xz")]
+    assert len(packed) == 2
+    for path in packed:
+        unpack = gzip.decompress if path.suffix == ".gz" else lzma.decompress
+        assert _problems(path.name, unpack(path.read_bytes())) == [], path.name
