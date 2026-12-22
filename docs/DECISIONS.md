@@ -1227,6 +1227,11 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **The promise is kept true (conductor's plan, told to the owner before they chose):** the site is open to every player, and says it helps at every level only with what it has. Help with quests, dungeons or professions is not claimed and not built without the owner's pick after the test period.
 - **Order (conductor's plan):** the rename lands in one go after the open M30 branches and before the README, the wiki and v0.8.0, so that no friend installs under the old name.
 
+**Amendment (2026-12-22, owner decision in session; recorded by the conductor on the owner's explicit instruction): the project has a character, Sandgraal, with his own story.** The owner asked for "something like sandgraals project", with "the whole warlock backstory and all of our video and game ideas tied to that". The conductor wrote a first story and the owner answered "Yes, that's him". The story, the voice and their limits are in `docs/SANDGRAAL.md`.
+- **Now (conductor's plan, told to the owner with the story):** a story page and his voice on the site, as part of M30-15. Setup, buttons, errors and consent stay in plain words.
+- **Later (conductor's suggested order):** a comic, a video and a game. None is a ticket yet, none is an app feature, and the smaller plan's freeze is unchanged; the owner picks what comes first.
+- **His world is original.** It takes no places, characters, story or art from Warcraft or any other work.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
