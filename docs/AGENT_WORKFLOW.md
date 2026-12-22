@@ -348,15 +348,11 @@ paths on your machine. A failure's message names the real ones: read it on
 your terminal, and never paste it, since nothing scrubs the repository for
 them (ADR-0019). A failure is an L1 finding and blocks the tag.
 
-Before the tag, the release PR also brings the README's network block to
-the release (M21-10's finding, 2026-11-29):
-
-```bash
-uv run python scripts/gen_network_block.py --write --readme
-```
-
-After the release, a follow-up PR moves the README's wheel line and hash to
-the published `SHA256SUMS`.
+The network list is `docs/NETWORK.md`. It follows `main`, not a release, and
+`scripts/gen_network_block.py --check` keeps it equal to the program's own text,
+so the release PR has nothing to bring to it (M30-04). The README holds no
+release-pinned line. After the release, a follow-up PR moves the wheel line and
+hash in `docs/INSTALL.md` to the published `SHA256SUMS`.
 
 *Amendment (2026-11-30, owner decision "drop both apps and ship PyPI only";
 ADR-0031 and ADR-0038 amendments of 2026-11-30, M22-31):* a release carries

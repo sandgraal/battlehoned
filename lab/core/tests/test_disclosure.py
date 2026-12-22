@@ -1,12 +1,11 @@
 """ "What leaves your machine", said once (M16-07, docs/LAB_PLAN.md §18.1 item 2).
 
-The drift test: docs/INSTALL.md carries the block exactly as
+The drift test: docs/NETWORK.md carries the block exactly as
 `disclosure.render_markdown()` renders it, between its markers, and
 `doctor`'s first-run intro prints `disclosure.lines()`. A copy edited by
 hand fails here; `scripts/gen_network_block.py --write` rewrites it.
-README.md describes the latest release (M21-01): it keeps its markers, and
-its copy is rewritten with `--readme` when a release is published. Reads the
-two documents and the package only; nothing is written but into `tmp_path`.
+Since M30-04 the README and docs/INSTALL.md hold no copy, only a link. Reads
+the documents and the package only; nothing is written but into `tmp_path`.
 """
 
 from __future__ import annotations
@@ -26,7 +25,9 @@ from battlehoned import cli, disclosure, firstrun
 
 REPO = Path(__file__).resolve().parents[3]
 README = REPO / "README.md"
-DOCS = (REPO / "docs" / "INSTALL.md",)
+NETWORK = REPO / "docs" / "NETWORK.md"
+INSTALL = REPO / "docs" / "INSTALL.md"
+DOCS = (NETWORK,)
 
 
 @pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
@@ -39,10 +40,12 @@ def test_each_document_carries_the_block_once_and_as_rendered(doc: Path) -> None
     assert disclosure.render_doc(text) == text
 
 
-def test_the_readme_keeps_its_markers_for_the_release() -> None:
-    """README.md's copy follows the latest release, not `main`; its markers
-    stay so the release's `--write --readme` can put the block back."""
-    assert disclosure.has_block(README.read_text(encoding="utf-8"))
+def test_the_readme_and_the_install_guide_link_the_page_and_hold_no_copy() -> None:
+    """The one copy is docs/NETWORK.md (M30-04); the others point at it."""
+    for doc in (README, INSTALL):
+        text = doc.read_text(encoding="utf-8")
+        assert disclosure.BEGIN not in text and disclosure.END not in text, doc.name
+        assert "NETWORK.md" in text, doc.name
 
 
 def test_the_first_run_intro_prints_the_block() -> None:
@@ -214,7 +217,7 @@ def test_the_table_row_names_the_downloads_it_used_to_leave_out() -> None:
 
 def test_the_old_network_sentences_are_gone() -> None:
     """No copy that says `doctor` asks wago.tools unless `--offline`."""
-    for doc in (*DOCS, README):
+    for doc in (*DOCS, README, INSTALL):
         text = doc.read_text(encoding="utf-8")
         assert "doctor --offline" not in text, doc.name
         assert "`--offline` skips" not in text, doc.name
@@ -340,36 +343,3 @@ def test_the_link_row_says_what_a_link_carries() -> None:
     assert "never a name" not in text and "public game ids only" not in text
     for doc in DOCS:
         assert "never a name" not in doc.read_text(encoding="utf-8"), doc.name
-
-
-def test_the_generator_leaves_the_readme_copy_to_the_release_constructed(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    stale = f"top\n{disclosure.BEGIN}\nthe last release's words\n{disclosure.END}\n"
-    install = tmp_path / "INSTALL.md"
-    install.write_text(f"top\n{disclosure.render_markdown()}", encoding="utf-8")
-    readme = tmp_path / "README.md"
-    readme.write_text(stale, encoding="utf-8")
-    gen = _gen()
-    gen.DOCS = (install,)  # type: ignore[attr-defined]
-    gen.RELEASE_DOCS = (readme,)  # type: ignore[attr-defined]
-    assert gen.main(["--check"]) == 0  # type: ignore[attr-defined]
-    assert gen.main(["--write"]) == 0  # type: ignore[attr-defined]
-    assert readme.read_text(encoding="utf-8") == stale
-    assert gen.main(["--check", "--readme"]) == 1  # type: ignore[attr-defined]
-    assert gen.main(["--write", "--readme"]) == 0  # type: ignore[attr-defined]
-    assert readme.read_text(encoding="utf-8") == f"top\n{disclosure.render_markdown()}"
-    capsys.readouterr()
-
-
-def test_the_generator_still_fails_on_a_readme_without_its_markers_constructed(
-    tmp_path: Path,
-) -> None:
-    readme = tmp_path / "README.md"
-    readme.write_text("top\nno block here\n", encoding="utf-8")
-    gen = _gen()
-    gen.DOCS = ()  # type: ignore[attr-defined]
-    gen.RELEASE_DOCS = (readme,)  # type: ignore[attr-defined]
-    assert gen.main(["--check"]) == 1  # type: ignore[attr-defined]
-    assert gen.main(["--write"]) == 1  # type: ignore[attr-defined]
-    assert readme.read_text(encoding="utf-8") == "top\nno block here\n"

@@ -129,8 +129,8 @@ jobs:
           --out-dir "$RUNNER_TEMP/dist"
       # The notes' install line ends in `#sha256=` and the hash of the wheel
       # just built, which release_check.py reads from the file itself
-      # (M16-43). The README's line is copied from these notes after the
-      # release is out.
+      # (M16-43). The line in docs/INSTALL.md is copied from these notes
+      # after the release is out.
       - name: Release notes
         run: >-
           uv run --isolated --no-project --python "$PYTHON_VERSION" --
@@ -164,7 +164,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The wheel installs the way the README says, into a tool directory of its
+  # The wheel installs the way docs/INSTALL.md says, into a tool directory of its
   # own, and its console script runs. Read-only, and nothing it does reaches
   # what `release` publishes.
   smoke:
