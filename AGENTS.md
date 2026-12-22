@@ -37,11 +37,13 @@ Its rules:
   player opens in their own browser. No game-extracted or third-party art is
   published.
 - Gear for the player's bracket, keybinds and macros, and backups come first.
-  Recaps, the crew book, 3D, looks, market, practice and the coach's further
-  parts are frozen: bug fixes only, until the owner picks the next work after
-  the two tests (ADR-0050, amendments of 2026-12-22).
-- Nothing a player reads says "twink". Sandgraal's story and voice are in
-  `docs/SANDGRAAL.md`.
+  Recaps, the crew book, 3D, looks, market, practice, the coach's further
+  parts and new addon sources are frozen: bug fixes only, until the owner
+  picks the next work after the two tests or asks for a ticket by name.
+  M30-08 is finished because it was under way (ADR-0050, amendments of
+  2026-12-22).
+- No new text a player reads says "twink"; M30-14 and M30-15 remove it from
+  what is there. Sandgraal's story and voice are in `docs/SANDGRAAL.md`.
 
 ## Hard invariants
 
