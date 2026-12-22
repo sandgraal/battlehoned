@@ -26,6 +26,12 @@ to Battlehoned (M30-14, M30-15), not Sandgraal. It has three parts:
 - the lab-addon.
 
 Its rules:
+- It is the glue, not another addon (ADR-0050, amendment of 2026-12-22). Use
+  what exists and build only when nothing does the job: a new feature's
+  ticket names what was searched and what was found. New work on the
+  lab-addon records only what no other addon saves, and adds no in-game
+  display. What is already built stays until the owner has tried the
+  replacement and says to remove it.
 - The site never writes to a player's machine. Only the companion and the
   CLI do, through `guard`. L1–L7 bind them unchanged.
 - The site keeps other players' names private to the uploader. It keeps
