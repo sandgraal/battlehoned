@@ -1,8 +1,8 @@
 -- The combat-log switch (docs/LAB_PLAN.md §21.3; ADR-0026, notes of
 -- 2026-11-22 and 2026-12-21): the addon turns the client's combat log on in
 -- the open world, in a battleground, in an arena, in a dungeon and in a raid
--- (any instance), and off after an idle time in the open world, by time and
--- place only. Nothing about other players or the PvP flag decides it.
+-- (any instance), and off in a raid group outside an instance and after an
+-- idle time in the open world, by time and place only. Nothing about other players or the PvP flag decides it.
 --
 -- The rule, at each check out of combat:
 --   - in any instance (a battleground, an arena, a dungeon, a raid, or any
@@ -17,8 +17,8 @@
 --   - the idle time (IDLE_MINUTES by default, a saved setting) with no combat
 --     since the log went on or the last fight ended, in the open world: off.
 -- Every instance wants the log on, and so does the open world, so a short
--- zone change at a dungeon door switches nothing. In combat it does one thing only: at the start of a
--- fight, a log it turned off for idling in the open world goes back on (so
+-- zone change at a dungeon door switches nothing. In combat it does one
+-- thing only: at the start of a fight, a log it turned off for idling in the open world goes back on (so
 -- the hit that started the fight is not in the log). A zone change in combat
 -- is checked when the fight ends.
 --
@@ -131,6 +131,9 @@ local BOSS_EVENTS = {
 }
 local MAX_BOSSES = 40
 local BOSS_NAME_MAX = 128
+-- A BOSS_KILL that came alone (no start seen) is the next ENCOUNTER_END's
+-- entry only when the end follows within this many seconds.
+local BOSS_KILL_END_SECONDS = 60
 
 -- Kept in the record, so they survive a /reload or a logout: read back from
 -- the carried record at the first gather of the session.
@@ -268,7 +271,16 @@ local function noteBoss(isSecret, kind, id, name, difficulty, size, success)
                 -- A BOSS_KILL that came before this end, with no start, is
                 -- this fight's entry, not a second kill.
                 local seen = latestBoss(code, false)
-                if seen and seen.killed == true and seen.success == nil and seen.started_at == nil then
+                if
+                    seen
+                    and seen.killed == true
+                    and seen.success == nil
+                    and seen.started_at == nil
+                    and type(seen.ended_at) == "number"
+                    and type(now) == "number"
+                    and now - seen.ended_at >= 0
+                    and now - seen.ended_at <= BOSS_KILL_END_SECONDS
+                then
                     boss = seen
                 else
                     boss = { id = code }
@@ -386,7 +398,7 @@ end
 -- the group. Outside an instance a raid group is its own place, where the
 -- log stays off (the owner's rule of 2026-11-22, kept in M30-08).
 local function place()
-    if type(IsInInstance) ~= "function" or type(IsInRaid) ~= "function" then
+    if type(IsInInstance) ~= "function" then
         return nil
     end
     local okInstance, inside, kind = pcall(IsInInstance)
@@ -395,6 +407,11 @@ local function place()
     end
     if inside then
         return type(kind) == "string" and INSTANCE_PLACES[kind] or "instance"
+    end
+    -- Asked only outside an instance, so a missing IsInRaid cannot stop the
+    -- log inside one.
+    if type(IsInRaid) ~= "function" then
+        return nil
     end
     local okRaid, raid = pcall(IsInRaid)
     if not okRaid then

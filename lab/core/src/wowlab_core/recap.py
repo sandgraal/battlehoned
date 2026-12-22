@@ -834,7 +834,8 @@ def matches(
             start_at = live.tail_start(log, size, budget)
             if notes is not None:
                 words = (
-                    f"only its newest {budget // (1024 * 1024):,} MiB was read, and older "
+                    f"only its newest {budget // (1024 * 1024):,} MiB was read, the first place in "
+                    "that part is left out (it may be a match that began earlier), and older "
                     "combat logs were not read"
                     if start_at is not None
                     else "it and older combat logs were not read"

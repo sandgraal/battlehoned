@@ -662,6 +662,13 @@ def _stays(log: Path, start: int = 0) -> list[_Stay]:
             open_.stop = last_end
     if open_ is not None and not open_.left:
         open_.stop = last_end
+    if start > 0 and stays:
+        # A read from the middle of a log (a tail): its first stay may be a
+        # match that began earlier, rejoined by a header and a zone line, and
+        # would be read as a shorter one. Nothing in the part proves the
+        # player was elsewhere before it, so it is left out; every later stay
+        # is whole.
+        stays = stays[1:]
     return stays
 
 
@@ -824,7 +831,8 @@ def match_recap(
             if notes is not None:
                 which = "newest" if index == len(chosen) - 1 else "next older"
                 words = (
-                    f"only its newest {budget // (1024 * 1024):,} MiB was read"
+                    f"only its newest {budget // (1024 * 1024):,} MiB was read, and the first place in "
+                    "that part is left out, as it may be a match that began earlier"
                     if start_at is not None
                     else "it was not read"
                 )
@@ -849,9 +857,14 @@ def match_recap(
                 continue
             if not _can_be_match(stay, pvp, maps):
                 continue  # a dungeon or raid the map table names: not a match
-            looked += 1
-            if looked > _MAX_STAYS:
-                return None
+            if _is_known_match(stay, pvp, maps):
+                # Only a place known to be a match uses up the stays looked
+                # at: with no map table a dungeon cannot be told from a
+                # battleground the book holds no match on, and counts for
+                # nothing (the byte budget bounds the read).
+                looked += 1
+                if looked > _MAX_STAYS:
+                    return None
             newer = chosen[index + 1] if index < len(chosen) - 1 else None
             recap = _recap(
                 stay,
@@ -878,6 +891,16 @@ def _can_be_match(stay: _Stay, pvp: frozenset[int], maps: Mapping[int, int] | No
     return (
         stay.arena
         or maps is None
+        or worldpvp.unknown_map(stay.state, maps)
+        or worldpvp.in_match(stay.state, pvp, maps=maps)
+    )
+
+
+def _is_known_match(stay: _Stay, pvp: frozenset[int], maps: Mapping[int, int] | None) -> bool:
+    """An arena, a map the crew book keeps a match on, or (with the map
+    table) a map it types a battleground or arena, or does not hold."""
+    return (
+        stay.arena
         or worldpvp.unknown_map(stay.state, maps)
         or worldpvp.in_match(stay.state, pvp, maps=maps)
     )

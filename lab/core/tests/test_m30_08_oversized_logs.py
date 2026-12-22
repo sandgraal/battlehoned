@@ -53,7 +53,8 @@ def _padding(start: int, count: int) -> list[str]:
 def _session(*, last_match_after_padding: bool) -> bytes:
     lines = [*_match(10), *_padding(200, 4000)]
     if last_match_after_padding:
-        lines += _match(1000)
+        # A place of its own first: the first place of a tail is left out.
+        lines += [zone(900), you_hit(FOE_A, 901), *_match(1000)]
     return log(*lines)
 
 

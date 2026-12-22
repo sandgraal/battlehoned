@@ -15,7 +15,8 @@ Nothing here runs Lua (L3). Two halves:
    combat resuming, a log already on, the call missing, and the rest.
 
 M30-08: the log is on in every kind of instance (a dungeon and a raid
-too), a raid group outside an instance is the open world, and the section
+too), a raid group outside an instance still turns it off (the owner's rule
+of 2026-11-22; every instance logs whatever the group), and the section
 keeps the encounter events' list (`bosses`); the model plays those too.
 
 The model proves the rule as pinned; whether the real client behaves as the
@@ -86,7 +87,7 @@ HASHED = {
     "turnOn": "534838797f8a6f26f9cff024a27a49c4ba0046d82da94f756c398aac416da991",
     "noted": "0e36c3a46268186517e100c77a6054ab15d24825a3db671dea83b79aaf47b5d1",
     "logState": "a63ff61238d5f4feb0384c777fd9fcae2080af2294d5fc7c9f9264caadf28931",
-    "place": "6ddaacb219b2791fae171d090a310ad1bd3d857e3bc0a9d5dac5151af9a8b854",
+    "place": "4a904d5e4ca15d6373035ca72c7f78b2720bcabeae1eeb9bab18f7b4956d29a5",
     "inCombatNow": "7c30f6318c8fef757bc9fed6bd633d0d1bda542e749857a59bcfdfc629f82765",
     "readBack": "c395625d632dbaf2c51fb333674df6649a080205b92093dda2814e907f99f589",
     "record": "7604f342294a57b5775e85c0e65f4803fe52a1a0bbcf929e2abdd336dc6b1cb1",
@@ -97,7 +98,7 @@ HASHED = {
     "cleanBoss": "f86ef0ac5797c56497ff6ddc1fb68b667c27fba0147b1ceb2ac26276ba18a0ab",
     "cleanBosses": "99c0190d9895de024151d75ae9987aab515a738aa408f6400ef9a19419a1c468",
     "latestBoss": "e6f4d4d148954e5d0e38a7d8315ccc23412edf6a7741b87becfa9bfc87c0ff29",
-    "noteBoss": "d2c0ea7c7f0a88c4e887b85cb2ec7261ce340b6d27916cc8031bec7cf1a7fa50",
+    "noteBoss": "1a7f44d9b85fd0c0ad36a29dd3ea395759220b3d7516f307d110126c3ec3ec62",
 }
 CORE_WAKE = (
     "function wake ( key , event ) local section = sectionByKey ( key ) "
@@ -237,6 +238,7 @@ WHY_ON = {
 }
 MAX_BOSSES = 40
 BOSS_NAME_MAX = 128
+BOSS_KILL_END_SECONDS = 60
 BOSS_EVENTS = {"ENCOUNTER_START": "start", "ENCOUNTER_END": "end", "BOSS_KILL": "kill"}
 TRIGGER = {
     "PLAYER_ENTERING_WORLD": "arrive",
@@ -271,7 +273,8 @@ class Client:
     obeys: bool = True
     instance: bool = False
     instance_type: str | None = None
-    raid: bool = False  # a raid group; no decision depends on it since M30-08
+    raid: bool = False  # a raid group: off outside an instance, no effect inside one
+    has_raid_fn: bool = True  # IsInRaid exists (asked only outside an instance)
     lockdown: bool = False
     acl: str | None = "1"
     has_is_logging: bool = False
@@ -423,6 +426,8 @@ class Switch:
         self.c.call("IsInInstance")
         if self.c.instance:
             return INSTANCE_PLACES.get(self.c.instance_type or "", "instance")
+        if not self.c.has_raid_fn:
+            return None  # type: ignore[return-value]
         self.c.call("IsInRaid")
         return "raid group" if self.c.raid else "world"
 
@@ -652,6 +657,8 @@ class Switch:
                     and seen.get("killed") is True
                     and "success" not in seen
                     and "started_at" not in seen
+                    and _number(seen.get("ended_at"))
+                    and 0 <= now - seen["ended_at"] <= BOSS_KILL_END_SECONDS  # type: ignore[operator]
                 ):
                     found = seen
                 else:
@@ -945,6 +952,18 @@ def test_m30_08_a_raid_group_outside_an_instance_turns_it_off_and_instances_igno
     s.c.instance_type = "raid"
     s.fire("ZONE_CHANGED_NEW_AREA")
     assert s.c.log is True and s.c.switch_calls == [True, False, True, False, True]
+
+
+def test_m30_08_a_missing_isinraid_cannot_stop_the_log_inside_an_instance() -> None:
+    s = _switch(has_raid_fn=False)
+    s.c.instance, s.c.instance_type = True, "party"
+    s.fire("PLAYER_ENTERING_WORLD")
+    s.advance(FIRST_DELAY)
+    assert s.c.log is True and s.c.chat == [f"combat log on ({WHY_DUNGEON})."]
+    # Outside an instance, with no IsInRaid, the place is not known: nothing is switched.
+    s.c.instance = False
+    s.fire("ZONE_CHANGED_NEW_AREA")
+    assert s.c.switch_calls == [True]
 
 
 def test_m30_08_off_still_pauses_everything_in_an_instance() -> None:
@@ -1504,12 +1523,24 @@ def test_m30_08_a_kill_before_its_end_with_no_start_is_one_kill() -> None:
     s = _switch()
     s.login()
     s.fire("BOSS_KILL", 9, "Boss")
+    s.c.now += 5
     s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
     assert s.state is not None
     (only,) = s.state["bosses"]  # type: ignore[misc]
     assert only["killed"] is True and only["success"] is True and only["difficulty"] == 8
     s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)  # the same end again is a new entry
     assert len(s.state["bosses"]) == 2  # type: ignore[arg-type]
+
+
+def test_m30_08_a_kill_only_entry_from_long_before_does_not_absorb_a_later_end() -> None:
+    """A kill-only entry left from before a /reload, an hour old, is not this
+    end's: the end is its own entry."""
+    s = _switch()
+    s.login()
+    s.fire("BOSS_KILL", 9, "Boss")
+    s.c.now += BOSS_KILL_END_SECONDS + 1
+    s.fire("ENCOUNTER_END", 9, "Boss", 8, 5, 1)
+    assert s.state is not None and len(s.state["bosses"]) == 2  # type: ignore[arg-type]
 
 
 def test_m30_08_a_wipe_and_a_second_pull_are_two_entries() -> None:

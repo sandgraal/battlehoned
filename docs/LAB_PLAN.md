@@ -8049,11 +8049,13 @@ them with the database.
 *As built (2026-11-22, M20-19; ADR-0026, note of 2026-11-22): the lab-addon
 switches the combat log.* A new section, `combatlog` (`CombatLog.lua`),
 calls `LoggingCombat` by time and place only: **on** in the open world
-(`IsInInstance` false), checked 15 s
+(`IsInInstance` false) and not in a raid group (`IsInRaid`), checked 15 s
 after each loading screen (the first after login waits as the first
 recording pass does, so `/wowlab skip combatlog` typed in that window stops
-the first call), and on `ZONE_CHANGED_NEW_AREA`; **off** only after the idle
-time with no combat in the open world (`IDLE_MINUTES`, 10 by default, a saved setting from 1 to 120, from
+the first call), on `ZONE_CHANGED_NEW_AREA` and `GROUP_ROSTER_UPDATE`;
+**off** in a raid group outside an instance and after the idle time with no
+combat in the open world; until M30-08 (2026-12-21) also off in any instance,
+a dungeon or raid included (see the note below) (`IDLE_MINUTES`, 10 by default, a saved setting from 1 to 120, from
 when the log went on or the last fight ended). After an idle switch-off only
 the next fight (`PLAYER_REGEN_DISABLED`) turns it back on, and that is the
 one thing it does in combat; a zone or group change in combat is checked
