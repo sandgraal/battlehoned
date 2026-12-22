@@ -32,7 +32,13 @@ import pytest
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
 
 from wowlab_core import macrocheck, proposal, wtfconfig
-from wowlab_core.cli import BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport
+from wowlab_core.cli import (
+    BindsCoachReport,
+    BindsReport,
+    CharBindsReport,
+    MacrosCheckReport,
+    MacrosReport,
+)
 
 REPO = Path(__file__).resolve().parents[3]
 WEB = REPO / "web"
@@ -213,6 +219,7 @@ _REPORTS: dict[str, type[BaseModel]] = {
     "binds-coach": BindsCoachReport,
     "macros-list": MacrosReport,
     "macros-check": MacrosCheckReport,
+    "char-binds": CharBindsReport,
 }
 
 

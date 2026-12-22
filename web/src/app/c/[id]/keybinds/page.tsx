@@ -6,6 +6,7 @@ import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
 import { CopyFromSlot } from "@/components/keybinds/slots/CopyFrom";
 import { Answers } from "@/components/keybinds/Answers";
+import { IntentNote } from "@/components/keybinds/IntentNote";
 import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
@@ -69,8 +70,8 @@ export default async function KeybindsPage({ params }: Props) {
   const keys = view("binds list", () =>
     binds
       ? [...keyRows(binds, coachV ? coach : null, labels).values()].map((row) => {
-          const line = intent?.byKey[row.key];
-          return line ? { ...row, intent: line } : row;
+          const lines = intent?.byKey[row.key];
+          return lines ? { ...row, intent: lines } : row;
         })
       : null,
   );
@@ -136,7 +137,6 @@ export default async function KeybindsPage({ params }: Props) {
         characterSpec={characterSpec(binds, list, coach, check)}
         sources={sources}
         keys={keys}
-        intent={intent ? { say: intent.say, scope: intent.scope } : null}
         bindNotes={(binds?.notes ?? []).filter((n): n is string => typeof n === "string").map(visible)}
         macros={macros}
         check={checkV}
@@ -151,6 +151,7 @@ export default async function KeybindsPage({ params }: Props) {
         sheetHref={`/c/${id}/keybinds/sheet`}
         planSetup={await planSetup()}
       />
+      {intent ? <IntentNote view={intent} /> : null}
       <CopyFromSlot characterId={id} />
     </div>
   );

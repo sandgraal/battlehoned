@@ -105,7 +105,7 @@ WowLabCharDB = {
                 addons = { { name, kib = { <n>, ... }, cpu_ms = { <n>, ... }? } } } | { absent },
   -- schema 5 (M25-34, ADR-0047), the intent log (off by default); counts per spell, never a list of presses:
   intent = { on, since?, secret?, dropped?, missed?, dormant?,
-             spells = { { id, presses, successes, failures, reasons = { { text, count } }, other_reasons? } } } | { absent },
+             spells = { { id, attempts, successes, refused, interrupted, last?, reasons = { { text, type, count } }, other_reasons? } } } | { absent },
 }
 probes = { { api, present, calls, errors, answered, secret } }  -- one per API the section asks, in a fixed order, then issecretvalue, C_Secrets, canaccessvalue
 <config> = { id, type, trees = { { id, system_id, currencies = { { id, quantity, max_quantity, spent } }, nodes = { { id, ranks_purchased, active_rank, current_rank, max_ranks, is_visible, entries, sub_tree, active_entry, active_entry_rank } } } } }
@@ -875,16 +875,16 @@ neither; the Lab reads it as before):
 
 ### The intent log
 
-`Intent.lua` (M25-34; ADR-0047) counts how often a spell the player presses
-ends in a cast. It is the `intent` section, with its own switch, **off by
-default**: `/wowlab intent on` turns it on (saved), `/wowlab intent off`
-turns it off and keeps what it counted, `/wowlab intent clear` forgets the
-counts, `/wowlab intent` says its state. Still schema 5; an older file has
-no `intent` and the Lab reads it as before.
+`Intent.lua` (M25-34; ADR-0047) counts, per spell, the casts the client
+reports and how they end. It is the `intent` section, with its own switch,
+**off by default**: `/wowlab intent on` turns it on (saved), `/wowlab intent
+off` turns it off and keeps what it counted, `/wowlab intent clear` forgets
+the counts (and the queue and `missed`), `/wowlab intent` says its state.
+Still schema 5; an older file has no `intent` and the Lab reads it as before.
 
 - **While off, nothing of its own is registered**: no frame, no hook, no
-  unit event. The section itself only listens, through Core.lua, for two
-  events Core.lua listens for anyway (`PLAYER_REGEN_ENABLED`,
+  unit event. The section only listens, through Core.lua, for events Core.lua
+  listens for anyway (`PLAYER_ENTERING_WORLD`, `PLAYER_REGEN_ENABLED`,
   `PLAYER_LOGOUT`), and its gather returns at once when the switch is off.
   Turned on, it makes one frame of its own and registers on it
   `UNIT_SPELLCAST_SENT`, `_SUCCEEDED`, `_FAILED`, `_FAILED_QUIET` and
@@ -897,48 +897,55 @@ no `intent` and the Lab reads it as before.
   tests each payload value it uses with `issecretvalue` before anything else
   touches it; an event with a secret or untestable value is dropped and
   counted in `secret`. The cast's target is never read. The handler only
-  queues (at most 1000 events, more counted in `missed`); the section's
-  gather, at the end of a fight and at logout (after Core.lua's write, into
-  the same table), turns the queue into counts.
+  queues (at most 2000 events, more counted in `missed`); the section's
+  gather counts the queue when the world is entered, at the end of a fight,
+  at logout (after Core.lua's write, into the same table) and on a timer
+  every 60 s out of combat (`ns.Wake`).
 - **What is counted** (`docs/LAB_PLAN.md` §13.1 holds the same definitions).
   By **spell id**, never by key, macro or action slot: the client's cast
-  events do not say which button was pressed, and learning that would need
-  a hook on a secure function. The Lab joins a spell to the keys whose
-  action slot holds it. A *press* is one cast attempt that reaches an
-  outcome, one attempt being one cast GUID, so a repeated event adds
-  nothing. A *success* is `UNIT_SPELLCAST_SUCCEEDED` for a cast GUID seen
-  sent; one with no earlier `UNIT_SPELLCAST_SENT` (an instant cast the
-  client made itself) is not a press. A *failure* is
-  `UNIT_SPELLCAST_FAILED` or `_FAILED_QUIET` (counted even with no earlier
-  `SENT`: the client refused the press itself, out of range, not ready, no
-  resource) or `UNIT_SPELLCAST_INTERRUPTED` (broken by an enemy, by moving,
-  or cancelled; the event does not say which). Spam during the global
-  cooldown: a press the client refuses is a failure with the client's own
-  reason; one it queues is a press when it ends. A macro with several
-  casts counts each cast under its own spell, not as the macro. A press
-  that starts nothing (no cast event at all) is not seen. Casts that did not
-  come from a key (a macro, an addon, an automatic cast) are counted the
-  same way when the client sends them as the player's casts.
-  The *reason* of a failure is the text of `UI_ERROR_MESSAGE` within one
-  second before or after it, as the client wrote it, cut at 64 bytes, at
-  most 6 distinct per spell (the rest in `other_reasons`); else `no reason
-  given`; an interruption is `interrupted or cancelled`.
-- **[verify]** until the owner's run: whether `UNIT_SPELLCAST_FAILED` fires
-  for a press the client refuses before sending; whether
-  `UI_ERROR_MESSAGE` comes before or after it; whether a cancelled cast
-  fires `INTERRUPTED`; whether a macro's or an addon's cast is told apart
-  from a key press (it is not, here); whether `UNIT_SPELLCAST_SUCCEEDED`
-  fires once for a channelled spell, and for a spell with a cast time.
+  events do not say which button was pressed, and learning that would need a
+  hook on a secure function. The Lab joins a spell to the keys whose action
+  slot holds it, and a macro key to the spells its body casts. An *attempt*
+  is a cast the client sent (`UNIT_SPELLCAST_SENT`) that then ended, matched
+  by its cast GUID: a *success* (`SUCCEEDED`), a *refusal* (`FAILED` or
+  `FAILED_QUIET`) or an *interruption* (`INTERRUPTED`: moved, Esc,
+  `/stopcasting` or an enemy's interrupt; the event does not say which). An
+  outcome with no earlier `SENT` is not counted, for success and refusal
+  alike, so a cast the client repeats itself (a wand, Auto Shot) cannot only
+  add refusals; a press the client refuses without sending a cast is not
+  seen. Casts from macros, addons and shared keys are counted like any
+  other. The words are "attempts the game reported".
+- **Reasons**: the text `UI_ERROR_MESSAGE` showed within one second before or
+  after a `FAILED`, kept only when it equals one of the client's own fixed
+  failure strings with nothing filled in (matched by value, in the client's
+  language; the eight the addon reads are in the API table below). Any other
+  message, such as one with a name filled in, is never stored: it counts as
+  `other reason`, with its error type (a number). `FAILED_QUIET` never takes a
+  nearby message (`no reason given`). At most 6 distinct per spell (the rest
+  in `other_reasons`), each at most 64 bytes with no control character
+  (ASCII or U+0080 to U+009F; the Lab's reader drops one that fails alone).
+- **[verify]** until the owner's run: that `UNIT_SPELLCAST_SENT` fires for
+  every cast the player starts (and not for a wand or Auto Shot repeat);
+  whether `FAILED` follows a `SENT` for a refused press; whether
+  `UI_ERROR_MESSAGE` comes before or after it; that a cancelled cast fires
+  `INTERRUPTED`; that `SUCCEEDED` fires once for a channelled spell and a
+  `/castsequence` step; that a macro's or an addon's cast is told apart from
+  a key press (it is not, here); the eight fixed strings' names. `time()`
+  has whole-second resolution, so the one-second window is one or two.
 - **Kept, never twice (M25-72)**: the section has a carry, so Core.lua's
   kept-record path leaves it alone. The counts the file held are rebuilt
   once at `ADDON_LOADED` (each number checked and bounded) and are the one
   table written back, so a short session writes back what it loaded and a
   kept count is never added into a new one twice. Counts live until
-  `/wowlab intent clear`. At most 200 spells.
-- Saved: per spell `id`, `presses`, `successes`, `failures` and
-  `reasons = { { text, count } }`, plus `since` (`time()` of the first `on`
-  or last clear), `secret`, `dropped` (spells past the cap) and `missed`.
-  Never a time per press, never a target, never a list of presses.
+  `/wowlab intent clear`. At most 200 spells: when the table is full the
+  spell counted longest ago goes, one the action bars do not hold first
+  (`dropped` counts them).
+- Saved: per spell `id`, `attempts`, `successes`, `refused`, `interrupted`,
+  `last` (`time()`) and `reasons = { { text, type, count } }`, plus `since`
+  (`time()` of the first `on` or last clear), `secret`, `dropped` and
+  `missed`; `dormant` when the client could not be asked for cast events (the
+  switch is then on and nothing is counted). Never a time per attempt,
+  never a target, never a list of attempts.
 
 ### The crew book
 
@@ -1539,6 +1546,14 @@ on from one, fails the test until someone lists it on purpose.
 | `C_Traits.GenerateImportString` | talents.class: loadout export string | [verify] | yes |
 | `Constants` | talents.legacy: numeric `*SYSTEM_ID*` fields; macros (M21-11): `Constants.MacroConsts.MAX_ACCOUNT_MACROS`, the account's macro slots, a whole number of at least 1, read first (`account_slots_from = "MacroConsts"`) | [verify]; `MacroConsts` is 120 in the list at 70938 and Blizzard_MacroUI reads it at 71037, not yet read by the addon on the client | yes |
 | `CreateFrame` | event frame | [verify] | yes |
+| `SPELL_FAILED_OUT_OF_RANGE` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `SPELL_FAILED_NOT_READY` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `ERR_SPELL_COOLDOWN` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `SPELL_FAILED_LINE_OF_SIGHT` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `SPELL_FAILED_MOVING` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `SPELL_FAILED_UNIT_NOT_INFRONT` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `ERR_OUT_OF_MANA` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
+| `ERR_GENERIC_NO_TARGET` | intent (M25-34): one of the client's fixed failure strings; an error message is kept only when it equals one | [verify] | no: a FrameXML string these six files do not list |
 | `C_EventUtils.IsEventValid` | skip events the client does not know | [verify] | yes |
 | `GetBuildInfo` | client version, build, interface | [verify] | yes |
 | `SlashCmdList` | `/wowlab` | [verify] | no: a FrameXML table these six files do not list; created in `Blizzard_ChatFrameBase` at 71037 |

@@ -17,6 +17,7 @@
  * or there writes anywhere.
  */
 
+import type { KeyIntentView } from "./intent";
 import type { BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport } from "./reports";
 import { arr, num, rec, str } from "./character";
 import { copySafe, visible } from "./safetext";
@@ -218,8 +219,8 @@ export interface KeyRow {
   from: ("bindings file" | "coach" | "spellbook")[];
   /** May a change name this key? */
   editable: boolean;
-  /** How often its spell ends in a cast (M25-34); set by the page from `char binds`' `intent`. */
-  intent?: { state: "few" | "failing" | "fine"; text: string };
+  /** Its cast-intent lines (M25-34); set by the page from `char binds`' `intent`. */
+  intent?: KeyIntentView;
 }
 
 function kindOf(command: string): { kind: KeyKind; what: string } {

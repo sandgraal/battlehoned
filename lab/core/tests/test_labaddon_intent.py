@@ -24,48 +24,90 @@ import test_labaddon_errors_resources as base
 
 from wowlab_core import install, intentlog, keymap, labaddon, layout
 
-# What Intent.lua writes, constructed: a failing spell, a spell with too few
-# presses, a spell that never failed, and the addon's own "no reason given".
+# What Intent.lua writes, constructed: a spell that fails often, one with too
+# few attempts, one that rarely fails, Fear (what a macro casts), and a spell
+# whose saved reason holds a C1 control character.
 INTENT_CONSTRUCTED = """["intent"] = {
 ["on"] = true,
 ["since"] = 1765000000,
 ["secret"] = 2,
 ["dropped"] = 0,
+["missed"] = 4,
 ["spells"] = {
 {
 ["id"] = 172,
-["presses"] = 40,
+["attempts"] = 40,
 ["successes"] = 28,
-["failures"] = 12,
+["refused"] = 9,
+["interrupted"] = 3,
+["last"] = 1765000900,
 ["reasons"] = {
 {
 ["text"] = "Out of range.",
-["count"] = 9,
+["type"] = 267,
+["count"] = 6,
 },
 {
 ["text"] = "no reason given",
+["type"] = 0,
 ["count"] = 3,
 },
 },
 },
 {
 ["id"] = 980,
-["presses"] = 6,
+["attempts"] = 6,
 ["successes"] = 4,
-["failures"] = 2,
+["refused"] = 2,
+["interrupted"] = 0,
 ["reasons"] = {
 {
-["text"] = "Spell is not ready yet.",
+["text"] = "other reason",
+["type"] = 5,
 ["count"] = 2,
 },
 },
 },
 {
 ["id"] = 707,
-["presses"] = 60,
-["successes"] = 60,
-["failures"] = 0,
+["attempts"] = 60,
+["successes"] = 59,
+["refused"] = 1,
+["interrupted"] = 0,
 ["reasons"] = {
+{
+["text"] = "Out of range.",
+["type"] = 267,
+["count"] = 1,
+},
+},
+},
+{
+["id"] = 5782,
+["attempts"] = 25,
+["successes"] = 25,
+["refused"] = 0,
+["interrupted"] = 0,
+["reasons"] = {
+},
+},
+{
+["id"] = 348,
+["attempts"] = 3,
+["successes"] = 1,
+["refused"] = 2,
+["interrupted"] = 0,
+["reasons"] = {
+{
+["text"] = "bad\u0085text",
+["type"] = 0,
+["count"] = 1,
+},
+{
+["text"] = "Out of range.",
+["type"] = 267,
+["count"] = 1,
+},
 },
 },
 },
@@ -80,8 +122,10 @@ def intent_of(data: bytes) -> labaddon.Intent | None:
     return section
 
 
-def holds(spell: int, name: str) -> keymap.Holds:
-    return keymap.Holds(type="spell", id=spell, sub_type="spell", name=name, subtext=None)
+def holds(
+    spell: int, name: str, kind: str = "spell", sub_type: str | None = "spell"
+) -> keymap.Holds:
+    return keymap.Holds(type=kind, id=spell, sub_type=sub_type, name=name, subtext=None)
 
 
 def row(key: str, command: str, held: keymap.Holds | None) -> keymap.KeyRow:
@@ -105,6 +149,8 @@ KEYS = [
     row("3", "ACTIONBUTTON3", holds(707, "Immolate")),
     row("4", "ACTIONBUTTON4", holds(1120, "Drain Soul")),
     row("5", "ACTIONBUTTON5", None),
+    row("6", "ACTIONBUTTON6", holds(2, "Fear", kind="macro", sub_type=None)),
+    row("7", "ACTIONBUTTON7", holds(9, "Pet attack", kind="petaction", sub_type=None)),
 ]
 
 
@@ -118,22 +164,32 @@ def test_the_real_capture_has_no_intent_and_reads_as_before() -> None:
 def test_constructed_intent_reads() -> None:
     section = intent_of(base.spliced(INTENT_CONSTRUCTED))
     assert section is not None and section.on and section.since == 1765000000
-    assert section.secret == 2
-    assert [(s.id, s.presses, s.failures) for s in section.spells] == [
-        (172, 40, 12),
-        (980, 6, 2),
-        (707, 60, 0),
+    assert (section.secret, section.missed) == (2, 4)
+    assert [(s.id, s.attempts, s.refused, s.interrupted) for s in section.spells[:3]] == [
+        (172, 40, 9, 3),
+        (980, 6, 2, 0),
+        (707, 60, 1, 0),
     ]
-    assert [(r.text, r.count) for r in section.spells[0].reasons] == [
-        ("Out of range.", 9),
-        ("no reason given", 3),
+    assert [(r.text, r.type, r.count) for r in section.spells[0].reasons] == [
+        ("Out of range.", 267, 6),
+        ("no reason given", 0, 3),
     ]
+
+
+def test_constructed_a_reason_with_a_c1_control_is_dropped_not_the_record() -> None:
+    """The addon's text filter and the reader's agree (U+0080 to U+009F); a bad
+    reason is dropped on its own."""
+    section = intent_of(base.spliced(INTENT_CONSTRUCTED))
+    assert section is not None
+    bad = next(s for s in section.spells if s.id == 348)
+    assert [r.text for r in bad.reasons] == ["Out of range."]
+    assert bad.refused == 2
 
 
 def test_constructed_a_switched_off_intent_with_counts_reads() -> None:
     off = INTENT_CONSTRUCTED.replace('["on"] = true', '["on"] = false')
     section = intent_of(base.spliced(off))
-    assert section is not None and section.on is False and len(section.spells) == 3
+    assert section is not None and section.on is False and len(section.spells) == 5
 
 
 def test_constructed_a_skipped_section_reads_absent() -> None:
@@ -144,11 +200,11 @@ def test_constructed_a_skipped_section_reads_absent() -> None:
 @pytest.mark.parametrize(
     "edit",
     [
-        ('["presses"] = 40', '["presses"] = 41'),  # presses is not successes plus failures
-        ('["count"] = 9', '["count"] = 99'),  # reasons count more failures than there were
+        ('["attempts"] = 40', '["attempts"] = 41'),  # not successes plus refused plus interrupted
+        ('["count"] = 6', '["count"] = 99'),  # reasons count more refusals than there were
         ('["id"] = 707', '["id"] = 172'),  # a spell listed twice
         ('["id"] = 172', '["id"] = 0'),  # not a spell id
-        ('["failures"] = 12', '["failures"] = -1'),
+        ('["refused"] = 9', '["refused"] = -1'),
     ],
     ids=["sum", "reasons", "twice", "zero-id", "negative"],
 )
@@ -165,6 +221,56 @@ def test_constructed_unknown_keys_are_kept_not_refused() -> None:
     assert section is not None and section.model_extra == {"newer_key": 7}
 
 
+# ─── the words ───────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("figures", "state", "text"),
+    [
+        (
+            (40, 28, 9, 3, "Out of range."),
+            "failing",
+            "Fails 22% of the time: 9 of 40 attempts the game reported were refused; "
+            "3 interrupted (Out of range.)",
+        ),
+        (
+            (6, 4, 2, 0, "other reason"),
+            "few",
+            "2 of 6 attempts the game reported were refused (too few attempts to give a rate) "
+            "(other reason)",
+        ),
+        (
+            (60, 59, 1, 0, "Out of range."),
+            "fine",
+            "Rarely fails: 1 of 60 attempts the game reported was refused (Out of range.)",
+        ),
+        ((25, 25, 0, 0, None), "fine", "No refusals in 25 attempts the game reported"),
+        (
+            (20, 19, 1, 0, None),
+            "failing",
+            "Fails 5% of the time: 1 of 20 attempts the game reported was refused",
+        ),
+        (
+            (19, 0, 19, 0, None),
+            "few",
+            "19 of 19 attempts the game reported were refused (too few attempts to give a rate)",
+        ),
+    ],
+)
+def test_one_rule_gives_the_state_and_the_words(
+    figures: tuple[int, int, int, int, str | None], state: str, text: str
+) -> None:
+    got_state, share, line = intentlog.words(*figures)
+    assert (got_state, line) == (state, text)
+    assert (share is None) == (state == "few")
+
+
+def test_the_threshold_is_the_one_in_the_plan() -> None:
+    plan = Path(__file__).resolve().parents[3].joinpath("docs", "LAB_PLAN.md").read_text("utf-8")
+    assert f"`intentlog.MIN_ATTEMPTS` ({intentlog.MIN_ATTEMPTS})" in plan
+    assert f"{round(intentlog.FAILING_FROM * 100)}%" in plan
+
+
 # ─── the join to keys ────────────────────────────────────────────────────────
 
 
@@ -173,38 +279,60 @@ def test_constructed_each_key_gets_its_spell_s_counts() -> None:
     summary = intentlog.summarize(record, KEYS)
     assert summary is not None and summary.switch == "on"
     by_id = {s.spell_id: s for s in summary.spells}
-    assert by_id[172].failure_share == 12 / 40 and by_id[172].top_reason == "Out of range."
-    assert by_id[980].failure_share is None, "under the minimum there is no percentage"
-    assert by_id[980].presses == 6 and by_id[980].failures == 2
-    assert by_id[707].failures == 0 and by_id[707].top_reason is None
+    assert by_id[172].state == "failing" and by_id[172].top_reason == "Out of range."
+    assert by_id[980].refused_share is None and by_id[980].state == "few"
+    assert by_id[707].state == "fine"
     assert by_id[172].spell_name == "Corruption"
-    # A key whose spell was not counted, and a key holding nothing, get no line.
-    assert [k.key for k in summary.keys] == ["1", "2", "3"]
-    assert summary.minimum_presses == intentlog.MIN_PRESSES == 20
+    by_key = {k.key: k for k in summary.keys}
+    assert by_key["1"].spells == [172] and by_key["1"].why_none is None
+    # A spell never counted says why; a key holding nothing gets no row.
+    assert by_key["4"].spells == [] and "another rank" in (by_key["4"].why_none or "")
+    assert "5" not in by_key
+    assert "pet" in (by_key["7"].why_none or "")
+    assert summary.minimum_attempts == intentlog.MIN_ATTEMPTS == 20
     assert summary.scope_note == intentlog.SCOPE_NOTE
+    assert summary.missed == 4 and summary.secret == 2 and summary.dropped == 0
+    assert summary.limits is not None and "4 events were not kept" in summary.limits
+    assert "as of your last logout or /reload, counted since 2025-12-06" in summary.status
 
 
-def test_a_spell_on_two_keys_shows_the_same_figures_beside_both_constructed() -> None:
+def test_constructed_a_macro_key_shows_the_spells_its_body_casts() -> None:
+    record = base.parse(base.spliced(INTENT_CONSTRUCTED))
+    summary = intentlog.summarize(record, KEYS)
+    assert summary is not None
+    by_key = {k.key: k for k in summary.keys}
+    assert by_key["6"].via == "macro" and by_key["6"].spells == [5782]
+    assert next(s for s in summary.spells if s.spell_id == 5782).spell_name == "Fear"
+    # A macro naming nothing counted says so.
+    other = intentlog.summarize(record, [row("8", "ACTIONBUTTON8", holds(1, "x", "macro", None))])
+    assert other is not None and "macro" in (other.keys[0].why_none or "")
+
+
+def test_constructed_a_spell_on_two_keys_shows_the_same_figures_beside_both() -> None:
     record = base.parse(base.spliced(INTENT_CONSTRUCTED))
     twice = [*KEYS, row("SHIFT-1", "ACTIONBUTTON6", holds(172, "Corruption"))]
     summary = intentlog.summarize(record, twice)
     assert summary is not None
-    assert [k.spell_id for k in summary.keys if k.key in {"1", "SHIFT-1"}] == [172, 172]
+    assert [k.spells for k in summary.keys if k.key in {"1", "SHIFT-1"}] == [[172], [172]]
 
 
-def test_no_intent_section_is_never_on() -> None:
+def test_constructed_keys_with_no_intent_section_are_never_on_and_the_line_is_for_the_notes() -> (
+    None
+):
     record = base.parse(base.REAL_FILE.read_bytes())
     summary = intentlog.summarize(record, KEYS)
     assert summary is not None and summary.switch == "never"
-    assert summary.spells == [] and summary.keys == []
+    assert (summary.spells == [] and summary.keys == []) or all(
+        k.spells == [] for k in summary.keys
+    )
     assert "/wowlab intent on" in summary.how_to_turn_on
-    assert intentlog.lines(summary)[0].startswith("Cast intent: not recorded.")
+    assert intentlog.lines(summary) == []
 
 
 def test_switched_on_with_nothing_counted_yet_is_on_not_never_constructed() -> None:
     empty = '["intent"] = {\n["on"] = true,\n["since"] = 1765000000,\n["spells"] = {\n},\n},\n'
     summary = intentlog.summarize(base.parse(base.spliced(empty)), KEYS)
-    assert summary is not None and summary.switch == "on" and summary.keys == []
+    assert summary is not None and summary.switch == "on"
 
 
 def test_switched_off_with_no_counts_is_never_constructed() -> None:
@@ -213,20 +341,27 @@ def test_switched_off_with_no_counts_is_never_constructed() -> None:
     assert summary is not None and summary.switch == "never"
 
 
+def test_constructed_dormant_is_the_client_not_being_asked_and_never_off() -> None:
+    dormant = (
+        '["intent"] = {\n["on"] = true,\n["dormant"] = "the client has no CreateFrame",\n'
+        '["spells"] = {\n},\n},\n'
+    )
+    summary = intentlog.summarize(base.parse(base.spliced(dormant)), KEYS)
+    assert summary is not None and summary.switch == "dormant"
+    assert "could not be asked" in summary.status and "off" not in summary.status.split(":")[0]
+
+
 def test_no_record_gives_no_summary() -> None:
     assert intentlog.summarize(None, KEYS) is None
 
 
-def test_the_words() -> None:
-    record = base.parse(base.spliced(INTENT_CONSTRUCTED))
-    summary = intentlog.summarize(record, KEYS)
+def test_constructed_the_lines_of_the_text_form() -> None:
+    summary = intentlog.summarize(base.parse(base.spliced(INTENT_CONSTRUCTED)), KEYS)
     assert summary is not None
-    by_id = {s.spell_id: s for s in summary.spells}
-    assert intentlog.words(by_id[172]) == "Fails 30% of the time (12 of 40): Out of range."
-    assert intentlog.words(by_id[980]) == (
-        "2 failed of 6 presses (too few to give a rate): Spell is not ready yet."
-    )
-    assert intentlog.words(by_id[707]) == "Never failed in 60 presses"
+    out = intentlog.lines(summary)
+    assert out[0].startswith("Cast intent is on: as of your last logout or /reload")
+    assert out[1].startswith("4 events were not kept")
+    assert any(line.startswith("  Corruption: Fails 22% of the time") for line in out)
 
 
 # ─── wowlab char binds ───────────────────────────────────────────────────────
@@ -237,21 +372,21 @@ def test_constructed_char_binds_json_carries_intent(
 ) -> None:
     monkeypatch.setenv("WOWLAB_NO_COLOR", "1")
     base.put(flavor, base.spliced(INTENT_CONSTRUCTED))
-    out = base.run("char", "binds", "--json").stdout
-    body = json.loads(out)
+    body = json.loads(base.run("char", "binds", "--json").stdout)
     assert body["intent"]["switch"] == "on"
-    assert {s["spell_id"] for s in body["intent"]["spells"]} == {172, 980, 707}
+    assert {s["spell_id"] for s in body["intent"]["spells"]} >= {172, 980, 707}
     text = base.run("char", "binds").stdout
-    assert "Cast intent (on): 3 spells" in text
-    assert "Fails 30% of the time (12 of 40): Out of range." in text
+    assert "Cast intent is on: as of your last logout or /reload" in text
+    assert "Fails 22% of the time: 9 of 40 attempts the game reported were refused" in text
 
 
-def test_char_binds_without_the_section_says_how_to_turn_it_on(flavor: Path) -> None:
+def test_char_binds_never_on_says_nothing_until_asked_for_notes(flavor: Path) -> None:
     base.put(flavor, base.REAL_FILE.read_bytes())
     body = json.loads(base.run("char", "binds", "--json").stdout)
     assert body["intent"]["switch"] == "never"
     assert "/wowlab intent on" in body["intent"]["how_to_turn_on"]
-    assert "Cast intent: not recorded." in base.run("char", "binds").stdout
+    assert "/wowlab intent on" not in base.run("char", "binds").stdout
+    assert "/wowlab intent on" in base.run("char", "binds", "--notes").stdout
 
 
 # `flavor` is the fixture of the errors and resources tests.

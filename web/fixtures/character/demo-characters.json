@@ -68,8 +68,7 @@
         "keybinds/constructed/binds-list",
         "keybinds/constructed/binds-coach",
         "keybinds/constructed/macros-list",
-        "keybinds/constructed/macros-check",
-        "keybinds/constructed/char-binds"
+        "keybinds/constructed/macros-check"
       ]
     },
     {
@@ -86,6 +85,16 @@
       "rows": [
         "level-30/char-gear",
         "sourced/char-twink"
+      ]
+    },
+    {
+      "id": "constructed-intent",
+      "about": "Constructed: the Keybinds page with M25-34's cast-intent lines: a spell that fails often, one with too few attempts, one that rarely fails, a macro key, a key whose spell was never counted and a pet key (web/fixtures/keybinds/README.md).",
+      "rows": [
+        "level-30/char-gear",
+        "keybinds/constructed/binds-list",
+        "keybinds/constructed/macros-list",
+        "keybinds/constructed/char-binds"
       ]
     }
   ]

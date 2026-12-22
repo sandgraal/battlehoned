@@ -1242,7 +1242,11 @@ SlashCmdList.WOWLAB = function(message)
             say("not loaded yet.")
             return
         end
-        ns.IntentCommand(key)
+        if ns.IntentCommand(key) then
+            -- Turned on: its first drain is asked for now, out of combat only
+            -- (wake's guard); in combat, when the fight ends.
+            wake("intent", "PLAYER_REGEN_ENABLED")
+        end
     elseif command == "crew" then
         -- The crew book (Crew.lua), handed the whole typed text: a name and a
         -- note are not lowercased.
@@ -1262,8 +1266,8 @@ SlashCmdList.WOWLAB = function(message)
                 .. "out of combat (off by default); /wowlab resources  its state."
         )
         say(
-            "/wowlab intent on|off|clear  counts, per spell, the presses that end in a cast and why the others "
-                .. "fail, as counts only (off by default); /wowlab intent  its state."
+            "/wowlab intent on|off|clear  counts, per spell, the attempts the game reports and how they end "
+                .. "(refused, interrupted), as counts only (off by default); /wowlab intent  its state."
         )
         say("/wowlab crew  the crew book of players you group with: off until you turn it on.")
     end

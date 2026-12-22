@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "d9117328439a40b0",
+  "schema_version": "7954ea8c90356033",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -2300,6 +2300,46 @@
         "note": "not in a bindings file: the file may hold only the changes from the client's defaults, or may not have been rewritten since the key was set [verify]",
         "command_label": "Exit Vehicle (Vehicle Controls)",
         "client_command": true
+      },
+      {
+        "key": "F1",
+        "command": "ACTIONBUTTON9",
+        "slot": 1,
+        "page_note": null,
+        "holds": {
+          "type": "macro",
+          "id": 2,
+          "sub_type": null,
+          "name": "Fear",
+          "subtext": null
+        },
+        "does": "",
+        "sources": [],
+        "agreement": null,
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": null
+      },
+      {
+        "key": "F2",
+        "command": "ACTIONBUTTON10",
+        "slot": 1,
+        "page_note": null,
+        "holds": {
+          "type": "petaction",
+          "id": 9,
+          "sub_type": null,
+          "name": "Pet attack",
+          "subtext": null
+        },
+        "does": "",
+        "sources": [],
+        "agreement": null,
+        "disagrees": false,
+        "note": null,
+        "command_label": null,
+        "client_command": null
       }
     ],
     "unreached_slots": [
@@ -2434,75 +2474,186 @@
     "intent": {
       "switch": "on",
       "since": 1765000000,
-      "minimum_presses": 20,
-      "secret": 0,
+      "minimum_attempts": 20,
+      "secret": 2,
       "dropped": 0,
+      "missed": 4,
       "spells": [
+        {
+          "spell_id": 707,
+          "spell_name": "Immolate",
+          "attempts": 60,
+          "successes": 59,
+          "refused": 1,
+          "interrupted": 0,
+          "refused_share": 0.016666666666666666,
+          "state": "fine",
+          "top_reason": "Out of range.",
+          "text": "Rarely fails: 1 of 60 attempts the game reported was refused (Out of range.)"
+        },
         {
           "spell_id": 172,
           "spell_name": "Corruption",
-          "presses": 40,
+          "attempts": 40,
           "successes": 28,
-          "failures": 12,
-          "failure_share": 0.3,
-          "top_reason": "Out of range",
-          "top_reason_count": 12
+          "refused": 9,
+          "interrupted": 3,
+          "refused_share": 0.225,
+          "state": "failing",
+          "top_reason": "Out of range.",
+          "text": "Fails 22% of the time: 9 of 40 attempts the game reported were refused; 3 interrupted (Out of range.)"
+        },
+        {
+          "spell_id": 5782,
+          "spell_name": "Fear",
+          "attempts": 25,
+          "successes": 25,
+          "refused": 0,
+          "interrupted": 0,
+          "refused_share": 0.0,
+          "state": "fine",
+          "top_reason": null,
+          "text": "No refusals in 25 attempts the game reported"
         },
         {
           "spell_id": 980,
           "spell_name": "Bane of Agony",
-          "presses": 6,
+          "attempts": 6,
           "successes": 4,
-          "failures": 2,
-          "failure_share": null,
-          "top_reason": "Spell is not ready yet",
-          "top_reason_count": 2
+          "refused": 2,
+          "interrupted": 0,
+          "refused_share": null,
+          "state": "few",
+          "top_reason": "other reason",
+          "text": "2 of 6 attempts the game reported were refused (too few attempts to give a rate) (other reason)"
         },
         {
-          "spell_id": 707,
+          "spell_id": 348,
           "spell_name": "Immolate",
-          "presses": 60,
-          "successes": 59,
-          "failures": 1,
-          "failure_share": 0.016666666666666666,
-          "top_reason": "Out of range",
-          "top_reason_count": 1
-        },
-        {
-          "spell_id": 1120,
-          "spell_name": "Drain Soul",
-          "presses": 25,
-          "successes": 25,
-          "failures": 0,
-          "failure_share": 0.0,
-          "top_reason": null,
-          "top_reason_count": null
+          "attempts": 3,
+          "successes": 1,
+          "refused": 2,
+          "interrupted": 0,
+          "refused_share": null,
+          "state": "few",
+          "top_reason": "Out of range.",
+          "text": "2 of 3 attempts the game reported were refused (too few attempts to give a rate) (Out of range.)"
         }
       ],
       "keys": [
         {
           "key": "1",
           "command": "ACTIONBUTTON1",
-          "spell_id": 172
+          "via": "spell",
+          "spells": [
+            172
+          ],
+          "why_none": null
         },
         {
           "key": "2",
           "command": "ACTIONBUTTON2",
-          "spell_id": 980
+          "via": "spell",
+          "spells": [
+            980
+          ],
+          "why_none": null
         },
         {
           "key": "3",
           "command": "ACTIONBUTTON3",
-          "spell_id": 707
+          "via": "spell",
+          "spells": [
+            707
+          ],
+          "why_none": null
         },
         {
           "key": "4",
           "command": "ACTIONBUTTON4",
-          "spell_id": 1120
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "5",
+          "command": "ACTIONBUTTON5",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "6",
+          "command": "ACTIONBUTTON6",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "7",
+          "command": "ACTIONBUTTON7",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "8",
+          "command": "ACTIONBUTTON8",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "-",
+          "command": "ACTIONBUTTON11",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "Q",
+          "command": "MULTIACTIONBAR1BUTTON1",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "BUTTON3",
+          "command": "MULTIACTIONBAR1BUTTON2",
+          "via": "spell",
+          "spells": [],
+          "why_none": "No attempts counted for this spell: not cast since counting began, or the game reports it under another rank's id [verify]."
+        },
+        {
+          "key": "E",
+          "command": "MULTIACTIONBAR1BUTTON3",
+          "via": "spell",
+          "spells": [
+            5782
+          ],
+          "why_none": null
+        },
+        {
+          "key": "F1",
+          "command": "ACTIONBUTTON9",
+          "via": "macro",
+          "spells": [
+            5782
+          ],
+          "why_none": null
+        },
+        {
+          "key": "F2",
+          "command": "ACTIONBUTTON10",
+          "via": "spell",
+          "spells": [],
+          "why_none": "A pet's abilities are not counted: only the player's own casts are."
         }
       ],
-      "scope_note": "Counted per spell: the game's cast events do not say which key or macro was pressed, so the same figures show beside every key that casts the spell, and a macro's casts count under each spell it casts. A cast made by an addon or by the game itself may count too [verify].",
-      "how_to_turn_on": "Type /wowlab intent on in the game, play, then log out or /reload."
+      "status": "Cast intent is on: as of your last logout or /reload, counted since 2025-12-06.",
+      "limits": "4 events were not kept because the addon's queue was full; 2 events were dropped because the game hides their values.",
+      "scope_note": "Counts are per spell, not per key or macro: the game's cast events do not say which button or macro was pressed. The same figures show beside every key that casts the spell, and a macro shows the spells its body casts. Casts from macros, addons and shared keys are included; a refusal the game does not report is not seen [verify].",
+      "how_to_turn_on": "Cast intent is not recorded. In the game type /wowlab intent on, play, then log out or /reload."
     }
   }
 }

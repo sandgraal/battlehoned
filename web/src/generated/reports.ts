@@ -57,7 +57,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char pvp": "00501619a44e1021",
   "char history": "7c0591cb26ba1304",
   "char twink": "2fb32831dd97464f",
-  "char binds": "d9117328439a40b0",
+  "char binds": "7954ea8c90356033",
   "char macros": "3c14fae819887763",
   "talents char": "2f2ad3e802be2a8a",
   "binds list": "a38fc490fc1274cc",
@@ -2386,17 +2386,21 @@ export type Intent = unknown;
 
 /**
  * `intent` of a character report. `switch`: "never" (the record has no
- * intent section, or it holds nothing and was never on), "on", or "off"
- * (turned off; the counts it kept are shown).
+ * intent section, or it holds nothing and was never on), "on", "off" (turned
+ * off; the counts it kept are shown) or "dormant" (the client could not be
+ * asked for cast events: not the same as off).
  */
 export interface IntentSummary {
-  switch: "never" | "on" | "off";
+  switch: "never" | "on" | "off" | "dormant";
   since: number | null;
-  minimum_presses: number;
+  minimum_attempts: number;
   secret: number;
   dropped: number;
+  missed: number;
   spells: SpellIntent[];
   keys: KeyIntent[];
+  status: string;
+  limits: string | null;
   scope_note: string;
   how_to_turn_on: string;
 }
@@ -2430,11 +2434,19 @@ export interface KeyCost {
   cost: number;
 }
 
-/** A key whose action slot holds `spell_id` (a spell in `spells`). */
+/**
+ * What a key shows. `spells`: the counted spells it casts (one for a
+ * spell key, those its body names for a macro key), each a `SpellIntent`
+ * in the summary. `why_none` says why a key that could have a line has none
+ * (never cast since counting began, another rank, a pet, a macro naming no
+ * counted spell); None when it has lines.
+ */
 export interface KeyIntent {
   key: string;
   command: string;
-  spell_id: number;
+  via: "spell" | "macro";
+  spells: number[];
+  why_none: string | null;
 }
 
 /**
@@ -3729,16 +3741,21 @@ export interface SpellCompared {
   per_minute: Compared;
 }
 
-/** One spell's counts. `failure_share` is None below `MIN_PRESSES`. */
+/**
+ * One spell's counts and the words for them. `refused_share` is None
+ * below `MIN_ATTEMPTS`; `state` and `text` follow the one rule.
+ */
 export interface SpellIntent {
   spell_id: number;
   spell_name: string | null;
-  presses: number;
+  attempts: number;
   successes: number;
-  failures: number;
-  failure_share: number | null;
+  refused: number;
+  interrupted: number;
+  refused_share: number | null;
+  state: "few" | "failing" | "fine";
   top_reason: string | null;
-  top_reason_count: number | null;
+  text: string;
 }
 
 /**

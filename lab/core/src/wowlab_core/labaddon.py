@@ -2005,48 +2005,84 @@ class Resources(_Section):
 
 INTENT_SPELL_LIMIT = 200
 INTENT_REASON_LIMIT = 6
+INTENT_REASON_TEXT_LIMIT = 64
 
 
 class IntentReason(_Record):
-    """One failure reason of a spell in `intent`: the client's own words, as
-    the lab-addon kept them (cut to 64 bytes), and how many failures gave it."""
+    """One refusal reason of a spell in `intent`: `text` is one of the client's
+    own fixed failure strings (in its language), "no reason given" or "other
+    reason" (the addon never keeps any other message text), `type` the
+    message's error type (a number; 0 when there was none), `count` how many
+    refusals gave it."""
 
     text: OwnText
+    type: Count | None = None
     count: Annotated[int, Field(ge=1, le=INT_BOUND)]
 
 
+def _usable_reasons(data: Any) -> Any:
+    """A reason whose text the addon could not have written (a control
+    character, a C1 control, too long, not text) is dropped on its own: it
+    must never make the record unreadable."""
+    if not isinstance(data, dict):
+        return data
+    reasons = data.get("reasons")
+    if not isinstance(reasons, list):
+        return data
+    kept = []
+    for item in reasons:
+        text = item.get("text") if isinstance(item, dict) else None
+        if (
+            isinstance(text, str)
+            and 0 < len(text.encode("utf-8", "replace")) <= INTENT_REASON_TEXT_LIMIT
+            and _own_text_fits(text, INTENT_REASON_TEXT_LIMIT)
+        ):
+            kept.append(item)
+    return {**data, "reasons": kept[:INTENT_REASON_LIMIT]}
+
+
 class IntentSpell(_Record):
-    """One spell in `intent.spells` (M25-34): `presses` is what ended in a
-    cast (`successes`) or did not (`failures`, with the reasons the client
-    gave). Counted by spell id: the client's cast events do not say which
-    key, macro or action slot was pressed."""
+    """One spell in `intent.spells` (M25-34): `attempts` are the casts the
+    client sent that then ended, as `successes`, `refused` (the client said
+    it failed) or `interrupted` (moved, cancelled or interrupted: the event
+    does not say which). `reasons` are of the refusals only. `last` is `time()`
+    the spell was last counted. Counted by spell id: the client's cast events
+    do not say which key, macro or action slot was pressed."""
 
     id: Annotated[int, Field(ge=1, le=2**31 - 1)]
-    presses: Count
+    attempts: Count
     successes: Count
-    failures: Count
+    refused: Count
+    interrupted: Count
+    last: Int | None = None
     reasons: Annotated[Lst[IntentReason], Field(max_length=INTENT_REASON_LIMIT)] = Field(
         default_factory=list
     )
     other_reasons: Count | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _repair(cls, data: Any) -> Any:
+        return _usable_reasons(data)
+
     @model_validator(mode="after")
     def _adds_up(self) -> Self:
-        if self.successes + self.failures != self.presses:
-            raise ValueError("presses is not successes plus failures")
-        if sum(r.count for r in self.reasons) + (self.other_reasons or 0) > self.failures:
-            raise ValueError("the reasons count more failures than there were")
+        if self.successes + self.refused + self.interrupted != self.attempts:
+            raise ValueError("attempts is not successes plus refused plus interrupted")
+        if sum(r.count for r in self.reasons) + (self.other_reasons or 0) > self.refused:
+            raise ValueError("the reasons count more refusals than there were")
         return self
 
 
 class Intent(_Section):
-    """`intent` (M25-34, ADR-0047): per spell, how many presses the client's
-    cast events show ended in a cast, kept by the lab-addon while `on`
-    (`/wowlab intent on`, off by default) as counts only, across sessions
-    until `/wowlab intent clear`. `since` is `time()` of the first `on` (or
-    of the last clear); `secret` counts events dropped because a value in
-    them was secret, `dropped` spells not kept because the table was full;
-    `dormant` says why the client could not be asked."""
+    """`intent` (M25-34, ADR-0047): per spell, the attempts the client's cast
+    events reported, kept by the lab-addon while `on` (`/wowlab intent on`,
+    off by default) as counts only, across sessions until `/wowlab intent
+    clear`. `since` is `time()` of the first `on` (or of the last clear);
+    `secret` counts events dropped because a value in them was secret,
+    `missed` events not kept because the addon's queue was full, `dropped`
+    spells not kept because the table was full; `dormant` says the client
+    could not be asked for cast events (which is not the switch being off)."""
 
     on: bool
     since: Int | None = None

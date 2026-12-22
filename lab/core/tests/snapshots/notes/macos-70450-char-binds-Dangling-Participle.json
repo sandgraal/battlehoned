@@ -2253,5 +2253,19 @@
     "A key reaches an action slot through the default UI's action buttons: button n of the bar showing page p is slot (p - 1) x 12 + n [verify]. The main bar is read at page 1 only, the page shown with no form, stance or stealth active; the pages shown by paging, a form, stance or stealth, or a possess, override or vehicle bar [verify], the pet and stance bars and an addon's buttons are not followed.",
     "The bindings files are what the client last wrote; the record is what GetBindingKey returned at the lab-addon's last save. Neither is taken as the truth: each row names the sources that have that key on that command, and says where they disagree.",
     "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress."
-  ]
+  ],
+  "intent": {
+    "switch": "never",
+    "since": null,
+    "minimum_attempts": 20,
+    "secret": 0,
+    "dropped": 0,
+    "missed": 0,
+    "spells": [],
+    "keys": [],
+    "status": "Cast intent is not recorded. In the game type /wowlab intent on, play, then log out or /reload.",
+    "limits": null,
+    "scope_note": "Counts are per spell, not per key or macro: the game's cast events do not say which button or macro was pressed. The same figures show beside every key that casts the spell, and a macro shows the spells its body casts. Casts from macros, addons and shared keys are included; a refusal the game does not report is not seen [verify].",
+    "how_to_turn_on": "Cast intent is not recorded. In the game type /wowlab intent on, play, then log out or /reload."
+  }
 }

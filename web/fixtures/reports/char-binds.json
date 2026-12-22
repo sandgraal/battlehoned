@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "d9117328439a40b0",
+  "schema_version": "7954ea8c90356033",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -2434,13 +2434,16 @@
     "intent": {
       "switch": "never",
       "since": null,
-      "minimum_presses": 20,
+      "minimum_attempts": 20,
       "secret": 0,
       "dropped": 0,
+      "missed": 0,
       "spells": [],
       "keys": [],
-      "scope_note": "Counted per spell: the game's cast events do not say which key or macro was pressed, so the same figures show beside every key that casts the spell, and a macro's casts count under each spell it casts. A cast made by an addon or by the game itself may count too [verify].",
-      "how_to_turn_on": "Type /wowlab intent on in the game, play, then log out or /reload."
+      "status": "Cast intent is not recorded. In the game type /wowlab intent on, play, then log out or /reload.",
+      "limits": null,
+      "scope_note": "Counts are per spell, not per key or macro: the game's cast events do not say which button or macro was pressed. The same figures show beside every key that casts the spell, and a macro shows the spells its body casts. Casts from macros, addons and shared keys are included; a refusal the game does not report is not seen [verify].",
+      "how_to_turn_on": "Cast intent is not recorded. In the game type /wowlab intent on, play, then log out or /reload."
     }
   }
 }

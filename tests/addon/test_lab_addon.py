@@ -3962,24 +3962,32 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
     # M25-34 (ADR-0047): the intent log. Its frame exists only while the switch is on;
     # its handler runs outside every section, reads only the event's payload (each
     # value tested with issecretvalue first), and queues it; the gather counts it.
-    ("Intent.lua", "ns.IntentCommand", "lastFailure"): (
-        {"store": 1},
-        "the last failure, forgotten by `/wowlab intent clear`",
-    ),
     ("Intent.lua", "ns.IntentCommand", "lastMessage"): (
         {"store": 1},
         "the last error message, forgotten by `/wowlab intent clear`",
+    ),
+    ("Intent.lua", "ns.IntentCommand", "lastRefusal"): (
+        {"store": 1},
+        "the last refusal, forgotten by `/wowlab intent clear`",
+    ),
+    ("Intent.lua", "ns.IntentCommand", "missed"): (
+        {"store": 1},
+        "the queue's missed count, reset by `/wowlab intent clear`",
+    ),
+    ("Intent.lua", "ns.IntentCommand", "queued"): (
+        {"store": 1},
+        "the queue, emptied by `/wowlab intent clear`",
     ),
     ("Intent.lua", "ns.IntentCommand", "time"): (
         {"call": 2},
         "when the log was turned on or cleared, for `since`",
     ),
     ("Intent.lua", "queue", "a"): (
-        {"value": 4},
-        "the event's payload: the second and third values, tested for a secret before use",
+        {"value": 5},
+        "the event's payload: tested for a secret before use",
     ),
     ("Intent.lua", "queue", "b"): (
-        {"value": 4},
+        {"value": 5},
         "the event's payload: tested for a secret before use",
     ),
     ("Intent.lua", "queue", "c"): (
@@ -3991,7 +3999,7 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "which event this is: only compared with the names the frame registered",
     ),
     ("Intent.lua", "queue", "first"): (
-        {"value": 6, "store": 1, "test": 1},
+        {"value": 8, "test": 1},
         "the cast GUID or error message picked from the payload: tested for a secret, tested as text, then cut",
     ),
     ("Intent.lua", "queue", "issecretvalue"): (
@@ -4007,10 +4015,14 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "the queue (bounded, never saved): its length and the new entry",
     ),
     ("Intent.lua", "queue", "second"): (
-        {"store": 4, "value": 2, "test": 1},
-        "the spell id picked from the payload: tested for a secret, then as a number",
+        {"store": 6, "value": 2, "test": 1},
+        "the spell id or error type picked from the payload: tested for a secret, then as a number",
     ),
     ("Intent.lua", "queue", "time"): ({"call": 1}, "when the event was seen"),
+    ("Intent.lua", "queue", "unit"): (
+        {"value": 1},
+        "UI_ERROR_MESSAGE's error type (a number): tested for a secret, then as a number; for the cast events the unit, never read",
+    ),
     ("Intent.lua", "start", "CreateFrame"): (
         {"test": 1, "call": 1},
         "the intent log's own frame, made only when the switch is turned on",

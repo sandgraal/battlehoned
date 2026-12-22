@@ -3276,58 +3276,74 @@ sandbox gets a local page as well as the CLI. L1–L8 apply to every ticket.
   list is in `lab/addon/README.md`.
 - **Intent log** (M25-34, ADR-0047; still schema 5, one new section `intent`
   in `Intent.lua`, off by default, so every older record reads as before):
-  how often a spell the player presses ends in a cast. `/wowlab intent
+  how often the casts the client reports end well. `/wowlab intent
   on|off|clear` switch it. While off no frame, hook or unit event of its own
-  exists; turned on it makes one frame and registers the five
-  `UNIT_SPELLCAST_*` events below for the unit `player` and
-  `UI_ERROR_MESSAGE`. It hooks nothing, replaces nothing and touches no
-  secure frame, so it cannot taint. Its handler reads only the event's
-  payload (never game state, so it runs in combat), tests each value with
-  `issecretvalue` first, and drops and counts (`secret`) an event with a
-  secret value; the target of a cast is never read. Definitions, which the
-  reader and the site use:
+  exists; turned on it makes one frame and registers `UNIT_SPELLCAST_SENT`,
+  `_SUCCEEDED`, `_FAILED`, `_FAILED_QUIET` and `_INTERRUPTED` for the unit
+  `player` and `UI_ERROR_MESSAGE`. It hooks nothing, replaces nothing and
+  touches no secure frame, so it cannot taint. Its handler reads only the
+  event's payload (never game state, so it runs in combat), tests each value
+  with `issecretvalue` first, and drops and counts (`secret`) an event with a
+  secret value; the target of a cast is never read. It only queues; the
+  section's gather counts the queue when the world is entered, at the end of
+  a fight, at logout and on a timer every 60 s out of combat. Events past the
+  queue's room (2000) are counted in `missed`, spells past the table's room
+  (200) in `dropped`: when the table is full the spell counted longest ago
+  goes, one the action bars do not hold first. Definitions, which the reader
+  and the site use:
   - **Counted by spell id**, not by key, macro or action slot. No client
     event names the button or macro that was pressed, and learning it needs
-    a hook on a secure function, which the addon does not make. `intentlog`
-    joins a spell to the keys whose action slot holds it (`char binds`'
-    `intent`); a spell on two keys shows the same figures beside both, and a
-    macro's casts count under each spell it casts, never as the macro's own.
-    The output says so (`intent.scope_note`). **[verify]** whether a cast
-    from a macro, an addon or the client itself can be told from a key
-    press: here it cannot.
-  - **Press**: one cast attempt that reaches an outcome (one attempt, one
-    cast GUID; a repeated event adds nothing). **Success**:
-    `UNIT_SPELLCAST_SUCCEEDED` for a cast GUID seen in
-    `UNIT_SPELLCAST_SENT`; with none (an automatic or instant cast the
-    client made itself) it is not a press. **Failure**:
-    `UNIT_SPELLCAST_FAILED` or `_FAILED_QUIET` (also with no earlier
-    `SENT`: the client refused the press itself) or
-    `UNIT_SPELLCAST_INTERRUPTED` (broken by an enemy, by moving or
-    cancelled: the event does not say which, so one reason,
-    `interrupted or cancelled`). Spam during the global cooldown: a press
-    the client refuses is a failure with the client's reason ("not ready"
-    in its language), a press it queues is one press when it ends; a press
-    that starts nothing at all is not seen. A cast not from a tracked slot
-    is counted like any other, since the addon does not know the slot.
-  - **Reason**: the text of `UI_ERROR_MESSAGE` within one second before or
-    after the failure, as the client wrote it (its language), cut at 64
-    bytes, at most 6 distinct per spell; else `no reason given`.
-  - **[verify]** until the owner's run: that `FAILED` fires for a press the
-    client refuses before sending; the order of `UI_ERROR_MESSAGE` and
-    `FAILED`; that a cancelled cast fires `INTERRUPTED`; that `SUCCEEDED`
-    fires once for a channelled spell.
+    a hook on a secure function, which the addon does not make.
+    `intentlog` joins a spell to the keys whose action slot holds it, and a
+    macro key to the spells its body casts (`char binds`' `intent`); a spell
+    on two keys shows the same figures beside both. Casts from macros,
+    addons, shared keys and the game itself are counted like any other
+    **[verify]**: no event tells them apart. The words say so
+    (`intent.scope_note`).
+  - **Attempt**: a cast the client sent (`UNIT_SPELLCAST_SENT`) that then
+    ended, matched by its cast GUID, as a **success**
+    (`UNIT_SPELLCAST_SUCCEEDED`), a **refusal** (`_FAILED` or
+    `_FAILED_QUIET`) or an **interruption** (`_INTERRUPTED`: moved, Esc,
+    `/stopcasting` or an enemy's interrupt; the event does not say which
+    **[verify]**, and it is not a refusal). An outcome with no earlier
+    `SENT` is not counted, for success and refusal alike, so a cast the
+    client repeats itself (a wand, Auto Shot) cannot only add refusals; a
+    press the client refuses without sending is not seen **[verify]**: which
+    refusals send a cast first. One cast GUID ends once. The words are
+    "attempts the game reported", never "presses".
+  - **Reason** of a refusal: the text `UI_ERROR_MESSAGE` showed within one
+    second before or after a `_FAILED` **[verify]**: which comes first, and
+    `time()` has whole-second resolution, so "a second" is one or two.
+    `_FAILED_QUIET` never takes a nearby message. The text is kept only
+    when it equals one of the client's own fixed failure strings with
+    nothing filled in (matched by value, so it works in every language);
+    any other text, a filled-in name for one, is never stored: "other
+    reason". The message's error type, a number, is kept with it. No reason:
+    "no reason given".
+  - **One rule for the words**: a spell under `intentlog.MIN_ATTEMPTS` (20)
+    attempts shows the count and no percentage; at or above, a refused share
+    of at least `intentlog.FAILING_FROM` (5%) reads "Fails N% of the time"
+    and under it "Rarely fails". The same line is made in Python and shown
+    verbatim in the CLI and on the site.
+  - **Honest limits, said wherever the figures are shown**: as of the last
+    logout or `/reload` (the file is written then), counted since the date
+    the switch was turned on or cleared; macro, addon and shared-key casts
+    included; refusals the game does not report are not seen; `missed`,
+    `dropped` and `secret` shown when not zero. `dormant` (the client could
+    not be asked for cast events) is shown as that, never as off.
   - **Kept (M25-72)**: it has a carry, so a kept record is never added into
     new counts twice: the file's counts are rebuilt once at `ADDON_LOADED`
     and are the table written back; a short session writes back what it
-    loaded. Counts live until `/wowlab intent clear`; at most 200 spells.
+    loaded. Counts live until `/wowlab intent clear`, which also empties the
+    queue and `missed`. At most 200 spells, 6 reasons each.
   - **Reader and display**: `labaddon.Intent` reads it (additive, no schema
-    bump), `intentlog.summarize` joins it to the keys and `char binds`
-    carries it as `intent` (so the site's synced `char binds` report
-    does); the page words it per key: "Fails 30% of the time (12 of 40): out
-    of range", under `intentlog.MIN_PRESSES` (20) presses the count and no
-    percentage, and with the switch never on one line saying how to turn it
-    on. Graded on records labelled `constructed` until the owner's run.
-
+    bump; a reason that fails the text check is dropped alone, the record
+    stays readable), `intentlog.summarize` joins it to the keys and `char
+    binds` carries it as `intent` (so the site's synced `char binds` report
+    does). The site's Keybinds page shows a key's lines beside it, and once,
+    in a quiet place, the status and scope; with the switch never on the
+    text form says nothing until `--notes`. Graded on records labelled
+    `constructed` until the owner's run.
 
 ### 13.2 customization-sandbox (data-only)
 
