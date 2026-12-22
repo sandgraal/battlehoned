@@ -270,3 +270,47 @@ def test_a_crew_book_without_its_own_yes_is_held_back_and_said_once_constructed(
     sync.update_state(lambda s: s.without_sent(sync.read_device().url))  # type: ignore[union-attr]
     second = _cmd_companion._full_pass(None, None, told)
     assert "crew book" not in (second.message or "").format(*second.values)
+
+
+def test_a_game_folder_that_cannot_be_opened_counts_as_the_game_running_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from wowlab_core.errors import WowlabError
+
+    opt_in("--on", "gear_talents")
+    watched, running = _cmd_companion._saved_watch(None, None)
+    assert running is False  # the control: it can be looked at
+
+    def broken(*a: Any, **k: Any) -> Any:
+        raise WowlabError("the game folder cannot be opened")
+
+    monkeypatch.setattr(_cmd_companion, "_open", broken)
+    watched, running = _cmd_companion._saved_watch(None, None)
+    assert running is None and watched == ()
+
+
+def test_a_process_list_that_cannot_be_read_counts_as_the_game_running_constructed(
+    site: Site, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opt_in("--on", "gear_talents")
+    monkeypatch.setattr(_cmd_companion, "_client_running", lambda *a, **k: None)
+    _, running = _cmd_companion._saved_watch(None, None)
+    assert running is None
+
+
+def test_the_full_pass_does_not_run_while_the_game_state_is_unknown_constructed() -> None:
+    from wowlab_core import companion
+
+    ran: list[int] = []
+    loop = companion.Companion(
+        watched=lambda: (),
+        sync_pass=lambda: companion.PassResult(),
+        paused=lambda: False,
+        set_paused=lambda p: None,
+        saved_watched=lambda: ((), None),
+        full_pass=lambda: (ran.append(1), companion.PassResult())[1],
+        clock=lambda: 1000.0,
+    )
+    for _ in range(3):
+        loop.tick()
+    assert ran == []

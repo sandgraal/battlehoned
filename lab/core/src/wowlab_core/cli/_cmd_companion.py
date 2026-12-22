@@ -205,17 +205,23 @@ def _saved_watch(
 ) -> tuple[companion.Fingerprint, bool | None]:
     """The lab-addon's SavedVariables of every character opted into a scope
     beyond match summaries (name, size, modification time), and whether the
-    game runs: True if any of those flavors runs, None if that cannot be told,
-    else False. Metadata only (L1). A character whose record does not exist yet
+    game runs: True if any of those flavors runs, None if that cannot be told
+    (a game folder that cannot be opened, or nothing could be looked at), else
+    False. Metadata only (L1). A character whose record does not exist yet
     adds its file to the fingerprint when it appears."""
     seen: dict[str, bool | None] = {}
     files: set[tuple[str, int, int]] = set()
+    wanted = 0
     for row in sync.read_state().characters:
         if not _SAVED_SCOPES & set(row.scopes) or (flavor is not None and row.flavor != flavor):
             continue
+        wanted += 1
         try:
             inst, chosen, lay = _open(root, row.flavor)
         except (WowlabError, OSError):
+            # The game folder could not be opened: whether the game runs is
+            # not known, and not known counts as running.
+            seen[row.flavor] = None
             continue
         if row.flavor not in seen:
             seen[row.flavor] = _client_running(inst, chosen)
@@ -226,6 +232,8 @@ def _saved_watch(
         except (WowlabError, OSError):
             continue
     running: bool | None = False
+    if wanted and not seen:
+        running = None  # nothing could be looked at
     for value in seen.values():
         if value is True:
             running = True

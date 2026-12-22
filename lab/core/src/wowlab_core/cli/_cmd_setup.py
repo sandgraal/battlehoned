@@ -258,7 +258,9 @@ def _setup_companion(result: SetupResult, inst: install.Install, usual: bool) ->
     _say_prose(
         "The companion sends your match recaps by itself while you play, and your gear, talents "
         "and reports after you log out and close the game. It runs in the menu bar or the "
-        "tray, and you can pause it there."
+        "tray, and you can pause it there. One thing it does while the game runs: if you turn on "
+        "the site's read requests (`wowlab sync requests on`), it answers them then. They only "
+        "read."
     )
     if loginitem.current() is not None:
         _say("It already starts when you log in to this computer.")
