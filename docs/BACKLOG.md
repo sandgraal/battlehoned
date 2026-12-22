@@ -5589,6 +5589,20 @@ The nightly performance budget has failed since 2026-12-08: `addons-list` ran at
 
 **Acceptance:** `scripts/perf_budget.py` under every limit, with no baseline raised; output byte-identical; reviewed also by `security-reviewer` (the link check).
 
+## [x] M25-72 — Lab-addon: a short session keeps the last good record
+**Size:** M · **Depends on:** — · **Sources:** owner's session of 2026-12-21; LAB_PLAN §13.1
+
+A login that ended before the addon's 15-second first pass recorded the character at logout, when the client answers mostly nothing, and replaced the previous full record with blanks. A section with no normal pass this session now keeps its earlier record, with its original time and build, marked `kept`. *Merged 2026-12-21 (PR #991).* The Lua is checked by source pins, not run, so the in-game check is owed: a normal session, then a login under 15 seconds, then `wowlab char gear` still shows the gear with a "kept from an earlier session" line.
+
+**Acceptance:** the earlier record survives a short session, a logout in combat before the first pass, and several short sessions in a row; a normal pass always replaces it, even an empty one; `char show` says what was kept and from when.
+
+## [ ] M25-73 — The site and `--json` date kept gear by its own time
+**Size:** S · **Depends on:** M25-72 · **Sources:** review of PR #991
+
+`char gear --json` and `char twink --json` carry only the file's save time, and the site shows it ("From the game's save of …" on the readiness page, "Saved …" on the character page). After a short session the gear shown is right but its date is the short session's. Add the kept mark and the section's own time to the two reports as optional fields, regenerate the web types, and have the site use them.
+
+**Acceptance:** a kept gear section shows its own time in both reports and on both pages; output for a section that was not kept is unchanged; a report from an older wowlab still renders.
+
 ## [ ] M25-O1 — Owner: one batched in-game session for M25
 **Size:** S · **owner** · **Sources:** M19-07, M20-06/M24-O1, M21-O2, M22-O1, M24-review "owed", M12-11
 
