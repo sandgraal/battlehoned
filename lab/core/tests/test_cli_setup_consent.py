@@ -333,3 +333,23 @@ def test_a_plan_for_a_character_the_yes_does_not_cover_waits_constructed(
     assert gate(SimpleNamespace(body=SimpleNamespace(character=KEY)))  # type: ignore[arg-type]
     assert gate(SimpleNamespace(body=SimpleNamespace(character=None)))  # type: ignore[arg-type]
     assert not gate(SimpleNamespace(body=SimpleNamespace(character="1/Newcomer")))  # type: ignore[arg-type]
+
+
+def test_the_readable_list_counts_a_crew_book_and_says_what_it_holds_constructed() -> None:
+    ref = syncpacket.CharacterRef(name="Sandgraal-Rizzen", realm="Roleplay PvP", region="us")
+    players = [
+        {"note": "kind", "rating": None},
+        {"note": None, "rating": "bad"},
+        {"note": None, "rating": None},
+    ]
+    listing = syncpacket.CrewItem.model_construct(
+        type="crew", kind="crew list", subject="1", character=ref,
+        body={"total": 3, "players": players, "page": 1},
+    )  # fmt: skip
+    games = syncpacket.CrewItem.model_construct(
+        type="crew", kind="crew matches", subject="", character=ref, body={"total": 5}
+    )
+    packet = syncpacket.SyncPacket.model_construct(items=[listing, games])
+    text = "\n".join(_cmd_sync._packet_readable([packet]))
+    assert "crew book: 3 players (2 with a note or a rating), 5 matches." in text
+    assert "other players' names" in text and "private to your account" in text

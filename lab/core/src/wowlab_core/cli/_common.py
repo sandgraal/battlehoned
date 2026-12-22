@@ -603,7 +603,7 @@ sync_app = typer.Typer(
     help="Sync with the battleground companion's site: log this computer in with a "
     "one-time invite code, opt each character into scopes (match summaries, gear and talents, "
     "binds and macros), and send what is new. wowlab sync, with no command after it, sends; "
-    "the first time, and with --show, it prints the whole packet and asks first. Nothing is "
+    "the first time, and with --show, it lists what the packet holds and asks first. Nothing is "
     "sent without a login, a scope and your yes; without a login everything else works "
     "offline. The crew book, account folders, paths, raw combat logs and other players' "
     "accounts are never sent. wowlab sync log lists what was sent, and wowlab sync pause "
@@ -2657,7 +2657,7 @@ def main(
 def sync_main(
     ctx: typer.Context,
     show: Annotated[
-        bool, typer.Option("--show", help="Print the whole packet and ask before sending it.")
+        bool, typer.Option("--show", help="List what the packet holds and ask before sending it.")
     ] = False,
     yes: Annotated[
         bool,
@@ -2676,8 +2676,9 @@ def sync_main(
     json_out: JsonOpt = False,
 ) -> None:
     """Send what is new for every character you opted in, to the site this
-    computer is logged in to. The first time, and with --show, it prints the
-    whole packet and asks first. An item the site already has is not sent
+    computer is logged in to. The first time, and with --show, it lists what
+    the packet holds, in short, and asks first; `--dry-run --json` prints the
+    whole packet word for word. An item the site already has is not sent
     again. With a command after it, run that command.
 
     \f

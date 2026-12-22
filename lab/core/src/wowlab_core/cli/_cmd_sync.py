@@ -379,7 +379,7 @@ def sync_login(
     _say(f"Logged in to {sync.site_label(site)}. The device token is kept in {path}.")
     _say_prose(
         "Nothing is sent yet: opt a character in with `wowlab sync scopes --character NAME "
-        "--on matches`, then run `wowlab sync`, which shows the whole packet first."
+        "--on matches`, then run `wowlab sync`, which lists what the packet holds first."
     )
 
 
@@ -1948,12 +1948,14 @@ def _sync_steps(
 
 
 def _packet_lines(packets: list[syncpacket.SyncPacket]) -> None:
-    for n, packet in enumerate(packets, 1):
-        _say(f"Packet {n} of {len(packets)}, {len(sync.packet_bytes(packet))} bytes:")
-        for line in json.dumps(
-            packet.model_dump(mode="json"), indent=2, ensure_ascii=False
-        ).splitlines():
-            _say(line)
+    """What the packets hold, as short readable lines (`_packet_readable`), not
+    the raw JSON, which `wowlab sync --dry-run --json` prints word for word."""
+    total = sum(len(sync.packet_bytes(p)) for p in packets)
+    _say(f"{_plural(len(packets), 'packet')}, {_setup_size_words(total)} in all:")
+    for line in _packet_readable(packets):
+        _say(line)
+    _say_prose("The whole packet, word for word, is what `wowlab sync --dry-run --json` prints.")
+    for packet in packets:
         for item in packet.items:
             if isinstance(item, syncpacket.MatchSummary) and item.level is None:
                 _say(
@@ -2348,7 +2350,7 @@ def _sync_send(
     if due:
         if json_out and not yes:
             raise CliError(
-                "this send shows the whole packet and asks first; run `wowlab sync --show` "
+                "this send shows what the packet holds and asks first; run `wowlab sync --show` "
                 "without --json to see it, or add --yes",
                 EXIT_USAGE,
             )
@@ -3454,18 +3456,26 @@ def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
     snapshots: dict[str, str] = {}
     matches: dict[str, list[str]] = {}
     reports: dict[str, list[str]] = {}
+    crew: dict[str, dict[str, int]] = {}
     for packet in packets:
         for item in packet.items:
-            who = item.character.name if not isinstance(item, syncpacket.CrewItem) else ""
-            if isinstance(item, syncpacket.MatchSummary):
+            who = item.character.name
+            if isinstance(item, syncpacket.CrewItem):
+                book = crew.setdefault(who, {"players": 0, "noted": 0, "matches": 0})
+                if item.kind == "crew list":
+                    people = item.body.get("players") or []
+                    if item.subject == "1":
+                        book["players"] = int(item.body.get("total") or 0)
+                    book["noted"] += sum(1 for p in people if p.get("note") or p.get("rating"))
+                elif item.kind == "crew matches":
+                    book["matches"] = int(item.body.get("total") or 0)
+            elif isinstance(item, syncpacket.MatchSummary):
                 when = item.started_at.strftime("%Y-%m-%d %H:%M")
                 matches.setdefault(who, []).append(
                     f"{item.map_name}, {item.result}, {when} ({item.status})"
                 )
             elif isinstance(item, syncpacket.ReportItem):
                 reports.setdefault(who, []).append(item.kind)
-            elif isinstance(item, syncpacket.CrewItem):
-                continue
             else:
                 bits = []
                 if item.level is not None:
@@ -3485,7 +3495,7 @@ def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
                         f"{item.binds.account_macros + item.binds.character_macros} macros (counts only)"
                     )
     lines: list[str] = []
-    for who in sorted({*snapshots, *matches, *reports}):
+    for who in sorted({*snapshots, *matches, *reports, *crew}):
         lines.append(f"{who}{': ' + snapshots[who] if snapshots.get(who) else ''}")
         if gear.get(who):
             lines.append("  gear and talents: " + "; ".join(gear[who]))
@@ -3497,6 +3507,14 @@ def _packet_readable(packets: list[syncpacket.SyncPacket]) -> list[str]:
         if reports.get(who):
             kinds = sorted(set(reports[who]))
             lines.append(f"  {_plural(len(kinds), 'report')}: " + ", ".join(kinds))
+        if who in crew:
+            book = crew[who]
+            lines.append(
+                f"  crew book: {_plural(book['players'], 'player')} "
+                f"({book['noted']} with a note or a rating), {book['matches']} "
+                f"{'match' if book['matches'] == 1 else 'matches'}. "
+                "It holds other players' names and stays private to your account."
+            )
     return lines
 
 
