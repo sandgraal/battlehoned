@@ -144,13 +144,13 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "what a v0.7.0 player does, and the JSON names a script of theirs may read",
     ),
     (
-        ("README.md", "docs/INSTALL.md"),
+        ("docs/INSTALL.md",),
         r"Up to v0\.7\.0 this project was called wowlab, and so was its command\."
         r"|type `wowlab` where this page says `battlehoned`|`uv tool uninstall wowlab`",
         "what a player does until the first release under the new name is out",
     ),
     (
-        ("README.md", "docs/INSTALL.md", "lab/core/tests/test_doc_examples.py"),
+        ("docs/INSTALL.md", "lab/core/tests/test_doc_examples.py"),
         CLONE + r"|(?<=v0\.7\.0/)" + WHEEL + r"|(?<=pypi\.org/pypi/)wowlab(?=/0\.7\.0/json)",
         "the clone's folder and release 0.7.0's own files, by the names they have",
     ),
@@ -196,6 +196,11 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "the branch a review looked at, in the head of its probe",
     ),
     (
+        ("tests/scripts/test_readme.py",),
+        r'r"wowlab\|wow-lab\|wow lab"',
+        "the check that the README says the old name nowhere",
+    ),
+    (
         ("lab/README.md",),
         r"`wowlab-core`, then `wowlab`, until 2026-12-22",
         "what the package was published as",
@@ -233,7 +238,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
     ),
     (
         (
-            "README.md",
             "docs/INSTALL.md",
             "lab/core/tests/test_doc_examples.py",
         ),

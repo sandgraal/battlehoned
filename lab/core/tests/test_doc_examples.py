@@ -71,25 +71,13 @@ _FROM_SOURCE = "a source checkout, from the network"
 _NO_EXIT = "`battlehoned ui` does not exit"
 _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
-    (  # M16-32: the PyPI lines, after the first upload
-        "README.md",
-        "uvx --python 3.12 battlehoned doctor",
-        "from the network",
-    ),
-    ("README.md", "uv tool install --python 3.12 battlehoned", "an install, from the network"),
     (
-        "README.md",
+        "docs/INSTALL.md",
         "uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/"
         "v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256="
         "f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163",
         "an install, from the network",
     ),
-    (
-        "README.md",
-        "git clone https://github.com/sandgraal/battlehoned && cd battlehoned",
-        _FROM_SOURCE,
-    ),
-    ("README.md", "uv sync --frozen", _FROM_SOURCE),
     (
         "docs/INSTALL.md",
         "gh attestation verify battlehoned-<version>-py3-none-any.whl "
@@ -118,18 +106,7 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
 
 # The commands that run, by document, as the document writes them.
 RUNS: dict[str, tuple[str, ...]] = {
-    "README.md": (
-        "battlehoned doctor        # finds your install; on a first run, says what battlehoned will do "
-        "and offers a first snapshot",
-        "battlehoned snap create   # back up your setup before patch day or an addon update",
-        "battlehoned char list --summary  # every character you have played, in one table",
-        "battlehoned char history     # a character's level and item level over time",
-        "battlehoned addons check      # which addons the game may flag as out of date or skip",
-        "battlehoned binds coach       # what your combat log says about how you use your keys",
-        "battlehoned recap             # your battlegrounds, from the combat log",
-        "uv run battlehoned doctor        # finds your install and checks everything",
-        "uv run battlehoned --help        # every command",
-    ),
+    "README.md": ("battlehoned doctor",),
     "docs/INSTALL.md": (
         "uv run battlehoned doctor",
         'battlehoned doctor --root "/path/to/World of Warcraft"',

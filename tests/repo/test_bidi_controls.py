@@ -165,6 +165,15 @@ WEB_BINARIES = (
         )
     )
     | frozenset({"web/src/app/icon.png", "web/src/app/opengraph-image.jpg"})
+    # The README's emblem and pictures of the site (M30-04), one set of bytes each.
+    | frozenset(
+        {
+            "docs/images/emblem.png",
+            "docs/images/site-home.jpg",
+            "docs/images/site-gear.jpg",
+            "docs/images/site-keys.jpg",
+        }
+    )
     | frozenset("web/public/fonts/" + name + ".woff2" for name in FONT_NAMES)
 )
 # The git index mode of a symlink, whose blob is the link's target text.

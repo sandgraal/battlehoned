@@ -31,8 +31,8 @@ Install from PyPI as above, or
 install a release's own wheel from the
 [releases page](https://github.com/sandgraal/battlehoned/releases), which also
 shows how to check that a download is the one battlehoned's release workflow
-built. Windows is supported, with the caution in the platform table of the
-main README: nobody has yet run it on a real Windows PC.
+built. Windows is supported, with the caution in the Platforms part of
+[`docs/INSTALL.md`](https://github.com/sandgraal/battlehoned/blob/main/docs/INSTALL.md): nobody has yet run it on a real Windows PC.
 
 ## More
 

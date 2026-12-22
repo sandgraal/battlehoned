@@ -27,7 +27,7 @@ both: no other file, no link, no folder entry. Nothing is extracted; named
 members are read.
 
 `notes` fills the release-notes template: `{{TAG}}`, `{{VERSION}}` and
-`{{INSTALL}}`, the one `uv tool install` line the README gives
+`{{INSTALL}}`, the one `uv tool install` line docs/INSTALL.md gives
 (`install_line`). It fails if a placeholder is left. The line ends in
 `#sha256=` and the SHA-256 of the wheel in `--dir`, hashed here from the
 built file (M16-43): the hash comes from the bytes the release publishes,

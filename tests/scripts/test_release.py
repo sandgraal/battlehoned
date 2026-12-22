@@ -134,7 +134,7 @@ INSTALL_V060 = (
 # SHA256SUMS (release run 50897464250, checked against the built file).
 WHEEL_V070_SHA256 = "f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163"
 
-# The line the README gives for v0.7.0: what `install_line` prints for 0.7.0.
+# The line docs/INSTALL.md gives for v0.7.0: what `install_line` prints for 0.7.0.
 INSTALL_V070 = (
     "uv tool install --python 3.12 "
     "https://github.com/sandgraal/wowlab/releases/download/v0.7.0/"
@@ -282,8 +282,8 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
         "install a release's own wheel from the\n"
         "[releases page](https://github.com/sandgraal/battlehoned/releases), which also\n"
         "shows how to check that a download is the one battlehoned's release workflow\n"
-        "built. Windows is supported, with the caution in the platform table of the\n"
-        "main README: nobody has yet run it on a real Windows PC.\n"
+        "built. Windows is supported, with the caution in the Platforms part of\n"
+        "[`docs/INSTALL.md`](https://github.com/sandgraal/battlehoned/blob/main/docs/INSTALL.md): nobody has yet run it on a real Windows PC.\n"
     ) in core
     for gone in (*APP_WORDS[1:], "Mac app, for Apple silicon", "Neither needs a"):
         assert gone not in core
