@@ -22,7 +22,10 @@ resolves inside it.
 from __future__ import annotations
 
 import contextlib
+import functools
+import inspect
 import os
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -266,3 +269,68 @@ def early_opens(seen: list[str]) -> str | None:
         "before this test began, this test process opened or changed a path in "
         "a real user folder that no test may touch: " + describe(take(seen))
     )
+
+
+# ─── wowlab's own folders: never the real ones (M30-12) ──────────────────────
+
+# On 2026-12-21 a test whose login fixture was set up before the fixture that
+# redirects the user folders replaced the owner's real site login. So the
+# stand-in no longer depends on a test asking for it: the functions below are
+# wrapped once, and an answer that lies in the machine's real folder is moved
+# into the current stand-in. An answer the test itself moved (through an
+# environment variable, or by patching the function) is left alone. Only this
+# process is covered: a child process needs `redirect_user_dirs`.
+_USER_FOLDERS = ("data", "config", "cache", "state", "log")
+
+_stand_in: Path | None = None
+
+
+def set_stand_in(folder: Path | None) -> None:
+    """Where the real user folders are moved to from now on; None moves
+    nothing, which only `@live` tests may ask for."""
+    global _stand_in
+    _stand_in = folder
+
+
+def _moved(
+    kind: str, bases: Sequence[Path], answer: Callable[..., str | Path]
+) -> Callable[..., str | Path]:
+    """`answer`, moved into the stand-in when it lies in one of `bases`: every
+    kind's base, not only its own, because an app's folder need not lie under
+    its own kind's (on Linux wowlab's logs are in `state/wowlab/log`, and the
+    logs' base is `state/log`)."""
+    signature = inspect.signature(answer)
+
+    @functools.wraps(answer)
+    def inner(*args: object, **kwargs: object) -> str | Path:
+        # Asked first without `ensure_exists`: platformdirs itself would make
+        # the real folder before this could move the answer.
+        asked = signature.bind(*args, **kwargs)
+        make = bool(asked.arguments.pop("ensure_exists", False))
+        found = answer(**asked.arguments)
+        path = Path(found)
+        inside = [base for base in bases if path == base or base in path.parents]
+        if _stand_in is None or not inside:
+            return answer(*args, **kwargs) if make else found
+        nearest = max(inside, key=lambda base: len(base.parts))
+        moved = _stand_in / kind / path.relative_to(nearest)
+        if make:
+            moved.mkdir(parents=True, exist_ok=True)
+        return moved if isinstance(found, Path) else str(moved)
+
+    return inner
+
+
+def wrap_user_folders() -> None:
+    """Wrap `platformdirs`' user folder functions; a second call does nothing."""
+    try:
+        import platformdirs
+    except ImportError:  # the hook tests' Python 3.9 has no workspace packages
+        return
+    if getattr(platformdirs, "_wowlab_wrapped", False):
+        return
+    bases = [Path(getattr(platformdirs, f"user_{kind}_path")()) for kind in _USER_FOLDERS]
+    for kind in _USER_FOLDERS:
+        for name in (f"user_{kind}_path", f"user_{kind}_dir"):
+            setattr(platformdirs, name, _moved(kind, bases, getattr(platformdirs, name)))
+    platformdirs._wowlab_wrapped = True  # type: ignore[attr-defined]
