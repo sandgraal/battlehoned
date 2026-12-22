@@ -73,9 +73,9 @@ _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
     (
         "docs/INSTALL.md",
-        "uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/"
-        "v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256="
-        "f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163",
+        "uv tool install --python 3.12 https://github.com/sandgraal/battlehoned/releases/download/"
+        "v0.8.0/battlehoned-0.8.0-py3-none-any.whl#sha256="
+        "<<FILL-WHEEL-SHA256-64>>",
         "an install, from the network",
     ),
     (
