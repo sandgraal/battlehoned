@@ -36,7 +36,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 from wowlab_core import gamedata, keymap, labaddon, links, pictures
 from wowlab_core.cli._cmd_char import (
@@ -143,6 +143,9 @@ class CharSpellsReport(_Out):
     spell held only on a main-bar page that is not followed is in neither.
     `notes` lead with what the record cannot show (keys on an addon's
     buttons) when that applies."""
+
+    # Not in `--json`: what the lab-addon kept from an earlier session (M25-72).
+    _kept: str | None = PrivateAttr(default=None)
 
     flavor_folder: str
     account: str
@@ -566,6 +569,8 @@ def _char_spells_run(
         click_caveat=click,
         notes=[*([click] if click else []), *_SPELLS_NOTES, _CHAR_NOTES[0]],
     )
+    if record is not None:
+        report._kept = labaddon.kept_note(record, ("spellbook", "bindings", "actionbars"))
     return report, _account_words(acct)
 
 
@@ -637,7 +642,7 @@ def _say_char_spells(
         report.record_schema,
         report.record_mtime_ns,
         keep,
-        ("spellbook", "bindings", "actionbars"),
+        report._kept,
     )
     if report.absent is not None:
         _say_prose(f"Spellbook: none ({report.absent})", keep=keep)

@@ -1174,18 +1174,6 @@ def _say_kept_sections(record: labaddon.CharDB, sections: Sequence[str]) -> None
         _say_prose(note)
 
 
-def _kept_note_at(path: str | None, sections: Sequence[str]) -> str | None:
-    """`labaddon.kept_note` for the record file at `path` (a report names only
-    the path); None when there is no path or the file cannot be read."""
-    if path is None:
-        return None
-    try:
-        record = labaddon.read_char(Path(path))
-    except (OSError, WowlabError, ValueError):
-        return None
-    return labaddon.kept_note(record, sections)
-
-
 def _home_words(path: str) -> str:
     """A path in the player's home folder as `~` and the rest, so that text
     output does not print the home folder's absolute path."""

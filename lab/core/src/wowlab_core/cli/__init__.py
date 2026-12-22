@@ -4167,9 +4167,6 @@ if TYPE_CHECKING:
         _keep_notes as _keep_notes,
     )
     from wowlab_core.cli._common import (
-        _kept_note_at as _kept_note_at,
-    )
-    from wowlab_core.cli._common import (
         _lab_char_file as _lab_char_file,
     )
     from wowlab_core.cli._common import (

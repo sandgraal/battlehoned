@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Annotated, BinaryIO, Literal, NamedTuple
 
 import typer
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 from wowlab_core import (
     addoninstall,
@@ -94,7 +94,6 @@ from wowlab_core.cli._common import (
     _hidden_account,
     _home_words,
     _is_lab_file,
-    _kept_note_at,
     _lab_char_file,
     _listed,
     _local_time,
@@ -3273,6 +3272,9 @@ class CharBindsReport(_Out):
     (`left_out_note`). Without a usable action-bar record `cannot_place` says
     why, and the slot rows say "cannot place: no action-bar record"."""
 
+    # Not in `--json`: what the lab-addon kept from an earlier session (M25-72).
+    _kept: str | None = PrivateAttr(default=None)
+
     flavor_folder: str
     account: str
     character: str | None  # "<realm folder>/<character folder>"; None: no character chosen
@@ -3404,6 +3406,8 @@ def _char_binds_read(
         cannot_compare=found.cannot_compare,
         notes=[*found.notes, _CHAR_NOTES[0]],
     )
+    if record is not None:
+        report._kept = labaddon.kept_note(record, ("bindings", "actionbars"))
     return report, acct, record, chosen
 
 
@@ -3469,7 +3473,7 @@ def _say_record(
     schema: int | None,
     mtime_ns: int | None,
     keep: Sequence[str],
-    sections: Sequence[str] = (),
+    kept: str | None = None,
 ) -> None:
     """The Record line of `char binds` and `char macros`, wrapped, its paths
     and folder names kept whole."""
@@ -3484,9 +3488,8 @@ def _say_record(
             f"Record: {path} (schema {schema}), written {_local_time(mtime_ns)} ({_SAVED_AT})",
             keep=held,
         )
-        note = _kept_note_at(path, sections)
-        if note is not None:
-            _say_prose(note)
+        if kept is not None:
+            _say_prose(kept)
 
 
 def _file_note(label: str, note: str) -> str:
@@ -3514,7 +3517,7 @@ def _say_char_binds(
         report.record_schema,
         report.record_mtime_ns,
         keep,
-        ("bindings", "actionbars"),
+        report._kept,
     )
     for f in report.files:
         label = "Account bindings" if f.scope == "account" else "Character bindings"
@@ -3652,6 +3655,9 @@ class CharMacrosReport(_Out):
     puts it at and the keys that reach them (`macroplace`, never more than
     `unconfirmed`), and the `macros check` findings for it. `cannot_judge`
     holds what the checker could not judge for any macro."""
+
+    # Not in `--json`: what the lab-addon kept from an earlier session (M25-72).
+    _kept: str | None = PrivateAttr(default=None)
 
     flavor_folder: str
     account: str
@@ -3819,6 +3825,8 @@ def _char_macros_run(
             *_MACROS_CHECK_NOTES,
         ],
     )
+    if record is not None:
+        report._kept = labaddon.kept_note(record, ("macros", "actionbars"))
     return report, acct
 
 
@@ -3879,7 +3887,7 @@ def _say_char_macros(
         report.record_schema,
         report.record_mtime_ns,
         keep,
-        ("macros", "actionbars"),
+        report._kept,
     )
     for f in report.files:
         label = f"{f.scope.capitalize()} macros"
