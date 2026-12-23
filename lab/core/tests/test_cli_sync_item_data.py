@@ -35,7 +35,7 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from battlehoned import cli, companion, gamedata, sync, syncpacket, twink
+from battlehoned import cli, companion, gamedata, pictures, sync, syncpacket, twink
 from battlehoned.cli import _cmd_companion, _cmd_sync
 
 
@@ -45,12 +45,19 @@ class Data:
     def __init__(self) -> None:
         self.cache_dir = gamedata.default_cache_dir()
         self.asked: list[tuple[str, str]] = []
+        self.unpublished: set[str] = set()
         self.down_after: int | None = None  # tables had before the source goes away
+
+    def single_attempt(self, **_limits: float) -> contextlib.AbstractContextManager[None]:
+        return contextlib.nullcontext()
 
     def table_path(self, name: str, version: str) -> Path:
         return self.cache_dir / "tables" / version / f"{name}.csv"
 
     def table(self, name: str, version: str) -> Path:
+        if name in self.unpublished:
+            self.asked.append((name, version))
+            raise gamedata.TableNotPublished(name, version)
         if self.down_after is not None and len(self.asked) >= self.down_after:
             self.asked.append((name, version))
             raise gamedata.SourceUnavailable("https://constructed", 1, "down (constructed)")
@@ -79,6 +86,8 @@ def _earlier(version: str) -> str:
 
 
 WANTED = (*twink.TABLES, twink.RACE_TABLE)  # what `char upgrades` downloads
+ICONS = tuple(t for t in pictures.ITEM_ICON_TABLES if t not in WANTED)  # and its pictures
+ALL = (*WANTED, *ICONS)
 
 
 def _downloaded_before(version: str) -> None:
@@ -140,7 +149,7 @@ def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
     _downloaded_before(version)
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert data.asked == [(name, version) for name in WANTED]
+    assert data.asked == [(name, version) for name in ALL]
     assert done.output.count("Downloading the item data") == 1
     assert "char twink" in sent_kinds(site)
     # L5: the earlier version's tables are as they were.
@@ -148,7 +157,7 @@ def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
         held = data.table_path(name, _earlier(version))
         assert held.read_text(encoding="utf-8") == "old"
     again = run("--yes")
-    assert "Downloading" not in again.output and len(data.asked) == len(WANTED)
+    assert "Downloading" not in again.output and len(data.asked) == len(ALL)
 
 
 @pytest.mark.parametrize("held", ["this one", "an earlier one"])
@@ -166,7 +175,7 @@ def test_a_missing_wanted_table_is_fetched_where_the_item_tables_are_constructed
         missing = [*twink.TABLES[1:], twink.RACE_TABLE]
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert data.asked == [(name, version) for name in missing]
+    assert data.asked == [(name, version) for name in (*missing, *ICONS)]
     assert data.table_path(twink.TABLES[0], version).read_text(encoding="utf-8") == "old"
 
 
@@ -195,7 +204,25 @@ def test_a_player_who_never_downloaded_is_not_signed_up_constructed(
 
 
 @pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
-def test_nothing_is_downloaded_while_the_game_runs_constructed(
+def test_the_companion_waits_for_the_game_to_close_constructed(
+    site: Site,
+    data: Data,
+    built: list[list[str]],
+    version: str,
+    game: dict[str, bool | None],
+    running: bool | None,
+) -> None:
+    _downloaded_before(version)
+    game["running"] = running
+    assert _cmd_companion._full_pass(None, None).sent
+    assert data.asked == [] and "char show" in sent_kinds(site)
+    game["running"] = False
+    _cmd_companion._full_pass(None, None)
+    assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
+
+
+@pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
+def test_a_sync_by_hand_downloads_with_the_game_open_constructed(
     site: Site,
     data: Data,
     built: list[list[str]],
@@ -207,12 +234,40 @@ def test_nothing_is_downloaded_while_the_game_runs_constructed(
     game["running"] = running
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert data.asked == []
-    assert done.output.count("once the game is closed") == 1
-    assert "char show" in sent_kinds(site)
-    game["running"] = False
-    assert run("--yes").exit_code == 0
-    assert len(data.asked) == len(WANTED) and "char twink" in sent_kinds(site)
+    assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
+    assert "once the game is closed" not in done.output
+
+
+def test_an_unpublished_icon_table_holds_nothing_back_and_is_no_reason_to_retry_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    data.unpublished = set(ICONS)
+    failed: dict[str, float] = {}
+    assert _cmd_companion._full_pass(None, None, None, failed).sent
+    assert "char twink" in sent_kinds(site)
+    assert gamedata.missing_tables(WANTED, version) == []
+    assert list(failed) == [f"icons:{version}"]
+    asked = len(data.asked)
+    # An hour on: no retry of its own, and nothing about the item data is missing.
+    failed[f"icons:{version}"] -= _cmd_sync._ITEM_DATA_WAIT_S * 2
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert len(data.asked) == asked
+    # By hand it is tried again, and there is no hint.
+    done = run("--yes")
+    assert len(data.asked) > asked and "battlehoned char upgrades" not in done.output
+
+
+def test_an_icon_table_is_not_asked_again_within_the_hour_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    data.unpublished = set(ICONS)
+    failed: dict[str, float] = {}
+    _cmd_companion._full_pass(None, None, None, failed)
+    asked = len(data.asked)
+    _cmd_companion._full_pass(None, None, None, failed)
+    assert len(data.asked) == asked
 
 
 def test_a_dry_run_downloads_nothing_constructed(
@@ -235,7 +290,7 @@ def test_pause_holds_the_download_constructed(
     assert data.asked == []
     assert run("resume").exit_code == 0
     assert run("--yes").exit_code == 0
-    assert len(data.asked) == len(WANTED)
+    assert len(data.asked) == len(ALL)
 
 
 def test_the_match_pass_downloads_nothing_constructed(
@@ -304,7 +359,7 @@ def test_the_companion_waits_an_hour_after_a_failure_constructed(
     assert capsys.readouterr().err == ""  # asked every look, so it says nothing
     game["running"] = False
     assert _cmd_sync._item_data_retry(None, None, failed)
-    assert failed == {} and len(data.asked) == 1 + len(WANTED)
+    assert failed == {} and len(data.asked) == 1 + len(ALL)
     assert _cmd_companion._full_pass(None, None, None, failed).sent
     assert "char twink" in sent_kinds(site)
 

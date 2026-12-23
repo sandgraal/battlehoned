@@ -348,7 +348,8 @@ def _full_pass(
             skip_unshown_crew=True,
             require_shown=True,
             on_report=reports.append,
-            item_data_failed=item_data,
+            # A dict, never None: the companion waits for the game to close.
+            item_data_failed={} if item_data is None else item_data,
         )
     except sync.SyncNotShownError:
         return companion.PassResult(message=_NOT_SHOWN, idle=True)

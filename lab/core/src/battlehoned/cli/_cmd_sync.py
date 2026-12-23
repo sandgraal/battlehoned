@@ -42,9 +42,10 @@ is not cached it is left out and the note says so. `live recap` runs with
 
 The game's item data is kept current before the reports are built (M30-23,
 `_item_data_update`): a player who had downloaded it gets from wago.tools any
-table missing for the installed version (after a game update, or one a newer
-battlehoned wants), only while the game is not running and sending is not
-paused. A dry run and a read request download nothing.
+item or icon table missing for the installed version (after a game update, or
+one a newer battlehoned wants). `battlehoned sync` run by hand fetches at once;
+the companion waits until the game is closed. Nothing is fetched while sending
+is paused, by a dry run or by a read request.
 
 Read requests (M27-23, `syncrequest`) are off until the player runs `battlehoned
 sync requests on`. With them on, each `battlehoned sync` that is not paused or a
@@ -3938,16 +3939,24 @@ def _setup_missing(root: Path | None, flavor: str | None) -> dict[str, list[str]
     return out
 
 
-def _setup_download(missing: dict[str, list[str]]) -> list[str]:
+def _setup_download(missing: dict[str, list[str]], *, optional: bool = False) -> list[str]:
     """Download the missing tables with the game-data client's one fetch path
-    (wago.tools, each table once, never replacing one); why any failed."""
+    (wago.tools, each table once, never replacing one); why any failed. With
+    `optional` (the icon tables) each gets one attempt, with no backoff, as
+    `char upgrades` gives them."""
+    from battlehoned.cli._cmd_char import _ICON_CONNECT_S, _ICON_DEADLINE_S
     from battlehoned.cli._cmd_doctor import _open_gamedata
     from battlehoned.cli._cmd_names import _fetch_tables
 
     stopped: list[str] = []
     unpublished: dict[str, str] = {}
     failed: list[str] = []
-    with _open_gamedata() as data:
+    with (
+        _open_gamedata() as data,
+        data.single_attempt(connect=_ICON_CONNECT_S, deadline=_ICON_DEADLINE_S)
+        if optional
+        else contextlib.nullcontext(),
+    ):
         for version, names in missing.items():
             rows, _ = _fetch_tables(data, tuple(names), version, stopped, unpublished)
             failed += [
@@ -3960,57 +3969,86 @@ def _setup_download(missing: dict[str, list[str]]) -> list[str]:
 
 def _item_data_behind(
     root: Path | None, rows: Sequence[sync.CharacterScopes]
-) -> dict[str, list[str]]:
-    """The tables to fetch by themselves, by version: any wanted one missing
-    for the version of a game folder a character with reports is in, where
-    that version or an earlier one of the same game has all the item tables
-    (the player chose to download them; a partly filled version counts, and a
-    newer wanted table comes with it). A player who never did gets nothing
-    here. No request."""
-    from battlehoned import gamedata, twink
+) -> dict[str, tuple[list[str], list[str]]]:
+    """What to fetch by itself, by version: the wanted tables and the item
+    icon tables (`char upgrades`' own list) missing for the version of a game
+    folder a character with reports is in, where that version or an earlier
+    one of the same game has all the item tables (the player chose to download
+    them; a partly filled version counts). A player who never did gets
+    nothing here. No request."""
+    from battlehoned import gamedata, pictures, twink
 
-    out: dict[str, list[str]] = {}
+    wanted = _setup_tables_wanted()
+    out: dict[str, tuple[list[str], list[str]]] = {}
     for folder in sorted({r.flavor for r in rows if "reports" in r.scopes}):
         try:
-            for version, names in _setup_missing(root, folder).items():
-                if gamedata.cached_up_to(twink.TABLES, version):
-                    out[version] = names
+            inst, _ = _discover(root)
+            version = _select_flavor(inst, folder).version
+            if version is None or not gamedata.cached_up_to(twink.TABLES, version):
+                continue
+            tables = gamedata.missing_tables(wanted, version)
+            icons = gamedata.missing_tables(
+                [t for t in pictures.ITEM_ICON_TABLES if t not in wanted], version
+            )
         except (BattlehonedError, OSError, ValueError):
             continue  # a game folder that is gone, or a version that cannot be told
+        if tables or icons:
+            out[version] = (tables, icons)
     return out
+
+
+# The companion's memory of an icon table that could not be had: it is not asked
+# for again within the wait, and is never a reason to try by itself.
+_ICONS_FAILED = "icons:"
+
+
+def _game_closed(root: Path | None) -> bool:
+    """Whether the game is known not to run, in any game folder."""
+    try:
+        inst, _ = _discover(root)
+        return all(_client_running(inst, f) is False for f in inst.flavors)
+    except (BattlehonedError, OSError):
+        return False
 
 
 def _item_data_update(
     root: Path | None, rows: Sequence[sync.CharacterScopes], failed: dict[str, float] | None
 ) -> bool:
-    """Fetch the item tables a game update or a new battlehoned left missing
-    (`_item_data_behind`),
-    with setup's download, while the game is not running. `failed` is the
-    companion's: when each version last failed, not tried again for
-    `_ITEM_DATA_WAIT_S`; None (`battlehoned sync` run by hand) tries at once.
-    Nothing while sending is paused. Whether a version became complete. Never
-    raises: a download must not stop a sync."""
+    """Fetch what a game update or a new battlehoned left missing
+    (`_item_data_behind`), with setup's download. `failed` is the companion's:
+    it then waits for the game to close, and does not ask again within
+    `_ITEM_DATA_WAIT_S` of a failure. None is `battlehoned sync` run by hand,
+    which fetches at once, the game open or not. Nothing while sending is
+    paused. Whether item tables arrived. Never raises: a download must not
+    stop a sync."""
+
+    def waiting(key: str) -> bool:
+        return (
+            failed is not None
+            and key in failed
+            and time.monotonic() - failed[key] < _ITEM_DATA_WAIT_S
+        )
+
     try:
         if sync.read_state().paused:
             return False
-        missing = _item_data_behind(root, rows)
-        if failed is not None:
-            now = time.monotonic()
-            missing = {
-                v: m
-                for v, m in missing.items()
-                if v not in failed or now - failed[v] >= _ITEM_DATA_WAIT_S
-            }
-        if not missing:
+        due = {
+            version: (
+                [] if waiting(version) else tables,
+                [] if waiting(version) or waiting(_ICONS_FAILED + version) else icons,
+            )
+            for version, (tables, icons) in _item_data_behind(root, rows).items()
+        }
+        due = {version: both for version, both in due.items() if any(both)}
+        if not due:
             return False
-        inst, _ = _discover(root)
-        if any(_client_running(inst, f) is not False for f in inst.flavors):
+        if failed is not None and not _game_closed(root):
             _note("The missing item data is downloaded once the game is closed.")
             return False
     except Exception:  # not worth a failed sync; the report says what is missing
         return False
     done = False
-    for version, names in missing.items():
+    for version, (tables, icons) in due.items():
         try:
             if sync.read_state().paused:  # paused while an earlier one was fetched
                 break
@@ -4021,41 +4059,49 @@ def _item_data_update(
             "minutes)...",
             version,
         )
-        try:
-            why = _setup_download({version: names})
-        except Exception as exc:  # the other reports must still go
-            why = [type(exc).__name__]
-        if why:
+        # The item tables first: the pictures' tables never hold them back.
+        for names, optional in ((tables, False), (icons, True)):
+            if not names:
+                continue
+            try:
+                why = _setup_download({version: names}, optional=optional)
+            except Exception as exc:  # the other reports must still go
+                why = [type(exc).__name__]
+            key = _ICONS_FAILED + version if optional else version
             if failed is not None:
-                failed[version] = time.monotonic()
-            _note(
-                "The item data could not be downloaded ({}). The gear upgrades wait for it; "
-                "everything else goes on.",
-                why[0],
-            )
-        else:
-            done = True
-            if failed is not None:
-                failed.pop(version, None)
+                failed.pop(key, None)
+                if why:
+                    failed[key] = time.monotonic()
+            if why and optional:
+                _note("Some item pictures could not be downloaded ({}).", why[0])
+            elif why:
+                _note(
+                    "The item data could not be downloaded ({}). The gear upgrades wait for it; "
+                    "everything else goes on.",
+                    why[0],
+                )
+                break  # the source may be down: the pictures can wait
+            else:
+                done = done or not optional
     return done
 
 
 def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, float]) -> bool:
-    """The companion's later try of a download that failed, once its wait is
-    over; whether it worked, so the reports are due again."""
+    """The companion's later try of an item table download that failed, once
+    its wait is over; whether it worked, so the reports are due again."""
     now = time.monotonic()
-    if not any(now - at >= _ITEM_DATA_WAIT_S for at in failed.values()):
+    tables = [key for key in failed if not key.startswith(_ICONS_FAILED)]
+    if not any(now - failed[key] >= _ITEM_DATA_WAIT_S for key in tables):
         return False
     rows = [r for r in sync.read_state().characters if flavor is None or r.flavor == flavor]
-    if not _item_data_behind(root, rows):
-        failed.clear()  # fetched by hand meanwhile, or no longer wanted
+    behind = _item_data_behind(root, rows)
+    for key in tables:
+        if key not in behind or not behind[key][0]:
+            del failed[key]  # fetched by hand meanwhile, or no longer wanted
+    if not any(key in failed for key in tables):
         return False
-    try:
-        inst, _ = _discover(root)
-        if any(_client_running(inst, f) is not False for f in inst.flavors):
-            return False  # asked again every look: nothing is said while it waits
-    except (BattlehonedError, OSError):
-        return False
+    if not _game_closed(root):
+        return False  # asked again every look: nothing is said while it waits
     return _item_data_update(root, rows, failed)
 
 

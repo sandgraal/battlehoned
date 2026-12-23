@@ -2807,7 +2807,7 @@ def sync_main(
     the packet holds, in short, and asks first; `--dry-run --json` prints the
     whole packet word for word. An item the site already has is not sent
     again. If you had downloaded the item data, what is missing of it (after
-    a game update) is downloaded from wago.tools while the game is not running.
+    a game update) is downloaded from wago.tools.
     With a command after it, run that command.
 
     \f
