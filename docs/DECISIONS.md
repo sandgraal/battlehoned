@@ -1387,8 +1387,6 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 
 **Consequences:** One click is enough while the companion runs. The confirmation was the one check that did not depend on the site: without it, someone who can act as the player on the site (a stolen session, a fault or compromise of the site) can have the player's computer do anything a plan can do: change macros, key bindings and addon settings; install or update addon code the game runs, choosing the release of an installed addon's repository or the lab-addon; restore a snapshot or undo, which can revert or remove later files; and change or clear data-folder records that have no undo. The owner accepted removing the confirmation. Site sign-in and plan queueing are now a write path and get security review. Start-at-login (ADR-0053) matters more, since plans wait, and expire, while no companion runs.
 
-**Amendment (2026-12-23, by the conductor, from the security review of v0.8.0; M30-24):** a button press on the site is the player's approval once the player has said yes on this computer for the login it holds: the first send shown and approved, or setup's yes. A computer that holds a login nobody said yes to applies no plan. This asks nothing new of a player who said yes, and adds no confirmation per plan.
-
 ---
 
 ## ADR-0055 — `wowlab ui` and the local art tools are removed; the site and the command line are the product

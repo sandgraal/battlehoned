@@ -6575,7 +6575,7 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 
 ## [x] M30-19 — The addon's settings page shows what the crew notes look like
 **Size:** S · **Depends on:** M30-14
-- **What:** a settings page with four check boxes (the tooltip lines, the nameplate mark, encounters, logging boss fights) and an example of a crew note on an enemy and on a friendly player. Asked for by the owner, merged in v0.8.0 (PR 1022).
+- **What:** a settings page with four check boxes (crew notes, automatic combat log, a list of addon errors, example crew notes); the last shows what a crew note looks like on an enemy and on a friendly player. Asked for by the owner, merged in v0.8.0 (PR 1022).
 
 ## [x] M30-20 — Setup never leaves a newcomer guessing
 **Size:** S · **Depends on:** M30-02
@@ -6608,11 +6608,11 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **The move:** `battlehoned move` no longer suggests disconnecting the computer on the site: the old and new copies share one login, so that would end both.
 - **Acceptance:** tests for each case above with recorded or constructed tables and no network, the game open and closed, a pause, a dry run, a failure and its wait, and a player who never downloaded; a test that no printed sync or companion line holds "twink"; reviewed by `code-reviewer` and `security-reviewer`.
 
-## [ ] M30-24 — A plan from the site waits for the player's yes
-**Size:** S · **Depends on:** M30-06
-- **Why:** the review of v0.8.0 found that a plan that names no character passes `_plan_gate` in `_cmd_companion.py` even when the player has said yes to nothing for the login the computer now holds.
-- **What:** such a plan passes only when the player has said yes for the login kept now: `shown`, or a stored consent whose site and token digest match it. A yes given in setup for "once you have played" is that same consent and counts. Plans for a named character keep today's rule. A held plan can still expire after its 24 hours. The companion says once what it waits for and which command gives the yes. One-click Update and Restore stay one click for a player who said yes (ADR-0054, amendment of 2026-12-23). The setup words "your account on battlehoned.com" become "the account that made this setup line".
-- **Acceptance:** tests for a plan with and without a character, under `shown`, a consent for this login, one for another login or site, and none; the message said once; the plan applied on a later pass once the yes exists; reviewed by `code-reviewer` and `security-reviewer`.
+## [ ] M30-24 — Setup says whose account the computer is joining
+**Size:** XS · **Depends on:** M30-06
+- **Why:** the security review of v0.8.0: "your account on battlehoned.com" is not true when somebody else made the setup line.
+- **What:** those words become "the account that made this setup line" wherever a player reads them. Plans are not touched: the companion already applies none before the player has said yes for the login the computer holds (`_agreed` in `_cmd_companion.py`).
+- **Acceptance:** the setup word tests; reviewed by `code-reviewer`.
 
 ## [ ] M30-25 — Release v0.8.1
 **Size:** S · **Depends on:** M30-22, M30-23, M30-24
