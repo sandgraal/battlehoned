@@ -18,12 +18,13 @@ A small release: what the first days with v0.8.0 showed. If you have v0.8.0, upd
 **Your gear**
 
 - **Only gear you can get.** `battlehoned char upgrades` leaves out an item when every quest or vendor known to give it is for other races or the other side, and the next best item takes its place. An item with no known source stays, and says so.
-- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from, your score now and with it, and the level it needs. What you can wear now comes first. `--all` prints every slot.
+- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from, your score now and with it, the level it needs, and whether it asks for a reputation standing. What you can wear now comes first. `--all` prints every slot.
 - **Fairer comparisons.** A two-handed weapon is compared with your main hand and off hand together. While you wear one, an off hand is not offered as a gain. A trinket with no stat the score counts, such as a battleground insignia, is not called an upgrade gap.
 
 **The companion and sync**
 
-- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you downloaded that data before, the companion now fetches it again after a game update, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
+- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you have downloaded that data before, the companion now fetches it for the new version, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. Only games whose characters' reports you send are included. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
+- **Setup asks once.** If you have downloaded the item data before, setup no longer asks about it. If you have not, your No stands.
 - **Less to read.** A sync prints one line for each character and a summary.
 - **Setup names the right account.** It says that your data goes to the account that made the setup line, which matters if somebody else sent you one.
 
