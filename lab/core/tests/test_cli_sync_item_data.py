@@ -298,6 +298,7 @@ def test_the_companions_download_is_bounded_and_a_sync_by_hand_is_not_constructe
 
 def test_the_source_ends_every_download_by_the_bound_constructed() -> None:
     now = [0.0]
+    status = [200]
 
     def body() -> Iterator[bytes]:
         yield b"ID\n"
@@ -305,6 +306,8 @@ def test_the_source_ends_every_download_by_the_bound_constructed() -> None:
         yield b"1\n"
 
     def answer(request: httpx.Request) -> httpx.Response:
+        if status[0] != 200:
+            return httpx.Response(status[0])
         return httpx.Response(
             200,
             headers={
@@ -314,14 +317,42 @@ def test_the_source_ends_every_download_by_the_bound_constructed() -> None:
             content=body(),
         )
 
-    with gamedata.WagoSource(
-        transport=httpx.MockTransport(answer), monotonic=lambda: now[0]
-    ) as source:
-        with source.finish_by(600.0), pytest.raises(gamedata.DownloadTooSlow):
+    def why(source: gamedata.WagoSource, error: type[Exception]) -> str:
+        with pytest.raises(error) as raised:
             source.fetch_table("Item", "1.2.3.4", io.BytesIO())
-        with source.finish_by(600.0), pytest.raises(gamedata.SourceUnavailable):
-            source.fetch_table("Item", "1.2.3.4", io.BytesIO())  # no time left
+        return str(raised.value)
+
+    with gamedata.WagoSource(
+        transport=httpx.MockTransport(answer), monotonic=lambda: now[0], download_deadline=1800.0
+    ) as source:
+        with source.finish_by(now[0] + 600.0):
+            said = why(source, gamedata.DownloadTooSlow)
+        assert "the time for downloads ran out" in said and "1800" not in said
+        with source.finish_by(now[0] - 1.0):  # no time left before the first attempt
+            said = why(source, gamedata.SourceUnavailable)
+        assert "the time for downloads ran out" in said and "1800" not in said
         source.fetch_table("Item", "1.2.3.4", io.BytesIO())  # the bound is gone
+        status[0] = 503
+        with source.finish_by(now[0] + 1.0):  # no time for the backoff
+            said = why(source, gamedata.SourceUnavailable)
+        assert "no time left in the time for downloads" in said and "1800" not in said
+
+    # The per-table limit keeps its number when it is the one that applied.
+    status[0] = 200
+    with (
+        gamedata.WagoSource(
+            transport=httpx.MockTransport(answer), monotonic=lambda: now[0], download_deadline=500.0
+        ) as source,
+        source.finish_by(now[0] + 10_000.0),
+    ):
+        assert "the 500 s deadline ran out" in why(source, gamedata.DownloadTooSlow)
+    status[0] = 503
+    with gamedata.WagoSource(
+        transport=httpx.MockTransport(answer), monotonic=lambda: now[0], download_deadline=1.0
+    ) as source:
+        with source.finish_by(now[0] + 10_000.0):
+            said = why(source, gamedata.SourceUnavailable)
+        assert "no time left in the 1 s deadline" in said
 
 
 def test_a_long_download_says_it_is_still_working_constructed(

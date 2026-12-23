@@ -481,8 +481,11 @@ class WagoSource:
             full_url = str(httpx.URL(url, params=params))
             # One deadline for the whole download, attempts and backoff included.
             deadline = self._monotonic() + self._download_deadline
-            if self._finish_by is not None:
-                deadline = min(deadline, self._finish_by)
+            # Which limit it is, in the words of what says it passed.
+            limit = f"the {self._download_deadline:.0f} s deadline"
+            if self._finish_by is not None and self._finish_by < deadline:
+                deadline = self._finish_by
+                limit = "the time for downloads"
             attempts = 0
             for attempt in range(self._max_attempts):
                 retry_after: float | None = None
@@ -490,7 +493,7 @@ class WagoSource:
                 dest.truncate()
                 self._client.cookies.clear()
                 if self._monotonic() > deadline:
-                    last = f"{last}; passed the {self._download_deadline:.0f} s deadline"
+                    last = f"{last}; {limit} ran out"
                     break
                 attempts += 1
                 try:
@@ -509,7 +512,7 @@ class WagoSource:
                             raise UnexpectedResponse(full_url, f"HTTP {status}")
                         else:
                             self._check_headers(full_url, response.headers, expected)
-                            self._copy_body(full_url, response, dest, expected, deadline)
+                            self._copy_body(full_url, response, dest, expected, deadline, limit)
                             return full_url
                 except (httpx.TransportError, httpx.DecodingError, _RetryableError) as exc:
                     last = f"{type(exc).__name__}: {exc}"
@@ -522,9 +525,7 @@ class WagoSource:
                     if retry_after is not None:
                         delay = min(self._backoff_cap, max(delay, retry_after))
                     if self._monotonic() + delay > deadline:
-                        last = (
-                            f"{last}; no time left in the {self._download_deadline:.0f} s deadline"
-                        )
+                        last = f"{last}; no time left in {limit}"
                         break
                     self._sleep(delay)
             dest.seek(0)
@@ -567,6 +568,7 @@ class WagoSource:
         dest: BinaryIO,
         expected: _Expected,
         deadline: float,
+        limit: str,
     ) -> None:
         encoding = response.headers.get("content-encoding", "identity").strip().lower()
         chunks: Iterator[bytes]
@@ -599,9 +601,7 @@ class WagoSource:
 
         for raw in chunks:
             if self._monotonic() > deadline:
-                raise DownloadTooSlow(
-                    url, f"download passed its {self._download_deadline:.0f} s deadline"
-                )
+                raise DownloadTooSlow(url, f"the download did not finish: {limit} ran out")
             if inflater is None:
                 emit(raw)
                 continue
