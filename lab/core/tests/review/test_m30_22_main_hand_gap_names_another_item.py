@@ -3,11 +3,12 @@
 
 Worn: a one-hander (3) and an off hand (9), 12 together. Candidates: a
 two-hander scoring 15 (adds 3 over both hands) and a one-hander scoring 10
-(adds 7 over the worn one-hander). `build_panel` lists the two-hander first,
-by score, but takes the slot's `gap` and `gap_words` from the one-hander.
-The site (`web/src/lib/character.ts` `twinkView`, `readiness.ts`) and
-`char upgrades --all` show `candidates[0]` as the best with that gap, so the
-staff reads as 7 better when it is 3 better.
+(adds 7 over the worn one-hander). The site (`web/src/lib/character.ts`
+`twinkView`, `readiness.ts`) and `char upgrades --all` show `candidates[0]`
+as the best beside the slot's `gap`, so the two must be the same item: with
+the hands compared as a pair the list is ordered by gain (the conductor's
+decision of 2026-12-23), so the one-hander comes first and carries the gap.
+Before the fix the two-hander was listed first beside the one-hander's 7.
 """
 
 from __future__ import annotations
@@ -96,6 +97,8 @@ def test_the_first_candidate_carries_the_slots_gap() -> None:
     ]
     slot = _main_hand(items)
     first = slot.candidates[0]
-    assert first.item_id == 3 and first.score_gain == 3.0
+    assert first.item_id == 4 and first.score_gain == 7.0
     # What the site and `--all` pair with `first`:
     assert slot.gap == first.score_gain, (slot.gap, slot.gap_words)
+    staff = next(c for c in slot.candidates if c.item_id == 3)
+    assert staff.score_gain == 3.0
