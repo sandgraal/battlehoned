@@ -2404,7 +2404,7 @@ def _sync_send(
             for line in [*skipped, *notes]:
                 if line in told:
                     _say_prose(line)
-        _confirm(f"Send this to {sync.site_label(site)}?", yes)
+        _confirm(_send_question(site), yes)
     results = _send_packets(site, token, packets, owner_of, due=due, notes=notes)
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
@@ -3440,7 +3440,7 @@ def _setup_ask_site(site: sync.Site, web: str | None) -> None:
             "you trust yourself: a connected site receives what you choose to send, and changes "
             "queued on it are applied to your game on this computer without asking again."
         )
-    question = f"Connect this computer to {name}?" if official else f"Connect to {site.host}?"
+    question = _connect_question(site, web)
     if not _setup_ask(question, default=official):
         _say("Nothing was saved and nothing was sent.")
         _say_prose(
@@ -3449,6 +3449,25 @@ def _setup_ask_site(site: sync.Site, web: str | None) -> None:
             "say yes to it, or for a day."
         )
         raise typer.Exit(1)
+
+
+def _connect_question(site: sync.Site, web: str | None) -> str:
+    """The question about connecting. The setup page quotes it
+    (`lab/core/tests/test_setup_page_words.py`)."""
+    if _is_official_site(site, web):
+        host = urllib.parse.urlsplit(sync.OFFICIAL_WEB).hostname or site.host
+        return f"Connect this computer to {host}?"
+    return f"Connect to {site.host}?"
+
+
+def _send_question(site: sync.Site) -> str:
+    """The question that really sends, after the short list."""
+    return f"Send this to {sync.site_label(site)}?"
+
+
+def _allow_question(site: sync.Site) -> str:
+    """The question for characters not played yet: what may go once they are."""
+    return f"Allow battlehoned to send these to {sync.site_label(site)} once you have played?"
 
 
 def _is_official_site(site: sync.Site, web: str | None) -> bool:
@@ -4072,9 +4091,7 @@ def _setup_consent_for_later(
         for line in _example_packet_lines():
             _say(line)
         _say_prose("Match summaries and reports are sent in the same way, each in its own message.")
-    if not _setup_ask(
-        f"Allow battlehoned to send these to {label} once you have played?", default=False
-    ):
+    if not _setup_ask(_allow_question(site), default=False):
         _say_prose("Nothing was changed. Run battlehoned setup again after you have played.")
         return False
     if not _record_consent(token, rows):
@@ -4172,10 +4189,10 @@ def _setup_first_send(
         "prints."
     )
     if go_on_if_declined:
-        if not _setup_ask(f"Send this to {sync.site_label(site)}?", default=False):
+        if not _setup_ask(_send_question(site), default=False):
             raise _SendDeclinedError
     else:
-        _confirm(f"Send this to {sync.site_label(site)}?", False, enter_hint=True)
+        _confirm(_send_question(site), False, enter_hint=True)
     # The yes covers these characters and scopes for this login (kept apart
     # from `shown`, which the 2026-12-15 amendment's summary yes also sets).
     _record_consent(token, rows)

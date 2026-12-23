@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ConnectStatus, lookAtComputers, useConnectionWatch } from "@/components/account/ConnectWatch";
 import { CopyCommand } from "@/components/addons/CopyCommand";
@@ -21,13 +21,17 @@ import { setupCommand } from "@/lib/setupcommand";
 export function SetupSteps({
   site,
   code,
-  web = typeof window === "undefined" ? null : setupWeb(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL),
+  web,
   button = null,
   status = null,
 }: {
   site: CompanionSite;
   code: string | null;
-  /** This web app's own origin: the browser's, where the code was made (the new address, on an old page). */
+  /**
+   * This web app's own origin: the browser's, where the code was made (the new address, on an old page).
+   * Left out, it is read from the browser after the page has mounted, so the server and the browser
+   * draw the same first page (the official words) and the browser then switches.
+   */
   web?: string | null;
   /** The button that makes the line, shown until there is one. */
   button?: ReactNode;
@@ -35,11 +39,16 @@ export function SetupSteps({
   status?: ReactNode;
 }) {
   const shell = useShell();
+  const [seen, setSeen] = useState<string | null>(null);
+  useEffect(() => {
+    setSeen(setupWeb(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL));
+  }, []);
+  const origin = web === undefined ? seen : web;
   // The program's own questions differ: for the official site it names battlehoned.com and never prints
   // the "Open the site" line; for another address it names the database and prints it (battlehoned sync setup).
-  const official = web === null || [SITE_HOST, ...OLD_HOSTS].includes(URL.canParse(web) ? new URL(web).hostname : "");
+  const official = origin === null || [SITE_HOST, ...OLD_HOSTS].includes(URL.canParse(origin) ? new URL(origin).hostname : "");
   const windows = shell === "powershell";
-  const line = code === null ? null : setupLine(site, code, web);
+  const line = code === null ? null : setupLine(site, code, origin);
   const posix = line === null ? null : setupCommand("posix", line);
   const powershell = line === null ? null : setupCommand("powershell", line);
   return (
@@ -99,8 +108,9 @@ export function SetupSteps({
         </ul>
         Each question shows what Enter does, for example &ldquo;(y or n; Enter for yes)&rdquo;. Type{" "}
         <code>y</code> or <code>n</code>, or press Enter for the answer it names. Enter is yes for most questions, but
-        the one that really sends, &ldquo;Send this to battlehoned.com?&rdquo; (or, for characters you have not played
-        yet, &ldquo;Allow battlehoned to send these &hellip; once you have played?&rdquo;), is no unless you type{" "}
+        the one that really sends, &ldquo;Send this to battlehoned.com &hellip;?&rdquo; (or, for characters you have
+        not played yet, &ldquo;Allow battlehoned to send these to battlehoned.com &hellip; once you have played?&rdquo;),
+        is no unless you type{" "}
         <code>y</code>. Say yes to the companion: it is what brings your later matches and gear by itself. You are done
         when your prompt is back. If it ends with &ldquo;There is no character to send yet&rdquo;, play a character for a
         few minutes, log out, close the game and run <code>battlehoned setup</code> again.
@@ -109,7 +119,9 @@ export function SetupSteps({
             It asks &ldquo;Connect this computer to battlehoned.com?&rdquo;. Check the name, then press Enter. If it says
             the address is not the official site, press Enter (no) and make a new line here. A line of its own, &ldquo;Where
             the site keeps its data&rdquo;, shows a <code>supabase.co</code> name (here{" "}
-            <code>{new URL(site.url).hostname}</code>): that is expected.
+            <code>{new URL(site.url).hostname}</code>), where the site keeps its data. The same name can also stand
+            inside a question, for example &ldquo;Send this to battlehoned.com (data kept at &hellip;supabase.co)?&rdquo;:
+            that is expected.
           </p>
         ) : (
           <p data-testid="setup-host">

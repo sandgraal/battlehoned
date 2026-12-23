@@ -200,7 +200,7 @@ describe("the steps", () => {
     // M30-20: what Enter does, said once, and the line is not to be shared.
     expect(html).toContain("Each question shows what Enter does");
     expect(html).toContain("(y or n; Enter for yes)");
-    expect(html).toContain("Send this to battlehoned.com?");
+    expect(html).toContain("Send this to battlehoned.com …?");
     expect(html).toContain("Allow battlehoned to send these");
     expect(html).toContain("is no unless you type");
     expect(html).not.toContain("When it asks whether to send");
@@ -220,6 +220,18 @@ describe("the steps", () => {
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(-1);
+  });
+
+  it("draws the official words first when it does not know the address yet (server and browser agree)", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} />);
+    expect(html).toContain("Connect this computer to battlehoned.com?");
+    expect(html).not.toContain("Open the site");
+  });
+
+  it("quotes the send question as it is printed, with the name that can stand inside it", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
+    expect(html).toContain("Send this to battlehoned.com …?");
+    expect(html).toContain("where the site keeps its data");
   });
 
   it("keeps the old check on a copy of the site served from another address", () => {
