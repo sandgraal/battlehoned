@@ -1008,7 +1008,7 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         sweep.cli("blizzard", "compare", *fl, "--json", "--", label, label)
         # M22-06: `char upgrades` downloads its game tables on a first run, so it
         # runs only when every one is already cached for this version.
-        if _cached(twink.TABLES, f.version):
+        if _cached((*twink.TABLES, twink.RACE_TABLE), f.version):
             sweep.cli("char", "upgrades", *ch, "--json")
         else:
             sweep.skipped.append(
