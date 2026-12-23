@@ -264,10 +264,10 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     # PyPI first, pipx on Python 3.12 beside it, the GitHub wheel line after.
     assert '```\nuv tool install --python 3.12 "battlehoned[tray]"\n```' in notes
     assert (
-        "or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 battlehoned`."
-        in (notes)
+        "or, with [pipx](https://pipx.pypa.io/), "
+        '`pipx install --python python3.12 "battlehoned[tray]"`.' in notes
     )
-    assert notes.index("uv tool install --python 3.12 battlehoned") < notes.index("{{INSTALL}}")
+    assert notes.index("## Install") < notes.index("pipx install") < notes.index("{{INSTALL}}")
     for gone in (*APP_WORDS[1:], "## The Mac app", "## The Windows app"):
         assert gone not in notes
     install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
