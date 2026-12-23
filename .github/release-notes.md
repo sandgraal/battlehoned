@@ -13,32 +13,26 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-This release is the first under the name Battlehoned. The project, its command, its folders and its addon were called wowlab up to v0.7.0.
+A small release: what the first days with v0.8.0 showed.
 
-**If you are new**
+**If you have v0.8.0**, quit the companion first (Quit on its icon, or Control-C in its terminal). Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
 
-- **Install, then one command sets up the rest.** With [uv](https://docs.astral.sh/uv/) installed, run `uv tool install --python 3.12 "battlehoned[tray]"`, then `battlehoned setup`. It finds your game, adds the Battlehoned addon, connects this computer to the site with the line the site shows you, asks which characters to share, sends the first batch, and offers to start the companion now and when you log in to your computer. Each step runs only when it is needed, so you can run `battlehoned setup` again at any time and it goes on from where it stopped. Nothing about a character is sent without your yes, and the crew book is never part of it. The game has to be closed while the addon is added.
-- **Sign in first.** Sign in on the site with Battle.net and your characters appear before you install anything. The site now leads with gear for your level, keybinds and macros, and backups.
-- **A game folder in an unusual place is remembered.** Give it to `battlehoned setup` once with `--root`. It is kept in Battlehoned's own settings, never in the game, and every command and the companion use it afterwards.
-- **One companion at a time.** A second one says the first is running and stops.
-- **The companion sends everything you opted into.** After the game closes, it sends changed gear, talents, reports and the counts of your keybinds and macros, not only match summaries. Matches keep their timing. The crew book has its own yes. When it starts at login with no console, it writes what it would print to `companion.log` in Battlehoned's data folder.
-- **Ten computers at most.** When ten computers are already connected, setup says so and tells you to press Remove next to one you no longer use, under Your computers on the site.
-- **Windows is supported.** The test suite runs on Windows. Nobody has yet run Battlehoned on a real Windows PC, so the first Windows player is the first real check. Tell us what you find.
+**If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
 
-**In the game**
+**Your gear**
 
-- **Boss fights are logged.** The addon keeps the combat log on in dungeons, raids and every other instance, and keeps a short list of boss fights. This has not yet been checked in a real dungeon. In the open world, the log still stays off in a raid group.
-- **Crew notes in the tooltip are bright** and coloured by what they mean.
-- **A settings page.** "Battlehoned" in the game's Options, AddOns list has four check boxes: crew notes, the automatic combat log, the list of addon errors, and example crew notes. The example notes show made-up crew lines when you hover a player, marked as an example, so you can see what the book will show.
-- **A short login keeps your saved character.** If you logged out before the addon's first pass, about 15 seconds in, it used to replace your earlier full record with empty sections. It now keeps the last good record, with its original date, and `battlehoned char show` says which sections were kept and from when.
-- **Kept gear shows its real date.** `battlehoned char gear`, `battlehoned char upgrades` and the site give the date the gear was recorded, not the date of the file that kept it.
+- **Less gear you cannot get.** With the QuestieDB addon installed, `battlehoned char upgrades` leaves out an item when the only known ways to get it are quests or vendors for other races or the other side, and the next best item takes its place. An item with no known source stays, and says so.
+- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from (this needs QuestieDB too), your score now and with it, the level it needs, and whether it asks for a reputation standing. What you can wear now and know where to get comes first. `--all` prints every slot.
+- **Fairer comparisons.** A two-handed weapon is compared with your main hand and off hand together. While you wear one, an off hand is not offered as a gain. If the trinket you wear has no stat the score counts, such as a battleground insignia, no other trinket is called an upgrade over it.
 
-**Commands**
+**The companion and sync**
 
-- **`battlehoned char upgrades`** compares each slot of a character's gear with the best items for a battleground level bracket. New name; the old one is gone.
-- **`battlehoned sync` builds its reports much faster.** On one Mac a dry run for five characters went from 196 seconds to about 70. What is sent is unchanged. The progress lines now interleave across characters, and `battlehoned addons scan` uses a few extra processes on a large addon folder.
-- **`battlehoned snap restore` warns you** when the snapshot would put the addon back under its old name beside the new one, and says to run `battlehoned move` next.
-- **`battlehoned companion --tray` names the right command** when the optional tray extra is missing: `uv tool install --python 3.12 "battlehoned[tray]"`.
+- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you have downloaded that data before, the companion now fetches what is missing for your game version, after an update of the game or of Battlehoned, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. Only games whose characters' reports you send are included. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
+- **Setup does not ask again after a yes.** If you have downloaded the item data before, setup no longer asks about it. If you have not, it still asks, and after a No nothing downloads it by itself.
+- **Less to read.** A sync no longer prints a line for every report: one for each character, and a summary.
+- **Setup names the right account.** It says that your data goes to the account that made the setup line, which matters if somebody else sent you one.
+
+v0.8.0 was the first release under the name Battlehoned. If you come from v0.7.0, read the next part.
 
 ## If you used v0.7.0
 
@@ -80,16 +74,16 @@ There is no Mac app and no Windows app: install battlehoned from PyPI.
 With [uv](https://docs.astral.sh/uv/) installed:
 
 ```
-uv tool install --python 3.12 battlehoned
+uv tool install --python 3.12 "battlehoned[tray]"
 ```
 
-or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 battlehoned`. To install this release's wheel from GitHub instead, with its hash on the line:
+or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 "battlehoned[tray]"`. The `[tray]` part is the companion's icon. To install this release's wheel from GitHub instead, with its hash on the line:
 
 ```
 {{INSTALL}}
 ```
 
-Then run `battlehoned --version` and `battlehoned doctor`.
+Then run `battlehoned setup`, which takes you through the rest. To only look at your game folder first, run `battlehoned doctor`; it changes nothing.
 
 ## Check the download
 
@@ -109,14 +103,23 @@ The `#sha256=` at the end of the install line is the wheel's hash from `SHA256SU
 
 Scripts that read `battlehoned … --json` depend on the models behind it. Each release lists here every model whose shape changed, what changed, and what a script reading it has to do.
 
-Since v0.7.0:
+Since v0.8.0:
+
+- **Field added:** in `LookupReport`, each quest has `required_races`, QuestieDB's race mask; null or 0 when any race may take it.
+- **Values changed:** `CharTwinkReport` (its shape is the same):
+  - Candidates the character cannot get are left out, and quests and vendors it cannot use are not listed in `source`, `sources` or `source_counts`.
+  - A candidate's `required_level` is the quest's level when only quests give it and that level is higher than the item's.
+  - While an off hand is worn, a two-handed candidate's `score_gain` and `stat_changes` compare with the main hand and off hand together, and the main-hand candidates are listed by biggest gain. A slot's `gap` is its first candidate's gain.
+  - `gap`, `score_gain` and `stat_changes` are null, and `verdict` is `not_scored`, on a trinket slot whose worn trinket scores nothing, and on the off hand while a two-handed weapon is worn.
+
+From v0.7.0 to v0.8.0:
 
 - **Renamed:** the `battlehoned` key of `DoctorReport` was `wowlab`. In `DoctorReport`, the value `battlehoned_change` of `now` on each entry of `paths_left` was `wowlab_change`. The `format` of a saved desired state is now `battlehoned-desired-state`; files with the old word are still read. A script that read the old names has to read the new ones.
 - **Command renamed:** `char upgrades` compares a character's gear with the best for a bracket. New name; the old one is gone. Its model is still `CharTwinkReport`.
 - **Fields added:** `CharGearReport` and `CharTwinkReport` `gear_kept` and `gear_gathered_at_ns`: when the Battlehoned addon kept the gear section from an earlier session, `gear_kept` is true and `gear_gathered_at_ns` is that section's own time in nanoseconds since the epoch; both are null otherwise. `CrewEditReport` `other_files` and `other_sha256`, for `crew forget`: the addon's saved files under its old name that also hold the players, and one SHA-256 over them as read and as they would be (`absent` when there is none). On `CharShowReport` and `CharListReport`, each `gathered` entry of `record` can carry `kept` and `build`, and the `combatlog` section of `record` can carry `bosses`, the boss fights the addon saw, oldest first (`id`, `name`, `difficulty`, `size`, `started_at`, `ended_at`, `success` and `killed`; each but `id` can be null).
 - **Pin changed:** the `--expect` of `crew forget` has five parts, separated by colons: `target_sha256`, `written_sha256`, `backup_sha256`, `backup_written_sha256` and `other_sha256`. Copy them from the plan that `crew forget --json` prints. A pin of four parts from v0.7.0 is still accepted and means no file under the old name.
 - **Values changed for a kept section:** the value describes the earlier session that gathered the section, not the file that kept it: `CharModelReport` `gear_as_of.saved_at` and `gear_as_of.client_build`; `TalentsCharReport` and `TalentsImportReport` `recorded_client_build`; `CharSimcReport` and `CharSimExportReport` `record_build`. A record with no kept section reads as before.
-- The commands that are new in this release, `setup` and `move`, have no `--json` form.
+- The commands that were new in v0.8.0, `setup` and `move`, have no `--json` form.
 
 ## What it connects to
 
