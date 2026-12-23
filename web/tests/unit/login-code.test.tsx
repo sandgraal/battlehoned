@@ -177,22 +177,75 @@ describe("the steps", () => {
 
   it("offers the button and no code until it is pressed", () => {
     const html = renderToStaticMarkup(<LoginCode site={site} />);
-    expect(html).toContain("Make my setup command");
+    expect(html).toContain("Make my setup line");
     expect(html).not.toContain("wli_");
     expect(html).not.toContain("wls1.");
   });
 
-  it("writes one setup command and names the host battlehoned will ask about", () => {
+  it("writes one line that sets up everything and names the host battlehoned will ask about", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
-    expect(html).toContain("battlehoned addon install lab");
-    expect(html).toContain(`battlehoned sync setup ${setupLine(site, CODE, null)}<`);
+    const line = setupLine(site, CODE, null) ?? "";
+    expect(html).toContain(`battlehoned setup &#x27;${line}&#x27;`);
+    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;battlehoned[tray]&gt;=0.8.0&#x27;");
     expect(html).toContain(">abcdefgh.supabase.co<");
+    // The official site: the program names battlehoned.com and never prints the "Open the site" line.
+    expect(html).toContain("Connect this computer to battlehoned.com?");
+    expect(html).toContain("If it says the address is not the official site, press Enter (no) and make a new line here.");
+    expect(html).toContain("Where the site keeps its data");
+    expect(html).not.toContain("Open the site");
+    expect(html).toContain("Copy the setup line alone");
+    expect(html).toContain("If you see red text or an error");
+    expect(html).toContain("quit it from its icon first");
+    expect(html).toContain("You are done when your prompt is back");
+    // M30-20: what Enter does, said once, and the line is not to be shared.
+    expect(html).toContain("Each question shows what Enter does");
+    expect(html).toContain("(y or n; Enter for yes)");
+    expect(html).toContain("Send this to battlehoned.com …?");
+    expect(html).toContain("Allow battlehoned to send these");
+    expect(html).toContain("is no unless you type");
+    expect(html).not.toContain("When it asks whether to send");
+    expect(html).toContain("There is no character to send yet");
+    expect(html).not.toContain("for yes <code>");
+    expect(html).toContain("Make this line yourself and don’t share it.");
+    expect(html).toContain("Someone who gives you theirs would connect your computer to their account.");
+    expect(html).not.toContain("When it says it is done");
+    expect(html).toContain("Copy the line");
+    expect(html).not.toContain("sync setup");
     expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");
     expect(html).not.toContain("wli_");
-    // The combat-log step comes before the send.
-    expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
-    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("battlehoned sync setup"));
+    // Close the game first, open a terminal, paste, then play.
+    const order = ["connect-close", "connect-terminal", "setup-line", "connect-see", "connect-combatlog"].map((id) =>
+      html.indexOf(id),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+  });
+
+  it("draws the official words first when it does not know the address yet (server and browser agree)", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} />);
+    expect(html).toContain("Connect this computer to battlehoned.com?");
+    expect(html).not.toContain("Open the site");
+  });
+
+  it("quotes the send question as it is printed, with the name that can stand inside it", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
+    expect(html).toContain("Send this to battlehoned.com …?");
+    expect(html).toContain("where the site keeps its data");
+  });
+
+  it("keeps the old check on a copy of the site served from another address", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web="https://my.example.org" />);
+    expect(html).toContain("Open the site");
+    expect(html).toContain(">abcdefgh.supabase.co<");
+    expect(html).not.toContain("Connect this computer to battlehoned.com?");
+  });
+
+  it("tells a player with no terminal how to open one, and never says the other word", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={null} web={null} />);
+    expect(html).toContain("press Command and Space");
+    expect(html).toContain("Close World of Warcraft");
+    expect(html).not.toMatch(/twink/i);
   });
 
   it("says so when the deployment has nothing battlehoned accepts", () => {

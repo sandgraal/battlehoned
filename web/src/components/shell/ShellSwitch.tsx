@@ -75,13 +75,13 @@ function useHydrated(): boolean {
  * The switch. Without JavaScript it renders disabled, on the POSIX form the
  * page shows. Every switch on a page moves together.
  */
-export function ShellSwitch({ className }: { className?: string }) {
+export function ShellSwitch({ className, legend = "Commands for" }: { className?: string; legend?: string }) {
   const shell = useShell();
   const hydrated = useHydrated();
   const name = useId();
   return (
     <fieldset className={`shell-switch${className ? ` ${className}` : ""}`} data-testid="shell-switch">
-      <legend className="small muted">Commands for</legend>
+      <legend className="small muted">{legend}</legend>
       {SHELLS.map((s) => (
         <label key={s} className="shell-option small">
           <input

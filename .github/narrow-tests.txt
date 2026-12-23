@@ -66,3 +66,4 @@ tests/review/test_m13_71_graphql_endpoint_spellings.py
 tests/review/test_m13_71_graphql_mutation_past_the_allowlist.py
 lab/core/tests/test_deaths.py
 lab/core/tests/test_cli_setup_words.py
+lab/core/tests/test_setup_page_words.py
