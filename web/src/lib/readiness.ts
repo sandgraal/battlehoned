@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { arr, nsToIso, num, rec, recs, shown, twinkView, type TwinkCandidate } from "./character";
+import { arr, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -183,7 +183,8 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
   const raw = new Map(recs(t.slots).map((s) => [num(s.slot), s]));
   const slots = tv.rows.map((row): ReadinessSlot => {
     const s = raw.get(row.slot) ?? {};
-    const verdict = VERDICTS[String(s.verdict)] ?? "unknown";
+    // A blocked slot is not compared, whatever an older report says of it.
+    const verdict = row.blocked ? "unknown" : (VERDICTS[String(s.verdict)] ?? "unknown");
     const candidates = arr(s.candidates);
     const bestRaw = candidates[0];
     const worn = withWowhead(row.worn, s.worn);
@@ -213,10 +214,16 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     percent: readinessPercent(slots),
     scored: slots.filter((s) => slotTop(s) !== null).length,
     atBest: slots.filter((s) => s.verdict === "best").length,
-    upgrades: upgrades.length,
+    ...upgradeTotals(
+      upgrades.map((s) => ({
+        slot: s.slot,
+        gap: s.gap ?? 0,
+        best: s.best,
+        candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
+      })),
+    ),
     unknown: slots.filter((s) => s.verdict === "unknown").length,
     none: slots.filter((s) => s.verdict === "none").length,
-    totalGap: Math.round(upgrades.reduce((n, s) => n + (s.gap ?? 0), 0) * 100) / 100,
     slots,
     sourcesAbsent: sourced ? null : (shown(t.sources_absent) ?? "the report read no item sources"),
     savedAt: nsToIso(body.mtime_ns),

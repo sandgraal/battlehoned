@@ -394,6 +394,8 @@ export interface TwinkCandidate {
   binds: boolean;
   suffixId: number | null;
   twoHand: boolean;
+  /** What it adds over everything it replaces (the report's `score_gain`); null when not known. */
+  gain?: number | null;
   /** A worn item that needs a level above the bracket's, which counts as nothing. */
   aboveCap?: boolean;
 }
@@ -460,8 +462,66 @@ function candidate(v: unknown, worn = false): TwinkCandidate {
     binds: c.binds_on_pickup !== false,
     suffixId: num(rec(c.suffix).id),
     twoHand: c.two_hand === true,
+    gain: num(c.score_gain),
     aboveCap: c.above_cap === true,
   };
+}
+
+/** What `upgradeTotals` needs of a slot with an upgrade. */
+export interface UpgradeSlot {
+  slot: number;
+  gap: number;
+  best: { twoHand: boolean } | null;
+  candidates: readonly { twoHand: boolean; gain?: number | null }[];
+}
+
+/**
+ * How many slots can do better, and by how much in all, counting only what can
+ * be worn together: a two-handed weapon and an off hand cannot. Where both are
+ * listed, the larger counts, the two-hander's gain or the best known one-handed
+ * gain (if any) with the off hand's.
+ */
+export function upgradeTotals(upgrades: readonly UpgradeSlot[]): { upgrades: number; totalGap: number } {
+  let count = upgrades.length;
+  let total = upgrades.reduce((n, u) => n + u.gap, 0);
+  const main = upgrades.find((u) => u.slot === 16);
+  const off = upgrades.find((u) => u.slot === 17);
+  if (main?.best?.twoHand && off) {
+    const oneHand = Math.max(0, ...main.candidates.flatMap((c) => (!c.twoHand && typeof c.gain === "number" ? [c.gain] : [])));
+    if (main.gap >= oneHand + off.gap) {
+      total -= off.gap;
+      count -= 1;
+    } else {
+      total += oneHand - main.gap;
+      if (oneHand <= 0) count -= 1;
+    }
+  }
+  return { upgrades: count, totalGap: Math.round(total * 100) / 100 };
+}
+
+/**
+ * A slot where nothing listed is a gain, read from the report's own figures, so
+ * a report worded otherwise (an older app's) is read the same: the app's
+ * sentence for why, or null.
+ *
+ * A trinket: the worn one is usable and scores 0 or less. An off hand: no
+ * candidate has a gain though the worn item is empty or scored. An app before
+ * 0.8.1 gives such an off hand a gain while a two-handed weapon is worn, and
+ * its report does not say the worn weapon takes both hands: that cannot be
+ * told, and nothing is guessed.
+ */
+function structurallyBlocked(slot: number, s: Record<string, unknown>): string | null {
+  const candidates = recs(s.candidates);
+  if (candidates.length === 0) return null;
+  const worn = s.worn === null || s.worn === undefined ? null : rec(s.worn);
+  if ((slot === 13 || slot === 14) && worn && worn.above_cap !== true) {
+    const score = num(worn.score);
+    if (score !== null && score <= 0) return EFFECT_WORDS;
+  }
+  if (slot === 17 && (!worn || num(worn.score) !== null) && candidates.every((c) => c.score_gain === null)) {
+    return ONE_HAND_WORDS;
+  }
+  return null;
 }
 
 export function twinkView(report: CharTwinkReport): TwinkView {
@@ -474,11 +534,14 @@ export function twinkView(report: CharTwinkReport): TwinkView {
       const candidates = arr(s.candidates).map((c) => candidate(c));
       const best = candidates[0] ?? null;
       const gap = num(s.gap);
-      const better = s.verdict === "better" && gap !== null && gap > 0;
+      const why = structurallyBlocked(slot, s);
+      // The app's sentence is the second signal.
+      const blocked = why !== null || s.gap_words === EFFECT_WORDS || s.gap_words === ONE_HAND_WORDS;
+      const better = !blocked && s.verdict === "better" && gap !== null && gap > 0;
       // The report's verdict decides (M26-10 review): "best" means no listed
       // item scores more than the worn one, whether or not the worn item is
       // itself the first candidate.
-      const verdict = better ? "upgrade" : s.verdict === "best" ? "best" : "unknown";
+      const verdict = better ? "upgrade" : !blocked && s.verdict === "best" ? "best" : "unknown";
       const worn = s.worn === null || s.worn === undefined ? null : candidate(s.worn, true);
       // The worn item has no quality of its own; it is the candidate it matches, if listed.
       const match = worn?.itemId !== null && worn !== null ? candidates.find((c) => c.itemId === worn.itemId) : undefined;
@@ -489,9 +552,9 @@ export function twinkView(report: CharTwinkReport): TwinkView {
         best,
         gap: better ? gap : null,
         verdict,
-        words: shown(s.gap_words),
+        words: why ?? shown(s.gap_words),
         candidates,
-        blocked: s.gap_words === EFFECT_WORDS || s.gap_words === ONE_HAND_WORDS,
+        blocked,
       };
     });
   const upgrades = rows.filter((r) => r.verdict === "upgrade");
@@ -502,8 +565,7 @@ export function twinkView(report: CharTwinkReport): TwinkView {
     planner: safeUrl(t.planner),
     words: shown(t.words),
     rows,
-    upgrades: upgrades.length,
-    totalGap: Math.round(upgrades.reduce((n, r) => n + (r.gap ?? 0), 0) * 100) / 100,
+    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0 }))),
     notes: playerNotes(t.notes),
   };
 }

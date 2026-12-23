@@ -6,9 +6,9 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
-import { nextSteps } from "@/lib/readiness";
+import { nextSteps, readinessPercent, readinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
 import { DEFAULT_CHOICE, planTwink } from "@/lib/twinkplan";
 
@@ -232,5 +232,81 @@ describe("the other side's quests and vendors", () => {
       createElement(BracketChoice, { view: tv, picked: 29, pick: () => undefined, onGear: true, character: null }),
     );
     expect(synced).not.toContain(OTHER_SIDE_NOTE);
+  });
+});
+
+describe("the total counts only what can be worn together", () => {
+  const candidate = (twoHand: boolean, gain: number | null) => ({ twoHand, gain });
+  const main = (gap: number, oneHand: number | null) => ({
+    slot: 16,
+    gap,
+    best: { twoHand: true },
+    candidates: [candidate(true, gap), candidate(false, oneHand)],
+  });
+  const off = (gap: number) => ({ slot: 17, gap, best: { twoHand: false }, candidates: [] });
+  const head = { slot: 1, gap: 1, best: { twoHand: false }, candidates: [] };
+
+  it("takes the two-hander, or the one-hander with the off hand, whichever adds more (constructed)", () => {
+    expect(upgradeTotals([head, main(20.7, 2.5), off(0.6)])).toEqual({ upgrades: 2, totalGap: 21.7 });
+    expect(upgradeTotals([head, main(5, 4), off(3)])).toEqual({ upgrades: 3, totalGap: 8 });
+    expect(upgradeTotals([head, main(2, null), off(3)])).toEqual({ upgrades: 2, totalGap: 4 });
+    expect(upgradeTotals([main(5, -1), off(3)])).toEqual({ upgrades: 1, totalGap: 5 });
+    expect(upgradeTotals([main(5, 4)])).toEqual({ upgrades: 1, totalGap: 5 });
+    expect(upgradeTotals([off(3)])).toEqual({ upgrades: 1, totalGap: 3 });
+  });
+
+  it("is so on the readiness view, the gear and the planner, with the percentage unchanged", () => {
+    const items = [item("MAIN_HAND", TOOTHPICK), item("OFF_HAND", ORB)];
+    const r = report(items);
+    const rv = readinessView(r);
+    const gaps = rv.slots.filter((s) => s.verdict === "upgrade");
+    const offGap = gaps.find((s) => s.slot === 17)?.gap;
+    expect([gaps.find((s) => s.slot === 16)?.gap, offGap]).toEqual([20.7, 0.6]);
+    const sum = gaps.reduce((n, s) => n + (s.gap ?? 0), 0);
+    expect(rv.totalGap).toBe(Math.round((sum - 0.6) * 100) / 100);
+    expect(rv.upgrades).toBe(gaps.length - 1);
+    expect(rv.percent).toBe(readinessPercent(rv.slots));
+    const tv = twinkView(r);
+    expect([tv.upgrades, tv.totalGap]).toEqual([rv.upgrades, rv.totalGap]);
+    const planned = planTwink(tv, { ...DEFAULT_CHOICE, now: true, slots: "weapons" }, 29);
+    const rows = planned.rows.filter((x) => x.verdict === "upgrade");
+    expect(planned.upgrades).toBe(rows.length - 1);
+    expect(planned.totalGap).toBe(Math.round((rows.reduce((n, x) => n + (x.gap ?? 0), 0) - 0.6) * 100) / 100);
+  });
+});
+
+describe("a synced report whose words are not today's", () => {
+  /** The report with every slot's sentence replaced, and each of `v080`'s slots as an older app had it (constructed). */
+  function reworded(items: LookupItem[], v080: number[] = []) {
+    const r = report(items);
+    for (const s of r.twink.slots) {
+      s.gap_words = "an older sentence";
+      if (!v080.includes(s.slot)) continue;
+      for (const c of s.candidates) c.score_gain = c.score - (s.worn?.score ?? 0);
+      s.gap = s.candidates[0]?.score_gain ?? null;
+      s.verdict = "better";
+    }
+    return r;
+  }
+
+  it("still calls no trinket an upgrade over one with no counted stat", () => {
+    const r = reworded([item("TRINKET_1", INSIGNIA)], [13]);
+    const tv = twinkView(r);
+    for (const choice of [DEFAULT_CHOICE, { ...DEFAULT_CHOICE, aim: "survival" as const }]) {
+      const row = planTwink(tv, choice, 29).rows.find((x) => x.slot === 13);
+      expect([row?.verdict, row?.gap, row?.words]).toEqual(["unknown", null, EFFECT_WORDS]);
+    }
+    const s = readinessView(r).slots.find((x) => x.slot === 13);
+    expect([s?.verdict, s?.gap, s?.words]).toEqual(["unknown", null, EFFECT_WORDS]);
+  });
+
+  it("still sees an off hand with no gains as needing a one-handed weapon", () => {
+    const row = twinkView(reworded([item("MAIN_HAND", ICICLE_ROD)])).rows.find((x) => x.slot === 17);
+    expect([row?.blocked, row?.words]).toEqual([true, ONE_HAND_WORDS]);
+  });
+
+  it("does not guess from an older report that gives that off hand a gain", () => {
+    const row = twinkView(reworded([item("MAIN_HAND", ICICLE_ROD)], [17])).rows.find((x) => x.slot === 17);
+    expect([row?.blocked, row?.verdict]).toEqual([false, "upgrade"]);
   });
 });

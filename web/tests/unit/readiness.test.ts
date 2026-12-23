@@ -56,12 +56,13 @@ describe("readinessView on the level 30 report", () => {
     expect(off.gap).toBe(13.3);
   });
 
-  it("counts the slots: 7 upgrades, 10 not scored, none at their best", () => {
-    expect(view.upgrades).toBe(7);
+  it("counts the slots: 6 upgrades that go together, 10 not scored, none at their best", () => {
+    // Seven slots can do better, but the two-hander (+2) and the off hand (+13.3) cannot both be worn.
+    expect(view.upgrades).toBe(6);
     expect(view.unknown).toBe(10);
     expect(view.atBest).toBe(0);
     expect(view.scored).toBe(7);
-    expect(view.totalGap).toBe(27.5);
+    expect(view.totalGap).toBe(25.5);
   });
 
   it("works out the percentage from the report's own gaps and scores", () => {

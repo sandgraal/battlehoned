@@ -5,7 +5,7 @@
  * hand back the same `TwinkView` the gear draws. Pure functions.
  */
 
-import type { TwinkCandidate, TwinkRow, TwinkView } from "./character";
+import { upgradeTotals, type TwinkCandidate, type TwinkRow, type TwinkView } from "./character";
 
 export const AIMS = [
   { id: "score", label: "Best score", unit: "score", stats: null },
@@ -104,14 +104,13 @@ function rowFor(row: TwinkRow, offHand: TwinkRow | null, choice: TwinkChoice, le
     return main === null || off === null ? null : Math.round(((measure(c, choice.aim) ?? 0) - main - off) * 100) / 100;
   };
   // What adds the most first, an unknown gain last.
-  const candidates = listed.sort((a, b) => {
-    const [x, y] = [gainOf(a), gainOf(b)];
-    return Number(x === null) - Number(y === null) || (y ?? 0) - (x ?? 0) || (b.score ?? 0) - (a.score ?? 0);
-  });
+  const candidates = listed
+    .map((c) => ({ ...c, gain: gainOf(c) }))
+    .sort((a, b) => Number(a.gain === null) - Number(b.gain === null) || (b.gain ?? 0) - (a.gain ?? 0) || (b.score ?? 0) - (a.score ?? 0));
   const best = candidates[0] ?? null;
   if (!best) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "no listed item matches your choices" };
   if (row.blocked) return { ...row, candidates, best, gap: null, verdict: "unknown" };
-  const gain = gainOf(best);
+  const gain = best.gain;
   if (gain === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
   return gain > 0
     ? { ...row, candidates, best, gap: gain, verdict: "upgrade", words: null }
@@ -128,7 +127,6 @@ export function planTwink(view: TwinkView, choice: TwinkChoice, level: number | 
   return {
     ...view,
     rows,
-    upgrades: upgrades.length,
-    totalGap: Math.round(upgrades.reduce((n, r) => n + (r.gap ?? 0), 0) * 100) / 100,
+    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0 }))),
   };
 }
