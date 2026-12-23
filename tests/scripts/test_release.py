@@ -262,7 +262,7 @@ def test_the_release_notes_and_install_guide_say_the_apps_are_gone() -> None:
     assert ("There is no Mac app and no Windows app: install battlehoned from PyPI.") in notes
     assert notes.count("no Mac app and no Windows app") == 1
     # PyPI first, pipx on Python 3.12 beside it, the GitHub wheel line after.
-    assert "```\nuv tool install --python 3.12 battlehoned\n```" in notes
+    assert '```\nuv tool install --python 3.12 "battlehoned[tray]"\n```' in notes
     assert (
         "or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 battlehoned`."
         in (notes)

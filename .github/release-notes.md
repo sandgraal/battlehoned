@@ -13,19 +13,23 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-A small release: what the first days with v0.8.0 showed. If you have v0.8.0, update with `uv tool install --python 3.12 --upgrade "battlehoned[tray]"`, then start the companion again.
+A small release: what the first days with v0.8.0 showed.
+
+**If you have v0.8.0**, quit the companion first (Quit on its icon, or Control-C in its terminal). Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
+
+**If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
 
 **Your gear**
 
-- **Only gear you can get.** `battlehoned char upgrades` leaves out an item when every quest or vendor known to give it is for other races or the other side, and the next best item takes its place. An item with no known source stays, and says so.
-- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from, your score now and with it, the level it needs, and whether it asks for a reputation standing. What you can wear now comes first. `--all` prints every slot.
-- **Fairer comparisons.** A two-handed weapon is compared with your main hand and off hand together. While you wear one, an off hand is not offered as a gain. A trinket with no stat the score counts, such as a battleground insignia, is not called an upgrade gap.
+- **Less gear you cannot get.** With the QuestieDB addon installed, `battlehoned char upgrades` leaves out an item when the only known ways to get it are quests or vendors for other races or the other side, and the next best item takes its place. An item with no known source stays, and says so.
+- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from (this needs QuestieDB too), your score now and with it, the level it needs, and whether it asks for a reputation standing. What you can wear now and know where to get comes first. `--all` prints every slot.
+- **Fairer comparisons.** A two-handed weapon is compared with your main hand and off hand together. While you wear one, an off hand is not offered as a gain. If the trinket you wear has no stat the score counts, such as a battleground insignia, no other trinket is called an upgrade over it.
 
 **The companion and sync**
 
-- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you have downloaded that data before, the companion now fetches it for the new version, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. Only games whose characters' reports you send are included. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
-- **Setup asks once.** If you have downloaded the item data before, setup no longer asks about it. If you have not, your No stands.
-- **Less to read.** A sync prints one line for each character and a summary.
+- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you have downloaded that data before, the companion now fetches what is missing for your game version, after an update of the game or of Battlehoned, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. Only games whose characters' reports you send are included. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
+- **Setup does not ask again after a yes.** If you have downloaded the item data before, setup no longer asks about it. If you have not, it still asks, and after a No nothing downloads it by itself.
+- **Less to read.** A sync no longer prints a line for every report: one for each character, and a summary.
 - **Setup names the right account.** It says that your data goes to the account that made the setup line, which matters if somebody else sent you one.
 
 v0.8.0 was the first release under the name Battlehoned. If you come from v0.7.0, read the next part.
@@ -70,16 +74,16 @@ There is no Mac app and no Windows app: install battlehoned from PyPI.
 With [uv](https://docs.astral.sh/uv/) installed:
 
 ```
-uv tool install --python 3.12 battlehoned
+uv tool install --python 3.12 "battlehoned[tray]"
 ```
 
-or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 battlehoned`. To install this release's wheel from GitHub instead, with its hash on the line:
+or, with [pipx](https://pipx.pypa.io/), `pipx install --python python3.12 "battlehoned[tray]"`. The `[tray]` part is the companion's icon. To install this release's wheel from GitHub instead, with its hash on the line:
 
 ```
 {{INSTALL}}
 ```
 
-Then run `battlehoned --version` and `battlehoned doctor`.
+Then run `battlehoned setup`, which takes you through the rest. To only look at your game folder first, run `battlehoned doctor`; it changes nothing.
 
 ## Check the download
 
@@ -101,8 +105,12 @@ Scripts that read `battlehoned … --json` depend on the models behind it. Each 
 
 Since v0.8.0:
 
-- **Field added:** in `LookupReport`, each quest has `required_races`, QuestieDB's race mask, or null when it gives none.
-- **Values changed:** `CharTwinkReport` leaves out candidates the character cannot get. On the main hand, `gap` and `score_gain` compare with the main hand and off hand together, and the candidate with the biggest gain is listed first. Its shape is the same.
+- **Field added:** in `LookupReport`, each quest has `required_races`, QuestieDB's race mask; null or 0 when any race may take it.
+- **Values changed:** `CharTwinkReport` (its shape is the same):
+  - Candidates the character cannot get are left out, and quests and vendors it cannot use are not listed in `source`, `sources` or `source_counts`.
+  - A candidate's `required_level` is the quest's level when only quests give it and that level is higher than the item's.
+  - While an off hand is worn, a two-handed candidate's `score_gain` and `stat_changes` compare with the main hand and off hand together, and the main-hand candidates are listed by biggest gain. A slot's `gap` is its first candidate's gain.
+  - `gap`, `score_gain` and `stat_changes` are null, and `verdict` is `not_scored`, on a trinket slot whose worn trinket scores nothing, and on the off hand while a two-handed weapon is worn.
 
 From v0.7.0 to v0.8.0:
 
