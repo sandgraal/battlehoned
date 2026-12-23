@@ -141,6 +141,16 @@ INSTALL_V070 = (
     f"wowlab-0.7.0-py3-none-any.whl#sha256={WHEEL_V070_SHA256}"
 )
 
+# The wheel's line in v0.8.0's own SHA256SUMS, checked against PyPI (M30-06).
+WHEEL_V080_SHA256 = "0e68eaf12803483ee10d8dae92b90ccde88749531a40d0e9735ef3738110f010"
+
+# The line docs/INSTALL.md gives for v0.8.0: what `install_line` prints for 0.8.0.
+INSTALL_V080 = (
+    "uv tool install --python 3.12 "
+    "https://github.com/sandgraal/battlehoned/releases/download/v0.8.0/"
+    f"battlehoned-0.8.0-py3-none-any.whl#sha256={WHEEL_V080_SHA256}"
+)
+
 
 # ─── the workflow ─────────────────────────────────────────────────────────────
 
