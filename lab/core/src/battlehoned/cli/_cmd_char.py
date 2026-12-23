@@ -3085,25 +3085,90 @@ def _twink_icons(
     return panel.model_copy(update={"slots": slots}), got, None
 
 
+class _TwinkSources:
+    """Where items come from (M22-30), from the QuestieDB addon in the flavor
+    folder through `lookup`'s index (read-only; nothing is fetched), asked one
+    item at a time so that the list can drop the items only the other side can
+    get before it is cut (M30-22). A QuestieDB that cannot be read leaves the
+    panel whole, each item saying its source is not known and why."""
+
+    def __init__(self, flavor_path: Path, version: str | None) -> None:
+        self.found: dict[int, lookup.ItemSources] = {}
+        self._asked: set[int] = set()
+        self._index: lookup.LookupIndex | None = None
+        self._failed: lookup.QuestieState | None = None
+        try:
+            self._index = lookup.LookupIndex.for_flavor(flavor_path, version)
+        except (OSError, ValueError, questiedb.QuestieDBError) as exc:
+            self._fail(exc)
+
+    def _fail(self, exc: Exception) -> None:
+        self.found.clear()
+        self._failed = lookup.QuestieState(state="unreadable", detail=str(exc))
+
+    @property
+    def state(self) -> lookup.QuestieState:
+        if self._failed is not None or self._index is None:
+            return self._failed or lookup.QuestieState(state="unreadable")
+        return self._index.questie
+
+    def get(self, item: int) -> lookup.ItemSources | None:
+        if self._index is None or self._failed is not None or item in self._asked:
+            return self.found.get(item)
+        self._asked.add(item)
+        try:
+            if self._index.questie.state != "read":
+                return None
+            hit = self._index.item_sources(item)
+        except (OSError, ValueError, questiedb.QuestieDBError) as exc:
+            self._fail(exc)
+            return None
+        if hit is not None:
+            self.found[item] = hit
+        return hit
+
+
 def _twink_sources(
-    flavor_path: Path, version: str | None, panel: twink.TwinkPanel
+    sources: _TwinkSources,
+    panel: twink.TwinkPanel,
+    race: twink.Race | None,
+    side_unknown: str | None = None,
 ) -> twink.TwinkPanel:
-    """`panel` with where each worn and listed item comes from (M22-30),
-    from the QuestieDB addon in the flavor folder through `lookup`'s index
-    (read-only; nothing is fetched). A QuestieDB that cannot be read leaves
-    the panel whole, each item saying its source is not known and why."""
-    try:
-        index = lookup.LookupIndex.for_flavor(flavor_path, version)
-        found: dict[int, lookup.ItemSources] = {}
-        if index.questie.state == "read":
-            for item in twink.item_ids(panel):
-                hit = index.item_sources(item)
-                if hit is not None:
-                    found[item] = hit
-        state = index.questie
-    except (OSError, ValueError, questiedb.QuestieDBError) as exc:
-        found, state = {}, lookup.QuestieState(state="unreadable", detail=str(exc))
-    return twink.with_sources(panel, found, state)
+    """`panel` with where each worn and listed item comes from."""
+    for item in twink.item_ids(panel):
+        sources.get(item)
+    return twink.with_sources(panel, sources.found, sources.state, race, side_unknown)
+
+
+def _twink_race(
+    version: str, race_id: int | None, *, cached_only: bool = False
+) -> tuple[twink.Race | None, list[str], str | None]:
+    """The character's race as the game's race table has it (M30-22), the
+    table downloaded once when it is not cached; the tables this run
+    downloaded; and why the side is not known (None when it is). Without the
+    table the list is built all the same, with no source closed. With
+    `cached_only` nothing is downloaded."""
+    table = twink.RACE_TABLE
+    got: list[str] = []
+    with _open_cached_gamedata() if cached_only else _open_gamedata() as data:
+        try:
+            if gamedata.missing_tables((table,), version, cache_dir=data.cache_dir):
+                if cached_only:
+                    return None, got, "the game's race table is not cached"
+                _note(
+                    "battlehoned: downloading the game's race table for {} from wago.tools (once "
+                    "for this game version)",
+                    version,
+                )
+                with data.single_attempt(connect=_ICON_CONNECT_S, deadline=_ICON_DEADLINE_S):
+                    data.table(table, version)
+                got.append(table)
+            race = twink.race_of(data.rows(table, version), race_id)
+        except (ValueError, gamedata.GameDataError, OSError) as exc:
+            return None, got, f"the game's race table could not be read: {exc}"
+    if race is None or race.side is None or race.bit is None:
+        return race, got, "the game's race table does not say this character's side"
+    return race, got, None
 
 
 def _twink_stats(stats: Sequence[twink.TwinkStat]) -> str:
@@ -3129,6 +3194,89 @@ def _twink_worn(w: twink.TwinkWorn | None) -> str:
     above = ", above this bracket's level" if w.above_cap else ""
     cache = ", stats from the hotfix cache" if w.stats_from == "hotfix cache" else ""
     return f"{w.name}: score {w.score:g}{above}{cache}"
+
+
+def _twink_all(panel: twink.TwinkPanel) -> None:
+    """Every slot with what it wears and every candidate. Where each item
+    comes from (M22-30) is a line under each item when the QuestieDB addon was
+    read, else one line for the whole panel."""
+    from_lines = panel.sources_read
+    for s in panel.slots:
+        _say(f"  {_slot_label(s.slot, s.slot_name)}: {_twink_worn(s.worn)}")
+        if from_lines and s.worn is not None and s.worn.source:
+            _say(f"    from: {s.worn.source}")
+        if not s.candidates:
+            _say(f"    {s.gap_words}")
+            continue
+        for label, c in (("best", s.candidates[0]), *(("also", c) for c in s.candidates[1:])):
+            _say(f"    {label}: {_twink_item(c)}")
+            if from_lines and c.source:
+                _say(f"      from: {c.source}")
+        _say(f"    gap: {s.gap_words}")
+
+
+def _twink_from(c: twink.TwinkCandidate) -> str:
+    """Where a step's item comes from, in one short line: the first place."""
+    if not c.sources:
+        return "not known"
+    more = sum(c.source_counts.values()) > 1
+    return twink.source_words(c.sources[:1]) + (" (and other places)" if more else "")
+
+
+def _twink_again(
+    *,
+    character: str | None,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    bracket: int | None,
+    weights: str | None,
+    top: int,
+    cached_only: bool,
+) -> str:
+    """The command that lists every slot of the same answer: the options the
+    player gave that change it, quoted for this machine's shell."""
+    args = ["char", "upgrades"]
+    for flag, value in (
+        ("--character", character),
+        ("--account", account),
+        ("--bracket", bracket),
+        ("--weights", weights),
+        ("--top", top if top != twink.TOP_DEFAULT else None),
+    ):
+        if value is not None:
+            args += [flag, str(value)]
+    if cached_only:
+        args.append("--cached-only")
+    given = None if root is None else str(root)
+    return _battlehoned_command([*args, "--all"], flavor or "", flavor is not None, given)
+
+
+def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], again: str) -> None:
+    """The best next steps (M30-22), two or three lines each."""
+    steps = twink.next_steps(panel)
+    if not steps:
+        _say("No next step: nothing listed scores more than what you wear.")
+    else:
+        _say("Best next steps:")
+        _say(
+            f"Score: the item's stats counted with the {panel.weights_name} weights; higher is "
+            "better."
+        )
+    for n, step in enumerate(steps, 1):
+        c = step.item
+        name = c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
+        level = f"needs level {c.required_level}" if c.required_level > 1 else "needs no level"
+        if not step.wearable and panel.level is not None:
+            level += f" (you are {panel.level})"
+        _say(f"  {n}. {step.slot_name or f'Slot {step.slot}'}: {name}")
+        needs = standing(c.item_id)
+        if needs is not None:
+            level += f"; {needs}"
+        _say(f"     score {step.now:g} now, {c.score:g} with it; {level}")
+        if panel.sources_read:
+            _say(f"     from: {_twink_from(c)}")
+    _say(f"Every slot and candidate: {again}")
 
 
 @char_app.command(
@@ -3161,9 +3309,16 @@ def char_upgrades(
             "--top",
             min=1,
             max=twink.TOP_MAX,
-            help="How many candidates to list per slot.",
+            help="How many candidates to keep per slot (--all and --json list them).",
         ),
     ] = twink.TOP_DEFAULT,
+    every: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="Every slot with every candidate, not only the best next steps.",
+        ),
+    ] = False,
     cached_only: Annotated[
         bool,
         typer.Option(
@@ -3175,9 +3330,10 @@ def char_upgrades(
     json_out: JsonOpt = False,
     notes_out: NotesOpt = False,
 ) -> None:
-    """For one character, each equipment slot's worn item beside the best
-    items it could wear in a battleground level bracket, scored with stat
-    weights you can edit, and the gap between them. Without --character, the
+    """The best next pieces of gear for one character in a battleground level
+    bracket: at most five, each with where it comes from and what it adds,
+    scored with stat weights you can edit. --all lists every equipment slot's
+    worn item beside the best items it could wear. Without --character, the
     character whose saved file was written last. The game tables of your game
     version are downloaded once from wago.tools; nothing else is fetched.
     Each item links to Wowhead, and the bracket to ForeverTwinking's planner.
@@ -3208,6 +3364,16 @@ def char_upgrades(
         )
     source = _twink_config()
     tables, downloaded, hotfixes = _twink_tables(chosen.version, lay, cached_only=cached_only)
+    # _twink_tables refused a folder with no version.
+    race, race_tables, side_unknown = _twink_race(
+        str(chosen.version), identity.race_id, cached_only=cached_only
+    )
+    sources = _TwinkSources(lay.flavor_path, chosen.version)
+
+    def closed(item: int) -> bool:
+        hit = sources.get(item)
+        return hit is not None and twink.closed_to(hit, race)
+
     try:
         panel = twink.build_panel(
             tables,
@@ -3227,10 +3393,12 @@ def char_upgrades(
             config_file=_home_words(source.user_file),
             hotfix_cache=hotfixes,
             ignored=source.ignored,
+            race=race,
+            closed=closed,
         )
     except twink.TwinkError as exc:
         raise CliError(str(exc), EXIT_USAGE) from exc
-    panel = _twink_sources(lay.flavor_path, chosen.version, panel)
+    panel = _twink_sources(sources, panel, race, side_unknown)
     icon_tables: list[str] = []
     icons_absent: str | None = "battlehoned cannot tell this game folder's version"
     if chosen.version is not None:  # _twink_tables refused a folder with none
@@ -3245,7 +3413,11 @@ def char_upgrades(
         flavor_folder=chosen.folder,
         twink=panel,
         config_source=source.source,
-        downloaded=[*downloaded, *(t for t in icon_tables if t not in downloaded)],
+        downloaded=[
+            *downloaded,
+            *race_tables,
+            *(t for t in icon_tables if t not in downloaded),
+        ],
         icons_absent=icons_absent,
         gear_kept=kept_gear,
         gear_gathered_at_ns=kept_gear_ns,
@@ -3265,21 +3437,24 @@ def char_upgrades(
         f"Gear upgrades for the level {panel.bracket} bracket{_TWINK_FROM[panel.bracket_from]}, "
         f"scored with the {panel.weights_name} weights ({weights_from})"
     )
-    # Where each item comes from (M22-30): a line under each item when the
-    # QuestieDB addon was read, else one line for the whole panel.
     from_lines = panel.sources_read
-    for s in panel.slots:
-        _say(f"  {_slot_label(s.slot, s.slot_name)}: {_twink_worn(s.worn)}")
-        if from_lines and s.worn is not None and s.worn.source:
-            _say(f"    from: {s.worn.source}")
-        if not s.candidates:
-            _say(f"    {s.gap_words}")
-            continue
-        for label, c in (("best", s.candidates[0]), *(("also", c) for c in s.candidates[1:])):
-            _say(f"    {label}: {_twink_item(c)}")
-            if from_lines and c.source:
-                _say(f"      from: {c.source}")
-        _say(f"    gap: {s.gap_words}")
+    if every:
+        _twink_all(panel)
+    else:
+        _twink_next(
+            panel,
+            lambda item: twink.standing_needed(tables, item),
+            _twink_again(
+                character=character,
+                account=account,
+                root=root,
+                flavor=flavor,
+                bracket=bracket,
+                weights=weights,
+                top=top,
+                cached_only=cached_only,
+            ),
+        )
     if not from_lines and panel.sources_absent is not None:
         _say(f"Where each item comes from is not known: {panel.sources_absent}")
     if panel.planner is not None:

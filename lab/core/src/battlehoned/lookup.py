@@ -25,7 +25,10 @@ most `PLACES_LIMIT` zones, with the true counts, so a crafted QuestieDB
 cannot make one lookup unbounded.
 
 Ids and field numbers are QuestieDB's (`questiedb`); nothing here names a
-flavor (L6).
+flavor (L6). The races a quest is for are its field 6, `requiredRaces`
+(`src/meta/questMeta.lua`), the field Questie itself reads: a mask whose bits
+are `ChrRaces.PlayableRaceBit` (`src/corrections/enum/expansions.lua`,
+`raceMaskById`), 0 or absent for every race.
 """
 
 from __future__ import annotations
@@ -86,6 +89,7 @@ _ITEM_VENDORS, _ITEM_RELATED_QUESTS = 14, 15
 _NPC_MIN_LEVEL, _NPC_MAX_LEVEL, _NPC_RANK, _NPC_SPAWNS, _NPC_ZONE = 4, 5, 6, 7, 9
 _NPC_QUEST_STARTS, _NPC_QUEST_ENDS, _NPC_FRIENDLY, _NPC_SUBNAME = 10, 11, 13, 14
 _QUEST_STARTED_BY, _QUEST_FINISHED_BY, _QUEST_REQUIRED_LEVEL, _QUEST_LEVEL = 2, 3, 4, 5
+_QUEST_REQUIRED_RACES = 6
 _QUEST_SOURCE_ITEM, _QUEST_ZONE_OR_SORT = 11, 17
 _OBJECT_QUEST_STARTS, _OBJECT_QUEST_ENDS, _OBJECT_SPAWNS, _OBJECT_ZONE = 2, 3, 4, 5
 # The groups of a quest's starters and finishers: NPCs, objects, items.
@@ -125,7 +129,9 @@ class QuestRef(_Model):
     """A quest: name, level as QuestieDB keeps it (0 or below: unknown or
     scaling with the player), required level, and its zone, or `sort_id`,
     the category QuestieDB files it under instead of a zone (a class,
-    profession or holiday quest; a negative zoneOrSort)."""
+    profession or holiday quest; a negative zoneOrSort). `required_races`
+    is QuestieDB's mask of the races that may take it (bit
+    `ChrRaces.PlayableRaceBit`), None or 0 when any may."""
 
     id: int
     name: str | None = None
@@ -135,6 +141,7 @@ class QuestRef(_Model):
     zone: str | None = None
     own_area: bool = False
     sort_id: int | None = None
+    required_races: int | None = None
 
 
 class NpcRef(_Model):
@@ -656,6 +663,7 @@ class LookupIndex:
             zone=name,
             own_area=own,
             sort_id=zone if zone is not None and zone < 0 else None,
+            required_races=_int(row.get(_QUEST_REQUIRED_RACES)),
         )
 
     def _estimated(self, row: Mapping[object, object], field: int) -> list[Place]:

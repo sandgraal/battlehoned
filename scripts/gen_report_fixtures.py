@@ -335,6 +335,9 @@ def build(out_dir: Path = OUT_DIR, only: Sequence[str] = ()) -> list[Path]:
             whole = WAGO / f"{table}.{VERSION}.csv"
             recorded = whole if whole.is_file() else WAGO / f"{table}.{VERSION}.subset.csv"
             shutil.copy2(recorded, tables / f"{table}.csv")
+        # The race table (a side for `char twink`) was not recorded at this
+        # build; 70058's stands in, so that nothing is downloaded.
+        shutil.copy2(WAGO / "ChrRaces.1.60.1.70058.csv", tables / "ChrRaces.csv")
         shutil.copytree(_character_folder(root, CHARACTER), _character_folder(root, KEPT))
         took = _run(env, base, "snap", "create", "--flavor", FLAVOR, "--json")
         if took.returncode != 0:

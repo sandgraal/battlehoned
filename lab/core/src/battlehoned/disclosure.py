@@ -37,7 +37,7 @@ ROWS: tuple[str, ...] = (
     "fetch` downloads the tables that name races, classes, specs and professions the same "
     "way, for each version you have installed, and only the ones not already downloaded. "
     "`battlehoned char model` downloads the tables it needs for your installed version, once, and "
-    "`battlehoned char upgrades` the item tables it scores with and the item icon tables, once. "
+    "`battlehoned char upgrades` the item tables it scores with, its race table and the item icon tables, once. "
     "`battlehoned talents` downloads the talent tables for the version it reads, your installed "
     "one or the one you give with `--build`, once; `battlehoned talents char` only with `--fetch`. "
     "`battlehoned lookup --fetch` downloads the item and zone tables (ItemSparse and AreaTable) "
