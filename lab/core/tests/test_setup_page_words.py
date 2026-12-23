@@ -11,6 +11,7 @@ import html
 import re
 from pathlib import Path
 
+import pytest
 import typer
 from test_cli_sync import KEY, URL, user_data  # noqa: F401  (autouse fixture)
 from typer.testing import CliRunner
@@ -97,3 +98,31 @@ def test_the_end_of_setup_with_no_character_is_quoted() -> None:
     out = said(lambda: _cmd_setup._setup_companion(result, None))  # type: ignore[arg-type]
     assert "There is no character to send yet." in out
     assert '"There is no character to send yet"' in PAGE
+
+
+def test_enter_is_no_for_characters_not_played_yet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The page says it "is no unless you type y": Enter must record nothing."""
+    recorded: list[object] = []
+    monkeypatch.setattr(_cmd_sync, "_record_consent", lambda *a: recorded.append(a) or True)
+    row = sync.CharacterScopes(
+        flavor="flavor",
+        account="ACCOUNT",
+        character="Realm/Name",
+        scopes=["matches"],
+        set_at="2026-12-22T00:00:00Z",
+    )
+    answers: list[bool] = []
+
+    def ask() -> None:
+        # The token is only handed on to `_record_consent`, which a no never reaches.
+        answers.append(
+            _cmd_sync._setup_consent_for_later(OFFICIAL, None, [row], listed=True)  # type: ignore[arg-type]
+        )
+
+    app = typer.Typer()
+    app.command()(ask)
+    done = CliRunner().invoke(app, [], input="\n\n")  # the example, then the question itself
+    words = " ".join(done.output.split())
+    assert f"{_cmd_sync._allow_question(OFFICIAL)} (y or n; Enter for no)" in words
+    assert answers == [False] and recorded == []
+    assert "is no unless you type" in PAGE
