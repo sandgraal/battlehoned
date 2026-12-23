@@ -506,7 +506,7 @@ def companion_main(
 
     After a game update it downloads the item data again from wago.tools and
     builds the gear upgrades, if you had downloaded it before; only while the
-    game is not running.
+    game is not running. It also fetches a table of it that is missing.
 
     It does not start at login unless you run `battlehoned companion login on`.
     With a command after it, run that command."""

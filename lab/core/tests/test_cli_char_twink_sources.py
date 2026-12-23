@@ -80,7 +80,7 @@ def test_json_names_each_items_source_constructed(served: Tables, root: Path) ->
 
 
 def test_the_text_names_each_items_source_constructed(served: Tables, root: Path) -> None:
-    result = run("--bracket", "29")
+    result = run("--bracket", "29", "--all")
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
@@ -120,7 +120,7 @@ def test_without_questiedb_the_text_says_so_once(served: Tables, tmp_path: Path)
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv(install.ENV_ROOT, str(root))
         mp.delenv("BATTLEHONED_FLAVOR", raising=False)
-        result = run("--bracket", "29")
+        result = run("--bracket", "29", "--all")
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert out.count("Where each item comes from is not known") == 1
@@ -128,3 +128,13 @@ def test_without_questiedb_the_text_says_so_once(served: Tables, tmp_path: Path)
         "Where each item comes from is not known: this game folder has no QuestieDB addon\n" in out
     )
     assert "from: " not in out
+
+
+def test_the_short_view_constructed(served: Tables, root: Path) -> None:
+    out = run("--bracket", "29").stdout
+    assert "Best next steps:\n  1. " in out
+    assert "  5. " in out and "  6. " not in out
+    assert " now, " in out and " with it; " in out
+    assert "Every slot and candidate: battlehoned char upgrades --all\n" in out
+    assert "    best: " not in out
+    assert len(out.splitlines()) < 30

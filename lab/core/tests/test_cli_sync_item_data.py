@@ -78,6 +78,9 @@ def _earlier(version: str) -> str:
     return f"{version.split('.')[0]}.0.0.1"
 
 
+WANTED = (*twink.TABLES, twink.RACE_TABLE)  # what `char upgrades` downloads
+
+
 def _downloaded_before(version: str) -> None:
     for name in twink.TABLES:
         _keep(name, _earlier(version), "old")
@@ -137,7 +140,7 @@ def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
     _downloaded_before(version)
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert data.asked == [(name, version) for name in twink.TABLES]
+    assert data.asked == [(name, version) for name in WANTED]
     assert done.output.count("Downloading the item data") == 1
     assert "char twink" in sent_kinds(site)
     # L5: the earlier version's tables are as they were.
@@ -145,17 +148,40 @@ def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
         held = data.table_path(name, _earlier(version))
         assert held.read_text(encoding="utf-8") == "old"
     again = run("--yes")
-    assert "Downloading" not in again.output and len(data.asked) == len(twink.TABLES)
+    assert "Downloading" not in again.output and len(data.asked) == len(WANTED)
 
 
-@pytest.mark.parametrize("held", ["nothing", "only some", "only a later one", "another game"])
+@pytest.mark.parametrize("held", ["this one", "an earlier one"])
+def test_a_missing_wanted_table_is_fetched_where_the_item_tables_are_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str, held: str
+) -> None:
+    """A download by v0.8.0 holds the item tables and no race table."""
+    if held == "this one":
+        for name in twink.TABLES:
+            _keep(name, version, "old")
+        missing = [twink.RACE_TABLE]
+    else:  # and the new version partly filled
+        _downloaded_before(version)
+        _keep(twink.TABLES[0], version, "old")
+        missing = [*twink.TABLES[1:], twink.RACE_TABLE]
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert data.asked == [(name, version) for name in missing]
+    assert data.table_path(twink.TABLES[0], version).read_text(encoding="utf-8") == "old"
+
+
+@pytest.mark.parametrize(
+    "held", ["nothing", "only some", "part of this one", "later", "another game"]
+)
 def test_a_player_who_never_downloaded_is_not_signed_up_constructed(
     site: Site, data: Data, built: list[list[str]], version: str, held: str
 ) -> None:
     major = int(version.split(".")[0])
     if held == "only some":  # `lookup --fetch` and the like
         _keep("ItemSparse", _earlier(version), "old")
-    elif held == "only a later one":
+    elif held == "part of this one":  # setup's download cut short, nothing before
+        _keep(twink.TABLES[0], version, "old")
+    elif held == "later":
         for name in twink.TABLES:
             _keep(name, f"{major}.999.0.1", "old")
     elif held == "another game":
@@ -186,7 +212,7 @@ def test_nothing_is_downloaded_while_the_game_runs_constructed(
     assert "char show" in sent_kinds(site)
     game["running"] = False
     assert run("--yes").exit_code == 0
-    assert len(data.asked) == len(twink.TABLES) and "char twink" in sent_kinds(site)
+    assert len(data.asked) == len(WANTED) and "char twink" in sent_kinds(site)
 
 
 def test_a_dry_run_downloads_nothing_constructed(
@@ -209,7 +235,7 @@ def test_pause_holds_the_download_constructed(
     assert data.asked == []
     assert run("resume").exit_code == 0
     assert run("--yes").exit_code == 0
-    assert len(data.asked) == len(twink.TABLES)
+    assert len(data.asked) == len(WANTED)
 
 
 def test_the_match_pass_downloads_nothing_constructed(
@@ -234,7 +260,7 @@ def test_a_partial_download_loses_no_report_and_a_sync_by_hand_tries_at_once_con
     assert set(sent_kinds(site)) == everything
     data.down_after = None
     assert run("--yes").exit_code == 0
-    assert gamedata.missing_tables(twink.TABLES, version) == []
+    assert gamedata.missing_tables(WANTED, version) == []
     assert "char twink" in sent_kinds(site)
 
 
@@ -278,7 +304,7 @@ def test_the_companion_waits_an_hour_after_a_failure_constructed(
     assert capsys.readouterr().err == ""  # asked every look, so it says nothing
     game["running"] = False
     assert _cmd_sync._item_data_retry(None, None, failed)
-    assert failed == {} and len(data.asked) == 1 + len(twink.TABLES)
+    assert failed == {} and len(data.asked) == 1 + len(WANTED)
     assert _cmd_companion._full_pass(None, None, None, failed).sent
     assert "char twink" in sent_kinds(site)
 
@@ -383,7 +409,7 @@ def test_no_printed_sync_or_companion_line_holds_twink_constructed(
     assert "twink" not in "".join(said).lower()
 
 
-def test_cached_earlier_is_a_whole_set_of_a_lower_version_of_the_same_game_constructed(
+def test_cached_up_to_is_a_whole_set_of_this_or_a_lower_version_of_the_game_constructed(
     tmp_path: Path,
 ) -> None:
     for version, names in (("2.1.0.5", ("A", "B")), ("3.0.0.1", ("A",))):
@@ -392,10 +418,10 @@ def test_cached_earlier_is_a_whole_set_of_a_lower_version_of_the_same_game_const
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("ID", encoding="utf-8")
     asked = ("A", "B")
-    assert gamedata.cached_earlier(asked, "2.2.0.1", cache_dir=tmp_path)
-    assert not gamedata.cached_earlier(asked, "2.1.0.5", cache_dir=tmp_path)  # the same one
-    assert not gamedata.cached_earlier(asked, "2.0.0.1", cache_dir=tmp_path)  # a later one
-    assert not gamedata.cached_earlier(asked, "3.1.0.1", cache_dir=tmp_path)  # not a whole set
-    assert not gamedata.cached_earlier(asked, "4.0.0.1", cache_dir=tmp_path)
+    assert gamedata.cached_up_to(asked, "2.2.0.1", cache_dir=tmp_path)
+    assert gamedata.cached_up_to(asked, "2.1.0.5", cache_dir=tmp_path)  # the same one
+    assert not gamedata.cached_up_to(asked, "2.0.0.1", cache_dir=tmp_path)  # a later one
+    assert not gamedata.cached_up_to(asked, "3.1.0.1", cache_dir=tmp_path)  # not a whole set
+    assert not gamedata.cached_up_to(asked, "4.0.0.1", cache_dir=tmp_path)
     with pytest.raises(ValueError, match="full build string"):
-        gamedata.cached_earlier(asked, "2.2", cache_dir=tmp_path)
+        gamedata.cached_up_to(asked, "2.2", cache_dir=tmp_path)

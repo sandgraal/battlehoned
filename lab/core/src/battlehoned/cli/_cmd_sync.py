@@ -41,10 +41,10 @@ is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
 
 The game's item data is kept current before the reports are built (M30-23,
-`_item_data_update`): after a game update, a player who had downloaded it for
-an earlier version gets the new version's tables from wago.tools, only while
-the game is not running and sending is not paused. A dry run and a read
-request download nothing.
+`_item_data_update`): a player who had downloaded it gets from wago.tools any
+table missing for the installed version (after a game update, or one a newer
+battlehoned wants), only while the game is not running and sending is not
+paused. A dry run and a read request download nothing.
 
 Read requests (M27-23, `syncrequest`) are off until the player runs `battlehoned
 sync requests on`. With them on, each `battlehoned sync` that is not paused or a
@@ -3908,10 +3908,11 @@ def _sync_setup_run(
 def _setup_tables_wanted() -> tuple[str, ...]:
     """The game tables a report a sync builds needs and the report itself
     never downloads: `char twink`'s (the only report run with `--cached-only`),
-    the ones `battlehoned char upgrades` itself downloads."""
+    the ones `battlehoned char upgrades` itself downloads, its race table
+    included (the side a character is on, M30-22)."""
     from battlehoned import twink
 
-    return tuple(twink.TABLES)
+    return (*twink.TABLES, twink.RACE_TABLE)
 
 
 def _setup_missing(root: Path | None, flavor: str | None) -> dict[str, list[str]]:
@@ -3960,18 +3961,19 @@ def _setup_download(missing: dict[str, list[str]]) -> list[str]:
 def _item_data_behind(
     root: Path | None, rows: Sequence[sync.CharacterScopes]
 ) -> dict[str, list[str]]:
-    """The item tables to fetch after a game update, by version: missing for
-    the version of a game folder a character with reports is in, where an
-    earlier version of the same game has them all (the player chose to
-    download them then). A player who never did gets nothing here. No
-    request."""
-    from battlehoned import gamedata
+    """The tables to fetch by themselves, by version: any wanted one missing
+    for the version of a game folder a character with reports is in, where
+    that version or an earlier one of the same game has all the item tables
+    (the player chose to download them; a partly filled version counts, and a
+    newer wanted table comes with it). A player who never did gets nothing
+    here. No request."""
+    from battlehoned import gamedata, twink
 
     out: dict[str, list[str]] = {}
     for folder in sorted({r.flavor for r in rows if "reports" in r.scopes}):
         try:
             for version, names in _setup_missing(root, folder).items():
-                if gamedata.cached_earlier(_setup_tables_wanted(), version):
+                if gamedata.cached_up_to(twink.TABLES, version):
                     out[version] = names
         except (BattlehonedError, OSError, ValueError):
             continue  # a game folder that is gone, or a version that cannot be told
@@ -3981,7 +3983,8 @@ def _item_data_behind(
 def _item_data_update(
     root: Path | None, rows: Sequence[sync.CharacterScopes], failed: dict[str, float] | None
 ) -> bool:
-    """Fetch the item tables a game update left missing (`_item_data_behind`),
+    """Fetch the item tables a game update or a new battlehoned left missing
+    (`_item_data_behind`),
     with setup's download, while the game is not running. `failed` is the
     companion's: when each version last failed, not tried again for
     `_ITEM_DATA_WAIT_S`; None (`battlehoned sync` run by hand) tries at once.
@@ -4002,7 +4005,7 @@ def _item_data_update(
             return False
         inst, _ = _discover(root)
         if any(_client_running(inst, f) is not False for f in inst.flavors):
-            _note("The item data for the new game version is downloaded once the game is closed.")
+            _note("The missing item data is downloaded once the game is closed.")
             return False
     except Exception:  # not worth a failed sync; the report says what is missing
         return False
