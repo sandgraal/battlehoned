@@ -94,6 +94,7 @@ from battlehoned import (
     guard,
     install,
     looks,
+    pictures,
     process,
     snapshot,
     sync,
@@ -1008,7 +1009,8 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         sweep.cli("blizzard", "compare", *fl, "--json", "--", label, label)
         # M22-06: `char upgrades` downloads its game tables on a first run, so it
         # runs only when every one is already cached for this version.
-        if _cached(twink.TABLES, f.version):
+        wanted = (*twink.TABLES, twink.RACE_TABLE, *pictures.ITEM_ICON_TABLES)
+        if _cached(wanted, f.version):
             sweep.cli("char", "upgrades", *ch, "--json")
         else:
             sweep.skipped.append(
