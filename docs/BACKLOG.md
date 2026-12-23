@@ -6485,23 +6485,23 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Limits:** no second write path and no weaker question: the write gate, the game-closed check and the site's host question stay. Terminal only, as `sync setup` is.
 - **Acceptance:** tests for a first run, a re-run, game open, game not found, addon current, no realm yet, a refused host and no `[tray]` extra; a full-suite run in CI; reviewed by `code-reviewer` and `security-reviewer`.
 
-## [ ] M30-03 — The site's setup page is one paste
+## [x] M30-03 — The site's setup page is one paste
 **Size:** S · **Depends on:** M30-01, M30-02, M30-06, M30-14
 - **What:** the steps become: press the button, paste one line, play. For each system the line installs uv when it is missing, installs `wowlab[tray]`, and runs `wowlab setup` with the player's line. The page says when the first data arrives and shows by itself that the computer is connected.
 - **Acceptance:** the line is tested for quoting in each shell; Playwright for the waiting and connected states; reviewed by `code-reviewer` and `security-reviewer`.
-- **State (2026-12-22):** built and reviewed in PR 1013, which stays a draft. The line installs a version that is not on PyPI yet, so the PR merges right after the release (M30-06), with the names M30-14 gives. Tickets that needed it built no longer wait for the merge.
+- **State:** merged as PR 1013 on 2026-12-23, right after v0.8.0 was published.
 
-## [ ] M30-04 — A new README
+## [x] M30-04 — A new README
 **Size:** M · **Depends on:** M30-02, M30-14, M30-15
 - **What:** written for a player first, under the name Battlehoned, around becoming as powerful as you can: gear for your level, keybinds and macros, and backups: the emblem, one sentence, real screenshots of the site, a three-step quick start, what you get, a short plain safety promise, then help, contributing and how it is built. The full network list moves to its own page under `docs/`, linked from the safety part, and its generator and tests move with it. Release-pinned install lines move to `docs/INSTALL.md`.
 - **Acceptance:** the README tests are rewritten to hold the facts, not the old layout; every command and link checked; reviewed by `code-reviewer`.
 
-## [ ] M30-05 — The wiki from the ground up
+## [x] M30-05 — The wiki from the ground up
 **Size:** M · **Depends on:** M30-01, M30-02, M30-14, M30-15
 - **What:** a player's guide in task order (join, set up, your gear, your keys and macros, backups, your first battleground, the site's other pages, the addon in game, fixing problems, privacy, removing everything), and the command reference kept apart for people who want the terminal. Conductor publishes it to the wiki repository when the release is out.
 - **Acceptance:** every link and command checked by script; a reviewer who has read nothing else follows the first-run page and reports every point where they had to guess.
 
-## [ ] M30-06 — Release v0.8.0
+## [x] M30-06 — Release v0.8.0
 **Size:** S · **Depends on:** M30-01, M30-02, M30-04, M30-05, M30-07 to M30-15, M25-73
 - **What:** one release with the kept-gear fix, the faster sync and M30. It takes the place of v0.7.1, which was prepared and not published.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
@@ -6546,7 +6546,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **What:** the home page, the landing page after sign-in and the menu lead with those three. Matches comes next. Frozen areas (crew, 3D, looks, economy, live, practice) move under one "More" entry; no page or address is removed. Each main page says in one sentence what it gives the player and what it needs.
 - **Acceptance:** Playwright for the menu at phone and desktop widths, signed in and out; every old address still opens; reviewed by `code-reviewer`.
 
-## [ ] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
+## [x] M30-14 — wowlab becomes Battlehoned in the code, the command and the addon
 **Size:** L · **Depends on:** M30-02, M30-08, M30-09, M30-10, M30-11, M30-13
 - **Why:** the owner renamed the project on 2026-12-22 (ADR-0050 amendment). Everyone is a new user, so there is no old name to support; only the owner has data to carry over.
 - **What:** the package, import name, command (`battlehoned`), environment variables, data folder, tray and login entry, addon folder, slash command and saved data, the MCP server, `doctor` and disclosure texts, hooks, `Makefile`, tests, scripts, workflows and the ruleset take the new name in one change. Links to the repository change with the repository itself (M30-15). `char twink` gets a name without "twink", and so does every place that shows its report to a player; the stored report kind stays. Real captures and records of the past are not edited. A one-time move, run by the owner with the game closed, carries over the data folder (sync login, crew book, snapshots, journal) and the addon's records; it goes through `guard` for anything in the install, copies before it switches, and leaves the old data in place. It also replaces the old login entry, and names the old environment variables and Claude MCP entry for the owner to change.
@@ -6556,7 +6556,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 - **Handoff:** `docs/handoffs/M30-14.md` lists what must never change (the sign-in label above all), the privacy guard that must learn the new saved-data names before the addon uses them (a database change the owner approves), what old names must still be read, and what must change together.
 - **Acceptance:** a repository test fails on the old name outside a short list of allowed places, each with its reason; the move is tested on a constructed old folder, twice in a row and after being cut short; `undo`, `snap show` and the journal still work on records made before the move, absolute paths included; the full suite is green on all three systems; reviewed by `code-reviewer`, `security-reviewer` and `domain-reviewer`.
 
-## [ ] M30-15 — Battlehoned on the site, in new words
+## [x] M30-15 — Battlehoned on the site, in new words
 **Size:** M · **Depends on:** M30-13, M30-14
 - **What:** the site's name, titles, share cards and setup command change, and the words speak to anyone who wants to be as powerful as they can in Forever: how your character is doing, and what makes it stronger next. No page says "twink". Sandgraal's voice and story page are M30-21, not this ticket. The repository and the Vercel project are renamed (`sandgraal/sandgraal` is the owner's GitHub profile and is not touched, so the repository takes another name), the old site address sends visitors to the new one, and sign-in keeps working on it (the owner adds the new address to the Battle.net client). The Supabase project's address does not change.
 - **Acceptance:** a test fails on "twink" and on the old name in anything a page shows; every sentence is true of what the site does; no page calls the app Sandgraal; old links and the owner's sign-in work after the move; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
@@ -6573,6 +6573,14 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **What:** one shared marker in place of the skips spread over about 55 test files. It asks the machine whether it can make a symlink instead of asking for its name, so the tests run wherever they can, and the Windows workflow runs them if the runner allows links.
 - **Acceptance:** the number of skipped tests in `lab (windows)` before and after; no test loses a check; a test that fails on Windows is reported as a finding, not skipped again; reviewed by `code-reviewer`, and `security-reviewer` if `.github/` changes.
 
+## [x] M30-19 — The addon's settings page shows what the crew notes look like
+**Size:** S · **Depends on:** M30-14
+- **What:** asked for by the owner and merged in v0.8.0 (PR 1022).
+
+## [x] M30-20 — The addon's switches on its settings page
+**Size:** S · **Depends on:** M30-19
+- **What:** asked for by the owner ("yes, add those switches to the settings page") and merged in v0.8.0 (PR 1022).
+
 ## [ ] M30-21 — Sandgraal's voice on the site
 **Size:** S · **Depends on:** M30-06, and the end of the friend test (ROADMAP, section 2) unless the owner asks for it sooner
 - **Why:** the owner decided on 2026-12-23 that Sandgraal stays as the app's voice (ADR-0050 amendment of that date). v0.8.0 does not wait for it, and it is not an exception to the freeze.
@@ -6580,3 +6588,41 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **Owner, first:** approves a short sample of lines before the rest is written. The story itself is settled.
 - **Limits:** his lines and the story page do not advertise the owner's games, films or episodes. This is the hub session's cautious reading of Blizzard's API terms 2.8, for the owner to correct.
 - **Acceptance:** the owner approved the sample; every line is true of what the site does; none is in a place `docs/SANDGRAAL.md` rules out, and none says "twink" or calls the app Sandgraal; each page still makes sense with his lines removed; the page-word tests that fail on "Sandgraal" allow his name only on the story page and as the speaker of his lines, never as the app's name; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
+
+## [ ] M30-22 — Gear upgrades a player can trust and read
+**Size:** M · **Depends on:** M30-06
+- **Why:** on 2026-12-23 `char upgrades` told the owner's orc hunter to get the reward of an Alliance quest, and listed the other side's battleground vendor. It also scored a PvP trinket 0 and called any stat trinket an upgrade, offered an off hand beside a two-handed staff, and printed over 200 lines. Gear is the first thing Battlehoned offers.
+- **Sides:** read a quest's required races from QuestieDB (the field Questie itself uses; confirm its number in the owner's copy or Questie's source, and write it in the module's docstring) and use the vendor side that `lookup.NpcRef.friendly_to` already has. A source the character's side cannot use is not listed as theirs. An item whose every known source is closed to them leaves the candidates, before the list is cut to its top entries, so the next item takes its place. An item with no known source stays and still says so. An unknown side or race closes nothing. A drop, chest or container is open to both sides. No race, faction or flavor number is hard-coded where the game tables or QuestieDB can say it (L6).
+- **Trinkets and effects:** a worn trinket whose effect is not scored is not called an upgrade gap: the slot says that the list counts stats only.
+- **Two hands:** a two-handed weapon is compared with the worn main hand and off hand together, and an off hand is not offered as a plain gain while a two-handed weapon is worn; it says that it needs a one-handed weapon.
+- **Reading it:** `char upgrades` opens with at most five best next steps: slot, item, where from, score now and then, and the level it needs. Steps the character can wear now, with a known source, come first. The full list prints with `--all`. `--json` keeps every field it has.
+- **Unchanged:** the stored report kind `char twink` and reports already on the site still open there. If the report model changes, the generated files under `web/` change with it.
+- **Acceptance:** tests for an Alliance-only and a Horde-only quest and vendor on each side, a source open to both, no source, an unknown race id, an item with one open and one closed source, the item that moves up, an effect trinket, a two-hander with and without a worn off hand, and the short view; an owner-run `@live` test if QuestieDB's real rows are needed to prove the field; reviewed by `code-reviewer` and `domain-reviewer`.
+
+## [ ] M30-23 — The companion keeps the item data current, and says less
+**Size:** M · **Depends on:** M30-06
+- **Why:** after each game update the gear upgrades stop reaching the site until the player runs `battlehoned char upgrades` by hand. One sync also prints about 200 progress lines, and those say `char twink`. Owner, 2026-12-23: the item list updates by itself.
+- **Item data:** when the installed game version has no item data and an earlier version of the same game does (so the player has already chosen to download it), the companion downloads the missing tables by itself with the one existing fetch path, then builds the reports. It does this only while the game is not running, says so in one line, and after a failure waits at least an hour before it tries again. `battlehoned sync` run by hand does the same at once. A player who never downloaded the data is not signed up by this: they still get the hint. A read request from the site (`--cached-only`, M26-26) still downloads nothing. No table is ever replaced (L5).
+- **Words:** setup's download question, `docs/NETWORK.md`'s source text and `sync --help` say that it is downloaded again after a game update.
+- **Progress:** one line per character when its reports are ready, and one summary. No per-report lines. A line still appears often enough that a slow sync does not look stuck. Nothing printed says `char twink`.
+- **The move:** `battlehoned move` no longer suggests disconnecting the computer on the site: the old and new copies share one login, so that would end both.
+- **Acceptance:** tests for each case above with recorded or constructed tables and no network, the game open and closed, a failure and its wait, and a player who never downloaded; a test that no printed sync or companion line holds "twink"; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-24 — A plan from the site waits for the player's yes
+**Size:** S · **Depends on:** M30-06
+- **Why:** the review of v0.8.0 found that a plan that names no character passes `_plan_gate` in `_cmd_companion.py` even when the player answered "later" in setup and nothing has been approved to be sent.
+- **What:** a plan that names no character needs a login whose first send was approved: `shown`, or a consent the player gave as a yes for this login. Consent kept for later does not count. A plan that is held is not lost: it applies once the yes is there, and the companion says once what it waits for. ADR-0054's one-click Update and Restore stay one click for a player who said yes. The setup words "your account on battlehoned.com" become "the account that made this setup line".
+- **Acceptance:** tests for a plan with and without a character, under `shown`, a yes, a yes for another login, "later" and no consent; reviewed by `code-reviewer` and `security-reviewer`.
+
+## [ ] M30-25 — Release v0.8.1
+**Size:** S · **Depends on:** M30-22, M30-23, M30-24
+- **What:** fixes only, for the friend test. The version, `CHANGELOG.md`, release notes, and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
+- **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
+
+## [ ] M30-26T — [TEST] The addon folder check in `proposal.py`
+**Size:** XS · **Depends on:** nothing
+- **What:** graders for `_addon_folder` in `proposal.py`: what it does with a name that is not one plain folder name, a link, and a name that differs only in letter case. Not needed for v0.8.1.
+
+## [ ] M30-26 — The addon folder check in `proposal.py`
+**Size:** XS · **Depends on:** M30-26T
+- **What:** `_addon_folder` meets the graders of M30-26T.
