@@ -73,6 +73,7 @@ from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.region import REGIONS, Region
 from battlehoned.snapshot import make_private_dirs
+from battlehoned.winbusy import retry_busy
 
 __all__ = [
     "KEEP_FETCHES",
@@ -270,11 +271,15 @@ def _write_private(path: Path, data: bytes, *, outside: bool = False) -> None:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise BnetError(f"{path} is not a plain file; nothing was written")
     tmp = folder / f".{path.name}.{uuid.uuid4().hex}.tmp"
+
+    def move() -> None:
+        tmp.replace(path)
+
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_BINARY, 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
-        tmp.replace(path)
+        retry_busy(move)
     finally:
         tmp.unlink(missing_ok=True)
 

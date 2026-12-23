@@ -59,6 +59,7 @@ from battlehoned import __version__, httpsget, names, redact, syncpacket
 from battlehoned.errors import BattlehonedError
 from battlehoned.lookstore import LookLocationError, refuse_install
 from battlehoned.snapshot import make_private_dirs
+from battlehoned.winbusy import retry_busy
 
 __all__ = [
     "ENV_KEY",
@@ -465,13 +466,17 @@ def _write_private(path: Path, data: bytes, *, outside: bool = False) -> None:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise SyncError(f"{path} is not a plain file; nothing was written")
     tmp = folder / f".{path.name}.{uuid.uuid4().hex}.tmp"
+
+    def move() -> None:
+        tmp.replace(path)
+
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _O_NOFOLLOW | _O_BINARY, 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        tmp.replace(path)
+        retry_busy(move)
     except OSError as exc:
         raise SyncError(f"{path}: {exc.strerror or exc}") from None
     finally:
@@ -484,8 +489,13 @@ def _read_private(path: Path, *, owner_only: bool) -> bytes | None:
     or (with `owner_only`, on POSIX) readable by other users is refused."""
     if path.parent.is_symlink():
         raise SyncError(f"{path.parent} is a link; battlehoned reads only a real folder")
-    try:
+
+    def open_it() -> int:
         fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK)
+        return fd
+
+    try:
+        fd = retry_busy(open_it)
     except FileNotFoundError:
         return None
     except OSError as exc:
