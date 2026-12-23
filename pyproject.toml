@@ -1,11 +1,11 @@
 # Workspace root. Not a package itself; it pins the toolchain and lints every
 # Python project in the repository with one configuration.
 [project]
-name = "wowlab-workspace"
+name = "battlehoned-workspace"
 version = "0.0.0"
-description = "wowlab repository root (uv workspace)"
+description = "battlehoned repository root (uv workspace)"
 requires-python = ">=3.12"
-dependencies = ["wowlab"]
+dependencies = ["battlehoned"]
 
 [tool.uv]
 package = false
@@ -14,7 +14,7 @@ package = false
 members = ["lab/core"]
 
 [tool.uv.sources]
-wowlab = { workspace = true }
+battlehoned = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -77,7 +77,7 @@ ignore = [
 "scripts/clean_test_artifacts.py" = "py39"
 
 [tool.ruff.lint.isort]
-known-first-party = ["wowlab_core"]
+known-first-party = ["battlehoned"]
 # `from conftest import …` in a suite (tests/scripts) means that suite's own
 # conftest.py, which pytest puts on sys.path. The root conftest.py (M13-18)
 # would otherwise make ruff sort `conftest` as first-party.

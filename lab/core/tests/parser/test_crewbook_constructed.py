@@ -1,4 +1,4 @@
-"""`wowlab_core.crewbook` on constructed crew books (M19-02; L8 as ADR-0036
+"""`battlehoned.crewbook` on constructed crew books (M19-02; L8 as ADR-0036
 term 3 and docs/LAB_PLAN.md §20.5 allow it: CONSTRUCTED INPUT, every test id
 says `constructed`).
 
@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from _cpu_clock import cpu_clock
 from _crew_build import (
+    CREW_VARIABLE,
     GUILD,
     KEY_A,
     KEY_B,
@@ -37,7 +38,7 @@ from _crew_build import (
     player,
 )
 
-from wowlab_core import crewbook, labaddon, luadata
+from battlehoned import crewbook, labaddon, luadata
 
 pytestmark = pytest.mark.parser
 
@@ -56,7 +57,7 @@ def test_constructed_a_file_with_no_crew_table_is_not_turned_on() -> None:
 
 
 def test_constructed_a_nil_crew_table_is_not_turned_on() -> None:
-    nil = crewbook.CREW_VARIABLE.encode("ascii") + b" = nil\r\n"
+    nil = CREW_VARIABLE.encode("ascii") + b" = nil\r\n"
     assert crewbook.parse_book(account_file(nil)).state == "not_turned_on"
 
 
@@ -128,7 +129,7 @@ def test_constructed_an_unknown_schema_is_refused_with_its_number(schema: int) -
         crewbook.parse_book(data)
     assert str(caught.value) == (
         "This crew book was written by another version of the lab-addon (book version "
-        f"{schema}; this wowlab reads versions 1, 2, 3 and 4). Nothing was read; updating wowlab "
+        f"{schema}; this battlehoned reads versions 1, 2, 3 and 4). Nothing was read; updating battlehoned "
         "may "
         "read it."
     )
@@ -354,16 +355,16 @@ def test_constructed_crewbook_imports_no_network_module() -> None:
             imported.update(a.name for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module)
-            if node.module == "wowlab_core":
-                imported.update(f"wowlab_core.{a.name}" for a in node.names)
+            if node.module == "battlehoned":
+                imported.update(f"battlehoned.{a.name}" for a in node.names)
     assert not {m.split(".")[0] for m in imported} & _NETWORK
-    assert "wowlab_core.gamedata" not in imported
+    assert "battlehoned.gamedata" not in imported
     # In a fresh interpreter, importing it loads no network client.
     code = textwrap.dedent(
         """
         import sys
-        import wowlab_core.crewbook
-        print(sorted(m for m in ("wowlab_core.gamedata", "urllib.request", "http.client")
+        import battlehoned.crewbook
+        print(sorted(m for m in ("battlehoned.gamedata", "urllib.request", "http.client")
                      if m in sys.modules))
         """
     )

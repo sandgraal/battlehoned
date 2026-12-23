@@ -24,8 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import lookspage
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import lookspage
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "lab" / "core" / "tests"))

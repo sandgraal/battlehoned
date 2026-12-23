@@ -10,7 +10,7 @@ in it, and each doctor test checks the copy is unchanged afterwards (L1).
 
 What is pinned:
 
-- `wowlab doctor`, with and without `--redact`, as text and as `--json`,
+- `battlehoned doctor`, with and without `--redact`, as text and as `--json`,
   says of a crew book only whether it is on or off and how many players it
   keeps, or that it could not be read: no key, name, realm, guild, note or
   instance name, whether the book is in `WowLab.lua` or in the game's backup
@@ -33,7 +33,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, layout, profiles, snapshot
+from battlehoned import cli, crewbook, layout, profiles, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _casc_build import tree_state
 from _crew_build import (
     ACCOUNT,
+    CREW_VARIABLE,
     FLAVOR,
     GUILD,
     KEY_A,
@@ -169,8 +170,8 @@ class Env:
 
 @pytest.fixture
 def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., Env]]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -374,7 +375,7 @@ def _no_count() -> dict[str, Any]:
     return run
 
 
-BELIEVED = "the 22 fields wowlab has seen in a row"
+BELIEVED = "the 22 fields battlehoned has seen in a row"
 
 # Each case: the run after the winner, its state in `--json`, and the line
 # doctor gives it.
@@ -392,7 +393,7 @@ SECOND_RUNS: dict[str, tuple[Any, str, str]] = {
     "readable-unnamed-fields": (
         probe_run(rows=10, fields={"name": "string", "faction": "number", "zzNew": "number"}),
         "readable",
-        f"readable (10 players listed; names present, 2 of {BELIEVED}, and 1 more wowlab "
+        f"readable (10 players listed; names present, 2 of {BELIEVED}, and 1 more battlehoned "
         "does not name)",
     ),
     "readable-no-own-side": (
@@ -614,7 +615,7 @@ SV_REL = f"WTF/Account/{ACCOUNT}/SavedVariables"
 LAB_FILES = {f"{SV_REL}/WowLab.lua", f"{SV_REL}/WowLab.lua.bak"}
 
 
-def test_profile_presets_exclude_the_account_wowlab_lua_and_bak() -> None:
+def test_profile_presets_exclude_the_account_battlehoned_lua_and_bak() -> None:
     always = profiles.always_excluded()
     assert {"SavedVariables/WowLab.lua", "SavedVariables/WowLab.lua.bak"} <= set(always.account)
     for rel in LAB_FILES:
@@ -659,7 +660,7 @@ def test_constructed_a_saved_profile_holds_no_crew_book(make: Callable[..., Env]
     for rel in LAB_FILES:
         assert f"{FLAVOR}/{rel}".casefold() not in paths
     assert any(p.endswith(".lua") for p in paths), "the save took no SavedVariables at all"
-    marker = crewbook.CREW_VARIABLE.encode()
+    marker = CREW_VARIABLE.encode()
     hashes = [e.sha256 for e in manifest.entries if e.sha256]
     assert hashes, "the save stored no file"
     for sha in hashes:
@@ -685,5 +686,5 @@ def test_the_bug_report_warning_names_the_crew_book() -> None:
     text = BUG_TEMPLATE.read_text(encoding="utf-8")
     warning = text.split("- type: textarea", 1)[0]
     assert "crew book" in warning
-    assert "WowLab.lua.bak" in warning
+    assert "Battlehoned.lua.bak" in warning and "WowLab.lua.bak" in warning
     assert "It leaves the crew book out" in text

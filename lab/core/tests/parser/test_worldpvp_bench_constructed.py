@@ -8,7 +8,7 @@ reads it.
 The target: a log of 1 GB read in under 120 s, with Python's own
 allocations under 200 MB at their peak. The default suite reads a 16 MB
 log against a bound scaled from it; the 1 GB case runs only when
-`WOWLAB_BENCH_1GB=1` is set, since it writes 1 GB under the test's
+`BATTLEHONED_BENCH_1GB=1` is set, since it writes 1 GB under the test's
 temporary folder. Both are `serial`: they measure time.
 """
 
@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 from _world_lines import FOE_A, FOE_B, HEADER, REAL, ZONE, hits_you, you_hit
 
-from wowlab_core import worldpvp
+from battlehoned import worldpvp
 
 OWNERS: dict[str, str | None] = {"Player-9999-00000001": None}
 _START = datetime.datetime(2026, 4, 1, 2, 16, 31, tzinfo=datetime.UTC)  # written as -4
@@ -97,8 +97,8 @@ def test_constructed_a_16_mb_log_of_many_encounters_reads_within_the_bound(tmp_p
 @pytest.mark.serial
 @pytest.mark.parser
 def test_constructed_a_1_gb_log_reads_within_the_target(tmp_path: Path) -> None:
-    if os.environ.get("WOWLAB_BENCH_1GB") != "1":
-        pytest.skip("set WOWLAB_BENCH_1GB=1 to write and read a 1 GB log")
+    if os.environ.get("BATTLEHONED_BENCH_1GB") != "1":
+        pytest.skip("set BATTLEHONED_BENCH_1GB=1 to write and read a 1 GB log")
     path = tmp_path / "WoWCombatLog-040126_021630.txt"
     blocks = _write(path, 1 << 30)
     tracemalloc_free = time.perf_counter()

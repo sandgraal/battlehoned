@@ -5,7 +5,7 @@ there: the file is written whole beside itself, never inside an install,
 and every saved address is checked again when it is read, so a file
 edited by hand never puts another address on the page. The edited and
 damaged files are `constructed` (L8: there is no external format here;
-the file is wowlab's own).
+the file is battlehoned's own).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from _user_dirs import redirect_user_dirs
 
-from wowlab_core import links, linkstore
+from battlehoned import links, linkstore
 
 FT = "https://forevertwinking.com/armory/13-sandgraal-rizzen"
 BUILD = "https://forevertwinking.com/builds/dwhe4ngw2p"
@@ -98,7 +98,7 @@ def test_each_character_keeps_its_own() -> None:
         ("forevertwinking", "profile", BUILD),  # a build filed as a profile
         ("warcraftlogs", "report", FT),  # another site's address
         ("blizzard", "profile", "https://worldofwarcraft.blizzard.com/x"),
-        ("warcraftlogs", "report", WCL + "#fight=last"),  # not as wowlab keeps it
+        ("warcraftlogs", "report", WCL + "#fight=last"),  # not as battlehoned keeps it
     ],
     ids=lambda v: f"constructed: {v!r}",
 )
@@ -159,12 +159,12 @@ def test_the_store_is_never_inside_an_install_constructed(tmp_path: Path) -> Non
     root = tmp_path / "World of Warcraft"
     (root / "_forever_").mkdir(parents=True)
     (root / ".build.info").write_bytes(b"constructed\n")
-    inside = root / "_forever_" / "wowlab" / "links.json"
+    inside = root / "_forever_" / "battlehoned" / "links.json"
     with pytest.raises(linkstore.LinkStoreError, match="install"):
         linkstore.write(_saved(FT), inside)
     with pytest.raises(linkstore.LinkStoreError, match="install"):
         linkstore.read(inside)
-    assert not (root / "_forever_" / "wowlab").exists()
+    assert not (root / "_forever_" / "battlehoned").exists()
 
 
 def test_the_refusals_say_what_is_wrong(data: Path) -> None:
@@ -187,5 +187,5 @@ def test_the_refusals_say_what_is_wrong(data: Path) -> None:
     assert shown.characters == []
     assert [r.why for r in refused] == [
         "the address is a ForeverTwinking build address, not a profile address",
-        f"the address is not kept as wowlab keeps it (that would be {WCL})",
+        f"the address is not kept as battlehoned keeps it (that would be {WCL})",
     ]

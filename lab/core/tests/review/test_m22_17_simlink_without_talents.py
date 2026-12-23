@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import simlink
+from battlehoned import simlink
 
 EXPORT = json.loads(
     (

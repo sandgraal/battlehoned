@@ -1,7 +1,7 @@
 """No ticket id in a string the lab-addon stores or prints (M16-64).
 
 Every string literal in the addon's Lua sources, and every `## ` directive
-value of its TOC, is text the addon may store in `WowLab.lua` or print in
+value of its TOC, is text the addon may store in `Battlehoned.lua` or print in
 chat, where a player reads it. None may hold a ticket id (`M\\d\\d-\\d\\d`).
 Comments may keep them: the lexer drops comments before this check runs.
 
@@ -28,7 +28,7 @@ import pytest
 
 def _load_lexer() -> ModuleType:
     path = Path(__file__).with_name("test_lab_addon.py")
-    spec = importlib.util.spec_from_file_location("wowlab_m16_64_lab_addon_lexer", path)
+    spec = importlib.util.spec_from_file_location("battlehoned_m16_64_lab_addon_lexer", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # its dataclasses look their module up

@@ -1,12 +1,12 @@
 /**
- * The Commands page's form (M27-22): the fields of one `wowlab` command, read
+ * The Commands page's form (M27-22): the fields of one `battlehoned` command, read
  * from the generated `cli.json`, and the command line their values make. The
  * words are quoted by `shellquote.ts`, under its rules: an option's value
  * goes after `=`, and positional values go after `--`. Nothing here sends a
  * value anywhere.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import cli from "@/generated/cli.json";
 
 import { commandForms, type ShellForms } from "./shellquote";
@@ -26,7 +26,7 @@ export interface CliOption {
 }
 
 export interface CliCommand {
-  /** Its words after `wowlab`, space separated: "addons key set". */
+  /** Its words after `battlehoned`, space separated: "addons key set". */
   command: string;
   usage: string;
   help: string[];
@@ -143,12 +143,12 @@ export interface Built {
 }
 
 /**
- * The words of `wowlab …` for these values. A missing required value
+ * The words of `battlehoned …` for these values. A missing required value
  * stands as `<NAME>` and is named in `problems`, so it is never copied.
  */
 export function buildCommand(command: CliCommand, values: Values): Built {
   const { args, options } = fieldsOf(command);
-  const words = [...WOWLAB, ...command.command.split(" ")];
+  const words = [...BATTLEHONED, ...command.command.split(" ")];
   const problems: string[] = [];
   const read = (f: Field, needed: boolean): string[] => {
     const out = given(f, values);

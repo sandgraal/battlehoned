@@ -45,10 +45,10 @@ def _checker(tmp_path: Path, base: bool = False, **pages: str) -> cw.Checker:
         ("[x](jane.doe@gmail.com)", "link to a page that does not exist (target withheld)"),
         ("[x](Account/123456789)", "link to a page that does not exist (target withheld)"),
         ("[x](Home#jane.doe@gmail.com)", "link to an anchor that does not exist (anchor withheld)"),
-        ("`wowlab Account/123456789`", "unknown command (withheld)"),
+        ("`battlehoned Account/123456789`", "unknown command (withheld)"),
         (
-            "`wowlab doctor --jane.doe@gmail.com`",
-            "`wowlab doctor` has no such option (option withheld)",
+            "`battlehoned doctor --jane.doe@gmail.com`",
+            "`battlehoned doctor` has no such option (option withheld)",
         ),
     ],
 )
@@ -92,7 +92,7 @@ def test_constructed_a_host_with_personal_data_is_withheld(tmp_path: Path) -> No
 
 
 def test_constructed_exit_codes_tell_personal_data_apart(tmp_path: Path) -> None:
-    root = _build(tmp_path / "a", Extra="# Extra\n\n`wowlab nope`\n")
+    root = _build(tmp_path / "a", Extra="# Extra\n\n`battlehoned nope`\n")
     assert cw.main([str(root)]) == cw.EXIT_FAILURES
     root = _build(tmp_path / "b", Extra="# Extra\n\nWrite to jane@example.org.\n")
     assert cw.main([str(root)]) == cw.EXIT_PERSONAL
@@ -264,19 +264,19 @@ def test_constructed_look_alike_page_names_fail(tmp_path: Path, name: str) -> No
 @pytest.mark.parametrize(
     "line",
     [
-        "`uv run wowlab doctor && uv run wowlab snapshot`",
-        "`wowlab doctor; wowlab snapshot`",
-        "`wowlab doctor | wowlab snapshot`",
-        "```\nwowlab doctor || wowlab snapshot\n```",
+        "`uv run battlehoned doctor && uv run battlehoned snapshot`",
+        "`battlehoned doctor; battlehoned snapshot`",
+        "`battlehoned doctor | battlehoned snapshot`",
+        "```\nbattlehoned doctor || battlehoned snapshot\n```",
     ],
 )
 def test_constructed_every_command_on_a_line_is_checked(tmp_path: Path, line: str) -> None:
     checker = _checker(tmp_path, **{"Extra.md": f"# Extra\n\n{line}\n"})
-    assert any("unknown command `wowlab snapshot`" in str(f) for f in checker.failures)
+    assert any("unknown command `battlehoned snapshot`" in str(f) for f in checker.failures)
 
 
 def test_constructed_a_table_escaped_pipe_ends_the_command(tmp_path: Path) -> None:
-    page = "# Extra\n\n| `wowlab snap list --json \\| grep -v foo` | x |\n"
+    page = "# Extra\n\n| `battlehoned snap list --json \\| grep -v foo` | x |\n"
     checker = _checker(tmp_path, **{"Extra.md": page})
     assert [str(f) for f in checker.failures] == []
 

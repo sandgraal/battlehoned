@@ -1,7 +1,7 @@
 """Uncaught exceptions and click usage errors print escaped (M11-33).
 
 From the M11-30 security review (finding 3). Typer's pretty exceptions are
-off, and the `wowlab` console script (`wowlab_core.cli:app`) prints an
+off, and the `battlehoned` console script (`battlehoned.cli:app`) prints an
 exception nothing caught through `cli._excepthook`: Python's traceback, line
 by line through `_say_err`, with the message and each note on one line
 whatever they hold. A click usage error, whose message can hold the user's
@@ -12,10 +12,10 @@ and its traceback line by line the same way.
 Every input here is `constructed` (L8, hostile-input cases): an exception
 message holding a line feed followed by text that would pass for a line of
 the CLI's own output, U+202E, U+2028 and ESC sequences. The console-script
-tests run `cli.app()` in a child Python process, as the generated `wowlab`
+tests run `cli.app()` in a child Python process, as the generated `battlehoned`
 script does, with the function that fails replaced first. The child never
 reaches an install: the replaced function raises before anything is read,
-`WOWLAB_WOW_ROOT` points into `tmp_path` and the user data directory is
+`BATTLEHONED_WOW_ROOT` points into `tmp_path` and the user data directory is
 redirected there.
 
 Characters outside printable ASCII are spelled with `chr` so that none of
@@ -40,7 +40,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install
+from battlehoned import cli, guard, install
 
 LF = chr(0x0A)
 ESC = chr(0x1B)
@@ -52,11 +52,11 @@ LSEP = chr(0x2028)  # LINE SEPARATOR, Zl
 # CLI's own output, or reorder, retitle or clear the terminal, if it were
 # printed raw.
 MESSAGE = (
-    f"folder Evil{LF}wowlab: restored 1 file{RLO}elif.gnp{LSEP}wowlab: done"
+    f"folder Evil{LF}battlehoned: restored 1 file{RLO}elif.gnp{LSEP}battlehoned: done"
     f"{ESC}]0;owned{BEL}{ESC}[2J"
 )
 SHOWN = (
-    "folder Evil\\x0awowlab: restored 1 file\\xe2\\x80\\xaeelif.gnp\\xe2\\x80\\xa8wowlab: done"
+    "folder Evil\\x0abattlehoned: restored 1 file\\xe2\\x80\\xaeelif.gnp\\xe2\\x80\\xa8battlehoned: done"
     "\\x1b]0;owned\\x07\\x1b[2J"
 )
 
@@ -87,7 +87,7 @@ def _no_spoofed_line(text: str) -> bool:
     """No line of `text` starts with a part of `MESSAGE` that follows a line
     break or a separator in it."""
     return not any(
-        line.startswith(("wowlab: restored", "wowlab: done")) for line in text.split("\n")
+        line.startswith(("battlehoned: restored", "battlehoned: done")) for line in text.split("\n")
     )
 
 
@@ -101,7 +101,7 @@ def test_the_hostile_message_holds_what_the_ticket_names() -> None:
 # ─── the console script, end to end ─────────────────────────────────────────
 
 # Run in a child process as `python -c CHILD <where> <user data dir>`; the
-# generated `wowlab` script is `sys.exit(app())` with `sys.argv` set.
+# generated `battlehoned` script is `sys.exit(app())` with `sys.argv` set.
 CHILD = """
 import contextlib
 import sys
@@ -109,7 +109,7 @@ from pathlib import Path
 
 import platformdirs
 
-from wowlab_core import cli
+from battlehoned import cli
 
 where, userdata = sys.argv[1], Path(sys.argv[2])
 message = MESSAGE
@@ -161,7 +161,7 @@ elif where == "version-callback":
     args = ["--version"]
 else:
     raise SystemExit("unknown case " + where)
-sys.argv = ["wowlab", *args]
+sys.argv = ["battlehoned", *args]
 sys.exit(cli.app())
 """.replace("MESSAGE", ascii(MESSAGE))
 
@@ -172,7 +172,7 @@ WHERE = {
     "main-callback": [],
     # the same resource failing as the root context closes, after the
     # command has already printed its own one-line error
-    "main-callback-resource-exit": ["wowlab: constructed: no install is looked for"],
+    "main-callback-resource-exit": ["battlehoned: constructed: no install is looked for"],
     # the eager `--version` callback
     "version-callback": [],
 }
@@ -239,7 +239,7 @@ def test_the_app_installs_the_escaping_hook_constructed(monkeypatch: pytest.Monk
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
     monkeypatch.setattr(cli, "_discover", _raise_boom)
     with pytest.raises(RuntimeError):
-        cli.app(["install", "show"], prog_name="wowlab")
+        cli.app(["install", "show"], prog_name="battlehoned")
     assert sys.excepthook is cli._excepthook
     assert cli.app.pretty_exceptions_enable is False
 
@@ -250,7 +250,7 @@ def test_a_normal_exit_leaves_the_hook_alone(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
     for args, code in ((["--version"], 0), (["--bogus"], cli.EXIT_USAGE)):
         with pytest.raises(SystemExit) as exited:
-            cli.app(args, prog_name="wowlab")
+            cli.app(args, prog_name="battlehoned")
         assert exited.value.code == code
         assert sys.excepthook is sys.__excepthook__
 
@@ -268,7 +268,7 @@ def test_a_system_exit_with_a_text_code_is_one_escaped_line_constructed(
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
     monkeypatch.setattr(cli, "_discover", text_exit)
     with pytest.raises(SystemExit) as exited:
-        cli.app(["install", "show"], prog_name="wowlab")
+        cli.app(["install", "show"], prog_name="battlehoned")
     assert exited.value.code == cli.EXIT_ERROR
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -292,7 +292,7 @@ def test_ctrl_c_while_a_text_exit_code_prints_is_swallowed_constructed(
     monkeypatch.setattr(cli, "_discover", text_exit)
     monkeypatch.setattr(cli, "_say_err", interrupted)
     try:
-        cli.app(["install", "show"], prog_name="wowlab")
+        cli.app(["install", "show"], prog_name="battlehoned")
     except SystemExit as exited:
         assert exited.code == cli.EXIT_ERROR
     except BaseException as escaped:
@@ -314,7 +314,7 @@ def test_ctrl_c_before_click_runs_leaves_through_the_escaping_hook_constructed(
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
     monkeypatch.setattr(typer.main, "get_command", interrupted)
     with pytest.raises(KeyboardInterrupt):
-        cli.app(["--version"], prog_name="wowlab")
+        cli.app(["--version"], prog_name="battlehoned")
     assert sys.excepthook is cli._excepthook
 
 
@@ -450,7 +450,7 @@ import faulthandler
 import json
 import traceback
 
-from wowlab_core import cli
+from battlehoned import cli
 
 a, b = ValueError("a"), OSError("b")
 a.__context__, b.__context__ = b, a
@@ -554,7 +554,9 @@ def test_the_hook_falls_back_to_one_line_when_rendering_fails_constructed(
 
     monkeypatch.setattr(cli, "_traceback_lines", broken)
     exc = RuntimeError(MESSAGE)
-    assert _hook_output(exc, capsys) == ["wowlab: RuntimeError: its traceback could not be printed"]
+    assert _hook_output(exc, capsys) == [
+        "battlehoned: RuntimeError: its traceback could not be printed"
+    ]
 
 
 class _InterruptedError(Exception):
@@ -577,7 +579,7 @@ def test_the_hook_survives_ctrl_c_while_it_renders_constructed(
     original exception itself, raw; the hook prints one line instead."""
     exc = _caught(_raise_interrupted)
     assert _hook_output(exc, capsys) == [
-        "wowlab: _InterruptedError: its traceback could not be printed"
+        "battlehoned: _InterruptedError: its traceback could not be printed"
     ]
 
 
@@ -615,7 +617,7 @@ def test_the_hook_survives_two_ctrl_c_in_a_row_constructed(
 
     monkeypatch.setattr(cli, "_say_err", interrupted)
     _call_hook(_caught(_raise_interrupted))
-    assert calls == ["wowlab: _InterruptedError: its traceback could not be printed"]
+    assert calls == ["battlehoned: _InterruptedError: its traceback could not be printed"]
     assert capsys.readouterr() == ("", "")
 
 
@@ -720,19 +722,19 @@ def test_the_hook_prints_what_python_prints_when_nothing_needs_escaping(
     [
         pytest.param(
             ["--" + MESSAGE],
-            "Usage: wowlab [OPTIONS] COMMAND [ARGS]...",
+            "Usage: battlehoned [OPTIONS] COMMAND [ARGS]...",
             "Error: No such option: --" + SHOWN,
             id="constructed-root-option",
         ),
         pytest.param(
             ["sv", "list", "--" + MESSAGE],
-            "Usage: wowlab sv list [OPTIONS]",
+            "Usage: battlehoned sv list [OPTIONS]",
             "Error: No such option: --" + SHOWN,
             id="constructed-subcommand-option",
         ),
         pytest.param(
             ["explain", "a", MESSAGE],
-            "Usage: wowlab explain [OPTIONS] {path}",
+            "Usage: battlehoned explain [OPTIONS] {path}",
             f"Error: Got unexpected extra argument(s) ({SHOWN})",
             id="constructed-extra-argument",
         ),
@@ -761,25 +763,25 @@ def test_a_usage_error_prints_the_users_argument_escaped_constructed(
     [
         pytest.param(
             ["--bogus"],
-            "Usage: wowlab [OPTIONS] COMMAND [ARGS]...\nTry 'wowlab --help' for help.\n\n"
+            "Usage: battlehoned [OPTIONS] COMMAND [ARGS]...\nTry 'battlehoned --help' for help.\n\n"
             "Error: No such option: --bogus\n",
             id="unknown-option",
         ),
         pytest.param(
             ["tre"],
-            "Usage: wowlab [OPTIONS] COMMAND [ARGS]...\nTry 'wowlab --help' for help.\n\n"
+            "Usage: battlehoned [OPTIONS] COMMAND [ARGS]...\nTry 'battlehoned --help' for help.\n\n"
             "Error: No such command 'tre'. Did you mean 'tree'?\n",
             id="unknown-command",
         ),
         pytest.param(
             ["explain"],
-            "Usage: wowlab explain [OPTIONS] {path}\nTry 'wowlab explain --help' for help.\n\n"
+            "Usage: battlehoned explain [OPTIONS] {path}\nTry 'battlehoned explain --help' for help.\n\n"
             "Error: Missing argument 'path'.\n",
             id="missing-argument",
         ),
         pytest.param(
             ["log", "tail", "-n", "x"],
-            "Usage: wowlab log tail [OPTIONS]\nTry 'wowlab log tail --help' for help.\n\n"
+            "Usage: battlehoned log tail [OPTIONS]\nTry 'battlehoned log tail --help' for help.\n\n"
             "Error: Invalid value for '--lines' / '-n': 'x' is not a valid int range.\n",
             id="bad-value",
         ),
@@ -833,7 +835,7 @@ def test_a_click_error_as_the_root_context_closes_is_escaped_constructed(
     assert result.stdout == ""
     assert _lines_are_safe(result.stderr), _unsafe(result.stderr)
     assert result.stderr.split("\n") == [
-        "wowlab: constructed: no install is looked for",
+        "battlehoned: constructed: no install is looked for",
         f"Error: Invalid value: {SHOWN}",
         "",
     ]
@@ -845,7 +847,7 @@ def test_a_click_error_as_the_root_context_closes_is_escaped_constructed(
 @contextlib.contextmanager
 def _library_log(capsys: pytest.CaptureFixture[str]) -> Iterator[None]:
     capsys.readouterr()
-    library = logging.getLogger("wowlab_core")
+    library = logging.getLogger("battlehoned")
     before = (list(library.handlers), library.propagate)
     with cli._library_log_on_stderr():
         yield
@@ -868,7 +870,7 @@ def test_a_logged_traceback_prints_line_by_line_escaped_constructed(
     assert _lines_are_safe(captured.err), _unsafe(captured.err)
     assert _no_spoofed_line(captured.err), captured.err
     lines = captured.err.split("\n")
-    assert lines[:2] == [f"wowlab: could not record the rollback of {SHOWN}", TRACEBACK]
+    assert lines[:2] == [f"battlehoned: could not record the rollback of {SHOWN}", TRACEBACK]
     assert lines[-2:] == [f"OSError: {SHOWN}", ""]
 
 
@@ -881,7 +883,7 @@ def test_a_logged_stack_prints_line_by_line_escaped_constructed(
     assert _lines_are_safe(captured.err), _unsafe(captured.err)
     lines = captured.err.split("\n")
     assert lines[:2] == [
-        f"wowlab: leftover temp file left in place: {SHOWN}",
+        f"battlehoned: leftover temp file left in place: {SHOWN}",
         "Stack (most recent call last):",
     ]
 
@@ -891,7 +893,7 @@ def test_a_log_record_without_a_traceback_is_one_line_constructed(
 ) -> None:
     with _library_log(capsys):
         guard._log.error("rollback of %r did not finish: %s", "x", MESSAGE)
-    assert capsys.readouterr().err == f"wowlab: rollback of 'x' did not finish: {SHOWN}\n"
+    assert capsys.readouterr().err == f"battlehoned: rollback of 'x' did not finish: {SHOWN}\n"
 
 
 def _logged(capsys: pytest.CaptureFixture[str], exc: BaseException) -> list[str]:
@@ -909,7 +911,7 @@ def _logged(capsys: pytest.CaptureFixture[str], exc: BaseException) -> list[str]
     assert _no_spoofed_line(captured.err), captured.err
     assert "Logging error" not in captured.err
     lines = captured.err.split("\n")
-    assert lines[0] == f"wowlab: could not record the rollback of {SHOWN}"
+    assert lines[0] == f"battlehoned: could not record the rollback of {SHOWN}"
     assert lines[-1] == ""
     return lines[:-1]
 
@@ -958,8 +960,8 @@ def test_a_logged_traceback_that_cannot_be_rendered_is_one_line_constructed(
 
     monkeypatch.setattr(cli, "_traceback_lines", broken)
     assert _logged(capsys, OSError(MESSAGE)) == [
-        f"wowlab: could not record the rollback of {SHOWN}",
-        "wowlab: OSError: its traceback could not be printed",
+        f"battlehoned: could not record the rollback of {SHOWN}",
+        "battlehoned: OSError: its traceback could not be printed",
     ]
 
 
@@ -972,5 +974,5 @@ def test_a_record_that_cannot_be_formatted_is_one_escaped_line_constructed(
     with _library_log(capsys):
         guard._log.error("%s and %s", MESSAGE)  # one argument for two fields
     assert capsys.readouterr().err == (
-        "wowlab: a log record could not be printed (ERROR, wowlab_core.guard)\n"
+        "battlehoned: a log record could not be printed (ERROR, battlehoned.guard)\n"
     )

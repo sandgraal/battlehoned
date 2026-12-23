@@ -117,7 +117,7 @@ test("the coach's findings, each fix added to the changes", async ({ page }, inf
   await expect(page.getByTestId("change-list")).toContainText("Unbind F");
   await expect(page.getByTestId("change-list")).toContainText("Bind V to Action Bar 3 (bottom right) button 2");
   await expect(page.getByTestId("key-V")).toHaveClass(/changed/);
-  await expect(page.getByTestId("command-apply")).toHaveText("wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+  await expect(page.getByTestId("command-apply")).toHaveText("battlehoned binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
   await shot(page, "coach", info.project.name);
 });
 
@@ -143,7 +143,7 @@ test("bind, unbind and swap build a proposal file to download", async ({ page },
   // signed-in player (M26-16); signed out, the file and the commands remain.
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toMatch(/\bM\d+-\d+\b/);
-  await expect(page.getByTestId("command-check")).toHaveText("wowlab char proposal --file Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+  await expect(page.getByTestId("command-check")).toHaveText("battlehoned char proposal --file Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
   expect(download.suggestedFilename()).toBe("Sandgraal-Rizzen-keybinds.toml");
@@ -186,7 +186,7 @@ test("macro edits, a new macro and a removal from the no-bar list", async ({ pag
 
   await expect(page.getByTestId("change")).toHaveCount(3);
   // Macros alone are macros fix's.
-  await expect(page.getByTestId("command-apply")).toHaveText("wowlab macros fix --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
+  await expect(page.getByTestId("command-apply")).toHaveText("battlehoned macros fix --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
   const text = readFileSync(await download.path(), "utf8");
   expect(text).toContain('op = "macro set"\nscope = "character"\nid = "0100000000000001"\nbody = "#showtooltip Fear\\n/cast Fear"');

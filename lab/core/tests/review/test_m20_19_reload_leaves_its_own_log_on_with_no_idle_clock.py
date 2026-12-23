@@ -14,7 +14,7 @@ reuses the old session's stub client with its timer list, so the old idle
 timer still fires there and the gap does not show.
 
 The same root cause (an idle timer that finds the time not yet up arms no
-other) shows without a /reload: `/wowlab combatlog idle 30` typed a minute
+other) shows without a /reload: `/battlehoned combatlog idle 30` typed a minute
 after the log went on. The 10-minute timer fires, `readBack` takes 30, the
 idle check finds 10 < 30 and returns, and nothing is armed again: the log
 stays on for hours with no combat.
@@ -83,6 +83,6 @@ def test_a_longer_idle_time_set_mid_session_still_idles_off() -> None:
     s = m.Switch(m.Client())
     s.login()
     s.advance(60)
-    s.state["idle_minutes"] = 30  # /wowlab combatlog idle 30 (ns.CombatLogIdle)
+    s.state["idle_minutes"] = 30  # /battlehoned combatlog idle 30 (ns.CombatLogIdle)
     s.advance(5 * 3600)  # five hours, no combat
     assert s.c.log is False, "the addon's own log stayed on five hours with no combat"

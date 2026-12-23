@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "387d48df94bc7e47",
+  "schema_version": "287900355b1c577b",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/macros-cache.txt",
@@ -65,7 +65,7 @@
     ],
     "unknown_lines": 0,
     "notes": [
-      "(the server can replace this file at login when macro sync is on; see wowlab doctor)"
+      "(the server can replace this file at login when macro sync is on; see battlehoned doctor)"
     ]
   }
 }

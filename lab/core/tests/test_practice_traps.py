@@ -1,5 +1,5 @@
 """The combat-log traps of Sparxx947/gse-makrowerkstatt (MIT), as graders of
-wowlab's log reader (M22-20).
+battlehoned's log reader (M22-20).
 
 Source: the headers of `werkzeug/puppe-messen.py`, `log-casts.py` and
 `log-sequenz.py` at commit c60d296 (read 2026-11-23; cited, not vendored).
@@ -25,8 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, practice
-from wowlab_core.combatlog import Record
+from battlehoned import combatlog, practice
+from battlehoned.combatlog import Record
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-71037" / "forever" / "Logs" / "WoWCombatLog-053126_104937.txt"

@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 runner = CliRunner()
 

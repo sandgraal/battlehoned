@@ -1,4 +1,4 @@
-"""`wowlab char link set|list|forget` and `char gear`'s `saved_links` (M21-03).
+"""`battlehoned char link set|list|forget` and `char gear`'s `saved_links` (M21-03).
 
 On the Forever launch client's capture (`macos-70888/`, flavor folder
 `_forever_` as its provenance row names it, one character
@@ -6,7 +6,7 @@ On the Forever launch client's capture (`macos-70888/`, flavor folder
 redirected there. The addresses are the owner's two recorded
 ForeverTwinking examples (M21-O1) and a Warcraft Logs report address of the
 ticket's shape (its code made for the test). Every case checks that the
-install's bytes are unchanged (L1): only wowlab's own `links.json` is
+install's bytes are unchanged (L1): only battlehoned's own `links.json` is
 written. Hostile pastes are `constructed`.
 """
 
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_forever_"  # macos-70888's provenance row; tests may name it (L6)
@@ -37,10 +37,10 @@ runner = CliRunner()
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     wow = tmp_path / "World of Warcraft"
     wow.mkdir()
@@ -60,7 +60,7 @@ def _state(root: Path) -> dict[str, str]:
 
 
 def _store(tmp_path: Path) -> Path:
-    return tmp_path / "userdata" / "wowlab" / "links.json"
+    return tmp_path / "userdata" / "battlehoned" / "links.json"
 
 
 def run(*args: str, stdin: str | None = None) -> Any:
@@ -77,7 +77,7 @@ def _set(url: str, *extra: str) -> Any:
     return ok("char", "link", "set", url, "--character", "Sandgraal-Rizzen", "--yes", *extra)
 
 
-def test_set_list_and_forget_change_only_wowlabs_own_file(root: Path, tmp_path: Path) -> None:
+def test_set_list_and_forget_change_only_battlehoneds_own_file(root: Path, tmp_path: Path) -> None:
     before = _state(root)
     _set(FT)
     _set(BUILD)

@@ -1,4 +1,4 @@
-"""Graders for the `wowlab_core.luadata` serializer against the real
+"""Graders for the `battlehoned.luadata` serializer against the real
 SavedVariables captures (M10-12T; L1, L3, L4, L6, L8).
 
 Written before the serializer exists, from `docs/LAB_PLAN.md` §6.4
@@ -919,7 +919,7 @@ _CHILD = """
 import locale, pickle, sys
 locale.setlocale(locale.LC_ALL, sys.argv[3])
 assert locale.localeconv()["decimal_point"] != "."
-from wowlab_core import luadata
+from battlehoned import luadata
 with open(sys.argv[1], "rb") as handle:
     cases = pickle.load(handle)
 out = [luadata.serialize(doc, target=t, lab_written=w) for doc, t, w in cases]

@@ -34,8 +34,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, firstrun, guard, install, layout, profiles, snapshot
-from wowlab_core.snapshot import SnapshotStore, kind_of, manifest_bytes, resolve_reference
+from battlehoned import cli, firstrun, guard, install, layout, profiles, snapshot
+from battlehoned.snapshot import SnapshotStore, kind_of, manifest_bytes, resolve_reference
 
 CONFIG = "WTF/Config.wtf"
 

@@ -6,7 +6,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 ## The plan
 
-**The goal:** the owner and their friends use Battlehoned (wowlab until the rename), and a friend can join from a link without help.
+**The goal:** the owner and their friends use Battlehoned (battlehoned until the rename), and a friend can join from a link without help.
 
 **What it is for:** becoming as powerful as you can throughout your adventure in Forever: seeing how your gear compares with the best for your level, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
@@ -20,7 +20,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Setup in one command | One line to paste, plain questions, done | M30-02, M30-03, M30-09 |
 | The companion sends everything you chose | Gear and reports stay fresh with no typing | M30-10 |
 | Windows works | The first friend can join | M30-11 |
-| Tests cannot touch real settings | wowlab is safe to work on | M30-12 |
+| Tests cannot touch real settings | battlehoned is safe to work on | M30-12 |
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13 |
 | Readiness for every class | Gear help for more than warlocks | M26-31 |
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08, done |

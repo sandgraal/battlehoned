@@ -1,6 +1,6 @@
 /**
- * Your deaths, from the synced `wowlab log practice` report, set against the
- * spells your synced `wowlab char spells` report puts on your bars or keys
+ * Your deaths, from the synced `battlehoned log practice` report, set against the
+ * spells your synced `battlehoned char spells` report puts on your bars or keys
  * (M28-14). For each death: what you cast in the fight before it, what you
  * tried that did not go off and why (as the game wrote it), the debuffs put
  * on you, what hit last, and the spells on your bars you did not use in it.

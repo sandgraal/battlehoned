@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import pathfacts
+from battlehoned import pathfacts
 
 NTFS_LIKE = {"case": True, "normalization": False}
 

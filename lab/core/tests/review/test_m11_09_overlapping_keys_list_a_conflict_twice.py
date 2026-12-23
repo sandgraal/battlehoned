@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 BASE = b'\nA = {\n["p"] = {\n["x"] = 1,\n},\n}\n'
 OURS = b'\nA = {\n["p"] = {\n["x"] = 2,\n},\n}\n'

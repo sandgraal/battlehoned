@@ -4,9 +4,9 @@ game folder at all. Round 1 looks for it to list addresses kept for a
 character folder that is gone, and means to say nothing about them when no
 game folder is found (`except CliError: inst = None`). But `_discover`
 calls `install.discover`, which raises `install.InstallNotFoundError` (a
-`WowlabError`, not a `CliError`), so the whole listing fails.
+`BattlehonedError`, not a `CliError`), so the whole listing fails.
 
-Constructed (L8): no `WOWLAB_WOW_ROOT`, and the default search locations
+Constructed (L8): no `BATTLEHONED_WOW_ROOT`, and the default search locations
 replaced by none, so nothing on this machine is looked at. The positive
 control is the same listing with the capture copy named as the root.
 """
@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_forever_"  # macos-70888's provenance row; tests may name it (L6)
@@ -30,10 +30,10 @@ FT = "https://forevertwinking.com/armory/13-sandgraal-rizzen"
 
 @pytest.fixture
 def saved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     wow = tmp_path / "World of Warcraft"
     wow.mkdir()

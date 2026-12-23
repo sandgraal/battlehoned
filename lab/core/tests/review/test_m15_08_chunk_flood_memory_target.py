@@ -17,7 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 from _m2_build import chunked, md20
 
-from wowlab_core import m2
+from battlehoned import m2
 
 FLOOD = b"ABCD\0\0\0\0" * (1_000_000 // 8)
 

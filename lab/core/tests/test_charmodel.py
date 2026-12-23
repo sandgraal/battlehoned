@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import charmodel, labaddon, renderplan
+from battlehoned import charmodel, labaddon, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -234,7 +234,7 @@ def test_a_texture_that_is_not_a_blp_is_left_out_constructed() -> None:
     source.files[cb.TXID_FILE] = b"not a texture"
     built = charmodel.build(plan, source)
     gone = {f.file_data_id: f for f in built.left_out}
-    assert "not a texture wowlab reads" in gone[cb.TXID_FILE].reason
+    assert "not a texture battlehoned reads" in gone[cb.TXID_FILE].reason
     assert (gone[cb.TXID_FILE].state, gone[cb.TXID_FILE].words) == (
         "unreadable",
         "could not be read",
@@ -441,7 +441,7 @@ def test_a_model_naming_65_textures_holds_64_and_decodes_no_more_constructed(
     calls = _counting_decode(monkeypatch)
     built = charmodel.build(plan, source, work_canvases=0)
     assert built.facts.images == charmodel.MAX_IMAGES == len(calls)
-    capped = [f for f in built.left_out if "more pictures than wowlab draws" in f.reason]
+    capped = [f for f in built.left_out if "more pictures than battlehoned draws" in f.reason]
     assert capped and all(f.file_data_id >= 9_000_000 for f in capped)
     assert all(f.file_data_id not in source.reads for f in capped)
     assert built.models[1].placed  # the model is drawn, its extra parts grey
@@ -453,7 +453,7 @@ def test_a_byte_total_at_the_cap_decodes_nothing_constructed(
     plan, source = _one_item(10, 9_100_000)
     monkeypatch.setattr(charmodel, "MAX_SCENE_BYTES", 0)
     calls = _counting_decode(monkeypatch)
-    with pytest.raises(charmodel.BodyNotDrawnError, match="larger than wowlab writes"):
+    with pytest.raises(charmodel.BodyNotDrawnError, match="larger than battlehoned writes"):
         charmodel.build(plan, source, work_canvases=0)
     assert calls == []
 
@@ -486,7 +486,7 @@ def test_decoded_pixels_past_the_cap_are_not_decoded_constructed(
     calls = _counting_decode(monkeypatch)
     built = charmodel.build(plan, source, work_canvases=0)
     assert len(calls) == 5
-    assert any("larger in total than wowlab decodes" in f.reason for f in built.left_out)
+    assert any("larger in total than battlehoned decodes" in f.reason for f in built.left_out)
 
 
 def test_once_the_pixel_cap_is_reached_no_texture_is_read_constructed(
@@ -499,11 +499,11 @@ def test_once_the_pixel_cap_is_reached_no_texture_is_read_constructed(
     texture_reads = [r for r in source.reads if r >= 9_400_000]
     # The five that fit, then the one whose header passes the cap; no more.
     assert len(texture_reads) <= 6
-    assert any("larger in total than wowlab decodes" in f.reason for f in built.left_out)
+    assert any("larger in total than battlehoned decodes" in f.reason for f in built.left_out)
 
 
 def test_bad_textures_count_against_the_read_cap_constructed() -> None:
-    """S5: 300 files that are not textures wowlab reads: each read attempt
+    """S5: 300 files that are not textures battlehoned reads: each read attempt
     counts, and reading stops at `MAX_TEXTURE_READS`."""
     plan, source = _one_item(300, 9_500_000)
     for fdid in range(9_500_000, 9_500_300):
@@ -513,5 +513,5 @@ def test_bad_textures_count_against_the_read_cap_constructed() -> None:
     other_reads = [r for r in source.reads if r < 9_500_000]
     assert len(texture_reads) + len(other_reads) >= charmodel.MAX_TEXTURE_READS
     assert len(texture_reads) <= charmodel.MAX_TEXTURE_READS
-    assert any("names more pictures than wowlab reads" in f.reason for f in built.left_out)
+    assert any("names more pictures than battlehoned reads" in f.reason for f in built.left_out)
     assert built.models[1].placed  # drawn grey

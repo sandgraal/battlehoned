@@ -1,5 +1,5 @@
 # Probe from review of m30/02-setup-followups; reproduces the setup "short list of everything" naming the report "char twink"
-"""Constructed: the short readable list `wowlab setup` prints before "Send
+"""Constructed: the short readable list `battlehoned setup` prints before "Send
 this?" (answer yes to "Show a short list of everything first?") names each
 report by its stored kind, so a player reads "char twink" during setup. The
 branch's item 1 asks for no "twink" in anything a player reads during setup,
@@ -10,8 +10,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from wowlab_core import syncpacket
-from wowlab_core.cli import _cmd_sync
+from battlehoned import syncpacket
+from battlehoned.cli import _cmd_sync
 
 
 def _packets(kind: str) -> list[Any]:

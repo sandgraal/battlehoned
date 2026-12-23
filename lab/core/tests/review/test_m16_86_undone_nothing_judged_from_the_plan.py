@@ -1,9 +1,9 @@
 # Probe from review of m16/86-undo-plan-rollback; reproduces "Undone; no file needed changing" printed after an undo that changed a file, because it is judged from the plan shown before the prompt
-"""`undo` says "Undone; no file needed changing ... nothing for `wowlab undo`
+"""`undo` says "Undone; no file needed changing ... nothing for `battlehoned undo`
 to reverse" when the plan it showed held the no-change line. The plan is
 made before the prompt; the undo runs after it. A journaled file the client
 rewrites while the player reads the plan is put back by the undo, so a file
-did change and a second `wowlab undo` does reverse it, yet the message says
+did change and a second `battlehoned undo` does reverse it, yet the message says
 otherwise and the next-login note is left out. The undo's own journal record
 says what it changed.
 
@@ -34,7 +34,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install
+from battlehoned import cli, guard, install
 
 NOTHING_DONE = "Undone; no file needed changing."
 

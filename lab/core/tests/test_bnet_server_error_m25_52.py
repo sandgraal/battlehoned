@@ -24,7 +24,7 @@ import test_bnet as recorded
 import test_cli_blizzard as cli_tests
 from test_bnet import CLIENT_ID, SECRET, TOKEN, creds
 
-from wowlab_core import bnet
+from battlehoned import bnet
 
 # Fixtures, shared: every socket refused and the user folders redirected
 # (both autouse), the install copied, and the game of its client version.

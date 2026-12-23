@@ -8,10 +8,10 @@ the change must keep.
 
 Where the expectations come from:
 
-- `docs/LAB_PLAN.md` §6.11: `wowlab sv dump FILE [--json] [--path
+- `docs/LAB_PLAN.md` §6.11: `battlehoned sv dump FILE [--json] [--path
   'Var.key[3].name']`.
 - §13.4 and its M11-09T rulings: `--key SRC=DST`, "`SRC` and `DST` are paths
-  in `sv dump --path` syntax"; "Paths are spelled as `wowlab sv dump`
+  in `sv dump --path` syntax"; "Paths are spelled as `battlehoned sv dump`
   prints them: `WowLabCharDB["probe"]["loads"]`, with `[n]` for a number key
   or a positional entry"; `SvMergeReport` lists `conflicts`, `absent` and
   `taken`, each with a `path`.
@@ -81,7 +81,7 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import luadata
+from battlehoned import luadata
 
 ACCT = f"WTF/Account/{ACCOUNT}"
 CHAR_A = "Labchard-Labrealmg"  # the target (--into), M11-03

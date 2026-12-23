@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import keymap, wtfconfig
+from battlehoned import keymap, wtfconfig
 
 FILE = (
     b"bind 1 SPELL Fireball\n"

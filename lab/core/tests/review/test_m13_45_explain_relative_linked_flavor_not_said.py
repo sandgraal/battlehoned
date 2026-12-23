@@ -4,7 +4,7 @@
 not-taken line. On the ticket's own acceptance install (a symlinked flavor
 folder with a real one beside it), the relative spelling the ticket uses is
 judged inside the one real flavor (`judged = in_flavor`, M13-29), so the
-verdict is "wowlab does not know what this file is", `verdict.link` is
+verdict is "battlehoned does not know what this file is", `verdict.link` is
 false, `not_taken` is absent, and the text is main's "no file-map row:
 no file-map row matches". Only the absolute spelling (the one
 `test_not_taken.py` covers) gets the M13-45 words.
@@ -26,7 +26,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 CAPTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder (L6: tests may name it)
@@ -38,7 +38,9 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import platformdirs
 
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "wowlab")
+    monkeypatch.setattr(
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "battlehoned"
+    )
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)  # outside the install: a relative PATH is read in it
 

@@ -4,13 +4,13 @@ File: WTF/Account/90000001#6/1/Dangling-Participle/SavedVariables/WowLab.lua
 Written: <local time> (the file's modification time: the character as of that save)
 Region: not known: the portal setting in WTF/Config.wtf is "test", not one of us, eu, kr, tw, cn
 Profile links: none (the character's region is not known)
-Talents on WoW Forever Builds: no link: the game's talent tables for 1.60.1.70450 are not downloaded; run wowlab db2 fetch <table> --build 1.60.1.70450 for each of "TraitNode", "TraitNodeGroup" and "TraitNodeGroupXTraitNode"
+Talents on WoW Forever Builds: no link: the game's talent tables for 1.60.1.70450 are not downloaded; run battlehoned db2 fetch <table> --build 1.60.1.70450 for each of "TraitNode", "TraitNodeGroup" and "TraitNodeGroupXTraitNode"
 Level: 10
 Class: MAGE (class id 8)
 Race: race id 2
 Spec: spec id 1482 (index 1, from C_SpecializationInfo)
 As of your last logout or /reload (<local time>):
-  Rested XP: not recorded (no file wowlab reads records rested XP)
+  Rested XP: not recorded (no file battlehoned reads records rested XP)
   Bags: not recorded (Syndicator lists no character of this name)
   skill line 197: 7, 68 to this rank's cap of 75
   skill line 393: 85, 65 to this rank's cap of 150
@@ -54,9 +54,9 @@ Notes:
     documentation, not yet confirmed on Forever).
   - Spec is the client's specialization, not the talent points spent.
   - To use your own slot names or quality words, put the values to change in
-    ~/userconfig/wowlab/gear_slots.toml (create the folder if it is missing); a
-    value there replaces the shipped one.
-  - WowLab.lua is written at logout, /reload or a clean exit (a crash writes
-    nothing): this is the character as of that save, not the session in
-    progress.
+    ~/userconfig/battlehoned/gear_slots.toml (create the folder if it is
+    missing); a value there replaces the shipped one.
+  - The addon's saved file is written at logout, /reload or a clean exit (a
+    crash writes nothing): this is the character as of that save, not the
+    session in progress.
   - The addon records no time; the time shown is the file's modification time.

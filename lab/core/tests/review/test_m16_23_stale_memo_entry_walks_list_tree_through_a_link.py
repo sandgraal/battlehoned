@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import guard
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import guard
+from battlehoned.snapshot import SnapshotStore
 
 
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")

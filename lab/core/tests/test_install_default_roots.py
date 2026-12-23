@@ -19,8 +19,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
-from wowlab_core.install import (
+from battlehoned import cli, install
+from battlehoned.install import (
     InstallNotFoundError,
     NotAnInstallError,
     default_roots,
@@ -363,22 +363,22 @@ def test_not_found_notes_list_every_location_in_order_then_the_two_commands(
         "to name the install, use the folder that holds .build.info (not one of the _..._ "
         "folders inside it), for one command or for every command in this terminal window:",
         '  --root "<path>"',
-        '  export WOWLAB_WOW_ROOT="<path>"',
+        '  export BATTLEHONED_WOW_ROOT="<path>"',
     ]
 
 
 def test_the_variable_lines_are_cmd_and_powershell_on_windows_and_export_elsewhere() -> None:
     assert name_the_install_lines("win32")[-2:] == (
-        "  cmd: set WOWLAB_WOW_ROOT=<path>",
-        '  PowerShell: $env:WOWLAB_WOW_ROOT = "<path>"',
+        "  cmd: set BATTLEHONED_WOW_ROOT=<path>",
+        '  PowerShell: $env:BATTLEHONED_WOW_ROOT = "<path>"',
     )
-    assert name_the_install_lines("darwin")[-1] == '  export WOWLAB_WOW_ROOT="<path>"'
-    assert name_the_install_lines("linux")[-1] == '  export WOWLAB_WOW_ROOT="<path>"'
+    assert name_the_install_lines("darwin")[-1] == '  export BATTLEHONED_WOW_ROOT="<path>"'
+    assert name_the_install_lines("linux")[-1] == '  export BATTLEHONED_WOW_ROOT="<path>"'
     error = InstallNotFoundError([], platform="win32")
     assert error.__notes__[-3:] == [
         '  --root "<path>"',
-        "  cmd: set WOWLAB_WOW_ROOT=<path>",
-        '  PowerShell: $env:WOWLAB_WOW_ROOT = "<path>"',
+        "  cmd: set BATTLEHONED_WOW_ROOT=<path>",
+        '  PowerShell: $env:BATTLEHONED_WOW_ROOT = "<path>"',
     ]
 
 
@@ -397,14 +397,14 @@ def test_cli_prints_the_error_then_every_location_then_the_commands_constructed(
 
     assert result.exit_code == cli.EXIT_ERROR
     assert result.stderr.splitlines() == [
-        "wowlab: no WoW install found in the folders wowlab searches (2 checked, listed "
-        "below); name the install as shown at the end (wowlab doctor says more)",
+        "battlehoned: no WoW install found in the folders battlehoned searches (2 checked, listed "
+        "below); name the install as shown at the end (battlehoned doctor says more)",
         f"searched, no install there: {first}",
         f"searched, no install there: {second}",
         "to name the install, use the folder that holds .build.info (not one of the _..._ "
         "folders inside it), for one command or for every command in this terminal window:",
         '  --root "<path>"',
-        '  export WOWLAB_WOW_ROOT="<path>"',
+        '  export BATTLEHONED_WOW_ROOT="<path>"',
     ]
 
 
@@ -439,7 +439,7 @@ def test_without_root_the_naming_lines_offer_only_the_variable() -> None:
     assert lines == (
         "to name the install, use the folder that holds .build.info (not one of the _..._ "
         "folders inside it), for every command in this terminal window:",
-        '  export WOWLAB_WOW_ROOT="<path>"',
+        '  export BATTLEHONED_WOW_ROOT="<path>"',
     )
     assert '  --root "<path>"' not in name_the_install_lines("win32", root=False)
 
@@ -454,7 +454,7 @@ def test_json_error_report_carries_the_listed_locations_constructed(
     monkeypatch.setattr(install, "default_roots", lambda **k: (absent,))
     result = CliRunner().invoke(cli.app, ["install", "show", "--json"])
     report = cli.ErrorReport.model_validate_json(result.stdout)
-    assert report.message.startswith("no WoW install found in the folders wowlab searches")
+    assert report.message.startswith("no WoW install found in the folders battlehoned searches")
     assert report.notes == [
         f"searched, no install there: {absent}",
         *name_the_install_lines("darwin"),

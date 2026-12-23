@@ -1,4 +1,4 @@
-"""`wowlab doctor --redact` (M13-09, docs/LAB_PLAN.md §15.2, ADR-0031).
+"""`battlehoned doctor --redact` (M13-09, docs/LAB_PLAN.md §15.2, ADR-0031).
 
 The install is the committed capture (`fixtures/macos/`) copied into a fake
 home folder inside `tmp_path`, `<tmp>/Users/Jaina Proudmoore/Games/World of
@@ -48,7 +48,7 @@ from test_cli import (
     run,
 )
 
-from wowlab_core import cli, doctorredact, firstrun, guard, install, redact, snapshot
+from battlehoned import cli, doctorredact, firstrun, guard, install, redact, snapshot
 
 PLANTED_ACCOUNT = "PROUDMOORE1"
 PLANTED_REALM = "Area 52"
@@ -119,7 +119,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture(autouse=True)
 def user_data(home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The user data directory under the fake home, as on a real machine."""
-    data = home / "Library" / "Application Support" / "wowlab"
+    data = home / "Library" / "Application Support" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     return data
 
@@ -303,7 +303,7 @@ def test_constructed_library_log_lines_are_redacted(
     real = cli._store_report
 
     def logging_store_report() -> Any:
-        logging.getLogger("wowlab_core.snapshot").warning(
+        logging.getLogger("battlehoned.snapshot").warning(
             "skipped %s under %s", PLANTED_CHARACTER, home
         )
         return real()
@@ -359,7 +359,7 @@ def test_constructed_log_tracebacks_and_warnings_are_redacted(
         try:
             raise OSError(f"cannot open {home}/{PLANTED_CHARACTER}")
         except OSError:
-            logging.getLogger("wowlab_core.snapshot").warning(
+            logging.getLogger("battlehoned.snapshot").warning(
                 "store trouble", exc_info=True, stack_info=True
             )
         warnings.warn(f"{PLANTED_CHARACTER} under {home}", UserWarning, stacklevel=1)
@@ -382,7 +382,7 @@ def test_constructed_log_tracebacks_and_warnings_are_redacted(
 
 # ─── the first run is skipped under --redact (conductor decision, M13-09) ────
 
-FIRST_RUN_TEXT = ("First run:", "first snapshot", "wowlab's own store", "`wowlab undo`")
+FIRST_RUN_TEXT = ("First run:", "first snapshot", "battlehoned's own store", "`battlehoned undo`")
 
 
 def _no_first_run(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -684,7 +684,7 @@ def test_constructed_a_common_login_is_replaced_only_in_paths(
     home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Login `root` (security:F10), and an install outside the home folder
-    whose path carries it: the path loses it, `$WOWLAB_WOW_ROOT` keeps it."""
+    whose path carries it: the path loses it, `$BATTLEHONED_WOW_ROOT` keeps it."""
     login = "root"
     for variable in ("USER", "USERNAME", "LOGNAME"):
         monkeypatch.setenv(variable, login)
@@ -701,6 +701,6 @@ def test_constructed_a_common_login_is_replaced_only_in_paths(
     text = _text("--redact")
     assert f"{os.sep}{login}{os.sep}" not in text
     assert f"{os.sep}{redact.USER}{os.sep}World of Warcraft" in text
-    # Not a path: the variable's name is printed as it is, not `$WOWLAB_WOW_<USER>`.
+    # Not a path: the variable's name is printed as it is, not `$BATTLEHONED_WOW_<USER>`.
     assert f"${install.ENV_ROOT}" in text
-    assert f"WOWLAB_WOW_{redact.USER}" not in text
+    assert f"BATTLEHONED_WOW_{redact.USER}" not in text

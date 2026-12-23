@@ -7,7 +7,7 @@ refused entry of every other character, and its plan does not say so.
 
 Constructed (L8): a hand-made `links.json` whose one entry for another
 character is a ForeverTwinking build code one character longer than today's
-shape (as a later or earlier wowlab's shapes could make it). The positive
+shape (as a later or earlier battlehoned's shapes could make it). The positive
 control is that character's entry that does check out, which survives.
 """
 
@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_forever_"  # macos-70888's provenance row; tests may name it (L6)
@@ -32,10 +32,10 @@ REFUSED_URL = "https://forevertwinking.com/builds/" + "a" * 33  # one past today
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     wow = tmp_path / "World of Warcraft"
     wow.mkdir()

@@ -108,7 +108,7 @@ describe("enemies and friends", () => {
     if (!read) throw new Error("no player");
     return read;
   };
-  it("sorts a player into the sides as wowlab ui does", () => {
+  it("sorts a player into the sides as battlehoned ui does", () => {
     expect(isEnemy(p({ faced: 1 }))).toBe(true);
     expect(isEnemy(p({ spy: { kos: true, sightings: 1 } }))).toBe(true);
     expect(isEnemy(p({ spy: { is_enemy: true, sightings: 1 } }))).toBe(true);
@@ -244,11 +244,11 @@ describe("the plans", () => {
     for (const [kind, body] of made) expect(readPlan({ kind, body })).not.toBeNull();
     expect(readPlan({ kind: "crew_forget", body: FORGET_ALL.body })).not.toBeNull();
     expect(FORGET_ALL.body).toEqual({ player: null, all: true });
-    expect(ratePlan("A-B", "good")?.words).toEqual(["wowlab", "crew", "rate", "--", "A-B", "good"]);
+    expect(ratePlan("A-B", "good")?.words).toEqual(["battlehoned", "crew", "rate", "--", "A-B", "good"]);
     expect(ratePlan("A-B", null)?.words.at(-1)).toBe("none");
     // A name or a note that starts with a dash is never read as an option.
-    expect(notePlan("-A-B", "--yes")?.words).toEqual(["wowlab", "crew", "note", "--", "-A-B", "--yes"]);
-    expect(forgetPlan("--all-B")?.words).toEqual(["wowlab", "crew", "forget", "--", "--all-B"]);
+    expect(notePlan("-A-B", "--yes")?.words).toEqual(["battlehoned", "crew", "note", "--", "-A-B", "--yes"]);
+    expect(forgetPlan("--all-B")?.words).toEqual(["battlehoned", "crew", "forget", "--", "--all-B"]);
   });
 
   it("refuses what syncplan would", () => {
@@ -274,7 +274,7 @@ describe("the buttons", () => {
 
   it("says which plans change the game folder and which do not", () => {
     const html = render(<BookActions />);
-    expect(html).toMatch(/Changes only wowlab&#x27;s own data folder/);
+    expect(html).toMatch(/Changes only battlehoned&#x27;s own data folder/);
     expect(html).toMatch(/your game folder/);
     expect(html).toContain("takes them out again");
     expect(html).not.toMatch(/asks first|confirm|say yes/i);
@@ -453,7 +453,7 @@ describe("the demo", () => {
 
 describe("nothing synced", () => {
   it("says the crew scope and the send, in the site's common words", () => {
-    expect(scopeWords("crew", null)).toEqual(["wowlab", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
+    expect(scopeWords("crew", null)).toEqual(["battlehoned", "sync", "scopes", "--character", "NAME", "--on", "crew"]);
     const html = renderToStaticMarkup(<NothingSynced what="the crew book" />);
     expect(html).toContain('data-scope="crew"');
     expect(html).toContain("--on crew");

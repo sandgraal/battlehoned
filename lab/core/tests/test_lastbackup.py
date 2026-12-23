@@ -29,7 +29,7 @@ from test_cli import (
 )
 from test_doctor_next_steps import FOLDER, _agrees, _block, _report, _set_version, _text
 
-from wowlab_core import cli, lastbackup, snapshot
+from battlehoned import cli, lastbackup, snapshot
 
 NEWER = "1.60.2.70500"
 UPDATED = "Backup: the game updated since your last snapshot"
@@ -59,17 +59,17 @@ def test_doctor_says_the_game_updated_since_the_last_snapshot_constructed(root: 
     _set_version(root, NEWER)
     [step] = _backup_steps()
     assert (step.flavor_folder, step.state) == (FOLDER, "stale")
-    assert step.command == "wowlab snap create"
+    assert step.command == "battlehoned snap create"
     assert step.detail == (
         f"your last snapshot was taken on version {VERSION}; the game is now {NEWER}"
     )
-    assert step.fix == "Take a backup now: run `wowlab snap create`."
+    assert step.fix == "Take a backup now: run `battlehoned snap create`."
     report = _report()
     assert [s.item for s in report.next_steps][-1] == "backup"
     text = _text()
     assert (
         f"{UPDATED}; your last snapshot was taken on version {VERSION}; the game is now "
-        f"{NEWER}. Take a backup now: run `wowlab snap create`."
+        f"{NEWER}. Take a backup now: run `battlehoned snap create`."
     ) in _block(text)
     _agrees(text, report)
 
@@ -130,7 +130,8 @@ def test_summary_says_why_when_the_store_cannot_be_read_constructed(
     report = _summary()
     assert report["backups"] == []
     assert (
-        report["backup_error"] == "wowlab could not read its snapshot store: cannot list the store"
+        report["backup_error"]
+        == "battlehoned could not read its snapshot store: cannot list the store"
     )
 
 

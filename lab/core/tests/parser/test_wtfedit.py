@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import wtfconfig, wtfedit
+from battlehoned import wtfconfig, wtfedit
 
 pytestmark = pytest.mark.parser
 

@@ -1,4 +1,4 @@
-"""Hostile-input and boundary tests for `wowlab_core.snapshot` (M10-10 review round 1).
+"""Hostile-input and boundary tests for `battlehoned.snapshot` (M10-10 review round 1).
 
 Every input here is constructed: the store and its manifest are our own
 format, and these are the hostile and boundary cases L8 allows to be built
@@ -18,8 +18,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import (
+from battlehoned import snapshot
+from battlehoned.snapshot import (
     Entry,
     Manifest,
     ManifestIntegrityError,

@@ -38,7 +38,7 @@ A change to UI layout or text, docs only, or tests only gets `code-reviewer` alo
 
 Every writer is graded by someone who did not write the thing. For the two
 load-bearing files, the ones that rewrite the owner's data (`luadata.py` and
-`guard.py` under `lab/core/src/wowlab_core/`), that separation is enforced
+`guard.py` under `lab/core/src/battlehoned/`), that separation is enforced
 at the ticket level: a `[TEST]` ticket lands graders on `main` as
 `pytest.mark.xfail(strict=True)` before the `[IMPL]` ticket starts.
 Since M16-40, CI's `Graders activated by marker deletion only` job checks
@@ -110,7 +110,7 @@ as "cannot open", never as something it is not.
 2026-09-29). `pcall` catches Lua errors, not client assertions: one
 `C_TransmogCollection` call crashed the Forever client (M11-20). A ticket that
 adds a client API call to the lab-addon marks it **[verify]** in
-`lab/addon/README.md`, puts it on the section `/wowlab skip` can switch off,
+`lab/addon/README.md`, puts it on the section `/battlehoned skip` can switch off,
 and is not trusted until an owner capture shows it ran; that capture gets a
 runbook step, as M11-03 did.
 
@@ -172,7 +172,7 @@ removes or changes a command, an option, an output shape (text or
 `--json`), a generated page or an addon command lists them in the
 implementer report's `user-facing changes:` field and in the PR body's
 "User-facing surface" box, with the wiki pages they affect. The wiki
-(`sandgraal/wowlab.wiki`) describes what is on `main`; implementers do not
+(`sandgraal/battlehoned.wiki`) describes what is on `main`; implementers do not
 edit it. (Until 2026-11-04 the daily wiki job read merged PRs and
 documented them; it ran Claude and was deleted by owner decision that day.)
 *Owner ruling, 2026-11-09:* a wiki item in a ticket's acceptance is met when
@@ -207,7 +207,7 @@ frontier. A ticket that touches path handling, `guard`, `snapshot` or
 
 *Amendment (2026-11-24, owner decision, ADR-0031 amendment of 2026-11-24, M22-24):* Windows is paused: "lets drop the windows version and the tests for it for now. lets come back to it later". `windows.yml` has no nightly trigger and `windows-app.yml` no pull-request trigger; both run only when someone starts them by hand, and the release builds no Windows app (`release.yml`'s three Windows jobs carry `if: false`). Until Windows resumes, the conductor reads only the latest macOS and Linux nightly runs at the start of each session and before a wave review, and no pull request waits on a Windows run before merging: not one that touches path handling, `guard`, `snapshot`, `process`, or the long-path, install or layout code, and not one that adds a test reaching the write gate ("Windows before merging a test that writes", below). Those wait on the macOS suite alone. What the paused suite last found, and how to resume it, is in `docs/DATA_SOURCES.md`, "The paused Windows suite".
 
-*Amendment (2026-12-22, M30-11):* Windows is supported again. `windows.yml` runs nightly at 09:17 UTC as it did before 2026-11-24, is not a required check and does not run on a pull request. The conductor reads the latest Windows nightly again, with the macOS and Linux ones, at the start of each session and before a wave review. A pull request that touches path handling, `guard`, `snapshot`, `process`, the long-path, install or layout code, or adds a test reaching the write gate runs `gh workflow run windows.yml --ref <branch>` before it merges, as before the pause; `-f only="<test files>"` runs just those files (minutes, not an hour). Nobody has yet run wowlab on a real Windows PC.
+*Amendment (2026-12-22, M30-11):* Windows is supported again. `windows.yml` runs nightly at 09:17 UTC as it did before 2026-11-24, is not a required check and does not run on a pull request. The conductor reads the latest Windows nightly again, with the macOS and Linux ones, at the start of each session and before a wave review. A pull request that touches path handling, `guard`, `snapshot`, `process`, the long-path, install or layout code, or adds a test reaching the write gate runs `gh workflow run windows.yml --ref <branch>` before it merges, as before the pause; `-f only="<test files>"` runs just those files (minutes, not an hour). Nobody has yet run battlehoned on a real Windows PC.
 
 **Review rounds (2026-10-17, owner decision; ADR-0013 amendment).** A reviewer runs the full `make ci` once, on its first round, only for the files the 2026-11-18 amendment of "Local verification" names; otherwise lint, the touched tests, the always-kept set and its probes. A re-check runs only what the fix touches. A re-check goes to the same reviewer, names the fixes, and returns one short report. After a rebase the shepherd runs `git range-diff` on the branch's own patch before and after: every commit unchanged merges without a re-check, a changed commit gets a re-check on its differing hunks. A defect the branch neither introduces nor makes worse, whose fix lives outside its files, is reported "Off the branch" and filed by the conductor as a ticket if it clears the bar for new tickets (below), otherwise noted in the wave review; it never holds the merge, while a caller the branch broke, a doc it made stale or an unlisted user-facing change stays a finding. A bot finding that every dispatched independent reviewer saw and did not count gets, once the conductor confirms that from the reports, a "seen by the reviewers, not held" reply and no fix.
 
@@ -296,7 +296,7 @@ and 3.12 because hooks execute on the system interpreter):
 | `format_python.py` | PostToolUse Edit/Write | ruff format + fix on `.py` |
 | `session_start.py` | SessionStart | prints branch state and the frontier |
 
-These hooks guard the repository. They are unrelated to `wowlab_core.guard`,
+These hooks guard the repository. They are unrelated to `battlehoned.guard`,
 which guards the game install at run time.
 
 What the shell guard does see: redirects in every spelling, `tee`, `sed`
@@ -335,7 +335,7 @@ game client and the Battle.net app closed, run the `@live` L1 sweep on the
 launch client's install from a checkout of the commit to be tagged:
 
 ```bash
-WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
+BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
 ```
 
 It hashes the install, runs every read command, hashes again, and fails on any difference, printing the first
@@ -348,15 +348,11 @@ paths on your machine. A failure's message names the real ones: read it on
 your terminal, and never paste it, since nothing scrubs the repository for
 them (ADR-0019). A failure is an L1 finding and blocks the tag.
 
-Before the tag, the release PR also brings the README's network block to
-the release (M21-10's finding, 2026-11-29):
-
-```bash
-uv run python scripts/gen_network_block.py --write --readme
-```
-
-After the release, a follow-up PR moves the README's wheel line and hash to
-the published `SHA256SUMS`.
+The network list is `docs/NETWORK.md`. It follows `main`, not a release, and
+`scripts/gen_network_block.py --check` keeps it equal to the program's own text,
+so the release PR has nothing to bring to it (M30-04). The README holds no
+release-pinned line. After the release, a follow-up PR moves the wheel line and
+hash in `docs/INSTALL.md` to the published `SHA256SUMS`.
 
 *Amendment (2026-11-30, owner decision "drop both apps and ship PyPI only";
 ADR-0031 and ADR-0038 amendments of 2026-11-30, M22-31):* a release carries

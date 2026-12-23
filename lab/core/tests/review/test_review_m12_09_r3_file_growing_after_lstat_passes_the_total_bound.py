@@ -36,8 +36,8 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core import install, labaddon, snapshot
-from wowlab_core.layout import Layout
+from battlehoned import install, labaddon, snapshot
+from battlehoned.layout import Layout
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -50,8 +50,8 @@ GROWTH = b"-- pad\n" * (100_000 // 7)
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

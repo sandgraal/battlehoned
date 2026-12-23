@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import wtfconfig
-from wowlab_core.wtfconfig import BindLine, parse_bindings, parse_macros
-from wowlab_core.wtfedit import UNBOUND, EditError, NewMacro, edit_bindings, edit_macros
+from battlehoned import wtfconfig
+from battlehoned.wtfconfig import BindLine, parse_bindings, parse_macros
+from battlehoned.wtfedit import UNBOUND, EditError, NewMacro, edit_bindings, edit_macros
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 INDEX = FIXTURES / "README.md"

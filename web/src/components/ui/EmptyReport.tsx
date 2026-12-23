@@ -24,7 +24,7 @@ export function EmptyReport({
     <div className="empty-report" data-testid="empty-report">
       <p>
         {unreadable
-          ? "This report was synced but could not be read. Update wowlab on your computer and sync again. To see it there now:"
+          ? "This report was synced but could not be read. Update battlehoned on your computer and sync again. To see it there now:"
           : "Not synced yet. Or see it on your computer now:"}
       </p>
       <details className="backup-fold" data-testid="empty-report-advanced">

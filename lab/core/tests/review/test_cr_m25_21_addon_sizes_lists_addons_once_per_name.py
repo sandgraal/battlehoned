@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import layout
+from battlehoned import layout
 
 N = 40
 

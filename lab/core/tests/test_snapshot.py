@@ -1,4 +1,4 @@
-"""`wowlab_core.snapshot` (M10-10, docs/LAB_PLAN.md §6.9).
+"""`battlehoned.snapshot` (M10-10, docs/LAB_PLAN.md §6.9).
 
 Every tree here is constructed in `tmp_path`: the store and its manifest are
 our own format, not a client format, so there is no real capture to grade
@@ -19,8 +19,8 @@ import platformdirs
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import (
+from battlehoned import snapshot
+from battlehoned.snapshot import (
     Manifest,
     ManifestIntegrityError,
     ObjectCorruptError,
@@ -91,7 +91,7 @@ def source(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def store(tmp_path: Path) -> SnapshotStore:
-    return SnapshotStore(tmp_path / "userdata" / "wowlab" / "store")
+    return SnapshotStore(tmp_path / "userdata" / "battlehoned" / "store")
 
 
 # ── acceptance: deterministic manifests ─────────────────────────────────────
@@ -640,11 +640,11 @@ def test_an_existing_manifest_is_never_overwritten_by_create(
 def test_default_store_is_under_the_user_data_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, source: Path
 ) -> None:
-    real = platformdirs.user_data_path("wowlab")  # computes a path; touches nothing
+    real = platformdirs.user_data_path("battlehoned")  # computes a path; touches nothing
     assert snapshot.default_store_path() == real / "store"
     assert SnapshotStore().path == real / "store"
 
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     store = SnapshotStore()
     assert store.path == redirected / "store"
@@ -693,7 +693,7 @@ def test_create_writes_nothing_inside_a_read_only_source(
 def test_store_and_source_must_not_overlap(source: Path, where: str) -> None:
     before = tree_state(source)
     if where == "inside":
-        store, root = SnapshotStore(source / "WTF" / ".wowlab-store"), source
+        store, root = SnapshotStore(source / "WTF" / ".battlehoned-store"), source
     elif where == "is-root":
         store, root = SnapshotStore(source), source
     else:
@@ -712,7 +712,7 @@ def test_refuse_holding_is_the_ancestor_case_alone(source: Path, where: str, ref
     the root, with `create`'s message, and creates nothing; the other overlaps
     stay `create`'s (and, for an install, the gate's)."""
     stores = {
-        "inside": source / "WTF" / ".wowlab-store",
+        "inside": source / "WTF" / ".battlehoned-store",
         "is-root": source,
         "contains": source.parent,
         "grandparent": source.parent.parent,
@@ -737,7 +737,7 @@ def test_refuse_holding_leaves_a_store_inside_an_install_to_the_gate_constructed
     other = tmp_path / "A"
     other.mkdir()
     (other / ".build.info").write_bytes(b"")
-    store = SnapshotStore(other / "wowlab" / "store")
+    store = SnapshotStore(other / "battlehoned" / "store")
     held = build_tree(store.path / "World of Warcraft")
     store.refuse_holding(held)
     with pytest.raises(StoreLocationError):
@@ -754,7 +754,7 @@ def test_a_store_inside_any_install_is_refused_before_anything_is_created_constr
     other = tmp_path / "other-install"
     other.mkdir()
     (other / marker).write_bytes(b"")
-    store = SnapshotStore(other / "WTF" / "wowlab" / "store")
+    store = SnapshotStore(other / "WTF" / "battlehoned" / "store")
     with pytest.raises(StoreLocationError, match="inside an install"):
         store.create(source, SUBTREES, now=T0)
     assert sorted(p.name for p in other.iterdir()) == [marker]
@@ -766,7 +766,7 @@ def test_the_inside_any_install_rule_is_guards_own_constructed(
     """M10-17: `snapshot` keeps no copy of the rule; its store check is
     `guard`'s, so the two cannot drift apart. A refusal from guard's rule is a
     `StoreLocationError` here, raised before anything is created."""
-    from wowlab_core import guard
+    from battlehoned import guard
 
     calls: list[tuple[Path, str]] = []
 

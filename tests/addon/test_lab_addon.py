@@ -2,7 +2,7 @@
 
 Nothing here runs Lua (L3): the sources are tokenized by a small lexer in
 this file and the checks read the tokens. The TOC template is read with
-`wowlab_core.toc`. The selene lint (`make lint-lua`) is the other half: it
+`battlehoned.toc`. The selene lint (`make lint-lua`) is the other half: it
 fails on any global the addon uses that `lab/addon/wow_client.yml` does not
 declare.
 
@@ -39,14 +39,14 @@ from types import ModuleType
 
 import pytest
 
-from wowlab_core.toc import parse_toc
+from battlehoned.toc import parse_toc
 
 
 def _load_constructed() -> ModuleType:
     """tests/addon/_crew_constructed.py, by path (the review probes load this
     grader from elsewhere, where tests/addon is not on sys.path)."""
     path = Path(__file__).with_name("_crew_constructed.py")
-    spec = importlib.util.spec_from_file_location("wowlab_m19_01_crew_constructed", path)
+    spec = importlib.util.spec_from_file_location("battlehoned_m19_01_crew_constructed", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -56,9 +56,9 @@ def _load_constructed() -> ModuleType:
 # M19-01: every constructed source that names the crew book lives there.
 _CONSTRUCTED = _load_constructed()
 BOOK: str = _CONSTRUCTED.BOOK
-# M22-04: the records wowlab writes for the tooltip's record line, an
+# M22-04: the records battlehoned writes for the tooltip's record line, an
 # account-wide saved variable Crew.lua reads and nothing in the addon writes.
-DESK_DB = "WowLabDeskDB"
+DESK_DB = "BattlehonedDeskDB"
 CREW_ON: str = _CONSTRUCTED.CREW_ON
 CREW_PROBE_1: str = _CONSTRUCTED.CREW_PROBE_1
 CREW_PROBE: str = _CONSTRUCTED.CREW_PROBE_2  # M20-04: schema 2
@@ -83,8 +83,8 @@ _CREW_SCHEMA_2_CONTROLS: dict[str, list[tuple[str, str]]] = _CONSTRUCTED._CREW_S
 
 ROOT = Path(__file__).resolve().parents[2]
 ADDON_ROOT = ROOT / "lab" / "addon"
-ADDON = ADDON_ROOT / "WowLab"
-TOC = ADDON / "WowLab.toc"
+ADDON = ADDON_ROOT / "Battlehoned"
+TOC = ADDON / "Battlehoned.toc"
 STD = ADDON_ROOT / "wow_client.yml"
 README = ADDON_ROOT / "README.md"
 SOURCES = sorted(ADDON.glob("*.lua"))
@@ -142,7 +142,7 @@ DYNAMIC_LOOKUP = (
 # ticket reads (M20-13: the guild and friends events left with the privacy
 # list).
 PRIVATE_EVENT = re.compile(r"^(CHAT_MSG_|CLUB_|BN_)")
-TOC_INTERFACE_LINE = "## Interface: @WOWLAB_INTERFACE@"
+TOC_INTERFACE_LINE = "## Interface: @BATTLEHONED_INTERFACE@"
 # APIs whose first argument is a unit token, besides every `Unit*` function.
 UNIT_FIRST_ARG = frozenset(
     {
@@ -170,7 +170,7 @@ UNIT_TOKEN = re.compile(
 KIT_STATUS = "confirmed by forever-addon-kit on 69893, re-verify in M11-03"
 VERIFY_STATUS = "[verify]"
 # Globals the addon defines itself.
-OWN_GLOBALS = frozenset({"WowLabCharDB", "WowLabDB", "SLASH_WOWLAB1", BOOK, DESK_DB})
+OWN_GLOBALS = frozenset({"BattlehonedCharDB", "BattlehonedDB", "SLASH_BATTLEHONED1", BOOK, DESK_DB})
 
 # --- M19-01: the one per-file relaxation, for Crew.lua (docs/LAB_PLAN.md §20.1) --
 #
@@ -192,17 +192,17 @@ OWN_GLOBALS = frozenset({"WowLabCharDB", "WowLabDB", "SLASH_WOWLAB1", BOOK, DESK
 #   bound to that and nothing more): its result holds a `-`, so it can never
 #   be an API or field name, which is what those rules guard against. No
 #   call, field or other literal may sit in it.
-# - SAVED_VARIABLES: `BOOK`, the crew book, beside `WowLabDB` on the
+# - SAVED_VARIABLES: `BOOK`, the crew book, beside `BattlehonedDB` on the
 #   TOC's `## SavedVariables:` line, which is then pinned to both; and the
 #   name `BOOK` itself, which no other file may write or read. M22-04: and
-#   `DESK_DB`, the records wowlab writes for the tooltip, on the same line
+#   `DESK_DB`, the records battlehoned writes for the tooltip, on the same line
 #   (tests/addon/test_m22_04_tooltip_record.py keeps it to Crew.lua, read
 #   only).
 # - SECTION_SCAN: the M11-37 scan accepts a client reference outside every
 #   section in Crew.lua only inside a gated function, inside the pinned
 #   helpers `crewBlocked` and `secret`, and, for the typed text only, inside
 #   the slash handler `ns.CrewCommand`. Crew.lua is not section code: it runs
-#   from roster events and the slash command, `/wowlab skip` does not reach it,
+#   from roster events and the slash command, `/battlehoned skip` does not reach it,
 #   and its own switch is `on` (conductor decision, 2026-11-19). Fix round 2:
 #   also `time` and `date` in `ns.CrewCommand`, a `type()` test of a name call
 #   anywhere, Crew.lua's `ns.On` calls (`_crew_on_call_ok`) among the pinned
@@ -219,7 +219,7 @@ OWN_GLOBALS = frozenset({"WowLabCharDB", "WowLabDB", "SLASH_WOWLAB1", BOOK, DESK
 #   `if`/`elseif` whose condition has `not secret(x)` as a top-level `and`
 #   conjunct (§20.1, "Secret values");
 # - the pinned helpers are bound once and otherwise only called;
-# - it names neither `WowLabDB` nor `WowLabCharDB`, writes no global but
+# - it names neither `BattlehonedDB` nor `BattlehonedCharDB`, writes no global but
 #   `BOOK`, stores nothing under `ns`, reads only CREW_NS_READS from
 #   `ns`, and exports only CREW_EXPORTS, as `function ns.X(...)`, each
 #   returning nothing or a literal;
@@ -311,7 +311,7 @@ CREW_SCHEMA_DECL_3 = "local CREW_SCHEMA = 3"
 CREW_SCHEMA_DECL_4 = "local CREW_SCHEMA = 4"
 # Core.lua's one call of it: in its slash handler, a statement of its own,
 # handing on exactly the typed text.
-CREW_COMMAND_CALLER = "SlashCmdList.WOWLAB"
+CREW_COMMAND_CALLER = "SlashCmdList.BATTLEHONED"
 CREW_COMMAND_CALL = "ns . CrewCommand ( message )"
 # M20-14 (owner decision, 2026-11-20): the tooltip line reads the player
 # under the mouse, as the literal "mouseover", only ever written as the first
@@ -332,10 +332,19 @@ CREW_RELAXED: dict[str, frozenset[str]] = {
 }
 CREW_ROW_WALK = "<the row walk>"
 # What Crew.lua may hand to or take from the rest of the addon: the slash
-# handler Core.lua calls for `/wowlab crew ...`, and Core's helpers that keep
+# handler Core.lua calls for `/battlehoned crew ...`, and Core's helpers that keep
 # nothing (no ns.Section, ns.state, ns.Write or ns.probe: they reach
-# WowLabCharDB).
-CREW_EXPORTS = frozenset({"CrewCommand"})
+# BattlehonedCharDB).
+CREW_EXPORTS = frozenset(
+    {
+        "CrewCommand",
+        "CrewExample",
+        "CrewExampleSwitch",
+        "CrewExampleIsOn",
+        "CrewBookIsOn",
+        "CrewBookSwitch",
+    }
+)
 CREW_NS_READS = frozenset(
     {"On", "Call", "Fn", "Number", "String", "Bool", "Pack", "Numbers", *CREW_EXPORTS}
 )
@@ -674,7 +683,7 @@ def _is_unit_api(name: str) -> bool:
 
 def test_the_addon_has_sources() -> None:
     assert TOC.is_file()
-    assert SOURCES, "no .lua files under lab/addon/WowLab"
+    assert SOURCES, "no .lua files under lab/addon/Battlehoned"
 
 
 def test_lexer_constructed_input() -> None:
@@ -720,15 +729,15 @@ def _toc_saved_variables_problems(
     per_character: tuple[str, ...], account: tuple[str, ...], sources: list[Path]
 ) -> list[str]:
     """With a Crew.lua among the sources the account line is pinned to
-    WowLabDB and BOOK (M19-01), and DESK_DB (M22-04); without one, neither."""
+    BattlehonedDB and BOOK (M19-01), and DESK_DB (M22-04); without one, neither."""
     problems = []
-    if per_character != ("WowLabCharDB",):
+    if per_character != ("BattlehonedCharDB",):
         problems.append(f"## SavedVariablesPerCharacter: {per_character}")
     crew = set().union(*(_relaxed(p, "SAVED_VARIABLES") for p in sources))
     if crew:
-        if account != ("WowLabDB", *sorted(crew)):
-            problems.append(f"## SavedVariables: {account}, expected WowLabDB, {sorted(crew)}")
-    elif account not in {(), ("WowLabDB",)}:
+        if account != ("BattlehonedDB", *sorted(crew)):
+            problems.append(f"## SavedVariables: {account}, expected BattlehonedDB, {sorted(crew)}")
+    elif account not in {(), ("BattlehonedDB",)}:
         problems.append(f"## SavedVariables: {account} without a {CREW_FILE}")
     return problems
 
@@ -744,20 +753,20 @@ def test_toc_saved_variables() -> None:
 def test_toc_saved_variables_constructed() -> None:
     """Constructed inputs (M19-01 boundary cases): the TOC rule with and
     without a Crew.lua among the sources."""
-    char = ("WowLabCharDB",)
-    both = ("WowLabDB", CREW_DB, DESK_DB)  # M22-04: and the desk's records
+    char = ("BattlehonedCharDB",)
+    both = ("BattlehonedDB", CREW_DB, DESK_DB)  # M22-04: and the desk's records
     crew = [Path("Core.lua"), Path(CREW_FILE)]
     plain = [Path("Core.lua"), Path("Gear.lua")]
     assert _toc_saved_variables_problems(char, both, crew) == []
-    assert _toc_saved_variables_problems(char, ("WowLabDB",), plain) == []
+    assert _toc_saved_variables_problems(char, ("BattlehonedDB",), plain) == []
     assert _toc_saved_variables_problems(char, (), plain) == []
     refused = {
         "the crew book without Crew.lua": (char, both, plain),
         "the crew book alone": (char, (CREW_DB,), plain),
-        "Crew.lua without the crew book": (char, ("WowLabDB",), crew),
-        "the crew book per character": (("WowLabCharDB", CREW_DB), both, crew),
+        "Crew.lua without the crew book": (char, ("BattlehonedDB",), crew),
+        "the crew book per character": (("BattlehonedCharDB", CREW_DB), both, crew),
         "the crew book under another file name": (char, both, [Path("crew.lua")]),
-        "a third saved variable": (char, (*both, "WowLabOtherDB"), crew),
+        "a third saved variable": (char, (*both, "BattlehonedOtherDB"), crew),
     }
     missed = [tag for tag, args in refused.items() if not _toc_saved_variables_problems(*args)]
     assert not missed, missed
@@ -925,12 +934,27 @@ def _unit_argument_problems(path: Path, tokens: list[Token]) -> list[str]:
             and i + 1 < len(tokens)
             and tokens[i + 1].text in {",", ")"}
         )
+        # M30-19: and, in the game's own order, as the whole second argument of
+        # UnitIsFriend("player", "mouseover") and UnitIsEnemy("player", "mouseover").
+        second_unit = (
+            t.kind == "string"
+            and t.text in literals & CREW_CALL_UNITS
+            and i >= 4
+            and tokens[i - 1].text == ","
+            and tokens[i - 2].kind == "string"
+            and tokens[i - 2].text == "player"
+            and tokens[i - 3].text == "("
+            and tokens[i - 4].text in {"UnitIsFriend", "UnitIsEnemy"}
+            and i + 1 < len(tokens)
+            and tokens[i + 1].text == ")"
+        )
         if (
             t.kind == "string"
             and t.text != "player"
             and (t.text not in literals or t.text in comparands or t.text in CREW_CALL_UNITS)
             and not comparand
             and not call_unit
+            and not second_unit
             and UNIT_TOKEN.match(t.text)
         ):
             bad.append(f"{_where(path, t)} unit-token literal {t.text!r}")
@@ -1499,7 +1523,7 @@ def _concat_value_problems(path: Path, text: str) -> list[str]:
 # A small data-flow pass over the tokens of every source. Nothing is evaluated.
 # A value is *tainted* when it can hold something the addon did not build: a
 # client global or anything read from one, a call to a client or unknown
-# function, `...`, a function parameter, `WowLabCharDB`/`WowLabDB` as loaded, a
+# function, `...`, a function parameter, `BattlehonedCharDB`/`BattlehonedDB` as loaded, a
 # call to an addon function that can return a tainted value, or a local that is
 # bound or assigned any of those anywhere in its scope. Every *store* (a table
 # constructor entry, an assignment to a field or a global) must hold an
@@ -1575,7 +1599,7 @@ _OPEN = {"(": ")", "[": "]", "{": "}"}
 _TOP = "<top level>"
 
 # Core.lua plumbing that moves the addon's own tables around (the section and
-# handler registries, gathered records into ns.state and WowLabCharDB). These
+# handler registries, gathered records into ns.state and BattlehonedCharDB). These
 # stores are not checked; a function holding one is treated as returning a
 # tainted value. Keyed (file, function, store as rendered tokens); each must
 # match exactly once, so an edited plumbing line fails until reviewed here.
@@ -1609,7 +1633,7 @@ PLUMBING_STORES: dict[tuple[str, str, str], str] = {
         "Core.lua",
         "place",
         "node [ path [ # path ] ] = record",
-    ): "a record from ns.state or ns.Absent, placed into WowLabCharDB",
+    ): "a record from ns.state or ns.Absent, placed into BattlehonedCharDB",
     (
         "Core.lua",
         'ns.On("ADDON_LOADED")',
@@ -2378,7 +2402,7 @@ def test_plumbing_exemptions_match_exactly_once() -> None:
 
 def test_every_gather_and_carry_returns_checked_values() -> None:
     """ns.state holds only what a section's `gather` or `carry` returns (the
-    plumbing above moves it into WowLabCharDB). Each of them is a function
+    plumbing above moves it into BattlehonedCharDB). Each of them is a function
     literal or a local function whose every return value passes the stored-value
     rules, so neither can hand back a table from the client or the file."""
     program = _program()
@@ -2563,7 +2587,7 @@ def test_stored_value_check_taints_calls_through_an_index() -> None:
     fixture argument, so the review probes can call it bare)."""
     missed = []
     for tag, body in sorted(_INDEXED_CALLS.items()):
-        with tempfile.TemporaryDirectory(prefix="wowlab-addon-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="battlehoned-addon-") as tmp:
             source = Path(tmp) / "Constructed.lua"
             source.write_text(_INDEXED_CALL_HEAD + body + _INDEXED_CALL_TAIL, encoding="utf-8")
             program = _Program([source])
@@ -2816,10 +2840,10 @@ def test_readme_lists_every_api_with_a_status() -> None:
 # Source scans, not behaviour tests (constructed checks on the addon's own
 # source; nothing here runs Lua, L3). A client assertion inside a section
 # crashes the client at every login and a crash writes nothing, so the owner
-# switches the section off with `/wowlab skip <section>`. These read the
+# switches the section off with `/battlehoned skip <section>`. These read the
 # Core.lua tokens and check that a switched-off section cannot reach its
 # gather, its carry or an event registration from any entry point: its events,
-# entering the world, `/wowlab save` or PLAYER_LOGOUT.
+# entering the world, `/battlehoned save` or PLAYER_LOGOUT.
 
 PLAN = ROOT / "docs" / "LAB_PLAN.md"
 RUNBOOK = ROOT / "docs" / "handoffs" / "M11-03.md"
@@ -2857,7 +2881,7 @@ def _section_keys() -> list[str]:
 
 
 def test_skip_section_keys_are_the_plan_keys() -> None:
-    """The keys `/wowlab skip` accepts are the section keys of §13.1."""
+    """The keys `/battlehoned skip` accepts are the section keys of §13.1."""
     keys = _section_keys()
     assert len(keys) == len(set(keys)), keys
     assert set(keys) == {
@@ -2889,10 +2913,10 @@ def test_skip_section_keys_are_the_plan_keys() -> None:
 
 
 def test_slash_command_has_skip_and_unskip() -> None:
-    """`/wowlab skip`, `/wowlab unskip`; both refused until ADDON_LOADED ran."""
-    slash = _body(_core(), "WOWLAB")
+    """`/battlehoned skip`, `/battlehoned unskip`; both refused until ADDON_LOADED ran."""
+    slash = _body(_core(), "BATTLEHONED")
     for command in SKIP_COMMANDS:
-        assert f'command == "{command}"' in slash, f"/wowlab {command} is not handled"
+        assert f'command == "{command}"' in slash, f"/battlehoned {command} is not handled"
     assert 'if not ns . probe then say ( "not loaded yet." ) return end skipCommand (' in slash
 
 
@@ -2912,13 +2936,13 @@ def test_unknown_section_key_is_refused_with_the_valid_keys() -> None:
     assert refusal in body
     # The refusal comes before anything is switched off or saved.
     assert body.index(refusal) < body.index("switchOff ( section )")
-    assert body.index(refusal) < body.index("putSkip ( WowLabCharDB )")
+    assert body.index(refusal) < body.index("putSkip ( BattlehonedCharDB )")
     assert _body(flow, "isSection") == "function isSection ( ) return true end"
 
 
 def test_gather_does_nothing_for_a_switched_off_section() -> None:
     """Every gather goes through Core.lua's `gather` (events, entering the
-    world through gatherDirty, `/wowlab save`, PLAYER_LOGOUT), and it returns
+    world through gatherDirty, `/battlehoned save`, PLAYER_LOGOUT), and it returns
     before calling the section when the section is off."""
     flow = _core()
     assert _body(flow, "gather").startswith(
@@ -2961,7 +2985,7 @@ def test_skip_list_is_read_at_addon_loaded_before_carry_and_events() -> None:
     nothing; `listen` does, and only from ADDON_LOADED."""
     flow = _core()
     loaded = _body(flow, 'ns.On("ADDON_LOADED")')
-    read = loaded.index("loadSkip ( WowLabCharDB )")
+    read = loaded.index("loadSkip ( BattlehonedCharDB )")
     carry = loaded.index("if section . carry and not section . off then")
     listen = loaded.index("if not section . off then listen ( section ) end")
     assert read < carry < listen, loaded
@@ -2980,7 +3004,7 @@ def test_skip_list_is_read_at_addon_loaded_before_carry_and_events() -> None:
 
 
 def test_switching_off_removes_the_section_handler() -> None:
-    """`/wowlab skip` during a session: the section's one handler is taken off
+    """`/battlehoned skip` during a session: the section's one handler is taken off
     every event it registered, and an event no other section uses is
     unregistered from the frame; a pending gather is dropped."""
     flow = _core()
@@ -3008,19 +3032,19 @@ def test_switched_off_section_is_written_absent_with_the_owner_reason() -> None:
         "if section . off and section . gather then record = ns . Absent ( SWITCHED_OFF ) else"
         in write
     )
-    assert write.index("putSkip ( db )") < write.index("WowLabCharDB = db")
+    assert write.index("putSkip ( db )") < write.index("BattlehonedCharDB = db")
 
 
-def test_skip_list_is_saved_as_wowlabchardb_skip() -> None:
-    """`WowLabCharDB.skip = { "<section key>", ... }` in section order, left out
+def test_skip_list_is_saved_as_battlehonedchardb_skip() -> None:
+    """`BattlehonedCharDB.skip = { "<section key>", ... }` in section order, left out
     when empty; written at ADDON_LOADED, by the commands and by ns.Write, so it
     survives the SavedVariables round-trip."""
     flow = _core()
     put = _body(flow, "putSkip")
     assert "list [ # list + 1 ] = ns . String ( section . key )" in put
     assert "if # list > 0 then db . skip = list else db . skip = nil end" in put
-    assert "putSkip ( WowLabCharDB )" in _body(flow, 'ns.On("ADDON_LOADED")')
-    assert "putSkip ( WowLabCharDB )" in _body(flow, "skipCommand")
+    assert "putSkip ( BattlehonedCharDB )" in _body(flow, 'ns.On("ADDON_LOADED")')
+    assert "putSkip ( BattlehonedCharDB )" in _body(flow, "skipCommand")
 
 
 def test_readme_and_plan_document_the_switch() -> None:
@@ -3028,13 +3052,14 @@ def test_readme_and_plan_document_the_switch() -> None:
     plan = PLAN.read_text(encoding="utf-8")
     runbook = " ".join(RUNBOOK.read_text(encoding="utf-8").split())  # joined across line breaks
     for command in SKIP_COMMANDS:
-        assert f"/wowlab {command} <section>" in readme, command
-        assert f"/wowlab {command} <section>" in plan, command
+        assert f"/battlehoned {command} <section>" in readme, command
+        assert f"/battlehoned {command} <section>" in plan, command
     for text in (readme, plan):
         assert SWITCHED_OFF_REASON in text
         assert "skip = {" in text
     for key in _section_keys():
         assert f"`{key}`" in readme, f"README does not list the section key {key}"
+    # A past record: it holds the command as it was before the rename (M30-14).
     assert "/wowlab skip <section>" in runbook
     # Fix rounds 1 and 2: the 15 s window and the per-character switch.
     for text in (readme, plan):
@@ -3062,7 +3087,7 @@ def test_readme_maps_each_file_to_its_section_keys() -> None:
 
 
 # Fix round 1 (domain review): the first on-world pass after ADDON_LOADED waits
-# (15 s since fix round 2) on its own timer and says so, so `/wowlab skip` can
+# (15 s since fix round 2) on its own timer and says so, so `/battlehoned skip` can
 # be typed before it.
 # Source scans on Core.lua tokens, constructed checks; no Lua runs (L3).
 
@@ -3108,11 +3133,11 @@ def test_first_pass_is_announced_in_chat() -> None:
     first = _body(flow, "startFirstPass")
     line = (
         'say ( "recording in " .. FIRST_PASS_DELAY .. " s. To switch a section off first: '
-        '/wowlab skip <section>  (/wowlab skip lists them)" )'
+        '/battlehoned skip <section>  (/battlehoned skip lists them)" )'
     )
     assert line in first
     assert first.index(line) < first.index("timerAfter (")
-    # `/wowlab skip` with no section does list every key, as the line says.
+    # `/battlehoned skip` with no section does list every key, as the line says.
     assert 'say ( "sections: " .. keyList ( isSection ) )' in _body(flow, "skipCommand")
 
 
@@ -3356,21 +3381,21 @@ BARBER_COUNT_ONLY = (
     "BARBER_SHOP_CLOSE",
     "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE",
     "BARBER_SHOP_COST_UPDATE",
-    "WOWLAB_CONTROL_NOT_A_REAL_EVENT",
+    "BATTLEHONED_CONTROL_NOT_A_REAL_EVENT",
 )
 # M21-11: no longer registered; not in the client's event list (70938), and
 # it never got an entry (70425 capture). The docs still name it.
 BARBER_DROPPED = "BARBER_SHOP_SUCCESS"
 # Made up on purpose: whether it gets an entry shows whether the client
 # refuses a name it does not know.
-CONTROL_EVENT = "WOWLAB_CONTROL_NOT_A_REAL_EVENT"
+CONTROL_EVENT = "BATTLEHONED_CONTROL_NOT_A_REAL_EVENT"
 MODEL_ABSENT = (
     "C_BarberShop.GetViewingChrModel missing",
     "C_BarberShop.GetViewingChrModel raised an error",
     "C_BarberShop.GetViewingChrModel returned nil",
     "C_BarberShop.GetViewingChrModel returned no number",
 )
-# The reader's EventName shape (wowlab_core.labaddon): a name it would refuse
+# The reader's EventName shape (battlehoned.labaddon): a name it would refuse
 # would make the whole file unreadable.
 _READER_EVENT_NAME = re.compile(r"^[A-Z][A-Z0-9_]{0,127}$")
 
@@ -3396,7 +3421,7 @@ def test_m11_29_customization_counts_five_more_events_and_gathers_on_two() -> No
     assert _literal_list(section, "count_only") == BARBER_COUNT_ONLY
     assert BARBER_DROPPED not in _render(_tokens(_customization_lua()))
     assert not set(BARBER_COUNT_ONLY) & set(BARBER_CHANGE_EVENTS)
-    assert CONTROL_EVENT.startswith("WOWLAB_") and "NOT_A_REAL_EVENT" in CONTROL_EVENT
+    assert CONTROL_EVENT.startswith("BATTLEHONED_") and "NOT_A_REAL_EVENT" in CONTROL_EVENT
     for name in BARBER_CHANGE_EVENTS + BARBER_COUNT_ONLY:
         assert _READER_EVENT_NAME.match(name), name
         assert not PRIVATE_EVENT.match(name), name
@@ -3456,7 +3481,7 @@ def test_m11_29_count_only_events_are_counted_and_never_gather() -> None:
 
 
 def test_m11_29_switching_off_removes_the_count_only_handlers() -> None:
-    """`/wowlab skip customization` takes the one handler off the count-only
+    """`/battlehoned skip customization` takes the one handler off the count-only
     events too, before the listener is forgotten."""
     body = _body(_core(), "switchOff")
     assert (
@@ -3531,15 +3556,15 @@ def test_m11_29_schema_2_and_the_probe_survives_the_bump() -> None:
     assert "ns . SCHEMA = 5" in rendered
     assert rendered.count("ns . SCHEMA =") == 1
     assert "local db = { schema = ns . SCHEMA , probe = copyProbe ( ) ," in _body(flow, "ns.Write")
-    assert "WowLabDB = { schema = ns . SCHEMA }" in _body(flow, "ns.Write")
+    assert "BattlehonedDB = { schema = ns . SCHEMA }" in _body(flow, "ns.Write")
     assert (
         "local prior = saved . probe "
         'if type ( prior ) == "table" and type ( prior . loads ) == "number" then '
         "probe . loads = ns . Number ( prior . loads + 1 )"
     ) in _body(flow, "loadProbe")
     loaded = _body(flow, 'ns.On("ADDON_LOADED")')
-    assert "ns . probe = loadProbe ( WowLabCharDB )" in loaded
-    assert "WowLabCharDB . probe = copyProbe ( )" in loaded
+    assert "ns . probe = loadProbe ( BattlehonedCharDB )" in loaded
+    assert "BattlehonedCharDB . probe = copyProbe ( )" in loaded
     for label in ("loadProbe", "loadSkip", 'ns.On("ADDON_LOADED")'):
         assert "schema" not in _body(flow, label).replace("schema = ns . SCHEMA", ""), label
     tokens = _tokens(_customization_lua())
@@ -3598,11 +3623,11 @@ def test_m11_29_readme_and_plan_say_what_is_confirmed_and_what_stays_verify() ->
         "## M11-29 capture step",
         "Do not change the body type",
         "`C_BarberShop.SetSelectedSex`",
-        "`wowlab undo` cannot reverse",
+        "`battlehoned undo` cannot reverse",
         "a second sit in the same session spoils the counts",
         "have enough for the price the shop shows on Accept",
-        "WowLab is probably not running",
-        "type `/wowlab`; if the addon loaded, it answers with two lines starting `WowLab:`",
+        "Battlehoned is probably not running",
+        "type `/battlehoned`; if the addon loaded, it answers with two lines starting `Battlehoned:`",
         "stop and report",
         "If the barber shop does not open, log out, capture anyway and report it; do not redo.",
         "left to right, then top to bottom",
@@ -3656,12 +3681,12 @@ def test_m11_29_readme_and_plan_say_what_is_confirmed_and_what_stays_verify() ->
 # From the M11-29 reviews: nothing checked where a new client call went, and a
 # `C_BarberShop.GetViewingChrModel` call added at ADDON_LOADED in a copy passed
 # every test. `pcall` catches Lua errors, not client assertions, so a client
-# call must sit where a `/wowlab skip` typed in the session stops it
+# call must sit where a `/battlehoned skip` typed in the session stops it
 # (docs/AGENT_WORKFLOW.md; lab/addon/README.md, "API status").
 #
 # *Switchable* means exactly that. A section's gather runs on the first
 # on-world pass (15 s after entering the world), on its section's change
-# events, on `/wowlab save` and at logout, and Core.lua returns before calling
+# events, on `/battlehoned save` and at logout, and Core.lua returns before calling
 # it for a switched-off section. A section's carry is not switchable (ruling,
 # M11-37 review): Core.lua runs every carry at ADDON_LOADED, before the world
 # is visible, so only a skip saved in an earlier session stops it, and a crash
@@ -3724,7 +3749,7 @@ def test_m11_29_readme_and_plan_say_what_is_confirmed_and_what_stays_verify() ->
 #    parameter is then followed), never stored in a table, a field, a global
 #    or a local declared outside section code (a function statement such as
 #    `function ns.later()` counts), and never returned. A function handed to
-#    `ns.On`, a timer, `SetScript` or a hook would run after `/wowlab skip`.
+#    `ns.On`, a timer, `SetScript` or a hook would run after `/battlehoned skip`.
 #    Exceptions: `HANDED_ON`, each with its reason.
 # 3. Each file binds its `...` once, as `local <name>, ns = ...`, and uses it
 #    nowhere else; every other `ns` is `ns.Name` (not `ns:Name`, which hands
@@ -3808,6 +3833,57 @@ _LUA51_GLOBALS = frozenset(
 # the same count used another way (a call where there was a test), is a new
 # call too, so it fails until the entry changes.
 SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
+    # M30-19 (Settings.lua): the settings page, built once as the file loads,
+    # out of combat, every function tested for first, inside pcall.
+    ("Settings.lua", "inCombat", "InCombatLockdown"): (
+        {"test": 1, "call": 1},
+        "the page changes nothing in combat; a missing or failing answer counts as combat",
+    ),
+    ("Settings.lua", "pageBuild", "CreateFrame"): (
+        {"test": 1, "call": 1},
+        "the page's frame",
+    ),
+    ("Settings.lua", "pageBuild", "Settings"): (
+        {"test": 1},
+        "the page registers with the Settings list when it has one",
+    ),
+    ("Settings.lua", "pageBuild", "Settings.RegisterCanvasLayoutCategory"): (
+        {"test": 1, "call": 1},
+        "adds the page to Options > AddOns",
+    ),
+    ("Settings.lua", "pageBuild", "Settings.RegisterAddOnCategory"): (
+        {"test": 1, "call": 1},
+        "adds the page to Options > AddOns",
+    ),
+    ("Settings.lua", "pageBuild", "InterfaceOptions_AddCategory"): (
+        {"test": 1, "call": 1},
+        "the older way to add the page, only when Settings is missing",
+    ),
+    ("Settings.lua", "row", "CreateFrame"): ({"call": 1}, "one check button"),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip"): (
+        {"test": 1},
+        "the tooltip is used only if it is a table",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:SetOwner"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:SetText"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnEnter")', "GameTooltip:Show"): (
+        {"call": 1},
+        "a one-sentence tooltip",
+    ),
+    ("Settings.lua", 'box:SetScript("OnLeave")', "GameTooltip"): (
+        {"test": 1},
+        "the tooltip is used only if it is a table",
+    ),
+    ("Settings.lua", 'box:SetScript("OnLeave")', "GameTooltip:Hide"): (
+        {"call": 1},
+        "hides that tooltip",
+    ),
     # Core.lua infrastructure: the event frame, the timer, the event check,
     # the `client` block and the slash command.
     ("Core.lua", _TOP, "CreateFrame"): ({"call": 1}, "the one event frame all events arrive on"),
@@ -3819,7 +3895,10 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         {"test": 1, "bind": 1},
         "isEventValid, bound once",
     ),
-    ("Core.lua", _TOP, "SlashCmdList.WOWLAB"): ({"store": 1}, "registers /wowlab; no call"),
+    ("Core.lua", _TOP, "SlashCmdList.BATTLEHONED"): (
+        {"store": 1},
+        "registers /battlehoned; no call",
+    ),
     ("Core.lua", "ns.On", "isEventValid"): (
         {"test": 1, "call": 1},
         "an event the client does not know is not registered",
@@ -3884,7 +3963,7 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         {"test": 1},
         "the loaded addon's name, compared with this addon's",
     ),
-    ("Core.lua", "SlashCmdList.WOWLAB", "message"): (
+    ("Core.lua", "SlashCmdList.BATTLEHONED", "message"): (
         {"value": 1},
         "the typed text, read by string.match and never stored",
     ),
@@ -3901,10 +3980,10 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         "the gather's race id, and the PLAYER_ENTERING_WORLD check that drops a carried "
         "record made for another race",
     ),
-    # M25-23 (ADR-0047): the error handler, set by `install` at WowLab's
+    # M25-23 (ADR-0047): the error handler, set by `install` at Battlehoned's
     # ADDON_LOADED (the errors section's carry) or by its gather after
-    # `/wowlab errors on`. A `carry` is not switchable within a session, and
-    # the handler outlives `/wowlab skip errors`, since a handler another
+    # `/battlehoned errors on`. A `carry` is not switchable within a session, and
+    # the handler outlives `/battlehoned skip errors`, since a handler another
     # addon chained after it cannot be taken back: from then on `queue`
     # returns at once (ns.state.errors is no longer the live record) and the
     # handler only hands each error on. The client calls it on every Lua
@@ -3946,31 +4025,31 @@ SECTIONLESS_API: dict[tuple[str, str, str], tuple[dict[str, int], str]] = {
         {"test": 1, "value": 2},
         "the stack: tested for a secret, tested as text, then cut",
     ),
-    # `/wowlab errors clear` empties the queue and its missed count at once,
+    # `/battlehoned errors clear` empties the queue and its missed count at once,
     # so an error the handler queues after the clear survives the next drain.
     ("Diagnostics.lua", "ns.ErrorsCommand", "pending"): (
         {"store": 1},
-        "the queue, emptied by `/wowlab errors clear`",
+        "the queue, emptied by `/battlehoned errors clear`",
     ),
     ("Diagnostics.lua", "ns.ErrorsCommand", "missed"): (
         {"store": 1},
-        "the queue's missed count, reset by `/wowlab errors clear`",
+        "the queue's missed count, reset by `/battlehoned errors clear`",
     ),
     ("Diagnostics.lua", "install", "geterrorhandler"): (
         {"test": 1, "call": 2},
-        "the handler in place before wowlab's, and whether wowlab's is the one set after",
+        "the handler in place before battlehoned's, and whether battlehoned's is the one set after",
     ),
     ("Diagnostics.lua", "install", "seterrorhandler"): (
         {"test": 1, "call": 1},
-        "sets wowlab's handler, once a session, through pcall",
+        "sets battlehoned's handler, once a session, through pcall",
     ),
     ("Diagnostics.lua", "install", "previous"): (
         {"store": 2},
-        "the handler wowlab's replaced, kept for the handler to call; cleared when refused",
+        "the handler battlehoned's replaced, kept for the handler to call; cleared when refused",
     ),
     ("Diagnostics.lua", "install", "mine"): (
         {"store": 1},
-        "wowlab's handler as the client gave it back, compared at each gather (`replaced`)",
+        "battlehoned's handler as the client gave it back, compared at each gather (`replaced`)",
     ),
 }
 
@@ -3985,6 +4064,7 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
         # the change events, the retry events (M13-05) and the count-only events
         ("Core.lua", "listen"): 3,
         ("Customization.lua", _TOP): 1,  # the race check
+        ("Settings.lua", _TOP): 1,  # M30-19: the page, built again when a fight ends
     },
     # the retry events (M13-05), the change events and the count-only events
     ("Core.lua", "off"): {("Core.lua", "switchOff"): 3},
@@ -3994,12 +4074,28 @@ SECTIONLESS_CALLERS: dict[tuple[str, str], dict[tuple[str, str], int]] = {
     },
     ("Core.lua", "startFirstPass"): {("Core.lua", 'ns.On("PLAYER_ENTERING_WORLD")'): 1},
     ("Core.lua", "clientInfo"): {("Core.lua", "ns.Write"): 1},
-    # M25-23: `/wowlab errors`, handed on by the slash command.
-    ("Diagnostics.lua", "ns.ErrorsCommand"): {("Core.lua", "SlashCmdList.WOWLAB"): 1},
+    # M25-23: `/battlehoned errors`, handed on by the slash command.
+    ("Diagnostics.lua", "ns.ErrorsCommand"): {
+        ("Core.lua", "SlashCmdList.BATTLEHONED"): 1,
+        ("Settings.lua", 'errorsBox:SetScript("OnClick")'): 2,
+    },
+    # M30-19: the settings page's own helpers, each called only from the page.
+    ("Settings.lua", "inCombat"): {
+        ("Settings.lua", "pageBuild"): 1,
+        ("Settings.lua", 'crewBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'logBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'errorsBox:SetScript("OnClick")'): 1,
+        ("Settings.lua", 'exampleBox:SetScript("OnClick")'): 1,
+    },
+    ("Settings.lua", "pageBuild"): {
+        ("Settings.lua", _TOP): 1,
+        ("Settings.lua", "pageRetry"): 1,
+    },
+    ("Settings.lua", "row"): {("Settings.lua", "pageBuild"): 4},
     # M25-23: called only by the error handler, through pcall.
     ("Diagnostics.lua", "queue"): {("Diagnostics.lua", "seterrorhandler(handler)"): 1},
     # M25-23: the errors section's carry (twice: with and without a saved
-    # record) and its gather (after `/wowlab errors on`).
+    # record) and its gather (after `/battlehoned errors on`).
     ("Diagnostics.lua", "install"): {
         ("Diagnostics.lua", 'carry("errors")'): 2,
         ("Diagnostics.lua", 'gather("errors")'): 1,
@@ -4079,7 +4175,7 @@ HANDED_ON: dict[tuple[str, str, str], str] = {
     # M20-19: the combat-log switch asks Core for its own timers (the check
     # after a loading screen, the idle check). The callback does not run on
     # the spot, but it reaches the client only through `gather`, which
-    # refuses a section switched off meanwhile, so `/wowlab skip` still
+    # refuses a section switched off meanwhile, so `/battlehoned skip` still
     # stops it.
     ("Core.lua", "ns.Wake", "timerAfter ( seconds , function ( ) wake ( key , event ) end )"): (
         "a timer that runs `wake`: the immediate section's gather, through `gather`, which "
@@ -4252,7 +4348,7 @@ class _SectionScan:
     def _handler_labels(self, flow: _Flow) -> dict[int, str]:
         """Labels for function literals the line-number label would name:
         `frame:SetScript("OnEvent")` for the literal after a call's first
-        string argument, `SlashCmdList.WOWLAB` for one assigned to a field."""
+        string argument, `SlashCmdList.BATTLEHONED` for one assigned to a field."""
         t = flow.tokens
         out = {}
         for head in flow.functions:
@@ -4854,7 +4950,7 @@ class _SectionScan:
         (a literal, one handed to anything, one stored anywhere, a global
         function) may be called by the client, so it takes client values.
         A section's carry literal is followed too: its one caller is
-        `pcall(section.carry, WowLabCharDB)` at ADDON_LOADED (pinned by
+        `pcall(section.carry, BattlehonedCharDB)` at ADDON_LOADED (pinned by
         test_m11_37_section_code_runs_only_behind_the_off_switch), and the
         saved table holds only strings, numbers, booleans and tables."""
         followed = {
@@ -5053,7 +5149,7 @@ class _SectionScan:
         if ref.head is not None and self.inside(ref.file, ref.head, exclude=ref.head):
             return (
                 f"{where} is in a function a gather hands on instead of calling it there, "
-                "so it may run after /wowlab skip; call the client in the gather itself"
+                "so it may run after /battlehoned skip; call the client in the gather itself"
             )
         return (
             f"{where} is outside every section's gather; move it into one, or add it to "
@@ -5350,7 +5446,7 @@ def _failures(scan: _SectionScan, *rules: str) -> list[str]:
 
 def test_m11_37_every_client_api_call_is_inside_a_section() -> None:
     """Rule 1: every client API reference sits in section code, which a
-    `/wowlab skip` typed in the session stops, or is a SECTIONLESS_API entry
+    `/battlehoned skip` typed in the session stops, or is a SECTIONLESS_API entry
     in the one function its label names, used only in the ways it lists. See
     the comment above `_LUA51_GLOBALS`."""
     scan = _section_scan()
@@ -5376,7 +5472,7 @@ def test_m11_37_functions_that_call_the_client_outside_a_section_have_pinned_cal
 
 def test_m11_37_section_code_hands_no_function_on() -> None:
     """Rule 2 (ruling, M11-37 review): a gather hands no function on to
-    something that could run it after `/wowlab skip`: not to ns.On, a timer,
+    something that could run it after `/battlehoned skip`: not to ns.On, a timer,
     SetScript or a hook, not into a table or a global, not as a return value."""
     scan = _section_scan()
     assert not _failures(scan, "handed-on"), _failures(scan, "handed-on")
@@ -5448,7 +5544,7 @@ def test_m11_37_section_code_runs_only_behind_the_off_switch() -> None:
     )
     assert (
         "if section . carry and not section . off then "
-        "local ok , record = pcall ( section . carry , WowLabCharDB )"
+        "local ok , record = pcall ( section . carry , BattlehonedCharDB )"
     ) in _body(core, 'ns.On("ADDON_LOADED")')
     assert _body(core, "ns.Call") == (
         "function ns . Call ( fn , ... ) local results = ns . Pack ( pcall ( fn , ... ) ) "
@@ -5480,7 +5576,7 @@ def test_m11_37_the_race_check_calls_the_client_only_for_a_carried_record() -> N
     otherwise written only by `gather` (which refuses an off section), by the
     carry at ADDON_LOADED (skipped for an off section) and by the race check
     itself (an absent record); rule 3 keeps ns.state from being written
-    through an alias or a second binding of the file's `...`. So `/wowlab skip
+    through an alias or a second binding of the file's `...`. So `/battlehoned skip
     customization` stops this call too. It runs on every PLAYER_ENTERING_WORLD
     (every loading screen) while a carried record is held, not after the 15 s
     window."""
@@ -5527,7 +5623,7 @@ def test_m11_37_the_race_check_calls_the_client_only_for_a_carried_record() -> N
 # Constructed inputs (boundary cases for this grader), not addon sources: a
 # copy of the real sources with ordinary edits to one file, as
 # (file, [(text found once, its replacement), ...]).
-_ADDON_LOADED = "    ns.probe = loadProbe(WowLabCharDB)\n"
+_ADDON_LOADED = "    ns.probe = loadProbe(BattlehonedCharDB)\n"
 _REFRESH = "function ns.Refresh()\n"
 _CORE_WORLD = "    if timerAfter and not firstPassDone then\n"
 _CORE_ON = "    if not handlers[event] then\n"
@@ -5541,8 +5637,8 @@ _CARRY_GUARD = (
 _BARBER_GATHER = "    gather = function(event)\n"
 _DISPATCH = 'frame:SetScript("OnEvent", function(_, event, ...)\n'
 _DISPATCH_WITH_FRAME = 'frame:SetScript("OnEvent", function(f, event, ...)\n'
-_SLASH = "SlashCmdList.WOWLAB = function(message)\n"
-_SLASH_WITH_BOX = "SlashCmdList.WOWLAB = function(message, box)\n"
+_SLASH = "SlashCmdList.BATTLEHONED = function(message)\n"
+_SLASH_WITH_BOX = "SlashCmdList.BATTLEHONED = function(message, box)\n"
 _SCANNER = "local scanner = nil\n"
 _NEW_SCANNER = 'local function newScanner()\n    return CreateFrame("GameTooltip")\nend\n'
 _HIDE_SCANNER = (
@@ -5630,7 +5726,7 @@ _M11_37_CASES: dict[str, tuple[tuple[str, list[tuple[str, str]]], tuple[str, str
         ("use", "`timerAfter` is used as call 1, test 1; SECTIONLESS_API allows test 1"),
     ),
     "constructed-client-block-at-file-load": (
-        ("Core.lua", [("SLASH_WOWLAB1 = ", "clientInfo()\nSLASH_WOWLAB1 = ")]),
+        ("Core.lua", [("SLASH_BATTLEHONED1 = ", "clientInfo()\nSLASH_BATTLEHONED1 = ")]),
         ("callers", "clientInfo is called from"),
     ),
     "constructed-second-function-with-an-allowed-label": (
@@ -5753,7 +5849,7 @@ _M11_37_CASES: dict[str, tuple[tuple[str, list[tuple[str, str]]], tuple[str, str
     "constructed-second-call-in-an-allowed-place": (
         (
             "Core.lua",
-            [("SLASH_WOWLAB1 = ", 'frame:SetScript("OnUpdate", nil)\nSLASH_WOWLAB1 = ')],
+            [("SLASH_BATTLEHONED1 = ", 'frame:SetScript("OnUpdate", nil)\nSLASH_BATTLEHONED1 = ')],
         ),
         ("use", "`frame:SetScript` is used as call 2"),
     ),
@@ -5971,7 +6067,7 @@ _M11_37_CASES: dict[str, tuple[tuple[str, list[tuple[str, str]]], tuple[str, str
             "Core.lua",
             [(_SLASH, _SLASH_WITH_BOX + '    if box then\n        box:SetText("")\n    end\n')],
         ),
-        ("outside", "in SlashCmdList.WOWLAB: `box:SetText`"),
+        ("outside", "in SlashCmdList.BATTLEHONED: `box:SetText`"),
     ),
     "constructed-event-frame-through-a-local": (
         ("Core.lua", [(_DISPATCH, _DISPATCH_WITH_FRAME + "    local g = f\n    g:Hide()\n")]),
@@ -6151,7 +6247,7 @@ _M11_37_CONTROLS: dict[str, tuple[str, list[tuple[str, str]]]] = {
 
 
 def _m11_37_edited_scan(name: str, edits: list[tuple[str, str]]) -> _SectionScan:
-    with tempfile.TemporaryDirectory(prefix="wowlab-m11-37-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m11-37-") as tmp:
         for path in sorted(ADDON.glob("*.lua")):
             text = path.read_text(encoding="utf-8")
             if path.name == name:
@@ -6191,7 +6287,7 @@ def test_m11_37_a_call_added_inside_a_section_passes() -> None:
 #
 # Source scans of Actions.lua, constructed checks; nothing here runs Lua (L3).
 # The M11-37 scan above already proves that every client call in Actions.lua
-# sits in section code that `/wowlab skip` stops (no SECTIONLESS_API entry
+# sits in section code that `/battlehoned skip` stops (no SECTIONLESS_API entry
 # names the file). These add the second rule of §15.2: nothing in the three
 # sections is read in combat. Each gather asks `combatReason()` as its first
 # statement and returns `ns.Blocked(reason)` at once when it gives a reason
@@ -6343,7 +6439,7 @@ def test_m13_05_the_new_sections_read_nothing_in_combat() -> None:
 
 def test_m13_05_the_new_sections_are_switchable_and_need_no_exception() -> None:
     """The M11-37 rules hold for Actions.lua with no listed exception: every
-    call sits in section code that `/wowlab skip` stops."""
+    call sits in section code that `/battlehoned skip` stops."""
     scan = _section_scan()
     assert not [f for f in scan.failures if "Actions.lua" in f], scan.failures
     for table in (SECTIONLESS_API, SECTIONLESS_CALLERS, HANDED_ON):
@@ -6402,7 +6498,7 @@ def _m13_05_edited(edits: list[tuple[str, str]]) -> list[str]:
     for found, replacement in edits:
         assert found in text, found
         text = text.replace(found, replacement, 1)
-    with tempfile.TemporaryDirectory(prefix="wowlab-m13-05-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m13-05-") as tmp:
         path = Path(tmp) / ACTIONS.name
         path.write_text(text, encoding="utf-8")
         return _m13_05_combat_problems(path)
@@ -7079,7 +7175,7 @@ def test_m13_05_constructed_secret_edits_fail() -> None:
         for found, replacement in edits:
             assert found in text, found
             text = text.replace(found, replacement, 1)
-        with tempfile.TemporaryDirectory(prefix="wowlab-m13-05-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="battlehoned-m13-05-") as tmp:
             path = Path(tmp) / ACTIONS.name
             path.write_text(text, encoding="utf-8")
             if not _m13_05_secret_problems(path):
@@ -7372,17 +7468,66 @@ def _on_player(args: list[Token]) -> bool:
 
 
 _CREW_GATE_LEN = len(CREW_GATE.split(" "))
-_CREW_OTHER_TABLES = ("WowLabDB", "WowLabCharDB")
+_CREW_OTHER_TABLES = ("BattlehonedDB", "BattlehonedCharDB")
+
+
+# M30-19 (owner request, 2026-12-22): the example crew lines and the settings
+# page work with the book off, so five functions, and only these, start with
+# their own pinned gate instead of CREW_GATE (the tooltip hook's two functions share one; tipDraw, which draws given text, only tests combat): the example's on switch (a local
+# that is false at every login and never saved) and then the same combat test. They read only what the ticket names:
+# whether the unit under the mouse is a player and whether it is a friend or an
+# enemy (exampleKind), and they register no event. tests/addon/test_m30_19_crew_example.py pins the functions whole.
+_EXAMPLE_TAIL = "if crewBlocked ( ) then return end"
+EXAMPLE_GATES = {
+    "exampleKind": "if not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipExample": "if not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipDraw": _EXAMPLE_TAIL,
+    "onTooltip": "if not crewOn ( ) and not exampleOn then return end " + _EXAMPLE_TAIL,
+    "tipHook": "if not crewOn ( ) and not exampleOn then return end " + _EXAMPLE_TAIL,
+}
+
+
+# The five functions, whole (M30-19, round 1): a gate of EXAMPLE_GATES is
+# accepted only for a function whose whole text is its pin, so an edit that
+# adds a read (a name, a GUID) to one of them is refused by every scan that
+# asks _crew_gated, and a second function of the same name is not exempt.
+EXAMPLE_PINS = {
+    "exampleKind": (
+        'function exampleKind ( ) if not exampleOn then return end if crewBlocked ( ) then return end if type ( UnitIsPlayer ) ~= "function" or type ( UnitIsEnemy ) ~= "function" or type ( UnitIsFriend ) ~= "function" then return nil end local hovered = UnitIsPlayer ( "mouseover" ) if secret ( hovered ) then return nil end if not secret ( hovered ) and hovered == true then local enemy = UnitIsEnemy ( "player" , "mouseover" ) local friend = UnitIsFriend ( "player" , "mouseover" ) if secret ( enemy ) or secret ( friend ) then return nil end if not secret ( enemy ) and enemy == true then return "enemy" end if not secret ( friend ) and friend == true then return "friend" end end return nil end'
+    ),
+    "tipExample": (
+        'function tipExample ( ) if not exampleOn then return end if crewBlocked ( ) then return end local kind = exampleKind ( ) local example = nil if kind == "friend" then example = EXAMPLE_FRIEND elseif kind == "enemy" then example = EXAMPLE_ENEMY end if example == nil then return end tipDraw ( EXAMPLE_MARKER , example . text , example . rating , example . note , example . record , example . danger ) end'
+    ),
+    "tipHook": (
+        'function tipHook ( ) if not crewOn ( ) and not exampleOn then return end if crewBlocked ( ) then return end if tipHooked then return end tipHooked = true if type ( TooltipDataProcessor ) ~= "table" or type ( TooltipDataProcessor . AddTooltipPostCall ) ~= "function" then tipAbsent = " No tooltip line: the client has no TooltipDataProcessor.AddTooltipPostCall function." return end if type ( Enum ) ~= "table" or type ( Enum . TooltipDataType ) ~= "table" then tipAbsent = " No tooltip line: the client has no Enum.TooltipDataType table." return end local unitType = Enum . TooltipDataType . Unit if secret ( unitType ) then tipAbsent = " No tooltip line: the client did not say which tooltips show a unit." return end if not secret ( unitType ) and type ( unitType ) ~= "number" then tipAbsent = " No tooltip line: the client did not say which tooltips show a unit." return end if not pcall ( TooltipDataProcessor . AddTooltipPostCall , unitType , onTooltip ) then tipAbsent = " No tooltip line: the client refused the tooltip hook." end end'
+    ),
+    "onTooltip": (
+        "function onTooltip ( tooltip ) if not crewOn ( ) and not exampleOn then return end if crewBlocked ( ) then return end if tooltip ~= GameTooltip then return end tipDrawn = false if crewOn ( ) then pcall ( tipShow ) end if not tipDrawn and exampleOn then pcall ( tipExample ) end end"
+    ),
+    "tipDraw": (
+        'function tipDraw ( marker , text , rating , note , record , danger ) if crewBlocked ( ) then return end tipDrawn = true local head = TIP_COLORS . marker GameTooltip : AddLine ( marker , head [ 1 ] , head [ 2 ] , head [ 3 ] , true ) if type ( text ) == "string" then local color = TIP_COLORS . crew if rating == "good" then color = TIP_COLORS . good elseif rating == "bad" then color = TIP_COLORS . bad end GameTooltip : AddLine ( text , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end if type ( note ) == "string" then local color = TIP_COLORS . note GameTooltip : AddLine ( note , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end if type ( record ) == "string" then local color = TIP_COLORS . record if danger == true then color = TIP_COLORS . danger end GameTooltip : AddLine ( record , color [ 1 ] , color [ 2 ] , color [ 3 ] , true ) end end'
+    ),
+}
 
 
 def _crew_gated(flow: _Flow, head: int | None) -> bool:
-    """Does the function at `head` start with CREW_GATE? A function literal
-    handed straight to `pcall(` stands for the function that holds it."""
+    """Does the function at `head` start with CREW_GATE (or, for the five
+    M30-19 functions, their own pinned gate, EXAMPLE_GATES, and then only when
+    the whole function is its EXAMPLE_PINS text)? A function literal handed
+    straight to `pcall(` stands for the function that holds it."""
     t = flow.tokens
     fn = flow.functions.get(head) if head is not None else None
     while fn is not None and _pcall_literal(t, fn.head):
         fn = flow.function_at(fn.head - 1)
-    return fn is not None and _render(t[fn.start : fn.start + _CREW_GATE_LEN]) == CREW_GATE
+    if fn is None:
+        return False
+    if _render(t[fn.start : fn.start + _CREW_GATE_LEN]) == CREW_GATE:
+        return True
+    label = flow.labels.get(fn.head, "")
+    own = EXAMPLE_GATES.get(label)
+    if own is None or _render(t[fn.start : fn.start + len(own.split(" "))]) != own:
+        return False
+    return _render(t[fn.head : flow.block_end(fn.head) + 1]) == EXAMPLE_PINS.get(label)
 
 
 def _crew_relaxed_calls(t: list[Token]) -> list[int]:
@@ -8430,7 +8575,7 @@ def _crew_rules(path: Path, text: str) -> dict[str, list[str]]:
 def _crew_section_failures(path: Path, text: str) -> list[str]:
     """The M11-37 scan's "outside every section" failures for one source,
     written under `path.name` into a temporary folder of its own."""
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
         file = Path(tmp) / path.name
         file.write_text(text, encoding="utf-8")
         scan = _SectionScan([file])
@@ -8468,6 +8613,7 @@ def test_m19_01_a_constructed_crew_lua_passes_every_rule() -> None:
 # File names that are not exactly Crew.lua: the addon's own files and near misses.
 _NOT_CREW = (
     "Core.lua",
+    "Settings.lua",
     "Gear.lua",
     "Talents.lua",
     "Customization.lua",
@@ -8496,11 +8642,11 @@ def test_m19_01_every_other_file_still_refuses_all_of_it() -> None:
     }
     passing = {name: rules for name, rules in passing.items() if rules}
     assert not passing, passing
-    both = ("WowLabDB", CREW_DB)
+    both = ("BattlehonedDB", CREW_DB)
     toc = [
         n
         for n in _NOT_CREW
-        if not _toc_saved_variables_problems(("WowLabCharDB",), both, [Path(n)])
+        if not _toc_saved_variables_problems(("BattlehonedCharDB",), both, [Path(n)])
     ]
     assert not toc, toc
     assert {p.name for p in SOURCES} <= set(_NOT_CREW) | {CREW_FILE}, "a new file: add it here"
@@ -8570,7 +8716,7 @@ def test_m19_01_constructed_section_scan_edits_fail() -> None:
     assert not missed, missed
 
 
-_CORE_SLASH = "SlashCmdList.WOWLAB = function(message)\n"
+_CORE_SLASH = "SlashCmdList.BATTLEHONED = function(message)\n"
 _CORE_CREW_CALL = _CORE_SLASH + "    ns.CrewCommand(message)\n"
 
 
@@ -8611,8 +8757,8 @@ def test_m19_01_the_core_call_tests_hold_once_core_lua_has_the_call() -> None:
     Core.lua pass on it unchanged, and a second call fails."""
     global ADDON
     real = ADDON
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
-        copy = Path(tmp) / "WowLab"
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
+        copy = Path(tmp) / "Battlehoned"
         copy.mkdir()
         for source in real.iterdir():
             if source.is_file():
@@ -8674,7 +8820,7 @@ def test_m19_01_only_core_s_slash_handler_calls_the_crew_command() -> None:
 def _crew_full_scan(crew: str, core: str | None = None) -> list[str]:
     """The whole M11-37 scan on the real addon plus a constructed Crew.lua
     (and, if given, a constructed Core.lua), in a temporary folder."""
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
         files = []
         for source in SOURCES:
             path = Path(tmp) / source.name
@@ -8783,12 +8929,12 @@ def _crew_installed_failures(crew: str, source: Path | None = None) -> list[str]
     import shutil
     import sys
 
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
         # The same layout under a temporary root, as the review probes use,
         # so paths reported relative to ROOT read the same.
         root = Path(tmp) / "lab" / "addon"
         shutil.copytree(source or ADDON_ROOT, root)
-        addon = root / "WowLab"
+        addon = root / "Battlehoned"
         real_only: set[str] = set()
         if (addon / CREW_FILE).is_file():
             real = _tokens(addon / CREW_FILE)
@@ -8811,13 +8957,14 @@ def _crew_installed_failures(crew: str, source: Path | None = None) -> list[str]
         (root / "README.md").write_text(readme_text, encoding="utf-8")
         (addon / CREW_FILE).write_text(crew, encoding="utf-8")
         (addon / "Core.lua").write_text(_core_with_call(), encoding="utf-8")
-        toc = (addon / "WowLab.toc").read_text(encoding="utf-8")
+        toc = (addon / "Battlehoned.toc").read_text(encoding="utf-8")
         if CREW_FILE not in toc:
             toc = toc.replace(
-                "## SavedVariables: WowLabDB\n", f"## SavedVariables: WowLabDB, {CREW_DB}\n"
+                "## SavedVariables: BattlehonedDB\n",
+                f"## SavedVariables: BattlehonedDB, {CREW_DB}\n",
             )
             toc = toc.rstrip("\n") + f"\n{CREW_FILE}\n"
-        (addon / "WowLab.toc").write_text(toc, encoding="utf-8")
+        (addon / "Battlehoned.toc").write_text(toc, encoding="utf-8")
         scan = _SectionScan(sorted(addon.glob("*.lua")))
         used = {re.split(r"[.:]", r.api)[0] for r in scan.refs if r.client and r.file == CREW_FILE}
         declared = _std_globals(root / "wow_client.yml")
@@ -8840,7 +8987,7 @@ def _crew_installed_failures(crew: str, source: Path | None = None) -> list[str]
             grader.ROOT = Path(tmp)
             grader.ADDON_ROOT = root
             grader.ADDON = addon
-            grader.TOC = addon / "WowLab.toc"
+            grader.TOC = addon / "Battlehoned.toc"
             grader.STD = root / "wow_client.yml"
             grader.README = root / "README.md"
             grader.SOURCES = sorted(addon.glob("*.lua"))
@@ -8916,7 +9063,7 @@ def _pretend_tree(tmp: str, crew_extra: str, name: str) -> Path:
     real_only -= (
         _fn_lookups(constructed) | _dotted_references(constructed) | (OWN_GLOBALS - {DESK_DB})
     )
-    (source / "WowLab" / CREW_FILE).write_text(_CREW_SOURCE + crew_extra, encoding="utf-8")
+    (source / "Battlehoned" / CREW_FILE).write_text(_CREW_SOURCE + crew_extra, encoding="utf-8")
     std = source / "wow_client.yml"
     std.write_text(
         _std_without(std.read_text("utf-8"), real_only).rstrip("\n")
@@ -8936,7 +9083,7 @@ def test_m19_01_the_installed_run_drops_names_only_a_real_crew_lua_uses() -> Non
     """Follow-up (M19-10): a name the real Crew.lua declares and calls, and
     no other file uses, is taken out when the constructed source replaces it,
     so the installed run passes whichever client names the real file uses."""
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
         source = _pretend_tree(tmp, "local spare = CrewOnlyThing\n", "CrewOnlyThing")
         assert _crew_installed_failures(_CREW_SOURCE, source) == []
 
@@ -8944,7 +9091,7 @@ def test_m19_01_the_installed_run_drops_names_only_a_real_crew_lua_uses() -> Non
 def test_m19_01_the_installed_run_keeps_a_name_nothing_uses() -> None:
     """Control: a declared name no file uses, the real Crew.lua included,
     is not taken out, so the installed run still fails on it."""
-    with tempfile.TemporaryDirectory(prefix="wowlab-m19-01-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m19-01-") as tmp:
         source = _pretend_tree(tmp, "", "NothingUsesThis")
         failed = _crew_installed_failures(_CREW_SOURCE, source)
         assert any(f.startswith("test_every_std_global_is_used") for f in failed), failed
@@ -9384,7 +9531,7 @@ def _m20_13_edited(
     for found, replacement in edits:
         assert found in text, found
         text = text.replace(found, replacement, 1)
-    with tempfile.TemporaryDirectory(prefix="wowlab-m20-13-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m20-13-") as tmp:
         edited = Path(tmp) / path.name
         edited.write_text(text, encoding="utf-8")
         return check(edited)
@@ -9400,7 +9547,7 @@ def _m20_13_dynamic(path: Path) -> list[str]:
 
 def _m20_13_core_combat(path: Path) -> list[str]:
     """Why Core.lua (or an edited copy) may gather in combat: the logout
-    write gathers only out of combat, `/wowlab save` refuses in combat, a
+    write gathers only out of combat, `/battlehoned save` refuses in combat, a
     timer's pass and the first pass wait for the end of combat, and combat
     is tracked from the client's events and asked as the world is entered."""
     flow = _Flow(path, _tokens(path))
@@ -9635,7 +9782,7 @@ _M20_13_KEPT: dict[str, tuple[Path, list[tuple[str, str]], Callable[[Path], list
         _m20_13_core_combat,
         "PLAYER_LOGOUT",
     ),
-    "nothing in combat: /wowlab save gathers in combat": (
+    "nothing in combat: /battlehoned save gathers in combat": (
         ADDON / "Core.lua",
         [("    if inCombat then\n        return false\n    end\n", "")],
         _m20_13_core_combat,
@@ -9877,14 +10024,16 @@ def test_m20_13_the_chat_line_prints_once_per_schema() -> None:
         "else db . announced = ns . Number ( ns . announced ) end"
     ) in write
     loaded = _body(flow, 'ns.On("ADDON_LOADED")')
-    assert loaded.index("loadQuiet ( WowLabCharDB )") < loaded.index("loadSkip ( WowLabCharDB )")
-    assert loaded.endswith("WowLabCharDB . announced = nil end"), loaded
+    assert loaded.index("loadQuiet ( BattlehonedCharDB )") < loaded.index(
+        "loadSkip ( BattlehonedCharDB )"
+    )
+    assert loaded.endswith("BattlehonedCharDB . announced = nil end"), loaded
     rendered = _render(flow.tokens)
     assert rendered.count("ns . announced =") == 2  # declared, and loaded
 
 
 def test_m20_13_debug_is_off_by_default_and_gates_probes_and_count_only_events() -> None:
-    """`/wowlab debug on|off` takes effect from the next load: ns.debug is
+    """`/battlehoned debug on|off` takes effect from the next load: ns.debug is
     read once at ADDON_LOADED (only `true` is on). Outside a debug session
     no `probes` and no count-only event: `quiet` drops the probes for a
     `dropped` count."""
@@ -9947,7 +10096,13 @@ def test_m20_13_the_times_and_the_write_are_recorded() -> None:
 def test_m20_13_readme_and_plan_document_schema_5() -> None:
     readme = " ".join(README.read_text(encoding="utf-8").split())
     plan = " ".join(PLAN.read_text(encoding="utf-8").split("### 13.2")[0].split())
-    for phrase in ("Schema 5 (M20-13", "### Debug", "/wowlab debug on", "`announced`", "`dropped`"):
+    for phrase in (
+        "Schema 5 (M20-13",
+        "### Debug",
+        "/battlehoned debug on",
+        "`announced`",
+        "`dropped`",
+    ):
         assert phrase in readme, phrase
     for text in (readme, plan):
         for word in ("`macros`", "`gathered`", "`written_at`", "`guid`", "`guild`"):

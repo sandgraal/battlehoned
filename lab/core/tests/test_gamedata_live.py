@@ -6,7 +6,7 @@ wago.tools is community-run; do not loop this.
 
 - `test_live_service_still_matches_the_recordings` makes two requests through
   the library: the builds listing and one small table for the recorded build.
-- `test_record_fixtures` is skipped unless `WOWLAB_WAGO_RECORD_DIR` is set. It
+- `test_record_fixtures` is skipped unless `BATTLEHONED_WAGO_RECORD_DIR` is set. It
   makes the three plain GETs the committed recordings came from (listing,
   table, the 404 for an unpublished build) and writes the bodies exactly as
   served, plus `recording.json` with the status, `Content-Type` and
@@ -32,7 +32,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from wowlab_core.gamedata import USER_AGENT, WAGO_BASE_URL, GameData, WagoSource
+from battlehoned.gamedata import USER_AGENT, WAGO_BASE_URL, GameData, WagoSource
 
 FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures"
 FIXTURES = FIXTURE_ROOT / "wago"
@@ -40,7 +40,7 @@ INCOMING = FIXTURE_ROOT / "incoming"
 TABLE = "ChrClasses"
 BUILD = "1.60.1.69876"
 UNKNOWN_BUILD = "1.60.1.1"
-RECORD_ENV = "WOWLAB_WAGO_RECORD_DIR"
+RECORD_ENV = "BATTLEHONED_WAGO_RECORD_DIR"
 RECORDED_HEADERS = ("content-type", "content-disposition")
 
 

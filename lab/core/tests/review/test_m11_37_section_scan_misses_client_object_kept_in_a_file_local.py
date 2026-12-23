@@ -15,7 +15,7 @@ its way to the file-level local is not seen:
 
 Then `scanner:Hide()` in an `ns` function that Core.lua's PLAYER_LOGOUT
 handler calls is a client call outside every section, and it still runs after
-`/wowlab skip gear` (the gather ran earlier in the session, so `scanner` is
+`/battlehoned skip gear` (the gather ran earlier in the session, so `scanner` is
 set). No test in the grader fails. This is not the review-only case of an
 object stored in a table (ns.state, a record): that one is refused by
 test_every_stored_value_is_type_checked. The given-value analysis already
@@ -124,8 +124,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -147,7 +147,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edits: list[Edit]) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     for name, found, replacement in edits:
-        target = tmp_path / "lab" / "addon" / "WowLab" / name
+        target = tmp_path / "lab" / "addon" / "Battlehoned" / name
         before = target.read_text(encoding="utf-8")
         assert before.count(found) == 1, "the edit did not apply; the addon source moved"
         target.write_text(before.replace(found, replacement), encoding="utf-8")

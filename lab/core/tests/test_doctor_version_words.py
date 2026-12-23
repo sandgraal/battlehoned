@@ -23,7 +23,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 CAPTURE = Path(__file__).resolve().parent / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -37,7 +37,7 @@ WORDS = (
     f"Flavor {NO_ROW}: product {NO_ROW_PRODUCT}, version unknown\n"
     "  .build.info, where the Battle.net app lists the game versions installed here, "
     f"has no row for product {NO_ROW_PRODUCT}. Usually this folder was left behind by a "
-    "beta that ended or was renamed, or by a game version that was uninstalled. wowlab "
+    "beta that ended or was renamed, or by a game version that was uninstalled. battlehoned "
     "still reads its settings and addons; lookups that need the game version cannot run.\n"
 )
 
@@ -48,7 +48,7 @@ def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)
 

@@ -25,7 +25,7 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, sync, syncpacket, talents, twink
+from battlehoned import cli, install, sync, syncpacket, talents, twink
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -79,7 +79,7 @@ def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv(install.ENV_ROOT, str(root))
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     monkeypatch.chdir(tmp_path)
-    data = platformdirs.user_data_path("wowlab")
+    data = platformdirs.user_data_path("battlehoned")
     assert tmp_path.resolve() in data.resolve().parents
     tables = data / "gamedata" / "tables" / BUILD
     tables.mkdir(parents=True)

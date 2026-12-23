@@ -82,16 +82,16 @@ RUN = (
 # one is a change to the model below: update both. M30-08: and the boss list's
 # functions (`plain` to `noteBoss`), which the model's `note_boss` follows.
 HASHED = {
-    "check": "8288468862e83013d14980b6f7f4009111ded1e7e1f5b26c585db6db28a6571c",
-    "turn": "78ff540ad54d94993dfa0e58a735119c730265ffa6c4425a460a3c97c48f73a1",
-    "turnOn": "534838797f8a6f26f9cff024a27a49c4ba0046d82da94f756c398aac416da991",
+    "check": "48c3ef998e7ce7b0115ef2ae748e67916b799a841cefafeb2c0c93ba28be792c",
+    "turn": "f073007f681316f650e3cb30bf525da395e24805c5fd5767034c414db287fad3",
+    "turnOn": "dfd05bf7fd1672fa8342d26b20dd1f5e00bef9ec12ed5fd9cb725f0513aedb12",
     "noted": "0e36c3a46268186517e100c77a6054ab15d24825a3db671dea83b79aaf47b5d1",
     "logState": "a63ff61238d5f4feb0384c777fd9fcae2080af2294d5fc7c9f9264caadf28931",
     "place": "4a904d5e4ca15d6373035ca72c7f78b2720bcabeae1eeb9bab18f7b4956d29a5",
     "inCombatNow": "7c30f6318c8fef757bc9fed6bd633d0d1bda542e749857a59bcfdfc629f82765",
     "readBack": "c395625d632dbaf2c51fb333674df6649a080205b92093dda2814e907f99f589",
     "record": "7604f342294a57b5775e85c0e65f4803fe52a1a0bbcf929e2abdd336dc6b1cb1",
-    "gather": "845009be502a94ca8d9ded4ba21885c16e4906e4005fc521ed90032e060b5ee7",
+    "gather": "00a30a8a6552707044ab293ece5f96df34817886b6c589608df679e2d9e5c085",
     "armIdle": "ef39d1fbe133b8ad1c63cc31107b705340ce70f4e03f2518420d909d34913fc5",
     "sayOnce": "5b67ebe8cec0ab4c95bc1b282db6c833fe7a44351c69088eb1fe86dfc3b02f56",
     "plain": "9d572ee1c709cdceeb65585644d5b931df983a142e900a1f203bee78c3a5996b",
@@ -111,10 +111,10 @@ CORE_NS_WAKE = (
     "timerAfter ( seconds , function ( ) wake ( key , event ) end ) return true end"
 )
 TRIGGERS = (
-    'local TRIGGERS = { PLAYER_ENTERING_WORLD = "arrive" , WOWLAB_COMBATLOG_ENTER = "start" , '
+    'local TRIGGERS = { PLAYER_ENTERING_WORLD = "arrive" , BATTLEHONED_COMBATLOG_ENTER = "start" , '
     'ZONE_CHANGED_NEW_AREA = "enter" , GROUP_ROSTER_UPDATE = "enter" , '
     'PLAYER_REGEN_DISABLED = "combat" , PLAYER_REGEN_ENABLED = "calm" , '
-    'WOWLAB_COMBATLOG_IDLE = "idle" , }'
+    'BATTLEHONED_COMBATLOG_IDLE = "idle" , }'
 )
 EVENTS = (
     "PLAYER_ENTERING_WORLD",
@@ -187,14 +187,16 @@ def test_m20_19_core_wake_and_slash_branch() -> None:
     flow = _flow(CORE)
     assert g._body(flow, "wake") == CORE_WAKE
     assert g._body(flow, "ns.Wake") == CORE_NS_WAKE
-    slash = g._body(flow, "WOWLAB")
+    slash = g._body(flow, "BATTLEHONED")
     assert 'elseif command == "combatlog" then' in slash
     assert "combatLogCommand ( key , extra )" in slash
     command = g._body(flow, "combatLogCommand")
     # On and off pause and resume the switch in its own record; a section
-    # switched off with /wowlab skip stays off until unskip.
+    # switched off with /battlehoned skip stays off until unskip.
     assert 'ns . CombatLogSwitch ( word == "on" )' in command
-    assert 'if word == "on" then wake ( "combatlog" , "WOWLAB_COMBATLOG_ENTER" ) end' in command
+    assert (
+        'if word == "on" then wake ( "combatlog" , "BATTLEHONED_COMBATLOG_ENTER" ) end' in command
+    )
     assert "skipCommand" not in command
     assert 'if section . off and word ~= "" then' in command
 
@@ -205,7 +207,7 @@ def test_m20_19_section_spec() -> None:
     for event in EVENTS:
         assert f'"{event}"' in spec, event
     assert "immediate = true" in spec
-    assert "on_world" not in spec  # never gathered by a pass, /wowlab save or logout
+    assert "on_world" not in spec  # never gathered by a pass, /battlehoned save or logout
     assert g._keys_in(COMBATLOG) == ["combatlog"]
 
 
@@ -244,12 +246,12 @@ BOSS_OPEN_SECONDS = 1800
 BOSS_EVENTS = {"ENCOUNTER_START": "start", "ENCOUNTER_END": "end", "BOSS_KILL": "kill"}
 TRIGGER = {
     "PLAYER_ENTERING_WORLD": "arrive",
-    "WOWLAB_COMBATLOG_ENTER": "start",
+    "BATTLEHONED_COMBATLOG_ENTER": "start",
     "ZONE_CHANGED_NEW_AREA": "enter",
     "GROUP_ROSTER_UPDATE": "enter",
     "PLAYER_REGEN_DISABLED": "combat",
     "PLAYER_REGEN_ENABLED": "calm",
-    "WOWLAB_COMBATLOG_IDLE": "idle",
+    "BATTLEHONED_COMBATLOG_IDLE": "idle",
 }
 
 
@@ -314,7 +316,7 @@ class Switch:
     def __init__(self, client: Client, carried: dict[str, object] | None = None) -> None:
         self.c = client
         self.state: dict[str, object] | None = carried  # ns.state.combatlog
-        self.off = False  # section.off (`/wowlab skip combatlog`)
+        self.off = False  # section.off (`/battlehoned skip combatlog`)
         self.switches = 0
         self.last_at: int | None = None
         self.last_to: str | None = None
@@ -465,7 +467,7 @@ class Switch:
         if self.idle_timer_at is not None and now < self.idle_timer_at <= due:
             return
         wait = max(due - now, 1)
-        if self.wake(wait, "WOWLAB_COMBATLOG_IDLE"):
+        if self.wake(wait, "BATTLEHONED_COMBATLOG_IDLE"):
             self.idle_timer_at = now + wait
 
     def turn(self, on: bool) -> bool:
@@ -520,7 +522,7 @@ class Switch:
             self.mine = False
             if self.own_seen:
                 self.hands_off = True
-                self.say_once("hands off", "the combat log was turned off outside WowLab")
+                self.say_once("hands off", "the combat log was turned off outside Battlehoned")
         where = self.place()
         if where is None:
             return
@@ -537,7 +539,9 @@ class Switch:
         elif wanted == "on" and self.mine:
             self.arm_idle()
         elif wanted == "on":
-            self.say_once("already on", "the combat log was already on, not turned on by WowLab")
+            self.say_once(
+                "already on", "the combat log was already on, not turned on by Battlehoned"
+            )
         elif wanted == "off" and on and self.mine and self.turn(False):
             self.mine = False
             self.idled = trigger == "idle"
@@ -558,7 +562,7 @@ class Switch:
             self.idled = False
             self.arrived_at = self.c.now
             self.waiting = True
-            if self.wake(FIRST_DELAY, "WOWLAB_COMBATLOG_ENTER"):
+            if self.wake(FIRST_DELAY, "BATTLEHONED_COMBATLOG_ENTER"):
                 return
             trigger = "start"
         if trigger == "start":
@@ -741,7 +745,7 @@ class Switch:
             held.pop("paused", None)
             # Core's combatLogCommand: wake("combatlog", ENTER), out of combat.
             if not self.c.core_in_combat and not self.off:
-                self.gather("WOWLAB_COMBATLOG_ENTER")
+                self.gather("BATTLEHONED_COMBATLOG_ENTER")
         else:
             held["paused"] = True
 
@@ -866,7 +870,7 @@ def test_m20_19_login_in_the_world_turns_the_log_on_after_the_window() -> None:
 def test_m20_19_skip_in_the_window_stops_the_first_call() -> None:
     s = _switch()
     s.fire("PLAYER_ENTERING_WORLD")
-    s.off = True  # `/wowlab combatlog off` (the section's skip) in the 15 s
+    s.off = True  # `/battlehoned combatlog off` (the section's skip) in the 15 s
     s.advance(60)
     assert s.c.switch_calls == []
 
@@ -913,7 +917,7 @@ def test_m30_08_short_zone_changes_at_a_dungeon_door_switch_nothing() -> None:
         s.c.instance, s.c.instance_type = n % 2 == 0, "party"
         s.fire("ZONE_CHANGED_NEW_AREA")
     assert s.c.switch_calls == [True] and len(s.c.chat) == said
-    assert len([t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"]) == 1
+    assert len([t for t in s.c.timers if t[1] == "BATTLEHONED_COMBATLOG_IDLE"]) == 1
     assert s.state is not None and s.state["switches"] == 1
 
 
@@ -941,7 +945,7 @@ def test_m30_08_the_idle_time_leaves_an_instance_logged() -> None:
     s.fire("ZONE_CHANGED_NEW_AREA")
     s.advance(5 * IDLE_MINUTES * 60)
     assert s.c.log is True and s.c.switch_calls == [True]
-    assert [t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"] == []
+    assert [t for t in s.c.timers if t[1] == "BATTLEHONED_COMBATLOG_IDLE"] == []
 
 
 def test_m30_08_a_raid_group_outside_an_instance_turns_it_off_and_instances_ignore_it() -> None:
@@ -986,7 +990,7 @@ def test_m30_08_off_still_pauses_everything_in_an_instance() -> None:
     s.login()
     s.advance(IDLE_MINUTES * 60)
     assert s.c.log is False
-    s.command_switch(False)  # /wowlab combatlog off
+    s.command_switch(False)  # /battlehoned combatlog off
     s.c.instance, s.c.instance_type = True, "party"
     s.fire("ZONE_CHANGED_NEW_AREA")
     s.fire("ENCOUNTER_START", 2625, "Test Boss", 8, 5)
@@ -1045,7 +1049,7 @@ def test_m20_19_a_log_already_on_is_the_players_and_never_turned_off() -> None:
     s = _switch(log=True)
     s.login()
     assert s.c.switch_calls == []
-    assert s.c.chat == ["the combat log was already on, not turned on by WowLab"]
+    assert s.c.chat == ["the combat log was already on, not turned on by Battlehoned"]
     s.c.instance = True
     s.fire("ZONE_CHANGED_NEW_AREA")
     s.c.instance = False
@@ -1053,11 +1057,11 @@ def test_m20_19_a_log_already_on_is_the_players_and_never_turned_off() -> None:
     s.advance(3 * IDLE_MINUTES * 60)
     assert s.c.switch_calls == []
     assert s.c.log is True
-    assert s.c.chat == ["the combat log was already on, not turned on by WowLab"]  # once
+    assert s.c.chat == ["the combat log was already on, not turned on by Battlehoned"]  # once
     assert s.state is not None and s.state["mine"] is False
 
 
-def test_m20_19_a_log_turned_off_outside_wowlab_stays_off() -> None:
+def test_m20_19_a_log_turned_off_outside_battlehoned_stays_off() -> None:
     s = _switch()
     s.login()
     s.c.log = False  # /combatlog by hand, or another addon
@@ -1066,7 +1070,7 @@ def test_m20_19_a_log_turned_off_outside_wowlab_stays_off() -> None:
     s.fire("PLAYER_REGEN_ENABLED")
     s.fire("ZONE_CHANGED_NEW_AREA")
     assert s.c.switch_calls == [True]
-    assert s.c.chat[-1] == "the combat log was turned off outside WowLab"
+    assert s.c.chat[-1] == "the combat log was turned off outside Battlehoned"
     assert s.state is not None and s.state["hands_off"] is True
 
 
@@ -1147,7 +1151,7 @@ def test_m20_19_a_longer_idle_time_set_mid_session_still_idles_off() -> None:
     s.login()
     s.advance(60)
     assert s.state is not None
-    s.state["idle_minutes"] = 30  # /wowlab combatlog idle 30
+    s.state["idle_minutes"] = 30  # /battlehoned combatlog idle 30
     s.advance(29 * 60 - 1)
     assert s.c.log is True
     s.advance(1)
@@ -1160,7 +1164,7 @@ def test_m20_19_zone_changes_do_not_pile_up_idle_timers() -> None:
     s.login()
     for _ in range(20):
         s.fire("ZONE_CHANGED_NEW_AREA")
-    assert len([t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"]) == 1
+    assert len([t for t in s.c.timers if t[1] == "BATTLEHONED_COMBATLOG_IDLE"]) == 1
 
 
 def test_m20_19_a_dormant_session_keeps_what_was_carried() -> None:
@@ -1184,7 +1188,7 @@ def test_m20_19_a_dormant_session_keeps_what_was_carried() -> None:
 def test_m20_19_off_then_on_keeps_mine_and_the_count() -> None:
     s = _switch()
     s.login()
-    s.command_switch(False)  # /wowlab combatlog off
+    s.command_switch(False)  # /battlehoned combatlog off
     s.c.instance = True
     s.fire("ZONE_CHANGED_NEW_AREA")
     assert s.c.log is True  # paused: left as it is
@@ -1192,7 +1196,7 @@ def test_m20_19_off_then_on_keeps_mine_and_the_count() -> None:
     again = s.reload()
     again.login()
     assert again.c.switch_calls == [True]
-    again.command_switch(True)  # /wowlab combatlog on: checked at once
+    again.command_switch(True)  # /battlehoned combatlog on: checked at once
     assert again.c.log is True  # still the addon's log: on in the instance too
     assert again.state is not None and again.state["switches"] == 1
 
@@ -1200,10 +1204,10 @@ def test_m20_19_off_then_on_keeps_mine_and_the_count() -> None:
 def test_m20_19_on_checks_at_once_and_in_combat_when_the_fight_ends() -> None:
     s = _switch()
     s.login()
-    s.command_switch(False)  # /wowlab combatlog off
+    s.command_switch(False)  # /battlehoned combatlog off
     s.c.log = False  # turned off by hand while paused
-    s.command_switch(True)  # /wowlab combatlog on: checked now
-    assert s.c.log is False  # turned off outside WowLab: left off
+    s.command_switch(True)  # /battlehoned combatlog on: checked now
+    assert s.c.log is False  # turned off outside Battlehoned: left off
     t = _switch()
     t.login()
     t.command_switch(False)
@@ -1323,13 +1327,13 @@ def test_m20_19_every_chat_line_is_in_the_source() -> None:
     """The model's chat lines are the start of the source's lines."""
     text = COMBATLOG.read_text(encoding="utf-8")
     for line in (
-        "the combat log was already on, not turned on by WowLab; WowLab leaves it on and will "
+        "the combat log was already on, not turned on by Battlehoned; Battlehoned leaves it on and will "
         "not turn it off.",
-        "the combat log was turned off outside WowLab; WowLab leaves it off until the next "
+        "the combat log was turned off outside Battlehoned; Battlehoned leaves it off until the next "
         "/reload or login.",
-        "this game gives addons no combat-log switch, so WowLab does not turn the combat log",
-        "the game did not switch the combat log when asked, so WowLab leaves it alone",
-        "Advanced Combat Logging is off; wowlab reads more from the log with it on.",
+        "this game gives addons no combat-log switch, so Battlehoned does not turn the combat log",
+        "the game did not switch the combat log when asked, so Battlehoned leaves it alone",
+        "Advanced Combat Logging is off; battlehoned reads more from the log with it on.",
     ):
         assert line in text, line
     # Neither the player's hand nor a menu path is claimed.
@@ -1397,7 +1401,7 @@ def test_m22_15_a_battleground_turns_the_log_on_and_leaving_it_follows_the_place
     _enter(s, None)
     assert s.c.log is True and len(s.c.chat) == said  # the open world: still on
     _enter(s, "pvp", raid=True)
-    assert len(s.c.chat) == said  # already on, and WowLab's: nothing to say
+    assert len(s.c.chat) == said  # already on, and Battlehoned's: nothing to say
     _enter(s, None, raid=True)  # the premade's raid group, back in the world
     assert s.c.log is False and s.c.chat[-1] == f"combat log off ({WHY_RAID})."
     assert s.c.chat.count(f"combat log on ({WHY_BATTLEGROUND}).") == 1
@@ -1445,10 +1449,10 @@ def test_m22_15_the_idle_time_leaves_a_match_logged_and_asks_nothing_more() -> N
     assert s.c.log is True
     assert s.c.chat[-1] == f"combat log on ({WHY_BATTLEGROUND})."
     # No idle timer is asked for again until the next fight.
-    assert [t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"] == []
+    assert [t for t in s.c.timers if t[1] == "BATTLEHONED_COMBATLOG_IDLE"] == []
     s.fire("PLAYER_REGEN_DISABLED")
     s.fire("PLAYER_REGEN_ENABLED")
-    assert len([t for t in s.c.timers if t[1] == "WOWLAB_COMBATLOG_IDLE"]) == 1
+    assert len([t for t in s.c.timers if t[1] == "BATTLEHONED_COMBATLOG_IDLE"]) == 1
     # Back in the open world after the idle time: it goes off for idling.
     _enter(s, None)
     s.advance(IDLE_MINUTES * 60)
@@ -1473,7 +1477,7 @@ def test_m22_15_a_players_own_log_in_a_battleground_is_left_alone() -> None:
     _enter(s, "pvp", raid=True)
     _enter(s, "party")
     assert s.c.switch_calls == [] and s.c.log is True
-    assert s.c.chat == ["the combat log was already on, not turned on by WowLab"]
+    assert s.c.chat == ["the combat log was already on, not turned on by Battlehoned"]
 
 
 def test_m30_08_the_status_line_names_every_place() -> None:
@@ -1490,15 +1494,15 @@ def test_m30_08_the_status_line_names_every_place() -> None:
 
 
 def test_m30_08_the_help_line_names_every_place() -> None:
-    """`/wowlab` help says what the switch does since M30-08 (2026-12-21)."""
+    """`/battlehoned` help says what the switch does since M30-08 (2026-12-21)."""
     text = CORE.read_text(encoding="utf-8")
-    found = re.search(r'say\(\s*("/wowlab combatlog on\|off.*?")\s*\)', text, re.DOTALL)
-    assert found, "the /wowlab combatlog on|off help line is missing"
+    found = re.search(r'say\(\s*("/battlehoned combatlog on\|off.*?")\s*\)', text, re.DOTALL)
+    assert found, "the /battlehoned combatlog on|off help line is missing"
     sentence = re.sub(r'"\s*\.\.\s*"', "", found.group(1))
     assert sentence == (
-        "\"/wowlab combatlog on|off  switches WowLab's automatic combat log (on in the open "
+        "\"/battlehoned combatlog on|off  switches Battlehoned's automatic combat log (on in the open "
         "world and in every instance: battlegrounds, arenas, dungeons, raids; off in a raid group outside an instance and when idle "
-        'in the open world), at once; /wowlab combatlog  its state."'
+        'in the open world), at once; /battlehoned combatlog  its state."'
     )
 
 
@@ -1722,7 +1726,7 @@ def test_m30_08_the_list_is_carried_across_a_reload_and_cleaned() -> None:
 def test_m30_08_a_section_switched_off_records_no_boss() -> None:
     s = _switch()
     s.login()
-    s.off = True  # /wowlab skip combatlog
+    s.off = True  # /battlehoned skip combatlog
     s.fire("ENCOUNTER_START", 5, "Boss", 8, 5)
     assert s.state is not None and "bosses" not in s.state
 

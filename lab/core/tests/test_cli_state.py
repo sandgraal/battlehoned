@@ -1,4 +1,4 @@
-"""`wowlab state import` and `state plan` (M25-37), through Typer's runner.
+"""`battlehoned state import` and `state plan` (M25-37), through Typer's runner.
 
 The install is the captured launch-client tree (`fixtures/macos-70888/`,
 build 70888) copied into `tmp_path` with its flavor folder named as its
@@ -9,7 +9,7 @@ account's empty bindings and macros files. Import, then plan, round-trips
 on these real files with nothing found (L4); edits to the desired-state
 file or to the copied install are what a plan then reports. Inputs labelled
 `constructed` are boundary cases (L8). Nothing here reads or writes a real
-install: `WOWLAB_WOW_ROOT` points at the copy, and the user data directory
+install: `BATTLEHONED_WOW_ROOT` points at the copy, and the user data directory
 is redirected into `tmp_path`. Import and plan never write into the install
 (L1): the copy's bytes are compared before and after.
 """
@@ -29,7 +29,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, desiredstate, install
+from battlehoned import cli, desiredstate, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -45,9 +45,9 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
+    return redirected / "battlehoned"
 
 
 @pytest.fixture
@@ -330,7 +330,7 @@ def test_a_renamed_flavor_folder_is_named_never_remapped_constructed(root: Path)
     [one] = _plan(code=1)["files"]
     assert one["error"] == (
         "this file was imported from the flavor folder '_forever_beta_', which this game "
-        "folder no longer has (a beta folder is renamed at launch); run wowlab state import "
+        "folder no longer has (a beta folder is renamed at launch); run battlehoned state import "
         f"again, or change flavor = in the file to one of: {FLAVOR} ({FLAVOR} has the same "
         f"product, {product})"
     )
@@ -347,7 +347,7 @@ def test_the_bindings_set_in_use_comes_from_the_record(root: Path) -> None:
     [plain] = _plan()["files"]
     assert plain["bindings_in_use"] is None
     assert plain["notes"][0] == (
-        "wowlab has no lab-addon record saying which key bindings this character uses"
+        "battlehoned has no lab-addon record saying which key bindings this character uses"
     )
     assert {d["in_use"] for d in plain["drift"]} == {None}
     record = FIXTURES / "macos-71139" / "forever" / CHAR_DIR / "SavedVariables" / "WowLab.lua"

@@ -7,7 +7,7 @@ itself through `_same`, which compares `absolute()` spellings only. When
 `--root` names the usual folder in another spelling (another letter case on
 a volume that folds case, as macOS and Windows do by default, or a link to
 it), the two are taken for different folders: the other spelling is kept,
-and setup says "wowlab would find another game folder by itself (<the same
+and setup says "battlehoned would find another game folder by itself (<the same
 folder>)", which is false.
 """
 
@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from test_keptroot import config, make  # noqa: F401  (autouse fixture)
 
-from wowlab_core import install, keptroot
-from wowlab_core.cli import _cmd_setup
+from battlehoned import install, keptroot
+from battlehoned.cli import _cmd_setup
 
 
 def _keep(chosen: Path, usual: Path, monkeypatch: pytest.MonkeyPatch) -> bool:

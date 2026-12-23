@@ -1,4 +1,4 @@
-# Probe from re-review of m10/14-wowlab-cli (63a7790); reproduces: the first `snap create` calls `SnapshotStore.ensure_exists()` before any location check, so a user data directory inside an install gets `ud/wowlab/store/` created in the install before guard refuses (L1).
+# Probe from re-review of m10/14-wowlab-cli (63a7790); reproduces: the first `snap create` calls `SnapshotStore.ensure_exists()` before any location check, so a user data directory inside an install gets `ud/battlehoned/store/` created in the install before guard refuses (L1).
 """L1: no module but `guard` creates anything inside an install, and
 §6.10 amendment item 4 has `guard.store_lock` refuse a store inside any
 install "before anything is created". Fix round 1 made `snap create` call
@@ -25,7 +25,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, snapshot
+from battlehoned import cli, install, snapshot
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -53,7 +53,9 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root.mkdir()
     shutil.copy2(FIXTURES / "macos" / ".build.info", root / ".build.info")
     shutil.copytree(FIXTURES / "macos" / "forever", root / FLAVOR)
-    inside = root / FLAVOR / "WTF" / "ud" / "wowlab"  # constructed: user data inside the install
+    inside = (
+        root / FLAVOR / "WTF" / "ud" / "battlehoned"
+    )  # constructed: user data inside the install
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([_Proc()]))
     monkeypatch.setenv(install.ENV_ROOT, str(root))

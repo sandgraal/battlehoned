@@ -4,7 +4,7 @@
 `read_stamped` stamps the file through `os.fstat` on an open descriptor,
 which follows a symlink (the target's mtime and size); `write(expect=...)`
 compares against `path.lstat()`, the link's own. With `practice.json` a
-symlink (a player syncing wowlab's data folder), nothing changed between
+symlink (a player syncing battlehoned's data folder), nothing changed between
 read and write, yet every save and goal change is refused with
 CHANGED_MEANWHILE, "run it again", which can never succeed. Expected: the
 write goes through, or is refused with words that say why (a symlink),
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import practicestore as ps
+from battlehoned import practicestore as ps
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges")
 

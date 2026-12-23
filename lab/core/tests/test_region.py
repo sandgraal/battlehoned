@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import charname, region, wtfconfig
+from battlehoned import charname, region, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -181,7 +181,7 @@ def test_an_oversized_config_is_not_read_constructed(tmp_path: Path) -> None:
     big = b'SET portal "eu"\n' + b"#" * (wtfconfig.CONFIG_BUDGET.max_bytes + 1)
     reading = region.read(_config(tmp_path, big), root=tmp_path)
     assert reading == region.RegionReading(
-        region=None, absent="WTF/Config.wtf is larger than wowlab reads, so it was not read"
+        region=None, absent="WTF/Config.wtf is larger than battlehoned reads, so it was not read"
     )
 
 

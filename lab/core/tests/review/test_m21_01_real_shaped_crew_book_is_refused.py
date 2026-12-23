@@ -1,10 +1,10 @@
 # Probe from review of m21/01-name-limits-lifted; reproduces a crew book of the shape the addon writes (each player's `guid`, Crew.lua:926) refused by the capture tool.
 """M21-01's acceptance: "the capture tool captures a constructed crew book
 unchanged". The branch's constructed book has no `guid` field, but the addon
-writes one for every player it records (`lab/addon/WowLab/Crew.lua:926`,
+writes one for every player it records (`lab/addon/Battlehoned/Crew.lua:926`,
 `entry.guid = ns.String(guid)`), and the crew book lives in the account-wide
-`WowLab.lua` beside `WowLabDB`, not beside `WowLabCharDB` (the TOC's
-`SavedVariables: WowLabDB, WowLabCrewDB`), so `labaddon_other_guids` never
+`Battlehoned.lua` beside `BattlehonedDB`, not beside `BattlehonedCharDB` (the TOC's
+`SavedVariables: BattlehonedDB, BattlehonedCrewDB`), so `labaddon_other_guids` never
 maps another player's GUID there and the file is refused as "unmapped player
 GUID". A real crew book can therefore still not be captured.
 
@@ -37,7 +37,7 @@ def _helpers() -> ModuleType:
 
 def _book(with_guid: bool) -> bytes:
     lines = [
-        "WowLabCrewDB = {",
+        "BattlehonedCrewDB = {",
         '["schema"] = 2,',
         '["players"] = {',
         '["Inventeda-Fakerealm"] = {',
@@ -58,9 +58,9 @@ def test_a_crew_book_as_the_addon_writes_it_is_captured(
     root = tmp_path / "World of Warcraft"
     h.build_install(root)
     saved = root / "_retail_" / "WTF" / "Account" / h.ACCOUNT / "SavedVariables"
-    (saved / "WowLab.lua").write_bytes(_book(with_guid))
+    (saved / "Battlehoned.lua").write_bytes(_book(with_guid))
     out = tmp_path / "incoming"
-    code = h.capture(root, out, "--sv", "WowLab.lua")
+    code = h.capture(root, out, "--sv", "Battlehoned.lua")
     printed = capsys.readouterr()
-    captured = [p for p in h.outputs(out) if p.endswith("/SavedVariables/WowLab.lua")]
+    captured = [p for p in h.outputs(out) if p.endswith("/SavedVariables/Battlehoned.lua")]
     assert code == 0 and captured, printed.out + printed.err

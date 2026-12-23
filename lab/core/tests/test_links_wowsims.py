@@ -18,7 +18,7 @@ import urllib.parse
 
 import pytest
 
-from wowlab_core import links
+from battlehoned import links
 
 SITES = links.load_link_sites()
 [EXAMPLE] = SITES.sim.example
@@ -26,7 +26,7 @@ FOREVER = EXAMPLE.version
 
 
 def _shipped() -> str:
-    return (importlib.resources.files("wowlab_core") / "link_sites.toml").read_text(
+    return (importlib.resources.files("battlehoned") / "link_sites.toml").read_text(
         encoding="utf-8"
     )
 

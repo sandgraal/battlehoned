@@ -14,7 +14,7 @@ is named in no stretch.
 
 from __future__ import annotations
 
-from wowlab_core import combatlog, practice
+from battlehoned import combatlog, practice
 
 _ME = 'Player-1-0000000A,"Me-Realm-",0x511,0x80000000'
 _FOE = 'Player-1-0000000B,"Foe-Realm-",0x548,0x80000000'

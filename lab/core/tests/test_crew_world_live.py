@@ -2,7 +2,7 @@
 docs/LAB_PLAN.md §21.3). Never run in CI (ADR-0012); the owner runs it
 after a fight in the open world with `/combatlog` on:
 
-    WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_crew_world_live.py -s -p no:cacheprovider
+    BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_crew_world_live.py -s -p no:cacheprovider
 
 For every flavor folder with a `Logs/` folder and every game account whose
 characters have a game id in the lab-addon's saved file, it reads the
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, install, labaddon, layout, worldpvp
-from wowlab_core.cli._cmd_log import _logs_dir
+from battlehoned import combatlog, install, labaddon, layout, worldpvp
+from battlehoned.cli._cmd_log import _logs_dir
 
 
 def _owners(lay: layout.Layout, account: str) -> dict[str, str | None]:

@@ -1,4 +1,4 @@
-"""`wowlab talents char`: a character's recorded talents on its tree, for
+"""`battlehoned talents char`: a character's recorded talents on its tree, for
 the Character page's Talents panel (M12-08, carried as M25-47).
 
 The character is the `macos-70058` capture (tree 1116, node 105924 at rank
@@ -44,7 +44,7 @@ from test_cli_talents import (  # noqa: F401  (fixtures, used by name)
     user_data,
 )
 
-from wowlab_core import cli, labaddon, talents
+from battlehoned import cli, labaddon, talents
 
 STRING = "CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAAA4EA"  # the capture's export string
 MAGE_STRING = "CocBpZqSAfaBvxSUbNJQh18MtDAAAAAAAAeA"  # the macos capture's mage's
@@ -77,7 +77,7 @@ def test_without_fetch_nothing_is_downloaded_and_the_tables_are_named(
     assert report.loadout_check == "agrees"
     text = ok("talents", "char").stdout
     assert f"Loadout string: {STRING}" in text
-    assert "talent tables are not in wowlab's cache" in text
+    assert "talent tables are not in battlehoned's cache" in text
     assert source.asked == []
 
 

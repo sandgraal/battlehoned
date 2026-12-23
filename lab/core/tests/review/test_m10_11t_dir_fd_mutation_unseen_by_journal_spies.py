@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 # `os.replace` is renameat too, but only `os.rename` is listed in supports_dir_fd.
 pytestmark = pytest.mark.skipif(

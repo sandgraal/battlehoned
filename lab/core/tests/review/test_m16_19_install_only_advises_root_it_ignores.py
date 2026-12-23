@@ -1,10 +1,10 @@
 # Probe from review of m16/19-errors-in-words; reproduces `sv dump --install-only --root <a real install>` refused with advice to "name the install folder ... with --root", the option it was given and cannot use.
 """M16-19 makes every no-install line end with "name the install folder
-(the one that holds .build.info) with --root, or set WOWLAB_WOW_ROOT to
-it". Under `sv dump --install-only` the install is the one wowlab finds by
-itself, without `--root` (`WOWLAB_WOW_ROOT` or the default places), and a
+(the one that holds .build.info) with --root, or set BATTLEHONED_WOW_ROOT to
+it". Under `sv dump --install-only` the install is the one battlehoned finds by
+itself, without `--root` (`BATTLEHONED_WOW_ROOT` or the default places), and a
 `--root` is only checked against it. A player who passes `--root` naming a
-real install, with no `WOWLAB_WOW_ROOT`, is refused and told to do what
+real install, with no `BATTLEHONED_WOW_ROOT`, is refused and told to do what
 they did; only setting the variable helps. The line may still name
 `--root` (the ticket asks every no-install error to), but must not offer it
 as the way out.
@@ -23,7 +23,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -58,6 +58,6 @@ def test_install_only_with_root_given_does_not_advise_root(root: Path) -> None:
         cli.app, ["sv", "dump", "--install-only", "--root", str(root), FILE]
     )
     assert result.exit_code == cli.EXIT_REFUSED
-    assert "WOWLAB_WOW_ROOT" in result.stderr
-    # Today the line ends "...with --root, or set WOWLAB_WOW_ROOT to it".
+    assert "BATTLEHONED_WOW_ROOT" in result.stderr
+    # Today the line ends "...with --root, or set BATTLEHONED_WOW_ROOT to it".
     assert ADVICE not in result.stderr, result.stderr

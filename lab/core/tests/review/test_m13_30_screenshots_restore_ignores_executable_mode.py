@@ -41,8 +41,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard
-from wowlab_core.snapshot import Manifest
+from battlehoned import guard
+from battlehoned.snapshot import Manifest
 
 SCRIPT = "Interface/AddOns/DBM-Brawlers/build.sh"
 SHOT = "Screenshots/WoWScrnShot_101626_120000.jpg"

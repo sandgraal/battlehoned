@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repository settings for sandgraal/wowlab. Idempotent; re-run safely.
+# Repository settings for sandgraal/battlehoned. Idempotent; re-run safely.
 # Run by the repository owner (it needs repo admin, and the agents' shell guard
 # refuses mutating `gh api` calls). Re-run it whenever a required CI job is
 # renamed: the ruleset requires checks by exact name, so a PR that renames one
@@ -10,7 +10,7 @@
 # Everything here is reversible in the GitHub UI.
 set -euo pipefail
 
-REPO="${REPO:-sandgraal/wowlab}"
+REPO="${REPO:-sandgraal/battlehoned}"
 OWNER="${REPO%%/*}"
 RULESETS="$(dirname "$0")/../.github/rulesets"
 

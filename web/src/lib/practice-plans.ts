@@ -9,7 +9,7 @@
  * fail the typecheck if the generated bodies turn out not to take these.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import type { GeneratedPlanBodies } from "@/generated/plans";
 
 import { copySafe } from "./safetext";
@@ -19,7 +19,7 @@ export type PracticeGoalBody = GeneratedPlanBodies["practice_goal"];
 
 export type Asked<B> = { ok: true; body: B; words: string[] } | { ok: false; problem: string };
 
-/** wowlab's limits (`practicestore`): a label, and a spell's name. */
+/** battlehoned's limits (`practicestore`): a label, and a spell's name. */
 export const MAX_LABEL = 80;
 export const MAX_SPELL = 128;
 
@@ -29,7 +29,7 @@ export function keepSegment(file: string | null, segment: number, gap: number | 
     return { ok: false, problem: `A label is at most ${MAX_LABEL} printable characters.` };
   }
   if (!file || !copySafe(file) || gap === null) return { ok: false, problem: "This report does not name its log." };
-  const words = [...WOWLAB, "log", "practice-save", "--segment", String(segment), `--file=${file}`];
+  const words = [...BATTLEHONED, "log", "practice-save", "--segment", String(segment), `--file=${file}`];
   if (gap !== 10) words.push("--gap", String(gap));
   if (name) words.push(`--label=${name}`);
   return { ok: true, body: { file, segment, gap, since: null, until: null, label: name || null }, words };
@@ -53,7 +53,7 @@ function spellWords(spell: string | null): string[] {
 
 /** A new goal from what the player typed, checked as `practice-goal set` checks it. */
 export function setGoal(metric: GoalMetric, target: string, spell: string): Asked<PracticeGoalBody> {
-  if (!METRIC.test(metric.metric)) return { ok: false, problem: "This number is not one wowlab takes." };
+  if (!METRIC.test(metric.metric)) return { ok: false, problem: "This number is not one battlehoned takes." };
   const name = metric.spell === "none" ? "" : spell.trim();
   if (name.length > MAX_SPELL || !copySafe(name)) {
     return { ok: false, problem: `A spell's name is at most ${MAX_SPELL} printable characters.` };
@@ -71,7 +71,7 @@ export function setGoal(metric: GoalMetric, target: string, spell: string): Aske
   return {
     ok: true,
     body: { metric: metric.metric as PracticeGoalBody["metric"], spell: name || null, target: raw },
-    words: [...WOWLAB, "log", "practice-goal", "set", metric.metric, raw, ...spellWords(name || null)],
+    words: [...BATTLEHONED, "log", "practice-goal", "set", metric.metric, raw, ...spellWords(name || null)],
   };
 }
 
@@ -82,7 +82,7 @@ export function removeGoal(metric: string, spell: string | null): Asked<Practice
   return {
     ok: true,
     body: { metric: metric as PracticeGoalBody["metric"], spell, target: null },
-    words: [...WOWLAB, "log", "practice-goal", "remove", metric, ...spellWords(spell)],
+    words: [...BATTLEHONED, "log", "practice-goal", "remove", metric, ...spellWords(spell)],
   };
 }
 

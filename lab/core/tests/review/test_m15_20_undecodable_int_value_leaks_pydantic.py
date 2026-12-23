@@ -1,6 +1,6 @@
 # Probe from review of m15/20-typer-0-29; reproduces a Pydantic message ("Input should be a valid string, unable to parse raw data as a unicode string") printed for an int option given a byte that is not UTF-8.
 """On macOS and Linux a command-line byte that is not UTF-8 reaches Python as
-a lone surrogate (`wowlab log tail -n $'\\xff'` gives `'\\udcff'`). Typer 0.28
+a lone surrogate (`battlehoned log tail -n $'\\xff'` gives `'\\udcff'`). Typer 0.28
 printed click's wording for it ("'\\udcff' is not a valid int range.");
 typer 0.29 validates through Pydantic, whose `string_unicode` error
 `_common._click_wording` does not rebuild, so Pydantic's text reaches the
@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 

@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import filemap, gaps, install
-from wowlab_core.filemap import FileMap, FileMapEntry, Section
+from battlehoned import filemap, gaps, install
+from battlehoned.filemap import FileMap, FileMapEntry, Section
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # tests may name it (L6)

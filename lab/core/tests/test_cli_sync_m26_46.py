@@ -20,7 +20,7 @@ from test_cli_sync import (  # noqa: F401  (fixtures)
     user_data,
 )
 
-from wowlab_core import doctorredact, syncpacket
+from battlehoned import doctorredact, syncpacket
 
 
 @pytest.fixture

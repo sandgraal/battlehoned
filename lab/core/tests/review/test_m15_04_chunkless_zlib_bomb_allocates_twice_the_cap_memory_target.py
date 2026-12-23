@@ -22,7 +22,7 @@ import zlib
 
 import pytest
 
-from wowlab_core import casc
+from battlehoned import casc
 
 CAP = 32 * 1024 * 1024
 SLACK = CAP // 4  # the cap plus a quarter: room for the input and the bookkeeping

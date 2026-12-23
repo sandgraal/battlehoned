@@ -35,8 +35,8 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
     user_data,
 )
 
-from wowlab_core import cli, companion, sync
-from wowlab_core.cli import _cmd_sync
+from battlehoned import cli, companion, sync
+from battlehoned.cli import _cmd_sync
 
 
 @pytest.fixture(autouse=True)
@@ -54,20 +54,21 @@ def _companion() -> companion.Companion:
     )
 
 
-def test_positive_control_full_view_seen_then_companion_sends(
+def test_positive_control_short_list_shown_then_companion_sends(
     site: Site, reports: dict[str, Any], matches: list[Any]
 ) -> None:
     configure()
-    # code, opt in yes, show everything YES, send yes
-    done = run("setup", CODE, stdin="y\ny\ny\n")
+    # code, opt in yes, send yes: the short list is always shown, not offered
+    done = run("setup", CODE, stdin="y\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
+    assert "Show a short list" not in said and said.count("Send this to") == 1
     # The short readable list was shown (the owner replaced the raw JSON with
     # it), with each character and its contents, before the yes to sending.
     asked = said.index("Send this to constructedsite.supabase.co?")
     assert "Sandgraal-Rizzen: level 30, Warlock" in said[:asked]
     assert "gear and talents:" in said[:asked] and "reports:" in said[:asked]
-    assert "The whole packet, word for word" in said[:asked]
+    assert "Everything that would be sent, word for word" in said[:asked]
     assert sync.read_state().shown is True
     before = len(ingests(site))
     matches.append(constructed_match("final"))
@@ -75,20 +76,21 @@ def test_positive_control_full_view_seen_then_companion_sends(
     assert len(ingests(site)) == before + 1
 
 
-def test_yes_after_the_summary_counts_as_shown_without_the_full_view(
+def test_yes_after_the_summary_and_the_list_counts_as_shown_and_no_raw_packet_is_dumped(
     site: Site, reports: dict[str, Any], matches: list[Any]
 ) -> None:
     configure()
-    # code, opt in yes, show everything NO (the default), send yes
-    done = run("setup", CODE, stdin="y\nn\ny\n")
+    # code, opt in yes, send yes
+    done = run("setup", CODE, stdin="y\ny\n")
     assert done.exit_code == 0, done.output
-    # The short list was not opened, and no raw packet was printed either.
+    # No raw packet was printed: the whole packet is `sync --dry-run --json`'s.
     assert '"schema_version"' not in done.output
-    assert "gear and talents:" not in done.output
-    assert "The whole packet, word for word" not in " ".join(done.output.split())
     # the site is named before the yes to sending
     said = done.output
     assert said.index("Ready to send to constructedsite.supabase.co") < said.index(
+        "The short list of everything:"
+    )
+    assert said.index("The short list of everything:") < said.index(
         "Send this to constructedsite.supabase.co?"
     )
     assert sync.read_state().shown is True
@@ -96,3 +98,17 @@ def test_yes_after_the_summary_counts_as_shown_without_the_full_view(
     matches.append(constructed_match("final"))
     _companion().tick()
     assert len(ingests(site)) == before + 1
+
+
+def test_a_no_to_the_send_sends_nothing_and_marks_nothing_shown(
+    site: Site, reports: dict[str, Any], matches: list[Any]
+) -> None:
+    configure()
+    # code, opt in yes, send no
+    done = run("setup", CODE, stdin="y\nn\n")
+    assert "Send this to constructedsite.supabase.co?" in done.output
+    assert ingests(site) == []
+    assert sync.read_state().shown is False
+    matches.append(constructed_match("final"))
+    _companion().tick()
+    assert ingests(site) == []

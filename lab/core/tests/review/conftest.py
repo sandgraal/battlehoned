@@ -51,7 +51,7 @@ def _config_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     itself overrides this."""
     import platformdirs
 
-    config = tmp_path / "probe-userconfig" / "wowlab"
+    config = tmp_path / "probe-userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
 
 

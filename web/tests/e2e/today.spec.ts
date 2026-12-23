@@ -16,7 +16,7 @@ test("the note, its commands and the kept panel", async ({ page }) => {
   await expect(panel.getByTestId("slot-note")).toContainText("Level 30 now");
   await expect(panel.getByTestId("no-saved-links")).toBeVisible();
   await expect(panel.getByTestId("apply-on-pc")).toHaveCount(0);
-  await expect(panel.getByTestId("local-command-text").first()).toContainText("wowlab char note clear");
+  await expect(panel.getByTestId("local-command-text").first()).toContainText("battlehoned char note clear");
 
   await panel.getByLabel("Your note for this character").fill("Buy boots");
   await expect(panel.getByTestId("save-note").getByTestId("local-command-text")).toContainText("-- 'Buy boots'");
@@ -27,7 +27,7 @@ test("the note, its commands and the kept panel", async ({ page }) => {
     "-- 'Buy boots then wrists'",
   );
   await panel.getByLabel(/An address to keep/).fill("https://example.invalid/p");
-  await expect(panel.getByTestId("save-link").getByTestId("local-command-text")).toContainText("wowlab char link set");
+  await expect(panel.getByTestId("save-link").getByTestId("local-command-text")).toContainText("battlehoned char link set");
 
   await expect(page.getByRole("region", { name: "Kept only in a backup" })).toBeVisible();
   const overflow = await page.evaluate(

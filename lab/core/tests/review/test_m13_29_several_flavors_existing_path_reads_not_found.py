@@ -32,7 +32,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 CAPTURE = Path(__file__).resolve().parent.parent / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"
@@ -44,7 +44,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
 
 

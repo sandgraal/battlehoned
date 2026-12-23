@@ -23,7 +23,7 @@ CRAFTER = b"Player-1234-0F0F0F0F"
 LINK = b"|cffa335ee|Hitem:12345::::::::60:::::" + CRAFTER + b"::|h[Invented Blade]|h|r"
 
 
-def _record(*, variable: bytes = b"WowLabCharDB") -> bytes:
+def _record(*, variable: bytes = b"BattlehonedCharDB") -> bytes:
     lines = [
         b"",
         variable + b" = {",
@@ -58,9 +58,9 @@ def _record(*, variable: bytes = b"WowLabCharDB") -> bytes:
 def _process(data: bytes, tmp_path: Path) -> object:
     folder = tmp_path / "in"
     folder.mkdir(exist_ok=True)
-    source = folder / "WowLab.lua"
+    source = folder / "Battlehoned.lua"
     source.write_bytes(data)
-    item = lab_capture.Item(source, PurePosixPath("WowLab.lua"), "", "", "savedvariables")
+    item = lab_capture.Item(source, PurePosixPath("Battlehoned.lua"), "", "", "savedvariables")
     return lab_capture.process(item, lab_capture.Identity(guids=[OWN]))
 
 

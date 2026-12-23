@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import cli, pathfacts, snapshot
+from battlehoned import cli, pathfacts, snapshot
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32" or not hasattr(os, "symlink"), reason="symlinks need a privilege"

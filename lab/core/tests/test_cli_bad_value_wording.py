@@ -1,4 +1,4 @@
-"""A bad option value is worded as wowlab printed it up to typer 0.28 (M15-20).
+"""A bad option value is worded as battlehoned printed it up to typer 0.28 (M15-20).
 
 Typer 0.29 converts values through Pydantic and words a bad one as Pydantic
 does ("Input should be a valid integer, ..."). `_click_wording` rebuilds the
@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 
@@ -90,6 +90,6 @@ def test_a_bad_value_is_worded_as_before(args: list[str], error: str) -> None:
     assert result.stdout == ""
     lines = result.stderr.split("\n")
     assert lines[-2:] == [f"Error: {error}", ""], result.stderr
-    assert lines[0].startswith("Usage: wowlab "), result.stderr
+    assert lines[0].startswith("Usage: battlehoned "), result.stderr
     assert "Input should" not in result.stderr
     assert "Value error" not in result.stderr

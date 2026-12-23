@@ -6,7 +6,7 @@ time of its own.
 
 CONSTRUCTED INPUT: each record is the M20-16 test's constructed schema-5
 record (the real 70450 schema-4 record with the schema-5 keys added the way
-`lab/addon/WowLab/` writes them). Every name, realm and GUID is invented.
+`lab/addon/Battlehoned/` writes them). Every name, realm and GUID is invented.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from typing import Any
 import pytest
 import test_m20_16_schema_5_first_run as m16
 
-from wowlab_core import labaddon
-from wowlab_core.cli import _cmd_char
+from battlehoned import labaddon
+from battlehoned.cli import _cmd_char
 
 # 2026-11-20 12:00:00 UTC, and the times after it.
 NOON = 1795176000

@@ -39,11 +39,11 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install
+from battlehoned import cli, guard, install
 
 CONFIG = "WTF/Config.wtf"
 CREATED = f"{SV_DIR}/Constructed.lua"
-CHANGED = b'SET constructed "by wowlab"\n'
+CHANGED = b'SET constructed "by battlehoned"\n'
 USE_TARGET_FPS = (b'SET useTargetFPS "0"', b'SET useTargetFPS "1"')
 
 
@@ -82,7 +82,7 @@ def _plan(record: guard.HistoryRecord, flavor: Path) -> list[str]:
         "      (changed by another program, such as the game at logout or /reload, while that "
         "change ran, or since: the lines below compare what is on disk now with what undo puts "
         "back; undo replaces that program's changes, but keeps a copy first, and running "
-        "wowlab undo again next, before you play, brings them back)",
+        "battlehoned undo again next, before you play, brings them back)",
         '      CVar useTargetFPS: "1" -> "0"',
         "  Each file is one scope (machine, account or character): key bindings come from "
         'the account or the character file, as "Character Specific Key Bindings" sets; '
@@ -141,11 +141,11 @@ NOTHING = (
     "  every file already holds what was there before that transaction, so the undo changes no file"
 )
 NOTHING_UNFINISHED = (
-    f"{NOTHING}; answering yes records the undo, and wowlab doctor stops reporting that change"
+    f"{NOTHING}; answering yes records the undo, and battlehoned doctor stops reporting that change"
 )
 UNDONE_NOTHING = (
     "Undone; no file needed changing. This undo is journaled, but there is nothing for "
-    "`wowlab undo` to reverse."
+    "`battlehoned undo` to reverse."
 )
 
 
@@ -200,7 +200,7 @@ def test_an_unfinished_plan_that_changes_nothing_says_what_yes_does_constructed(
 def test_a_created_file_that_cannot_be_read_stays_listed_constructed(
     root: Path, flavor: Path, tmp_path: Path
 ) -> None:
-    """Where the rollback removed a created file, a link now stands: wowlab
+    """Where the rollback removed a created file, a link now stands: battlehoned
     does not read through it, so it cannot tell that the undo would leave it
     alone, and the plan lists the delete (constructed: the link)."""
     record = _fail_to_roll_back(root, flavor)

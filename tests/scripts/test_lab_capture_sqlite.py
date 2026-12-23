@@ -1,6 +1,6 @@
 """`scripts/lab_capture.py` refuses any SQLite file (M20-02).
 
-`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3: wowlab's crew database
+`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3: battlehoned's crew database
 keeps other players' names and the player's notes, and no SQLite file is a
 format the Lab's fixtures need. The capture tool refuses a file, whatever its
 name or kind, that holds the SQLite database header or starts with a rollback
@@ -71,7 +71,7 @@ def test_constructed_sqlite_bytes_are_refused(tmp_path: Path, kind: str) -> None
 
 def test_text_and_an_empty_file_are_not_sqlite() -> None:
     assert lab_capture.sqlite_problems(b"") == []
-    assert lab_capture.sqlite_problems(b'WowLabDB = {\r\n["schema"] = 4,\r\n}\r\n') == []
+    assert lab_capture.sqlite_problems(b'BattlehonedDB = {\r\n["schema"] = 4,\r\n}\r\n') == []
     assert lab_capture.sqlite_problems(bytes(64)) == []  # zeros alone are no journal
 
 
@@ -85,8 +85,8 @@ def install(tmp_path: Path) -> Path:
 @pytest.mark.parametrize(
     ("name", "kind"),
     [
-        ("WowLab.lua", "database"),  # a renamed copy
-        ("WowLab.lua.bak", "journal"),
+        ("Battlehoned.lua", "database"),  # a renamed copy
+        ("Battlehoned.lua.bak", "journal"),
         ("Crew.lua", "synced-journal"),
         ("Things.lua", "database-inside"),
     ],

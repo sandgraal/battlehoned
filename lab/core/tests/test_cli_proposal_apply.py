@@ -1,5 +1,5 @@
-"""`wowlab binds coach --apply` and `wowlab macros fix --apply` (M25-18,
-docs/LAB_PLAN.md §16.5 F2): a proposal validated by `wowlab_core.proposal`,
+"""`battlehoned binds coach --apply` and `battlehoned macros fix --apply` (M25-18,
+docs/LAB_PLAN.md §16.5 F2): a proposal validated by `battlehoned.proposal`,
 planned by `proposalwrite`, written in one `guard` transaction.
 
 The install is the captured launch-client tree (`fixtures/macos-70888/`,
@@ -13,7 +13,7 @@ schema-4 record, which cannot say which bindings file is in use
 (`real-70888-record` tests keep it). Proposals are our own format, written by
 the tests. A test whose id says `constructed` also changes the copied tree (a
 file removed or rewritten between plan and write). Nothing here reads or
-writes a real install: `WOWLAB_WOW_ROOT` points at the copy, the process
+writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy, the process
 table is a fake one and the user data directory is redirected into
 `tmp_path`.
 """
@@ -30,7 +30,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install, proposalwrite, wtfconfig
+from battlehoned import cli, guard, install, proposalwrite, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -55,7 +55,7 @@ runner = CliRunner()
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -84,8 +84,8 @@ def _use_table(monkeypatch: pytest.MonkeyPatch, *procs: FakeProcess) -> None:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -208,7 +208,7 @@ def test_text_run_with_yes_says_what_it_did(flavor: Path, tmp_path: Path) -> Non
     result = run("binds", "coach", "--apply", str(path), "--yes")
     assert result.exit_code == 0, (result.stdout, result.stderr)
     assert f"Wrote 1 file for 1/{CHARACTER}." in result.stdout
-    assert "`wowlab undo` puts every file this changes back" in result.stdout
+    assert "`battlehoned undo` puts every file this changes back" in result.stdout
 
 
 def test_refused_while_the_client_runs(
@@ -307,7 +307,7 @@ def test_real_70888_record_cannot_say_which_bindings_file_so_binds_are_refused(
     result = run("binds", "coach", "--apply", str(_proposal(tmp_path, *BIND_CHANGES)), "--yes")
     assert result.exit_code == 3, (result.stdout, result.stderr)
     assert "log in once on the character with the current lab-addon" in result.stderr
-    assert "wowlab addon install lab" in result.stderr
+    assert "battlehoned addon install lab" in result.stderr
     assert (flavor / CHAR_BINDS).read_bytes() == before
     assert guard.history() == ()
 
@@ -554,7 +554,7 @@ def test_new_ids_follow_the_highest_in_the_file() -> None:
     data = (CAPTURE / "forever" / CHAR_MACROS).read_bytes()
     doc = wtfconfig.parse_macros(data)
     top = max(int(m.macro_id, 16) for m in doc.macros)
-    from wowlab_core import proposal
+    from battlehoned import proposal
 
     adds = [
         proposal.MacroAddChange(scope="character", name="a", body="/sit"),
@@ -574,7 +574,7 @@ def test_new_ids_follow_the_highest_in_the_file() -> None:
 
 
 def test_account_limit_comes_from_the_record_and_is_enforced() -> None:
-    from wowlab_core import proposal
+    from battlehoned import proposal
 
     adds = [proposal.MacroAddChange(scope="account", name=f"m{i}", body="") for i in range(3)]
     reads = {"account": proposalwrite.FileRead(path=ACCOUNT_MACROS, data=b"")}
@@ -583,7 +583,7 @@ def test_account_limit_comes_from_the_record_and_is_enforced() -> None:
     plan = proposalwrite.plan(adds[:2], bindings=None, macros=reads, limits={"account": 2})
     assert [m.id for m in plan.macros] == ["0000000000000001", "0000000000000002"]
     # The CLI reads the account's limit from the record's macro section.
-    from wowlab_core import labaddon
+    from battlehoned import labaddon
 
     rec = labaddon.read_char(RECORD_71139)
     assert cli._apply_macro_limits(rec) == {"account": 120}

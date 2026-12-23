@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _root_conftest() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("wowlab_root_conftest", ROOT / "conftest.py")
+    spec = importlib.util.spec_from_file_location("battlehoned_root_conftest", ROOT / "conftest.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

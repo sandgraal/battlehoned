@@ -1,4 +1,4 @@
-"""Graders for the kind `wowlab snap create` records (M16-09T).
+"""Graders for the kind `battlehoned snap create` records (M16-09T).
 
 Written before M16-09, from the M16-09T and M16-09 tickets in
 docs/BACKLOG.md and docs/LAB_PLAN.md §18.1 item 3: each manifest records a
@@ -41,8 +41,8 @@ from test_cli import (
 )
 from test_guard_snapshot_kind import assert_store_holds_only_todays_layout
 
-from wowlab_core import cli, guard
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli, guard
+from battlehoned.snapshot import SnapshotStore
 
 # The keys of a manifest file `snap create` writes today (`purpose` is left
 # out when it is None). M16-09 adds `kind` and nothing else.

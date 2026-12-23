@@ -1,5 +1,5 @@
 """`m2` against the derived fixture of the owner's install (M15-08; ADR-0033
-layer b): what `scripts/casc_facts.py --m2` read through `wowlab_core.m2`
+layer b): what `scripts/casc_facts.py --m2` read through `battlehoned.m2`
 from `humanmale_hd` and `humanfemale_hd` and their skins on the launch
 client (`_forever_`, product `wowf`, 1.60.1.70959), never a byte of a file. Provenance: `fixtures/README.md`, row
 `macos-70959/derived/m2-models.json`.

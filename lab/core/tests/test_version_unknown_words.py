@@ -23,7 +23,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner, Result
 
-from wowlab_core import addoninstall, cli, firstrun, gamedata, install
+from battlehoned import addoninstall, cli, firstrun, gamedata, install
 
 CAPTURE = Path(__file__).resolve().parent / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -40,7 +40,7 @@ def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -130,7 +130,7 @@ def test_doctor_json_game_data_detail_names_the_case_constructed(root: Path) -> 
         (
             NO_ROW,
             f".build.info has no row for product {NO_ROW_PRODUCT}, so the version of {NO_ROW} "
-            "is unknown (wowlab doctor says why); pass --build",
+            "is unknown (battlehoned doctor says why); pass --build",
         ),
         (
             BLANK_VERSION,
@@ -206,6 +206,6 @@ def test_doctor_lab_addon_line_for_an_unknown_version_constructed(root: Path) ->
     text = _run("doctor", "--offline", "--root", str(root), "--flavor", NO_ROW).stdout
 
     assert (
-        "  Lab-addon: installed; wowlab cannot tell whether it fits this client (the "
+        "  Lab-addon: installed; battlehoned cannot tell whether it fits this client (the "
         "flavor's version is unknown, so the TOC's ## Interface: cannot be filled)\n"
     ) in text

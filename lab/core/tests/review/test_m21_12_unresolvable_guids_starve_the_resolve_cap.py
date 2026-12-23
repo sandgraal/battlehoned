@@ -1,5 +1,5 @@
 # Probe from review of m21/12-full-names-region; reproduces 100 GUIDs the client cannot name using up every login's MAX_RESOLVES, so no player met afterwards is ever named
-"""`resolveNames` (lab/addon/WowLab/Crew.lua, pinned token for token in
+"""`resolveNames` (lab/addon/Battlehoned/Crew.lua, pinned token for token in
 tests/addon/test_m21_12_full_names.py) counts every GUID it asks against
 MAX_RESOLVES (100 per login or /reload), whether or not the client answers,
 and runs at the end of every roster pass, the first one 15 s after login.

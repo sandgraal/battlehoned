@@ -1,4 +1,4 @@
-"""`wowlab crew forget`, `crew rate` and `crew note` (M19-03, docs/LAB_PLAN.md
+"""`battlehoned crew forget`, `crew rate` and `crew note` (M19-03, docs/LAB_PLAN.md
 §20.3) on constructed crew books. CONSTRUCTED INPUT: every book is built at
 run time by `parser/_crew_build.py` (ADR-0036 term 3: no real crew record
 enters the repository) inside a copy of the captured install
@@ -27,15 +27,16 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, crewedit, guard, luadata, snapshot, svmerge
-from wowlab_core.cli import leaftree
-from wowlab_core.luaquote import lua_quote
+from battlehoned import cli, crewbook, crewedit, guard, luadata, snapshot, svmerge
+from battlehoned.cli import leaftree
+from battlehoned.luaquote import lua_quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _crew_build import (
     ACCOUNT,
+    CREW_VARIABLE,
     FLAVOR,
     KEY_A,
     KEY_B,
@@ -58,7 +59,7 @@ NOTE_B = "invented note: never on time"  # a second invented note
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -117,8 +118,8 @@ class Env:
 
 @pytest.fixture
 def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -180,11 +181,12 @@ def test_forget_plan_writes_nothing_and_says_what_it_does_not_reach_constructed(
     assert f"Forget {KEY_A} from the crew book of game account {ACCOUNT} in {FLAVOR}" in out
     assert f"replace {LIVE}" in out and f"replace {BAK}" in out
     assert (
-        "This command first saves a copy that still holds this player, so `wowlab undo` can" in out
+        "This command first saves a copy that still holds this player, so `battlehoned undo` can"
+        in out
     )
     assert (
-        f"stay in wowlab's snapshot folder ({snapshot.default_store_path()}) until you remove "
-        "them with `wowlab snap rm` and run `wowlab snap gc`; files stored in the last hour "
+        f"stay in battlehoned's snapshot folder ({snapshot.default_store_path()}) until you remove "
+        "them with `battlehoned snap rm` and run `battlehoned snap gc`; files stored in the last hour "
         "stay until a `snap gc` run after that hour." in out
     )
     assert "cannot remove a snapshot" not in out
@@ -279,7 +281,7 @@ def test_a_player_only_the_backup_holds_is_forgotten_there_constructed(make: Any
         pytest.param(lambda: account_file(None) + b"\r\nX = function() end\r\n", id="not-data"),
         pytest.param(lambda: account_file(book({KEY_A: player()}, schema=7)), id="schema-7"),
         pytest.param(
-            lambda: account_file(None) + crewbook.CREW_VARIABLE.encode() + b' = "x"\r\n',
+            lambda: account_file(None) + CREW_VARIABLE.encode() + b' = "x"\r\n',
             id="not-a-table",
         ),
     ],
@@ -498,7 +500,7 @@ def test_forget_refuses_a_name_inside_a_nested_table_of_a_match_constructed(make
 
 @pytest.mark.parametrize("command", ["forget", "rate", "note"])
 def test_an_unknown_schema_is_refused_constructed(make: Any, command: str) -> None:
-    # Schema 5: this wowlab reads 1 to 4 (M22-12; 1 to 3 from M21-12, 2 before M20-03).
+    # Schema 5: this battlehoned reads 1 to 4 (M22-12; 1 to 3 from M21-12, 2 before M20-03).
     data = account_file(book({KEY_A: player()}, schema=5))
     env = make(data)
     extra = {"forget": (), "rate": ("good",), "note": (NOTE,)}[command]
@@ -614,9 +616,10 @@ def test_the_expect_fields_are_fields_of_the_report() -> None:
         "written_sha256",
         "backup_sha256",
         "backup_written_sha256",
+        "other_sha256",  # M30-14: the files under the addon's other name
     )
     for command in ("rate", "note"):
-        # M20-02: the row of wowlab's crew database joins the pin.
+        # M20-02: the row of battlehoned's crew database joins the pin.
         assert cli.EXPECT_FIELDS[("crew", command)] == (
             "target_sha256",
             "written_sha256",
@@ -697,7 +700,7 @@ def test_the_command_reference_lists_the_three_with_their_model() -> None:
 
     named = {n: gen.json_models(c) for n, c in gen.iter_leaves(gen.root_command())}
     for leaf in ("forget", "rate", "note"):
-        assert named.get(f"wowlab crew {leaf}") == [cli.CrewEditReport.__name__]
+        assert named.get(f"battlehoned crew {leaf}") == [cli.CrewEditReport.__name__]
 
 
 # ─── the shared quoting helper ───────────────────────────────────────────────
@@ -720,13 +723,15 @@ def test_the_quoting_helper_loads_back_as_every_byte() -> None:
 
 
 def test_addon_remove_says_the_crew_book_stays_and_how_to_empty_it() -> None:
-    from wowlab_core import addoninstall
+    from battlehoned import addoninstall
 
     note = addoninstall.SAVED_VARIABLES_NOTE
     assert "the crew book if you turned it on" in note
-    assert "`wowlab crew forget --all` empties the crew book in both files." in note
+    assert "`battlehoned crew forget --all` empties the crew book in both files." in note
     result = runner.invoke(cli.app, ["addon", "remove", "--help"], terminal_width=200)
-    assert "`wowlab crew forget --all` empties the crew book." in " ".join(result.stdout.split())
+    assert "`battlehoned crew forget --all` empties the crew book." in " ".join(
+        result.stdout.split()
+    )
 
 
 # ─── crewedit on its own ─────────────────────────────────────────────────────
@@ -741,7 +746,7 @@ def test_forget_takes_a_key_out_of_a_current_list_too_constructed() -> None:
     assert listed != data
     out = crewedit.forget(listed, [KEY_A])
     assert KEY_A.encode() not in out
-    loaded = luadata.parse(out).to_python()[crewbook.CREW_VARIABLE]
+    loaded = luadata.parse(out).to_python()[CREW_VARIABLE]
     assert isinstance(loaded, dict) and loaded["current"] == [KEY_B]
 
 
@@ -788,7 +793,7 @@ def test_a_name_written_with_escapes_in_another_note_refuses_the_forget_construc
     result = env.run("crew", "forget", KEY_A, "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
     err = " ".join(result.stderr.split())
-    assert f"your note about '{KEY_B}'" in err and "`wowlab crew note`" in err
+    assert f"your note about '{KEY_B}'" in err and "`battlehoned crew note`" in err
     assert "run the forget again" in err and "met " not in err
     assert env.live() == data and env.bak().read_bytes() == data
     assert guard.history() == ()
@@ -877,7 +882,7 @@ def test_the_record_reported_is_this_write_s_even_with_a_newer_one_constructed(
 
 
 # M20-02: M19-11's sentence gains the sync clause (docs/LAB_PLAN.md §21.3).
-SYNC_SENTENCE = ", and a sync by hand would add them to wowlab's database"
+SYNC_SENTENCE = ", and a sync by hand would add them to battlehoned's database"
 
 
 @pytest.mark.parametrize(
@@ -1027,7 +1032,7 @@ def test_forget_then_snap_rm_then_gc_says_what_it_kept_young_and_a_later_gc_drop
     assert out.startswith("Nothing to collect")
     assert (
         f"Kept {young} object(s) no snapshot needs because they were stored in the last hour "
-        "(in case a snapshot is being written); a `wowlab snap gc` run after that hour "
+        "(in case a snapshot is being written); a `battlehoned snap gc` run after that hour "
         "removes them." in out
     )
     assert set(objects()) == before, "nothing young was removed"

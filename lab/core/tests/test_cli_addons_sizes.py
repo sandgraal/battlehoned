@@ -1,4 +1,4 @@
-"""`wowlab addons list --json`'s `sizes` (M25-21): what each addon folder
+"""`battlehoned addons list --json`'s `sizes` (M25-21): what each addon folder
 holds on disk, for the Addons table's Size and Last changed columns.
 
 The install is the real `fixtures/macos-70888/` capture copied into
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 import test_cli_addons_sources as sources
 
-from wowlab_core import layout
+from battlehoned import layout
 
 home = sources.home
 forever = sources.forever

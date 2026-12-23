@@ -1,4 +1,4 @@
-"""`wowlab looks import-char` and the saved look's origin (M11-23,
+"""`battlehoned looks import-char` and the saved look's origin (M11-23,
 docs/LAB_PLAN.md §13.1, §13.2) through Typer's runner and the reader.
 
 The character with a customization record is the M11-23 capture
@@ -37,10 +37,10 @@ from _player_copy import unmarked
 from test_cli_looks import BUILD, EXPORTED_ONLY, HOTFIX_HINT, _Source
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, lookstore
-from wowlab_core.gamedata import GameData
-from wowlab_core.looks import Customizations, Finding, FindingKind, Look
-from wowlab_core.lookstore import LookStore, SavedLook
+from battlehoned import cli, install, labaddon, lookstore
+from battlehoned.gamedata import GameData
+from battlehoned.looks import Customizations, Finding, FindingKind, Look
+from battlehoned.lookstore import LookStore, SavedLook
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE_70058 = FIXTURES / "macos-70058"  # M11-23: a customization record
@@ -75,8 +75,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -180,7 +180,7 @@ def test_no_visit_gives_the_addons_reason(path: Path) -> None:
 
 
 def _real_char() -> dict[str, Any]:
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     value = luadata.parse(REAL.read_bytes()).to_python()["WowLabCharDB"]
     assert isinstance(value, dict)
@@ -341,7 +341,7 @@ def test_show_and_compare_of_an_imported_look(visited: Path) -> None:
     )
     assert shown.origin == "imported"
     assert shown.remarks[:2] == [
-        "Look undead was imported from a character's lab-addon customization record (wowlab "
+        "Look undead was imported from a character's lab-addon customization record (battlehoned "
         "looks import-char): the choices the addon had last recorded in the barber shop before "
         "the import. It may miss a change applied during that visit [verify], and any change "
         "since.",
@@ -384,7 +384,7 @@ def test_no_visit_gives_the_addons_reason_and_saves_nothing(
     assert result.exit_code == 1
     if json_out:  # the error alone as a report (M16-22)
         report = cli.ErrorReport.model_validate_json(result.stdout)
-        assert f"wowlab: {report.message}" in result.stderr
+        assert f"battlehoned: {report.message}" in result.stderr
     else:
         assert result.stdout == ""
     assert f"1/{character}: nothing to import" in result.stderr
@@ -549,7 +549,7 @@ def test_no_record_on_the_newest_file_names_how_it_was_picked(visited: Path) -> 
     result = _import(visited, "a")
     assert result.exit_code == 1
     assert (
-        "1/Labcharb-Labrealmf (the WowLab.lua with the newest modification time; a wowlab "
+        "1/Labcharb-Labrealmf (the WowLab.lua with the newest modification time; a battlehoned "
         "restore also sets it; choose another with --character): nothing to import:"
     ) in result.stderr
     assert _import(visited, "a", "--character", "Labchard-Labrealmg").exit_code == 0
@@ -657,7 +657,7 @@ def test_recorded_client_build_takes_only_a_version_constructed() -> None:
 def test_the_page_legend_gives_both_unknown_id_wordings() -> None:
     """C2."""
     legend = cli._PAGE_LEGEND[2]
-    assert "check the id with `wowlab looks options`" in legend
+    assert "check the id with `battlehoned looks options`" in legend
     assert "unknown to build <version> (possibly a hotfix)" in legend
     assert (
         "(recorded by client <build>, not the build of these tables: the id may exist only in "
@@ -798,11 +798,11 @@ def test_no_customization_record_still_has_nothing_to_import(
     assert result.exit_code == 1
     if json_out:  # the error alone as a report (M16-22)
         report = cli.ErrorReport.model_validate_json(result.stdout)
-        assert f"wowlab: {report.message}" in result.stderr
+        assert f"battlehoned: {report.message}" in result.stderr
     else:
         assert result.stdout == ""
     assert result.stderr == (
-        f"wowlab: 1/{DANGLING}: nothing to import: customization is absent, with the addon's "
+        f"battlehoned: 1/{DANGLING}: nothing to import: customization is absent, with the addon's "
         f"reason: {NO_VISIT_REASON}; nothing was saved\n"
     )
     assert not (user_data / "looks").exists()

@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 
 def _doc(*lines: str) -> bytes:

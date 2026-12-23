@@ -1,16 +1,16 @@
 """`scripts/lab_capture.py` captures a crew book like any other SavedVariables file (M21-01).
 
-M19-04 refused any file naming `WowLabCrewDB` unless the book was empty
+M19-04 refused any file naming `BattlehonedCrewDB` unless the book was empty
 (ADR-0036 term 3). The owner lifted term 3 on 2026-11-23 (ADR-0036, note of
 that date; ADR-0019, amendment of that date): a crew or PvP book, with other
 players' names, realms, guilds, notes, ratings and match rows, may be
 captured into the repository. These tests pin the new behaviour: a full book,
-in the account-wide file beside `WowLabDB` as the addon writes it, goes
+in the account-wide file beside `BattlehonedDB` as the addon writes it, goes
 through the run under its own name, as a `.lua.bak` and when the automatic
 selection picks it, byte for byte except each recorded player's `guid`
-(`lab/addon/WowLab/Crew.lua`), which gets an invented GUID
+(`lab/addon/Battlehoned/Crew.lua`), which gets an invented GUID
 (`Player-9998-<8 hex>`), one per distinct GUID, as another player's does in a
-combat log and in `WowLabCharDB` (ADR-0019's GUID scrub, M20-13). Names,
+combat log and in `BattlehonedCharDB` (ADR-0019's GUID scrub, M20-13). Names,
 realms, guilds, notes and ratings pass through unchanged; nothing is refused
 or printed about the book. An SQLite file beside it is still refused
 (`tests/scripts/test_lab_capture_sqlite.py` holds that rule's own tests).
@@ -52,13 +52,13 @@ def _lua(*lines: str, eol: str = "\r\n") -> bytes:
 # A schema 2 book (docs/LAB_PLAN.md §20.1, §21.2) with everything M19-04
 # refused: players with GUIDs, guilds and notes, the current group, a match
 # with both teams (player keys, as Crew.lua writes them), the scoreboard
-# probe's block; after `WowLabDB`, in the account-wide file, as the TOC's
-# `SavedVariables: WowLabDB, WowLabCrewDB` has the client write it.
+# probe's block; after `BattlehonedDB`, in the account-wide file, as the TOC's
+# `SavedVariables: BattlehonedDB, BattlehonedCrewDB` has the client write it.
 BOOK = _lua(
-    "WowLabDB = {",
+    "BattlehonedDB = {",
     '["schema"] = 4,',
     "}",
-    "WowLabCrewDB = {",
+    "BattlehonedCrewDB = {",
     '["schema"] = 2,',
     '["on"] = true,',
     '["started"] = 1794950000,',
@@ -157,7 +157,7 @@ def test_constructed_only_the_guids_differ() -> None:
         assert kept.encode() in CAPTURED, kept
 
 
-@pytest.mark.parametrize("name", ["WowLab.lua", "WowLab.lua.bak", "Renamed.lua"])
+@pytest.mark.parametrize("name", ["Battlehoned.lua", "Battlehoned.lua.bak", "Renamed.lua"])
 def test_constructed_a_crew_book_is_captured_unchanged_but_its_guids(
     install: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str
 ) -> None:
@@ -190,7 +190,7 @@ def test_constructed_the_automatic_selection_may_take_a_crew_book(
                 "},",
             )
         ]
-        return _lua("WowLabCrewDB = {", '["players"] = {', *players, "},", "}")
+        return _lua("BattlehonedCrewDB = {", '["players"] = {', *players, "},", "}")
 
     large = book("Player-77-%08X")
     for flavor in ("_retail_", "_classic_beta_"):
@@ -214,11 +214,11 @@ def test_constructed_an_sqlite_file_beside_a_crew_book_is_still_refused(
     finally:
         conn.close()
     saved = _saved(install)
-    (saved / "WowLab.lua").write_bytes(BOOK)
+    (saved / "Battlehoned.lua").write_bytes(BOOK)
     (saved / "Crew.lua").write_bytes(database.read_bytes())
     out = tmp_path / "incoming"
-    assert capture(install, out, "--sv", "WowLab.lua", "--sv", "Crew.lua") == 1
-    assert _captured(out, "WowLab.lua") == [CAPTURED]
+    assert capture(install, out, "--sv", "Battlehoned.lua", "--sv", "Crew.lua") == 1
+    assert _captured(out, "Battlehoned.lua") == [CAPTURED]
     assert _captured(out, "Crew.lua") == []
     printed = capsys.readouterr()
     refusal = [
@@ -237,7 +237,7 @@ CHAT_WORDS = "invented words of another player"
 
 
 def _chat_book(whispers: bool = True, trades: bool = False, empty: bool = False) -> bytes:
-    lines = ["WowLabCrewDB = {", '["schema"] = 4,', '["on"] = true,', '["players"] = {', "},"]
+    lines = ["BattlehonedCrewDB = {", '["schema"] = 4,', '["on"] = true,', '["players"] = {', "},"]
     if whispers:
         lines += ['["whispers"] = {', "}," if empty else ""]
         if not empty:
@@ -265,10 +265,10 @@ def test_constructed_a_crew_book_with_chat_is_refused_unless_confirmed(
     whispers: bool,
     trades: bool,
 ) -> None:
-    (_saved(install) / "WowLab.lua").write_bytes(_chat_book(whispers, trades))
+    (_saved(install) / "Battlehoned.lua").write_bytes(_chat_book(whispers, trades))
     out = tmp_path / "incoming"
-    assert capture(install, out, "--sv", "WowLab.lua") == 1
-    assert _captured(out, "WowLab.lua") == []
+    assert capture(install, out, "--sv", "Battlehoned.lua") == 1
+    assert _captured(out, "Battlehoned.lua") == []
     printed = capsys.readouterr()
     refusal = [
         line for line in (printed.out + printed.err).splitlines() if line.startswith("REFUSED")
@@ -276,17 +276,20 @@ def test_constructed_a_crew_book_with_chat_is_refused_unless_confirmed(
     assert len(refusal) == 1 and refusal[0].endswith(lab_capture.CREW_CHAT_LABEL)
     assert CHAT_WORDS not in printed.out + printed.err  # the words are never quoted
     again = tmp_path / "again"
-    assert capture(install, again, "--sv", "WowLab.lua", "--confirm-free-text", "WowLab.lua") == 0
-    assert len(_captured(again, "WowLab.lua")) == 1
+    assert (
+        capture(install, again, "--sv", "Battlehoned.lua", "--confirm-free-text", "Battlehoned.lua")
+        == 0
+    )
+    assert len(_captured(again, "Battlehoned.lua")) == 1
 
 
 def test_constructed_the_automatic_selection_passes_a_book_with_chat_over(
     install: Path, tmp_path: Path
 ) -> None:
-    (_saved(install) / "WowLab.lua").write_bytes(_chat_book())
+    (_saved(install) / "Battlehoned.lua").write_bytes(_chat_book())
     out = tmp_path / "incoming"
     capture(install, out)
-    assert _captured(out, "WowLab.lua") == []
+    assert _captured(out, "Battlehoned.lua") == []
 
 
 @pytest.mark.parametrize(
@@ -294,11 +297,11 @@ def test_constructed_the_automatic_selection_passes_a_book_with_chat_over(
     [
         _chat_book(whispers=True, empty=True),
         _chat_book(whispers=False),  # invites alone: names, no words
-        _lua("WowLabDB = {", '["whispers"] = {', "{", "}, -- [1]", "},", "}"),  # not the book
+        _lua("BattlehonedDB = {", '["whispers"] = {', "{", "}, -- [1]", "},", "}"),  # not the book
     ],
 )
 def test_constructed_a_book_without_chat_words_is_not_refused_for_them(data: bytes) -> None:
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == []
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == []
 
 
 # M22-12 fix round 2 (security review): chat in a spelling the byte check
@@ -314,7 +317,9 @@ _WHISPER_ENTRY = (
 
 
 def _spelled(key: str, bom: bool = False) -> bytes:
-    data = _lua("WowLabCrewDB = {", '["schema"] = 4,', f"{key} = {{", *_WHISPER_ENTRY, "},", "}")
+    data = _lua(
+        "BattlehonedCrewDB = {", '["schema"] = 4,', f"{key} = {{", *_WHISPER_ENTRY, "},", "}"
+    )
     return (b"\xef\xbb\xbf" + data) if bom else data
 
 
@@ -330,25 +335,25 @@ def _spelled(key: str, bom: bool = False) -> bytes:
     ids=["single-quoted", "escaped", "bare", "bom", "bare-trades"],
 )
 def test_constructed_chat_in_another_spelling_is_refused(data: bytes) -> None:
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == [lab_capture.CREW_CHAT_LABEL]
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua", ["WowLab.lua"]) == []
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == [lab_capture.CREW_CHAT_LABEL]
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua", ["Battlehoned.lua"]) == []
 
 
 def test_constructed_a_key_whose_escape_cannot_be_read_is_refused() -> None:
     """The tool stays on the standard library (it cannot load `luadata`),
     so it reads keys by bytes; a table key it cannot read counts as chat."""
-    data = _lua("WowLabCrewDB = {", '["schema"] = 4,', '["whisp\\qrs"] = {', '"x",', "},", "}")
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == [lab_capture.CREW_CHAT_LABEL]
+    data = _lua("BattlehonedCrewDB = {", '["schema"] = 4,', '["whisp\\qrs"] = {', '"x",', "},", "}")
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == [lab_capture.CREW_CHAT_LABEL]
 
 
 def test_constructed_a_long_bracket_key_is_read() -> None:
-    data = _lua("WowLabCrewDB = {", "[ [[trades]] ] = {", '"x",', "},", "}")
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == [lab_capture.CREW_CHAT_LABEL]
+    data = _lua("BattlehonedCrewDB = {", "[ [[trades]] ] = {", '"x",', "},", "}")
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == [lab_capture.CREW_CHAT_LABEL]
 
 
 def test_constructed_a_book_spelled_by_hand_with_no_chat_is_not_refused() -> None:
-    data = _lua("WowLabCrewDB = {", "['schema'] = 4,", "whispers = {", "},", "}")
-    assert lab_capture.crew_chat_problems(b"\xef\xbb\xbf" + data, "WowLab.lua") == []
+    data = _lua("BattlehonedCrewDB = {", "['schema'] = 4,", "whispers = {", "},", "}")
+    assert lab_capture.crew_chat_problems(b"\xef\xbb\xbf" + data, "Battlehoned.lua") == []
 
 
 # M22-12 fix round 3 (security review): a comment between the key and its
@@ -365,26 +370,68 @@ def test_constructed_a_book_spelled_by_hand_with_no_chat_is_not_refused() -> Non
     ids=["line-comment-before-brace", "long-comment-before-equals", "long-comment-bare", "in-key"],
 )
 def test_constructed_a_comment_before_the_table_does_not_hide_chat(key: str) -> None:
-    data = _lua("WowLabCrewDB = {", f"{key}", "{", *_WHISPER_ENTRY, "},", "}")
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == [lab_capture.CREW_CHAT_LABEL]
+    data = _lua("BattlehonedCrewDB = {", f"{key}", "{", *_WHISPER_ENTRY, "},", "}")
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == [lab_capture.CREW_CHAT_LABEL]
 
 
 def test_constructed_a_comment_in_an_empty_table_leaves_it_empty() -> None:
     data = _lua(
-        "WowLabCrewDB = {", '["whispers"] = { -- none yet', "},", "trades = { --[[ x ]] },", "}"
+        "BattlehonedCrewDB = {",
+        '["whispers"] = { -- none yet',
+        "},",
+        "trades = { --[[ x ]] },",
+        "}",
     )
-    assert lab_capture.crew_chat_problems(data, "WowLab.lua") == []
+    assert lab_capture.crew_chat_problems(data, "Battlehoned.lua") == []
 
 
 def test_constructed_a_crafted_long_bracket_run_is_scanned_in_time() -> None:
     import time
 
-    head = b"WowLabCrewDB = {\n"
+    head = b"BattlehonedCrewDB = {\n"
     for data in (
         head + b"[[[x" * 20_000 + b"]]" * 20_000,  # the reviewer's shape
         head + b"[--" * 40_000,  # line comments with no line break
         head + b"[--[[" * 20_000,  # long comments never closed
     ):
         started = time.process_time()
-        lab_capture.crew_chat_problems(data, "WowLab.lua")
+        lab_capture.crew_chat_problems(data, "Battlehoned.lua")
         assert time.process_time() - started < 3.0, data[:40]
+
+
+# M30-14: the addon was `WowLab` before 2026-12-22, and a file it saved then can
+# still be captured. The repository is public, so a check that knows one name
+# only is a leak under the other. CONSTRUCTED INPUT.
+_BOTH = ["Battlehoned", "WowLab"]
+
+
+def test_the_checks_name_what_the_package_calls_the_addon() -> None:
+    from battlehoned import names
+
+    assert set(_BOTH) == {n.addon for n in names.ADDONS}
+    assert {n.decode() for n in lab_capture.LAB_ADDON_NAMES} == set(_BOTH)
+
+
+@pytest.mark.parametrize("lists", ["whispers", "trades"])
+@pytest.mark.parametrize("addon", _BOTH)
+def test_constructed_chat_is_refused_under_either_name(addon: str, lists: str) -> None:
+    for key in (f'["{lists}"]', f"['{lists}']", lists):
+        data = _lua(
+            f"{addon}CrewDB = {{", '["schema"] = 4,', f"{key} = {{", *_WHISPER_ENTRY, "},", "}"
+        )
+        # At the start of a line, and where only its name is found.
+        for held in (data, b"x = 1; " + data.strip()):
+            problems = lab_capture.crew_chat_problems(held, f"{addon}.lua")
+            assert problems == [lab_capture.CREW_CHAT_LABEL], (key, held[:40])
+        assert lab_capture.crew_chat_problems(data, f"{addon}.lua", [f"{addon}.lua"]) == []
+
+
+@pytest.mark.parametrize("variable", ["CharDB", "CrewDB"])
+@pytest.mark.parametrize("addon", _BOTH)
+def test_constructed_a_players_guid_is_invented_under_either_name(
+    addon: str, variable: str
+) -> None:
+    data = BOOK.replace(b"BattlehonedCrewDB", f"{addon}{variable}".encode())
+    assert GUID_A.encode() in data
+    others = lab_capture.labaddon_other_guids(data, lab_capture.Identity())
+    assert others is not None and GUID_A.encode().upper() in others.guids

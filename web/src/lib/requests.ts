@@ -1,13 +1,13 @@
 /**
  * Read requests, the site's side (M27-24, M27-25, M27-26; the player's PC's
- * side is M27-23, `wowlab_core.syncrequest`).
+ * side is M27-23, `battlehoned.syncrequest`).
  *
  * A signed-in player's page posts one allowlisted read command and its
  * arguments to `/api/requests`, which queues it in their own `requests` row
  * with their own session (never the service key; the browser holds no
- * token). `wowlab sync` fetches it with an outgoing request, runs it on the
+ * token). `battlehoned sync` fetches it with an outgoing request, runs it on the
  * player's PC, and sends back the report cleaned of account-level
- * identifiers: only if the player turned `wowlab sync requests on` there.
+ * identifiers: only if the player turned `battlehoned sync requests on` there.
  * Until then a request waits, and after 24 hours it expires.
  *
  * Rules this module keeps:
@@ -250,13 +250,13 @@ export async function readRequest(client: RequestsClient, id: string): Promise<R
 
 /** Said wherever a request waits: read requests are off until the player turns them on. */
 export const OPT_IN_WORDS =
-  "Your PC answers only if you turned read requests on there: run wowlab sync requests on once. It answers the next time wowlab sync runs, and a request expires after 24 hours.";
+  "Your PC answers only if you turned read requests on there: run battlehoned sync requests on once. It answers the next time battlehoned sync runs, and a request expires after 24 hours.";
 
-export const WAITING_WORDS = "Waiting for your PC. Run wowlab sync on your computer to answer it.";
+export const WAITING_WORDS = "Waiting for your PC. Run battlehoned sync on your computer to answer it.";
 
 export const REASON_WORDS: Record<RequestReason | "other", string> = {
   not_opted_in:
-    "No character in that game version (or on that PC) is opted into reports. Opt one in there with wowlab sync scopes --character NAME --on reports, or pick another game version, then ask again.",
+    "No character in that game version (or on that PC) is opted into reports. Opt one in there with battlehoned sync scopes --character NAME --on reports, or pick another game version, then ask again.",
   invalid:
     "Your PC did not accept the request. If characters of more than one game version are opted in there, it needs to know which: pick the game version and ask again.",
   failed: "The command failed on your PC.",
@@ -273,7 +273,7 @@ export function queueWords(result: QueueRequestResult): string {
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
-      return "Follow \"Set up your computer\" on My matches first, then ask again.";
+      return "Follow \"Set up your computer\" on My account first, then ask again.";
     case "too-many":
       return "You have 5 requests waiting, or have asked 30 times this hour. Wait for your PC to answer or for them to expire.";
     default:

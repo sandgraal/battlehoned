@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "4a13af1fdef613fd",
+  "schema_version": "a91e2a3b14dc0497",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -14,7 +14,7 @@
     "mtime_ns": 1797228189540090051,
     "flavor_folder": "_forever_",
     "profile": {
-      "text": "# SimulationCraft profile for simc-forever, written by wowlab\n# WoW 1.60.1.70888\nwarlock=\"Unnamed\"\nlevel=13\nrace=undead\nspec=unknown\nclass_talents=130654:2/130655:2\n\nshirt=,id=4344\nchest=,id=2578\nwaist=,id=14113,bonus_id=12745\nlegs=,id=4309\nfeet=,id=6537,bonus_id=12720,content_tuning=5256\nwrist=,id=6543,bonus_id=12720,content_tuning=5256\nhands=,id=6541,bonus_id=12745\nback=,id=2580\nmain_hand=,id=2632,bonus_id=12917,content_tuning=5256\noff_hand=,id=15970,bonus_id=12720\nranged=,id=11287",
+      "text": "# SimulationCraft profile for simc-forever, written by battlehoned\n# WoW 1.60.1.70888\nwarlock=\"Unnamed\"\nlevel=13\nrace=undead\nspec=unknown\nclass_talents=130654:2/130655:2\n\nshirt=,id=4344\nchest=,id=2578\nwaist=,id=14113,bonus_id=12745\nlegs=,id=4309\nfeet=,id=6537,bonus_id=12720,content_tuning=5256\nwrist=,id=6543,bonus_id=12720,content_tuning=5256\nhands=,id=6541,bonus_id=12745\nback=,id=2580\nmain_hand=,id=2632,bonus_id=12917,content_tuning=5256\noff_hand=,id=15970,bonus_id=12720\nranged=,id=11287",
       "name": "Unnamed",
       "talents_from": "loadout_string",
       "left_out": [
@@ -27,13 +27,13 @@
       "data_build": "1.60.1.71309",
       "source_repository": "https://github.com/simulationcraft/simc-forever",
       "source_commit": "f5b13466e5eb74e5bb03dc5022243898cda19b3c",
-      "note": "This is a profile for simc-forever, the SimulationCraft for WoW Forever: paste it into SimulationCraft, or save it as a .simc file and run simc on it. When its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself from its source, and some of its class models are early and simulate few spells or none, so a result may be far from the game. wowlab has not run this profile through simc, runs nothing itself, fetches nothing and sends nothing. This character was saved by game build 1.60.1.70888; simc-forever's data at the read commit is 1.60.1.71309; items or talents of another build or game version may not load."
+      "note": "This is a profile for simc-forever, the SimulationCraft for WoW Forever: paste it into SimulationCraft, or save it as a .simc file and run simc on it. When its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself from its source, and some of its class models are early and simulate few spells or none, so a result may be far from the game. battlehoned has not run this profile through simc, runs nothing itself, fetches nothing and sends nothing. This character was saved by game build 1.60.1.70888; simc-forever's data at the read commit is 1.60.1.71309; items or talents of another build or game version may not load."
     },
     "path": null,
     "notes": [
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time.",
-      "This is a profile for simc-forever, the SimulationCraft for WoW Forever: paste it into SimulationCraft, or save it as a .simc file and run simc on it. When its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself from its source, and some of its class models are early and simulate few spells or none, so a result may be far from the game. wowlab has not run this profile through simc, runs nothing itself, fetches nothing and sends nothing. This character was saved by game build 1.60.1.70888; simc-forever's data at the read commit is 1.60.1.71309; items or talents of another build or game version may not load."
+      "This is a profile for simc-forever, the SimulationCraft for WoW Forever: paste it into SimulationCraft, or save it as a .simc file and run simc on it. When its source was read (commit f5b1346), simc-forever published no ready-made program, so you build it yourself from its source, and some of its class models are early and simulate few spells or none, so a result may be far from the game. battlehoned has not run this profile through simc, runs nothing itself, fetches nothing and sends nothing. This character was saved by game build 1.60.1.70888; simc-forever's data at the read commit is 1.60.1.71309; items or talents of another build or game version may not load."
     ]
   }
 }

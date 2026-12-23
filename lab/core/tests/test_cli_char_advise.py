@@ -1,4 +1,4 @@
-"""`wowlab char advise` and `char proposal` (M25-20, ADR-0032 stage one,
+"""`battlehoned char advise` and `char proposal` (M25-20, ADR-0032 stage one,
 docs/LAB_PLAN.md §16.5 F4 and the F3 note of 2026-12-01).
 
 The install is the real `macos-70888` capture (`fixtures/macos-70888/`,
@@ -8,7 +8,7 @@ character (`1/Sandgraal-Rizzen`, a schema-4 record with gear, action bars,
 bindings and spellbook), its real `macros-cache.txt` (29 macros, many named
 " ") and `bindings-cache.wtf`. The packet written for it is compared with
 `snapshots/char_advise/macos-70888-Sandgraal-Rizzen.txt` (the golden);
-`WOWLAB_UPDATE_SNAPSHOTS=1` rewrites it instead. The coach's findings are
+`BATTLEHONED_UPDATE_SNAPSHOTS=1` rewrites it instead. The coach's findings are
 graded on one real combat log of the same character from a later capture
 (`macos-71139/`, `cross-capture`, said in the test id), copied alone so
 which log is the newest does not depend on file times.
@@ -18,7 +18,7 @@ character macro added to the copy's `macros-cache.txt` holding made-up
 identifiers (an email address, a BattleTag, a player GUID, the home folder
 and the account folder's name) beside another player's name, and proposals
 written by the tests. Nothing here reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, and the user data and config folders
+`BATTLEHONED_WOW_ROOT` points at the copy, and the user data and config folders
 are redirected into `tmp_path`. No test makes a network request: the
 socket's connect raises for the whole module.
 """
@@ -38,13 +38,13 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import advice, cli, install, proposal
+from battlehoned import advice, cli, install, proposal
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
 LOG = FIXTURES / "macos-71139/forever/Logs/WoWCombatLog-080227_122158.txt"
 SNAPSHOTS = Path(__file__).resolve().parent / "snapshots" / "char_advise"
-UPDATE = os.environ.get("WOWLAB_UPDATE_SNAPSHOTS") == "1"
+UPDATE = os.environ.get("BATTLEHONED_UPDATE_SNAPSHOTS") == "1"
 FLAVOR = "_forever_"  # the provenance row's flavor folder; tests may name it (L6)
 ACCOUNT = "LABACCOUNTA"
 WHO = "1/Sandgraal-Rizzen"
@@ -65,8 +65,8 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return data
@@ -116,7 +116,7 @@ def test_the_packet_matches_its_golden(flavor: Path, user_dirs: Path) -> None:
     if UPDATE:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(report.text, encoding="utf-8", newline="\n")
-    assert path.is_file(), f"no snapshot {path.name}; run with WOWLAB_UPDATE_SNAPSHOTS=1"
+    assert path.is_file(), f"no snapshot {path.name}; run with BATTLEHONED_UPDATE_SNAPSHOTS=1"
     assert report.text == path.read_text(encoding="utf-8")
 
 
@@ -369,7 +369,7 @@ def test_text_output_says_where_and_what_next(flavor: Path) -> None:
     out = ok("char", "advise").stdout
     assert out.startswith(f"Advice packet for {WHO}: ")
     assert "5 parts written." in out
-    assert "check the proposal it writes with wowlab char proposal --file" in out
+    assert "check the proposal it writes with battlehoned char proposal --file" in out
     assert "notes: --notes shows them" in out
 
 

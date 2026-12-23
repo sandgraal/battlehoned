@@ -60,8 +60,8 @@ from typing import Any, NamedTuple
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, longpath, luadata, snapshot, wtfconfig
-from wowlab_core.snapshot import UnsafeReadError
+from battlehoned import cli, longpath, luadata, snapshot, wtfconfig
+from battlehoned.snapshot import UnsafeReadError
 
 pytestmark = pytest.mark.parser
 
@@ -504,5 +504,5 @@ def test_sv_dump_refuses_a_fifo_or_a_final_link_with_a_message(
     assert outcome.stdout == "", "nothing was dumped"
     lines = outcome.stderr.strip().splitlines()
     assert lines, "the refusal is said on stderr"
-    assert lines[0].startswith("wowlab: "), lines[0]
+    assert lines[0].startswith("battlehoned: "), lines[0]
     assert path.name in lines[0], lines[0]

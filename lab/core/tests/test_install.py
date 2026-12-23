@@ -24,9 +24,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-import wowlab_core
-from wowlab_core import install as install_mod
-from wowlab_core.install import (
+import battlehoned
+from battlehoned import install as install_mod
+from battlehoned.install import (
     ENV_ROOT,
     Install,
     InstallError,
@@ -154,7 +154,7 @@ def test_no_install_anywhere_raises_not_found_with_the_search_list(tmp_path: Pat
     assert str(caught.value) == (
         f"no WoW install at the locations searched by default (searched: {candidates[0]}, "
         f"{candidates[1]}); pass the install folder (the one that holds .build.info) "
-        "or set WOWLAB_WOW_ROOT"
+        "or set BATTLEHONED_WOW_ROOT"
     )
 
 
@@ -186,7 +186,7 @@ def test_defaults_that_could_not_be_checked_are_named_apart_constructed(
     assert str(caught.value) == (
         f"no WoW install at the locations searched by default (searched: {absent}, {empty}; "
         f"could not check: {a_file} (not a directory), {refused} (The device is not ready)); "
-        "pass the install folder (the one that holds .build.info) or set WOWLAB_WOW_ROOT"
+        "pass the install folder (the one that holds .build.info) or set BATTLEHONED_WOW_ROOT"
     )
 
 
@@ -730,7 +730,7 @@ def test_a_child_whose_lstat_fails(
 def test_discovery_uses_the_one_link_test() -> None:
     """One link test (M13-35, M13-37): `layout.is_link` and `gaps.is_link`
     are `install.is_link`."""
-    from wowlab_core import gaps, layout
+    from battlehoned import gaps, layout
 
     assert layout.is_link is install_mod.is_link
     assert gaps.is_link is install_mod.is_link
@@ -1030,7 +1030,7 @@ _FORBIDDEN = ("_retail_", "_classic", "wow_classic")
 
 def test_package_code_names_no_flavor_outside_comments() -> None:
     """Docstrings count as code here; only `#` comments are exempt."""
-    package = Path(wowlab_core.__file__).resolve().parent
+    package = Path(battlehoned.__file__).resolve().parent
     hits: list[str] = []
     for source in sorted(package.rglob("*.py")):
         with source.open("rb") as handle:

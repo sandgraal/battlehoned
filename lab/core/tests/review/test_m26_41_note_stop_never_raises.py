@@ -2,7 +2,7 @@
 """`loginitem.note_stop` promises it never raises, so it cannot hide the
 reason it records. A reason carrying a lone surrogate (a path with bytes
 that are not UTF-8, decoded with surrogateescape) makes `write_text` raise
-UnicodeEncodeError, which the `except (OSError, WowlabError)` does not catch;
+UnicodeEncodeError, which the `except (OSError, BattlehonedError)` does not catch;
 in `_companion_serve` that replaces the exception it was recording.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import loginitem
+from battlehoned import loginitem
 
 
 @pytest.fixture(autouse=True)

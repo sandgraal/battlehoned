@@ -22,7 +22,7 @@ if str(TESTS) not in sys.path:
 
 from test_bindscoach_layout import RECORD_71139, _sole, _table  # noqa: E402
 
-from wowlab_core import bindscoach, labaddon  # noqa: E402
+from battlehoned import bindscoach, labaddon  # noqa: E402
 
 BUTTON = "ACTIONBUTTON8"
 

@@ -76,7 +76,7 @@ describe("commands and plan bodies", () => {
     expect(noteSetWords(T, "--yes").slice(-2)).toEqual(["--", "--yes"]);
     expect(linkSetWords(T, "abc").slice(-2)).toEqual(["--", "abc"]);
     expect(noteClearWords(T)).toEqual([
-      "wowlab", "char", "note", "clear", "--character=1/Sandgraal-Rizzen", "--flavor=_forever_",
+      "battlehoned", "char", "note", "clear", "--character=1/Sandgraal-Rizzen", "--flavor=_forever_",
     ]);
     expect(linkForgetWords(T, "forevertwinking", "profile").slice(-2)).toEqual([
       "--site=forevertwinking",

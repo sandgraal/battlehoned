@@ -11,7 +11,7 @@ import { gamePathProblem } from "@/lib/requests";
 
 /**
  * Ask your PC what is in a folder of the game, or what one path is (M27-24).
- * A request waits for `wowlab sync`; the answer is private text.
+ * A request waits for `battlehoned sync`; the answer is private text.
  */
 export function Explorer({ flavors = [] }: { flavors?: readonly string[] }) {
   const { progress, ask, retry } = useReadRequest();

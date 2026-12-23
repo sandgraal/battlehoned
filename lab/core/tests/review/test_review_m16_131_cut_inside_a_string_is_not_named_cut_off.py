@@ -21,7 +21,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -32,7 +32,7 @@ REL = "WTF/Account/90000001#6/SavedVariables/DBM-StatusBarTimers.lua"
 @pytest.fixture
 def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     root = tmp_path / "World of Warcraft"

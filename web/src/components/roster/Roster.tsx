@@ -78,7 +78,7 @@ function Card({ card }: { card: SyncedCard }) {
         <Since gains={card.gains} />
       </div>
       {card.unreadable ? (
-        <p className="muted">Some of this character could not be read. Update wowlab on your computer and sync again.</p>
+        <p className="muted">Some of this character could not be read. Update battlehoned on your computer and sync again.</p>
       ) : null}
       <SyncedAt at={card.syncedAt} />
     </li>
@@ -100,7 +100,7 @@ export function Roster({
       <div className="page-head" data-testid="signed-out">
         <h1>My characters</h1>
         <p className="page-says" data-testid="page-says">
-          Sign in with Battle.net to see your characters, their gear and how it compares for your bracket; nothing to
+          Sign in with Battle.net to see your characters, their gear and how it compares with the best gear for its level (lists for levels 19, 29, 39, 49 and 59); nothing to
           install.
         </p>
         <SignInButton />

@@ -1,7 +1,7 @@
 """Spy feeds the PvP book (M22-02, docs/LAB_PLAN.md §21.3, ADR-0039).
 
 `crew sync` (and `crew list` and `crew show`, which sync first) takes what
-the Spy addon saved for each of the account's characters into wowlab's
+the Spy addon saved for each of the account's characters into battlehoned's
 crew database: each sighting, the kill-on-sight mark, Spy's own counts and
 the fights its `Encounters` list kept, every value as Spy's own. A player
 only Spy saw gets a players row, named by Spy's key (`names_from` `spy`)
@@ -38,7 +38,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewdb, nemesis
+from battlehoned import crewdb, nemesis
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -311,8 +311,8 @@ def test_list_and_show_say_what_spy_saw_capture(make: Any) -> None:
     )
     # No kill-on-sight mark, count or fight: no caveat about them.
     assert not any("has not yet been checked against a real Spy file" in x for x in lines)
-    # Not in the game's list, ever: said so, and from where wowlab has them.
-    assert "  In the game's list: never; wowlab keeps them from what Spy saw" in lines
+    # Not in the game's list, ever: said so, and from where battlehoned has them.
+    assert "  In the game's list: never; battlehoned keeps them from what Spy saw" in lines
     assert shown["player"]["never_in_game_list"] is True
     assert any(
         x.startswith("  As Spy last saw them: level 43, PALADIN, Dwarf, Alliance")
@@ -377,7 +377,7 @@ def test_kill_on_sight_and_spys_counts_constructed(make: Any) -> None:
         "2, your deaths it put down to them 1" in lines
     )
     assert (
-        "  How wowlab reads Spy's kill-on-sight list, counts and fights has not yet been "
+        "  How battlehoned reads Spy's kill-on-sight list, counts and fights has not yet been "
         "checked against a real Spy file" in lines
     )
     line = next(x for x in env.run("crew", "list").stdout.splitlines() if SPY_A + ":" in x)
@@ -410,7 +410,7 @@ def test_off_the_list_and_dropped_by_spy_constructed(make: Any) -> None:
     assert gone["spy"]["in_spy"] is False and gone["spy"]["wins"] == 2
     assert gone["spy"]["sightings"] == 1  # what Spy saw stays
     lines = _show(env, SPY_A)["lines"]
-    assert "  In Spy's list now: no; Spy dropped them, and wowlab keeps what it saw" in lines
+    assert "  In Spy's list now: no; Spy dropped them, and battlehoned keeps what it saw" in lines
 
 
 def test_a_file_that_cannot_be_read_changes_nothing_of_its_character_constructed(
@@ -439,7 +439,7 @@ def test_rows_outside_what_a_sync_takes_are_left_out_and_counted_constructed(
     _put(env, SANDGRAAL, _spy_file(rows, fights=fights))
     report = _sync(env)["spy"]
     assert report["left_out"] == 4 and report["sightings_added"] == 1
-    assert "4 entries of Spy's data were outside what wowlab takes" in report["words"]
+    assert "4 entries of Spy's data were outside what battlehoned takes" in report["words"]
     assert set(_players(env, "--spy")) == {SPY_A}
 
 
@@ -620,7 +620,7 @@ def test_the_sync_sentence_quotes_no_name_capture(make: Any) -> None:
     result = env.run("crew", "sync")
     assert result.exit_code == 0, result.output
     spy_line = result.stdout.splitlines()[-1]
-    assert spy_line.startswith("Took Spy's saved data into wowlab's crew database: 24 new")
+    assert spy_line.startswith("Took Spy's saved data into battlehoned's crew database: 24 new")
     for key in (GORUTHUZ, SONJA, TALA):
         assert key not in result.stdout
 
@@ -671,7 +671,7 @@ def test_a_group_win_is_a_fight_with_no_killing_blow_constructed(make: Any) -> N
 
 
 def _put_match(env: Env, at: int, foe: str) -> None:
-    """A constructed battleground match wowlab keeps, `foe` on the other side."""
+    """A constructed battleground match battlehoned keeps, `foe` on the other side."""
     conn = sqlite3.connect(env.db(), isolation_level=None)
     try:
         cur = conn.execute(
@@ -717,13 +717,13 @@ def test_a_spy_fight_in_a_kept_match_counts_in_that_match_constructed(make: Any)
     lines = _show(env, SPY_A)["lines"]
     assert (
         "  Fights Spy recorded: 3; 2 of them in the hour before a kept match against them "
-        "ended, counted in that match (taken as part of it, a guess wowlab has not checked yet)"
+        "ended, counted in that match (taken as part of it, a guess battlehoned has not checked yet)"
         in lines
     )
     noted = " ".join(env.run("crew", "list", "--notes").stdout.split())
     assert (
         "A fight Spy recorded within, or in the hour before the end of, a battleground or arena "
-        "match wowlab keeps against that player counts in that match" in noted
+        "match battlehoned keeps against that player counts in that match" in noted
     )
     assert noted.count("not yet confirmed") == 1
 

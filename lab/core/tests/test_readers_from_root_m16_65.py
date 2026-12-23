@@ -25,7 +25,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, layout, snapshot
+from battlehoned import cli, install, labaddon, layout, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -136,8 +136,8 @@ def test_constructed_char_show_names_the_linked_folder(
     done = CliRunner().invoke(cli.app, ["char", "show", "--character", CHAR_A])
     assert done.exit_code not in (0, None), done.output
     assert done.stderr == (
-        f"wowlab: {CHAR_REL} is reached through a linked folder: {ACCT_REL} became a link "
-        "while wowlab read it; run the command again\n"
+        f"battlehoned: {CHAR_REL} is reached through a linked folder: {ACCT_REL} became a link "
+        "while battlehoned read it; run the command again\n"
     ), done.stderr
     assert done.stdout == ""
 
@@ -162,7 +162,7 @@ def test_constructed_char_list_row_names_the_linked_folder(
     for error in errors:
         assert error == (
             f"the file is reached through a linked folder: {ACCT_REL} became a link while "
-            "wowlab read it; run the command again"
+            "battlehoned read it; run the command again"
         ), error
 
 
@@ -187,7 +187,7 @@ def test_constructed_char_list_counts_refuse_a_linked_folder(root: Path, tmp_pat
     assert count is None
     assert why == (
         f"config-cache.wtf not read: the file is reached through a linked folder: {ACCT_REL} "
-        "became a link while wowlab read it; run the command again"
+        "became a link while battlehoned read it; run the command again"
     ), why
 
 
@@ -234,7 +234,7 @@ def test_constructed_sv_merge_names_the_linked_folder(
     assert done.exit_code not in (0, None), done.output
     assert "linked folder" in done.stderr, done.stderr
     assert (
-        f" is reached through a linked folder: {ACCT_REL} became a link while wowlab read it; "
+        f" is reached through a linked folder: {ACCT_REL} became a link while battlehoned read it; "
         "run the command again\n"
     ) in done.stderr, done.stderr
 
@@ -280,7 +280,7 @@ def test_constructed_detail_of_a_file_that_is_a_link_says_so(root: Path, tmp_pat
 def test_detail_of_an_unreadable_side_keeps_its_general_words() -> None:
     lines = cli._detail_lines("WTF/Config.wtf", cli._UNREAD, b"", limit=20)
     assert lines == [
-        f"{cli._DETAIL_INDENT}(not compared: wowlab could not read both versions back)"
+        f"{cli._DETAIL_INDENT}(not compared: battlehoned could not read both versions back)"
     ]
 
 
@@ -293,27 +293,27 @@ def test_a_link_refusal_ends_with_what_the_player_can_do(tmp_path: Path) -> None
     path, folder = tmp_path / "a" / "b.lua", tmp_path / "a"
     through = snapshot.LinkedPathError(path, folder, final=False)
     assert str(through) == (
-        f"{path} is reached through a linked folder, {folder}; wowlab does not read through "
+        f"{path} is reached through a linked folder, {folder}; battlehoned does not read through "
         "links, so it reads this only when the real folder is there"
     )
     final = snapshot.LinkedPathError(path, path, final=True)
     assert str(final) == (
-        f"{path} is a link; wowlab does not read through links, so it reads this only when "
+        f"{path} is a link; battlehoned does not read through links, so it reads this only when "
         "the real file is there"
     )
     changed = through.changed_while_read(tmp_path)
     assert str(changed) == (
-        "a/b.lua is reached through a linked folder: a became a link while wowlab read it; "
+        "a/b.lua is reached through a linked folder: a became a link while battlehoned read it; "
         "run the command again"
     )
     assert changed.folder == folder and not changed.final and changed.changed
     named = through.changed_while_read(tmp_path, subject="the file")
     assert str(named) == (
-        "the file is reached through a linked folder: a became a link while wowlab read it; "
+        "the file is reached through a linked folder: a became a link while battlehoned read it; "
         "run the command again"
     )
     became = final.changed_while_read(tmp_path)
-    assert str(became) == "a/b.lua became a link while wowlab read it; run the command again"
+    assert str(became) == "a/b.lua became a link while battlehoned read it; run the command again"
     # Outside the flavor folder a path is named in full.
     assert str(through.changed_while_read(tmp_path / "x")).startswith(f"{path} is reached")
     # The listing says the same rule, with the kind it knows.
@@ -379,7 +379,7 @@ def test_constructed_sv_dump_through_a_shortcut_with_a_folder_linked_out_is_refu
     done = CliRunner().invoke(cli.app, ["sv", "dump", str(file)])
     assert done.exit_code == cli.EXIT_REFUSED, done.output
     assert done.stderr.strip() == (
-        f"wowlab: refused: {file} is reached through a linked folder, {link}; wowlab does not "
+        f"battlehoned: refused: {file} is reached through a linked folder, {link}; battlehoned does not "
         "read through links, so it reads this only when the real folder is there"
     ), done.stderr
     assert done.stdout == ""

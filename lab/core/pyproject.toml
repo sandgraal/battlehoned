@@ -1,6 +1,6 @@
 [project]
-name = "wowlab"
-version = "0.7.0"
+name = "battlehoned"
+version = "0.8.0"
 description = "Local-only library and CLI over a World of Warcraft install"
 # The PyPI page (M16-32). hatchling puts the readme in the sdist whatever
 # `only-include` below says, and in the wheel's METADATA as its description.
@@ -14,7 +14,7 @@ license = "Apache-2.0"
 # would take a major release nobody here has run. httpx is bounded at 1, its
 # first stable major after the 0.x series.
 dependencies = [
-  "psutil>=7.0,<8",  # process listing only (ADR-0023); used by wowlab_core.process
+  "psutil>=7.0,<8",  # process listing only (ADR-0023); used by battlehoned.process
   "pydantic>=2.12,<3",
   "typer>=0.29.1,<0.30",  # cli/_common.py imports typer._click (typer's vendored click) and reads 0.29's Pydantic errors and `type_descriptor`; private, so bounded to the minor it was tested on
   "httpx>=0.28,<1",
@@ -25,7 +25,7 @@ dependencies = [
 # pystray is LGPL-3.0, installed separately and unmodified; nothing of it
 # ships in this package. pyobjc-framework-Quartz is what pystray declares for
 # macOS, and pyobjc-framework-Cocoa provides the PyObjCTools modules that
-# wowlab_core.tray imports. Linux keeps the headless companion, so the markers leave it out.
+# battlehoned.tray imports. Linux keeps the headless companion, so the markers leave it out.
 [project.optional-dependencies]
 tray = [
   "pystray>=0.19.5,<1; sys_platform == 'darwin' or sys_platform == 'win32'",
@@ -35,14 +35,14 @@ tray = [
 ]
 
 [project.scripts]
-wowlab = "wowlab_core.cli:app"
+battlehoned = "battlehoned.cli:app"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/wowlab_core"]
+packages = ["src/battlehoned"]
 
 # The release sdist (M13-03, M13-14): the package, its build files and the
 # repository's LICENSE, no test suite and nothing else in the folder (an
@@ -50,9 +50,9 @@ packages = ["src/wowlab_core"]
 # where hatchling's default license-files glob finds LICENSE, so the wheel
 # carries it as dist-info/licenses/LICENSE with a License-File line in
 # METADATA. The lab-addon ships inside the package: the sdist carries a copy of
-# lab/addon/WowLab/ under the package, and the wheel built from the sdist picks
+# lab/addon/Battlehoned/ under the package, and the wheel built from the sdist picks
 # it up through the `packages` rule above. addoninstall.find_source uses it
-# whenever wowlab is not running from a checkout. scripts/release_check.py
+# whenever battlehoned is not running from a checkout. scripts/release_check.py
 # `dist` checks that both hold exactly the TOC and the .lua files it lists.
 [tool.hatch.build.targets.sdist]
 only-include = ["src", "pyproject.toml", "build-constraints.txt"]
@@ -60,4 +60,4 @@ exclude = ["/tests"]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../../LICENSE" = "LICENSE"
-"../addon/WowLab" = "src/wowlab_core/_addon/WowLab"
+"../addon/Battlehoned" = "src/battlehoned/_addon/Battlehoned"

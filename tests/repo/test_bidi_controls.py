@@ -167,6 +167,16 @@ WEB_BINARIES = (
     | frozenset({"web/src/app/icon.png", "web/src/app/opengraph-image.jpg"})
     | frozenset("web/public/fonts/" + name + ".woff2" for name in FONT_NAMES)
 )
+# The README's emblem and pictures of the site (M30-04): binary, one set of
+# bytes each, and not the web app's (WEB_BINARIES keeps its count).
+DOC_BINARIES = frozenset(
+    {
+        "docs/images/emblem.png",
+        "docs/images/site-home.jpg",
+        "docs/images/site-gear.jpg",
+        "docs/images/site-keys.jpg",
+    }
+)
 # The git index mode of a symlink, whose blob is the link's target text.
 SYMLINK = b"120000"
 # The mode of a gitlink (a submodule commit), which has no blob.
@@ -305,7 +315,7 @@ def _on_disk(root: Path, name: str, dirs: dict[Path, bool]) -> Path | None:
 def _scanned(name: str) -> bool:
     """Is the file scanned (everything but a capture under the fixtures and
     the web app's binary files)?"""
-    if name in WEB_BINARIES:
+    if name in WEB_BINARIES or name in DOC_BINARIES:
         return False
     return not name.startswith(FIXTURES) or Path(name).suffix.lower() not in CAPTURE_SUFFIXES
 
@@ -391,7 +401,7 @@ def test_bidi_check_constructed_controls(tmp_path: Path) -> None:
         "wago/x.csv",
         "wago/x.json.gz",
         "wago/x.csv.xz",
-        "SavedVariables/WowLab.lua.bak",
+        "SavedVariables/Battlehoned.lua.bak",
         "a.WTF",
     ):
         assert not _scanned(FIXTURES + capture), capture
@@ -477,7 +487,7 @@ def test_constructed_doctest_file_under_the_fixtures_fails() -> None:
     `test*.txt` as doctests, so none may sit among the captures."""
     for name in ("test_x.txt", "wago/test.txt", "TEST_Notes.TXT", "Test_x.txt"):
         assert _misplaced(FIXTURES + name), name
-    for name in ("SavedVariables/WowLab.txt", "wago/latest.txt", "contest.txt"):
+    for name in ("SavedVariables/Battlehoned.txt", "wago/latest.txt", "contest.txt"):
         assert not _misplaced(FIXTURES + name), name
     assert not _misplaced("docs/test_x.txt")
 

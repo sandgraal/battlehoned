@@ -1,4 +1,4 @@
-"""Graders for the 2026-09-22 amendment to `wowlab_core.guard` (M10-16T).
+"""Graders for the 2026-09-22 amendment to `battlehoned.guard` (M10-16T).
 
 Written before M10-16, from docs/LAB_PLAN.md §6.10 "Amended 2026-09-22"
 items 1 to 4, ADR-0021 and invariants L1 and L2. Every grader carries one
@@ -8,9 +8,9 @@ implementer's to change.
 Everything here is constructed. The synthetic install, the fixtures and the
 helpers are the ones in `test_guard.py` (loaded below, not copied): the
 install is a tree under `tmp_path`, the store a directory under `tmp_path`,
-the user data directory is redirected to `tmp_path / "userdata" / "wowlab"`
+the user data directory is redirected to `tmp_path / "userdata" / "battlehoned"`
 and the process table is injected. Some graders start a second Python
-process (`CHILD_SCRIPT`) that imports `wowlab_core.guard` with the same
+process (`CHILD_SCRIPT`) that imports `battlehoned.guard` with the same
 redirection and an empty process table; it never lists the real process
 table and touches nothing outside `tmp_path`.
 
@@ -25,7 +25,7 @@ The seam, as the amendment fixes it
   `<user data dir>/locks/<key>.lock`, `<key>` the SHA-256 hex of
   `"<st_dev>:<st_ino>"` (decimal, ASCII) of `os.stat` of the install root,
   the directory guard validated. `<user data dir>` is
-  `platformdirs.user_data_path("wowlab")` as `wowlab_core.snapshot` reads it.
+  `platformdirs.user_data_path("battlehoned")` as `battlehoned.snapshot` reads it.
 - `HistoryRecord.temps_removed` and `HistoryRecord.temps_left` are tuples of
   flavor-relative, `/`-separated paths, spelled as the journal named them.
 - The journal names each temp path as a literal string in a file under the
@@ -87,7 +87,7 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 
 def _load_m10_11t_graders() -> types.ModuleType:
@@ -225,8 +225,8 @@ def asks_for_a_retry(exc: BaseException | None) -> None:
 
 
 def user_data_dir(tmp_path: Path) -> Path:
-    """Where `_user_data_redirected` points `platformdirs.user_data_path("wowlab")`."""
-    return tmp_path / "userdata" / "wowlab"
+    """Where `_user_data_redirected` points `platformdirs.user_data_path("battlehoned")`."""
+    return tmp_path / "userdata" / "battlehoned"
 
 
 def install_key(root: Path) -> str:
@@ -295,7 +295,7 @@ def listing(directory: Path) -> set[str]:
 # ─── a second process ────────────────────────────────────────────────────────
 
 CHILD_SCRIPT = r'''
-"""A second wowlab process for the M10-16T graders (constructed)."""
+"""A second battlehoned process for the M10-16T graders (constructed)."""
 import json
 import os
 import sys
@@ -311,7 +311,7 @@ platformdirs.user_data_path = lambda *a, **k: user_data
 # Constructed: no game client, and the real process table is never listed.
 psutil.process_iter = lambda *a, **k: iter(())
 
-from wowlab_core import guard  # noqa: E402
+from battlehoned import guard  # noqa: E402
 
 flavor = SimpleNamespace(path=Path(args["flavor"]), version=None)
 store = Path(args["store"])
@@ -487,7 +487,7 @@ def eventually(call: Callable[[], object]) -> None:
             call()
             return
         except Exception as exc:
-            busy = getattr(sys.modules["wowlab_core.guard"], "GuardBusyError", None)
+            busy = getattr(sys.modules["battlehoned.guard"], "GuardBusyError", None)
             if busy is None or not isinstance(exc, busy) or time.monotonic() >= deadline:
                 raise
             time.sleep(0.2)
@@ -1077,9 +1077,9 @@ def test_constructed_dry_run_takes_the_locks_and_writes_only_the_lock_files(
         "store",
         "store/lock",
         "userdata",
-        "userdata/wowlab",
-        "userdata/wowlab/locks",
-        f"userdata/wowlab/locks/{key}.lock",
+        "userdata/battlehoned",
+        "userdata/battlehoned/locks",
+        f"userdata/battlehoned/locks/{key}.lock",
     } | ({"s2", "s2/lock"} if "s2/lock" in after else set()), sorted(added)
     assert {k: after[k] for k in before} == before, "nothing else changed anywhere"
 
@@ -1493,13 +1493,13 @@ def test_constructed_a_user_data_directory_that_reaches_the_install_is_refused(
     if route == "undo":
         _write_font(guard, flavor, store, "to-undo")
     if where == "inside-the-allowlist":
-        data = flavor.path / "WTF" / "wowlab"
+        data = flavor.path / "WTF" / "battlehoned"
     elif where == "the-install-root":
         data = install_root
     elif where == "itself-a-link-into-the-install":
-        (flavor.path / "WTF" / "wowlab-real").mkdir()
+        (flavor.path / "WTF" / "battlehoned-real").mkdir()
         data = tmp_path / "userdata-link"
-        symlink_or_skip(data, flavor.path / "WTF" / "wowlab-real", is_dir=True)
+        symlink_or_skip(data, flavor.path / "WTF" / "battlehoned-real", is_dir=True)
     else:
         data = tmp_path / "linked-userdata"
         data.mkdir()
@@ -1732,7 +1732,7 @@ def leave_temps(
 
 
 def _dry_run(flavor: Flavor, store: Path) -> None:
-    with sys.modules["wowlab_core.guard"].transaction(
+    with sys.modules["battlehoned.guard"].transaction(
         flavor, label="probe", store=store, dry_run=True
     ):
         pass

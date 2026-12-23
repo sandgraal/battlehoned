@@ -28,7 +28,7 @@ from pathlib import Path
 
 import test_lab_addon as g
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 DIAG = g.ADDON / "Diagnostics.lua"
 CORE = g.ADDON / "Core.lua"
@@ -310,7 +310,7 @@ class Errors:
             self.missed = 0
 
     def clear(self) -> None:
-        """`/wowlab errors clear`: the record, the queue, its missed count and
+        """`/battlehoned errors clear`: the record, the queue, its missed count and
         the index, all at once."""
         self.pending, self.missed, self.by_message = [], 0, {}
         self.store.update({"list": [], "seen": 0, "dropped": 0})
@@ -489,7 +489,7 @@ def test_the_sampler_reads_only_out_of_combat_and_sets_nothing() -> None:
 def test_the_handler_is_set_at_addon_loaded_by_the_errors_carry() -> None:
     """The carry sets it, after reading `paused`, and returns the live record
     whether or not anything was saved; the gather sets it only after
-    `/wowlab errors on` (install does nothing once installed)."""
+    `/battlehoned errors on` (install does nothing once installed)."""
     flow = _flow(DIAG)
     t = flow.tokens
     calls = [
@@ -518,7 +518,7 @@ def test_a_refused_handler_is_said_plainly() -> None:
     rendered = g._render(_flow(DIAG).tokens)
     assert (
         'local REFUSED = "another addon (BugGrabber, if installed) keeps the error handler; '
-        'WowLab records no " .. "errors this session; that addon still shows them."'
+        'Battlehoned records no " .. "errors this session; that addon still shows them."'
     ) in rendered
     assert 'store . handler = "refused" previous = nil ns . Say ( REFUSED )' in rendered
     assert rendered.count('if store . handler == "refused" then ns . Say ( REFUSED ) end') == 2
@@ -554,9 +554,9 @@ def test_core_s_logout_write_runs_before_the_errors_logout_drain() -> None:
     PLAYER_LOGOUT handler is registered when Core.lua loads (it is the TOC's
     first file), every section's at ADDON_LOADED through `listen`, and the
     dispatcher calls an event's handlers in the order they were added. So
-    `ns.Write` puts the errors record into WowLabCharDB first and the
+    `ns.Write` puts the errors record into BattlehonedCharDB first and the
     section's drain adds to that same table after."""
-    toc = (g.ADDON / "WowLab.toc").read_text(encoding="utf-8").splitlines()
+    toc = (g.ADDON / "Battlehoned.toc").read_text(encoding="utf-8").splitlines()
     files = [line for line in toc if line.endswith(".lua")]
     assert files[0] == "Core.lua" and files.index("Diagnostics.lua") > 0
     core = _flow(CORE)
@@ -578,7 +578,7 @@ def test_core_s_logout_write_runs_before_the_errors_logout_drain() -> None:
 
 
 def test_core_hands_the_two_commands_on() -> None:
-    slash = g._body(_flow(CORE), "WOWLAB")
+    slash = g._body(_flow(CORE), "BATTLEHONED")
     assert 'elseif command == "errors" or command == "resources" then' in slash
     assert "ns . ErrorsCommand ( key )" in slash
     assert (

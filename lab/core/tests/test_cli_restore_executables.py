@@ -1,4 +1,4 @@
-"""`wowlab snap restore` and the addon executables a snapshot holds (M13-38).
+"""`battlehoned snap restore` and the addon executables a snapshot holds (M13-38).
 
 An executable under `Interface/AddOns/` has the file-map row
 `addon-executable` (Edit `no`, M13-28), and the write gate never writes,
@@ -43,8 +43,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
-from wowlab_core.snapshot import Manifest, SnapshotStore, manifest_bytes, tree_fingerprint
+from battlehoned import cli, guard
+from battlehoned.snapshot import Manifest, SnapshotStore, manifest_bytes, tree_fingerprint
 
 ADDON = "Interface/AddOns/DBM-Brawlers"
 TOC = f"{ADDON}/DBM-Brawlers.toc"
@@ -54,7 +54,7 @@ HELPER_BYTES = b"#!/bin/sh\necho constructed\n"
 HELPER_LATER = b"#!/bin/sh\necho constructed later\n"
 GONE_BYTES = b"MZconstructed dll"
 NOTE = (
-    "wowlab never writes, restores or deletes an executable, not even with --paths: "
+    "battlehoned never writes, restores or deletes an executable, not even with --paths: "
     "name the other files with --paths, or reinstall the addon to get its executable back."
 )
 
@@ -103,7 +103,7 @@ def test_whole_restore_skips_a_changed_and_a_missing_executable_constructed(
     (header,) = [ln for ln in lines if ln.startswith("  Skipped ")]
     assert header == (
         "  Skipped 2 executable(s) whose content changed or that are missing on disk "
-        '(file-map Edit "no"): wowlab never writes, restores or deletes an executable, '
+        '(file-map Edit "no"): battlehoned never writes, restores or deletes an executable, '
         "not even with --paths; reinstall the addon to get one back:"
     )
     assert "name one with --paths" not in text
@@ -133,13 +133,13 @@ def test_paths_naming_an_executable_is_refused_with_what_to_do_constructed(
         assert result.exit_code == 3, (result.stdout, result.stderr)
         err = _plain(result.stderr).splitlines()
         assert err[0] == (
-            f"wowlab: refused by the write gate: {rel!r} is an executable; guard never writes one"
+            f"battlehoned: refused by the write gate: {rel!r} is an executable; guard never writes one"
         )
         assert err[1] == NOTE
         if "--json" in extra:  # the error alone as a report (M16-22)
             report = cli.ErrorReport.model_validate_json(result.stdout)
             assert (report.kind, report.exit_code) == ("PathNotAllowedError", 3)
-            assert f"wowlab: {report.message}" == err[0]
+            assert f"battlehoned: {report.message}" == err[0]
         else:
             assert result.stdout == ""
     assert guard.history() == ()
@@ -168,7 +168,7 @@ def test_executables_and_other_edit_no_files_are_listed_apart_constructed(
     text = _plain(ok("snap", "restore", a.id, "--dry-run").stdout)
     headers = [ln for ln in text.splitlines() if ln.startswith("  Skipped ")]
     assert len(headers) == 2
-    assert headers[0].startswith('  Skipped 1 file(s) wowlab leaves alone (file-map Edit "no"')
+    assert headers[0].startswith('  Skipped 1 file(s) battlehoned leaves alone (file-map Edit "no"')
     assert "name one with --paths to restore it" in headers[0]
     assert headers[1].startswith("  Skipped 2 executable(s)")
     assert "name one with --paths" not in headers[1]
@@ -229,7 +229,7 @@ def test_a_changed_executable_outside_addons_still_refuses_constructed(
     err = _plain(result.stderr).splitlines()
     assert f"{tool!r} is an executable; guard never writes one" in err[0]
     shorter = (
-        "wowlab never writes, restores or deletes an executable, not even with --paths: "
+        "battlehoned never writes, restores or deletes an executable, not even with --paths: "
         "name the other files with --paths."
     )
     assert err[1] == shorter  # the whole restore gives the shorter line too (M13-48)
@@ -242,7 +242,7 @@ def test_a_changed_executable_outside_addons_still_refuses_constructed(
 def test_help_says_paths_never_restores_an_executable() -> None:
     text = " ".join(_plain(ok("snap", "restore", "--help").stdout).split())
     assert (
-        "A named path is restored even when its file-map row says wowlab leaves it alone, "
+        "A named path is restored even when its file-map row says battlehoned leaves it alone, "
         "except an executable, which never is." in text.replace("│ ", "").replace(" │", "")
     )
 
@@ -435,14 +435,14 @@ def test_a_mode_only_change_refuses_the_whole_restore_with_what_to_do_constructe
         assert result.exit_code == 3, (extra, result.stdout, result.stderr)
         err = _plain(result.stderr).splitlines()
         assert err[0] == (
-            f"wowlab: refused by the write gate: {HELPER!r} is an executable; "
+            f"battlehoned: refused by the write gate: {HELPER!r} is an executable; "
             "guard never writes one"
         )
         assert err[1] == NOTE
         if "--json" in extra:  # the error alone as a report (M16-22)
             report = cli.ErrorReport.model_validate_json(result.stdout)
             assert (report.kind, report.exit_code) == ("PathNotAllowedError", 3)
-            assert f"wowlab: {report.message}" == err[0]
+            assert f"battlehoned: {report.message}" == err[0]
         else:
             assert result.stdout == ""
     assert (flavor / TOC).read_bytes() == edited

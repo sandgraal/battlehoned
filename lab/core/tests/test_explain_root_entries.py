@@ -28,14 +28,14 @@ import pytest
 from _explain_exit import expected_exit
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
 SECOND = "_retail_"  # constructed: a second copy of the captured flavor folder
 LINK = "Foo"
-UNKNOWN = "wowlab does not know what this file is"
+UNKNOWN = "battlehoned does not know what this file is"
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +49,7 @@ def userdata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)
 

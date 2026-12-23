@@ -52,7 +52,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, snapshot
+from battlehoned import guard, snapshot
 
 XFAIL = pytest.mark.xfail(strict=True, raises=AssertionError, reason="M16-70 not implemented")
 

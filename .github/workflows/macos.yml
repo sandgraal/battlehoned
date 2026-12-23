@@ -65,5 +65,5 @@ jobs:
         run: uv run --frozen pytest -q -n auto --dist worksteal -m "not live and not serial" lab/core/tests
       - name: pytest lab/core/tests (serial)
         run: uv run --frozen pytest -q -m "serial and not live" lab/core/tests
-      - name: wowlab --version
-        run: uv run --frozen wowlab --version
+      - name: battlehoned --version
+        run: uv run --frozen battlehoned --version

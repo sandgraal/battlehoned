@@ -1,4 +1,4 @@
-"""`wowlab addons updates` and `addons key` (M25-24, ADR-0043).
+"""`battlehoned addons updates` and `addons key` (M25-24, ADR-0043).
 
 Run on the captured install `fixtures/macos/` copied into `tmp_path` (its
 `DBM-Brawlers` and `DBM-Challenges` folders), with a `Questie` folder added
@@ -28,7 +28,7 @@ from _user_dirs import redirect_user_dirs
 from test_cli_player_copy import hits
 from typer.testing import CliRunner
 
-from wowlab_core import addonfetch, addongithub, cli, install
+from battlehoned import addonfetch, addongithub, cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GITHUB = FIXTURES / "github"
@@ -243,7 +243,7 @@ def test_a_run_that_cannot_be_planned_asks_nothing(
 def test_a_rate_limit_is_said_in_player_words_constructed(game: Path, github: Server) -> None:
     github.routes[QUESTIE_URL] = (403, b'{"message":"API rate limit exceeded"}')
     out = ok("addons", "updates", "Questie")
-    assert "GitHub refused for now" in out and "wowlab addons key set github" in out
+    assert "GitHub refused for now" in out and "battlehoned addons key set github" in out
 
 
 @pytest.mark.parametrize("args", [("--all",), ("--all", "--notes")], ids=["default", "notes"])
@@ -260,5 +260,5 @@ def test_the_help_states_the_trigger() -> None:
     for args in (("addons", "updates"), ("addons", "key", "set")):
         out = ok(*args, "--help")
         assert hits(out) == []
-    out = ok("addons", "updates", "--help")
+    out = " ".join(ok("addons", "updates", "--help").split())
     assert "only time" in out and "never at start" in out

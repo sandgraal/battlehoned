@@ -1,8 +1,8 @@
-"""`wowlab market sync` on the owner's real `Auctionator.lua`, by hand
+"""`battlehoned market sync` on the owner's real `Auctionator.lua`, by hand
 (M25-35; owner decision 2026-12-08, L8 exception for the Auctionator
 reader). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live \
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live \
         lab/core/tests/test_auctionator_live.py -s -p no:cacheprovider
 
 What the constructed tests cannot show, checked here on the real file:
@@ -34,7 +34,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import auctionator, cli, install, layout
+from battlehoned import auctionator, cli, install, layout
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

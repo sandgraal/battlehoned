@@ -1,7 +1,7 @@
 # Probe from review of m13/23-per-path-detail; reproduces `explain` saying
 # "not held" for a file a snapshot holds when the path is spelled in another
 # case on a case-insensitive volume.
-"""`wowlab explain PATH` classifies PATH case-insensitively (the file map and
+"""`battlehoned explain PATH` classifies PATH case-insensitively (the file map and
 the layout fold case), and on a case-insensitive volume (the macOS default,
 every Windows install) the live file is the same one. The snapshot lookup in
 `pathfacts.snapshot_facts` matches the manifest entry by exact text, so a
@@ -23,7 +23,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -35,7 +35,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
 
 
@@ -76,7 +76,7 @@ def test_positive_control_exact_spelling_finds_the_snapshot(root: Path) -> None:
     assert report.snapshot is not None
     assert report.snapshot.snapshot_id is not None
     assert report.snapshot.live == "differs"
-    assert any(h.command.startswith("wowlab snap restore ") for h in report.hints)
+    assert any(h.command.startswith("battlehoned snap restore ") for h in report.hints)
 
 
 @pytest.mark.parametrize("spelling", [SYND.lower(), SYND.upper()])

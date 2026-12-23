@@ -18,8 +18,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import wtfconfig
-from wowlab_core.wtfconfig import (
+from battlehoned import wtfconfig
+from battlehoned.wtfconfig import (
     BINDINGS_BUDGET,
     BOM,
     CONFIG_BUDGET,

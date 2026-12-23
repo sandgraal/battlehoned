@@ -1,10 +1,10 @@
-"""Every folder wowlab creates under the user data directory is private (M16-78).
+"""Every folder battlehoned creates under the user data directory is private (M16-78).
 
-docs/LAB_PLAN.md §6.10, amendment of 2026-11-11 (b): every folder wowlab
+docs/LAB_PLAN.md §6.10, amendment of 2026-11-11 (b): every folder battlehoned
 creates under the user data directory is made 0700 in the `mkdir` itself,
 whatever the umask; the parents made on the way to a store given explicitly
 outside it are 0700 too; a system folder above the user data directory is
-not wowlab's and keeps its mode. `guard`'s folders (`locks/`, the store's
+not battlehoned's and keeps its mode. `guard`'s folders (`locks/`, the store's
 parents) are graded by M16-78T in `test_guard_private_dirs_m16_78.py`; this
 file has one test per other module that creates a folder there (`gamedata/`,
 `db2lake/`, `looks/`, `pages/`), the snapshot store's own parents, and the
@@ -33,13 +33,13 @@ from typing import Any, BinaryIO
 import platformdirs
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.db2lake import Lake
-from wowlab_core.gamedata import GameData
-from wowlab_core.looks import Look
-from wowlab_core.lookspage import PAGE_HEADER, default_page_path, write_page
-from wowlab_core.lookstore import LookStore, SavedLook
-from wowlab_core.snapshot import SnapshotStore, make_private_dirs
+from battlehoned import snapshot
+from battlehoned.db2lake import Lake
+from battlehoned.gamedata import GameData
+from battlehoned.looks import Look
+from battlehoned.lookspage import PAGE_HEADER, default_page_path, write_page
+from battlehoned.lookstore import LookStore, SavedLook
+from battlehoned.snapshot import SnapshotStore, make_private_dirs
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix", reason="file modes are a POSIX matter; Windows has no mode bits"
@@ -129,7 +129,7 @@ def assert_private(made: dict[str, int], judged: list[Path]) -> None:
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The user data directory, redirected and missing; the platform's data
     directory that holds it exists, as on a real machine."""
-    redirected = tmp_path / "share" / "wowlab"
+    redirected = tmp_path / "share" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     redirected.parent.mkdir()
     return redirected
@@ -242,7 +242,7 @@ def test_default_snapshot_store_makes_the_user_data_dir_0700_constructed(
 def test_a_missing_system_folder_above_the_user_data_dir_keeps_the_default_mode_constructed(
     user_data: Path, mask: int
 ) -> None:
-    """The platform's data directory is not wowlab's: made when missing,
+    """The platform's data directory is not battlehoned's: made when missing,
     at the default mode; the user data directory and below are 0700."""
     user_data.parent.rmdir()
     with umask(mask), watching() as made:
@@ -283,12 +283,14 @@ def test_a_store_that_holds_the_user_data_dir_is_still_0700_constructed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mask: int
 ) -> None:
     """A store given explicitly at a path that holds the user data directory
-    (XDG_DATA_HOME=<store>/share) is wowlab's own folder, not the platform's
+    (XDG_DATA_HOME=<store>/share) is battlehoned's own folder, not the platform's
     data directory: it is made 0700 (#474 security review). A parent made on
     the way to it also holds the user data directory, and keeps the default
     mode, as the platform's data directory would."""
     store = tmp_path / "mine" / "store"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: store / "share" / "wowlab")
+    monkeypatch.setattr(
+        platformdirs, "user_data_path", lambda *a, **k: store / "share" / "battlehoned"
+    )
     with umask(mask), watching() as made:
         SnapshotStore(store).put_object(b"constructed object\n")
     assert_private(made, [store])

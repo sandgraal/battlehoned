@@ -1,6 +1,6 @@
-"""`wowlab binds coach --proposal TEXT` and `wowlab macros fix --proposal
+"""`battlehoned binds coach --proposal TEXT` and `battlehoned macros fix --proposal
 TEXT` (M25-19): the proposal `--apply PROPOSAL` reads from a file, given as
-text instead, for `wowlab ui` (which never reads a proposal file) and for
+text instead, for `battlehoned ui` (which never reads a proposal file) and for
 scripts. It is checked, planned, pinned and written exactly as the file
 form is: these tests run both forms side by side on the same proposal.
 
@@ -34,7 +34,7 @@ from test_cli_proposal_apply import (
     run,
 )
 
-from wowlab_core import cli, guard, proposal
+from battlehoned import cli, guard, proposal
 
 user_data = apply_tests.user_data
 idle = apply_tests.idle

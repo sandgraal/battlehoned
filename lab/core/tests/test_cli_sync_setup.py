@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""`wowlab sync setup` (M26-43): one guided command, with the constructed
+"""`battlehoned sync setup` (M26-43): one guided command, with the constructed
 site and the capture-based install of `test_cli_sync` (constructed site
 answers; the child report runs are replaced by the committed report
 fixtures). Answers are typed through the runner's input."""
@@ -31,8 +31,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from wowlab_core import cli, sync, syncpacket, twink
-from wowlab_core.cli import _cmd_doctor, _cmd_sync
+from battlehoned import cli, sync, syncpacket, twink
+from battlehoned.cli import _cmd_doctor, _cmd_sync
 
 
 def test_setup_without_a_site_says_how_to_name_one_constructed(site: Site) -> None:
@@ -46,7 +46,7 @@ def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
 ) -> None:
     configure()
     # code, opt in yes, show everything no, send yes
-    done = run("setup", stdin=f"{CODE}\ny\nn\ny\n")
+    done = run("setup", stdin=f"{CODE}\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert "Sandgraal-Rizzen" in done.output
     assert "Building reports: 1 of " in done.output
@@ -63,7 +63,7 @@ def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
     assert len(ingests(site)) == 1 and len(report_calls(site)) == 1
     sent = ingests(site)[0]["body"]
     assert sent["device_token"] == TOKEN
-    assert "Sent to" in done.output and "under My matches" in done.output
+    assert "Sent to" in done.output and "under My account" in done.output
 
 
 def test_setup_show_everything_prints_a_short_readable_list_not_json_constructed(
@@ -78,7 +78,7 @@ def test_setup_show_everything_prints_a_short_readable_list_not_json_constructed
 
     monkeypatch.setattr(pydoc, "pager", no_pager)
     configure()
-    done = run("setup", CODE, stdin="y\ny\ny\ny\n")
+    done = run("setup", CODE, stdin="y\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert '"schema_version"' not in done.output and '"gear"' not in done.output
     said = " ".join(done.output.split())
@@ -92,7 +92,7 @@ def test_setup_declining_the_send_sends_nothing_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     configure()
-    done = run("setup", CODE, stdin="y\nn\nn\n")
+    done = run("setup", CODE, stdin="y\nn\n")
     assert done.exit_code == 1
     assert ingests(site) == [] and report_calls(site) == []
     assert sync.read_state().shown is False
@@ -105,13 +105,11 @@ def test_setup_says_a_borrowed_realm_before_it_asks_constructed(
     setup says so, once, before either question about the send."""
     _second_character(root)
     configure()
-    done = run("setup", CODE, stdin="y\nn\ny\n")
+    done = run("setup", CODE, stdin="y\ny\n")
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert said.count("no realm in its record") == 1
-    assert said.index("no realm in its record") < said.index(
-        "Show a short list of everything first?"
-    )
+    assert said.index("no realm in its record") < said.index("The short list of everything:")
     assert said.index("no realm in its record") < said.index("Send this to")
 
 
@@ -127,7 +125,7 @@ def test_setup_again_does_not_offer_the_same_character_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     configure()
-    assert run("setup", CODE, stdin="y\nn\ny\n").exit_code == 0
+    assert run("setup", CODE, stdin="y\ny\n").exit_code == 0
     again = run("setup", stdin="")
     assert again.exit_code == 0, again.output
     assert "already logged in" in again.output
@@ -139,7 +137,7 @@ def test_setup_never_opts_in_the_binds_scope_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     configure()
-    run("setup", CODE, stdin="y\nn\ny\n")
+    run("setup", CODE, stdin="y\ny\n")
     assert "binds_macros" not in json.dumps(sync.read_state().model_dump(mode="json")["characters"])
 
 
@@ -189,7 +187,7 @@ def test_setup_offers_the_missing_game_tables_and_downloads_them_constructed(
     site: Site, reports: dict[str, Any], fake_data: FakeData
 ) -> None:
     configure()
-    done = run("setup", CODE, stdin="y\ny\nn\ny\n")
+    done = run("setup", CODE, stdin="y\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert "Download it now?" in done.output
     assert "wago.tools" in done.output
@@ -201,10 +199,10 @@ def test_setup_declining_the_game_tables_downloads_nothing_and_says_what_stays_e
     site: Site, reports: dict[str, Any], fake_data: FakeData
 ) -> None:
     configure()
-    done = run("setup", CODE, stdin="y\nn\nn\ny\n")
+    done = run("setup", CODE, stdin="y\nn\ny\n")
     assert done.exit_code == 0, done.output
     assert fake_data.asked == []
-    assert "wowlab char twink" in " ".join(done.output.split())
+    assert "battlehoned char upgrades" in " ".join(done.output.split())
     assert "gear upgrades you still miss stay empty" in " ".join(done.output.split())
     assert len(ingests(site)) == 1
 
@@ -264,7 +262,7 @@ def test_setup_keeps_a_pause_made_while_the_opt_in_question_waits_constructed(
         return asked(question, default=default)
 
     monkeypatch.setattr(_cmd_sync, "_setup_ask", pause_then_ask)
-    done = run("setup", CODE, stdin="y\nn\ny\n")
+    done = run("setup", CODE, stdin="y\ny\n")
     assert done.exit_code == 0, done.output
     assert sync.read_state().paused is True
     assert ingests(site) == [] and report_calls(site) == []
@@ -411,7 +409,7 @@ def test_ten_computers_already_connected_is_said_in_plain_words_constructed(site
 
 
 def _reply(status: int, code: str | None, message: str) -> Any:
-    from wowlab_core import httpsget
+    from battlehoned import httpsget
 
     body: dict[str, Any] = {"details": None, "hint": None, "message": message}
     if code is not None:
@@ -463,7 +461,7 @@ def test_setup_takes_the_flavor_in_any_case_constructed(
     site: Site, reports: dict[str, Any]
 ) -> None:
     configure()
-    done = run("setup", CODE, "--flavor", FOREVER.upper(), stdin="y\nn\ny\n")
+    done = run("setup", CODE, "--flavor", FOREVER.upper(), stdin="y\ny\n")
     assert done.exit_code == 0, done.output
     assert [r.flavor for r in sync.read_state().characters] == [FOREVER]
     assert len(ingests(site)) == 1
@@ -473,14 +471,14 @@ def test_setup_never_sends_the_crew_book_constructed(
     site: Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A character opted into `crew` before: setup sends no crew packet and
-    counts nothing as shown, so `wowlab sync` still shows the book first."""
-    from wowlab_core import crewsync
+    counts nothing as shown, so `battlehoned sync` still shows the book first."""
+    from battlehoned import crewsync
 
     built: list[str] = []
     monkeypatch.setattr(crewsync, "build", lambda *a, **k: built.append("crew") or [])
     login()
     opt_in("--on", "gear-talents", "--on", "crew")
-    done = run("setup", stdin="\ny\n")
+    done = run("setup", stdin="y\n")
     assert done.exit_code == 0, done.output
     assert built == []
     assert [r for r in site.requests if r["url"].endswith("sync_crew")] == []

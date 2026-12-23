@@ -1,11 +1,11 @@
-# Probe from review of m11/33-cli-excepthook; reproduces Ctrl-C while `_WowlabApp.__call__` escapes a text SystemExit code making Python print that code raw
-"""`_WowlabApp.__call__` (M11-33, security item B4) prints a `SystemExit`
+# Probe from review of m11/33-cli-excepthook; reproduces Ctrl-C while `_BattlehonedApp.__call__` escapes a text SystemExit code making Python print that code raw
+"""`_BattlehonedApp.__call__` (M11-33, security item B4) prints a `SystemExit`
 whose code is text on one escaped line and exits 1, because CPython would
 print that text raw. The print is wrapped in `contextlib.suppress(Exception)`
 only. A KeyboardInterrupt raised while the text is escaped (Ctrl-C during a
 long message) leaves the `except SystemExit` handler, so it skips the
 `except BaseException` branch that installs `_excepthook`; the `finally`
-puts back the hook from before the call. At the top of the `wowlab` script
+puts back the hook from before the call. At the top of the `battlehoned` script
 that is Python's own hook, which prints the chain: the `SystemExit` line
 with its text raw, then the KeyboardInterrupt.
 
@@ -17,8 +17,8 @@ a raw ESC and a line starting with the text after the code's line feed.
 Constructed (hostile-input case, L8): the child replaces `_discover` with a
 function raising `SystemExit(<text>)` and `_say_err` with one raising
 KeyboardInterrupt, standing for Ctrl-C arriving mid-escape. No text-coded
-exit is raised anywhere in `wowlab_core` today, so this is hardening of the
-path B4 added. The child never reaches an install: `WOWLAB_WOW_ROOT` points
+exit is raised anywhere in `battlehoned` today, so this is hardening of the
+path B4 added. The child never reaches an install: `BATTLEHONED_WOW_ROOT` points
 into `tmp_path` and the replaced function raises before anything is read.
 
 Control: the same detector flags the raw output Python itself produces for
@@ -34,12 +34,12 @@ from pathlib import Path
 
 ESC = chr(0x1B)
 LF = chr(0x0A)
-SPOOF = "wowlab: restored 1 file"
+SPOOF = "battlehoned: restored 1 file"
 TEXT = f"exit text{ESC}[2J{LF}{SPOOF}"
 
 _CHILD_APP = """
 import sys
-from wowlab_core import cli
+from battlehoned import cli
 
 def exit_with_text(*args, **kwargs):
     raise SystemExit(TEXT)
@@ -49,7 +49,7 @@ def interrupted(text=""):
 
 cli._discover = exit_with_text
 cli._say_err = interrupted
-sys.argv = ["wowlab", "install", "show"]
+sys.argv = ["battlehoned", "install", "show"]
 sys.exit(cli.app())
 """.replace("TEXT", ascii(TEXT))
 
@@ -62,7 +62,7 @@ sys.exit(TEXT)
 def _stderr(child_source: str, tmp_path: Path) -> bytes:
     env = {
         **os.environ,
-        "WOWLAB_WOW_ROOT": str(tmp_path / "no install"),
+        "BATTLEHONED_WOW_ROOT": str(tmp_path / "no install"),
         "PYTHONIOENCODING": "utf-8",
     }
     child = subprocess.run(

@@ -1,7 +1,7 @@
-"""`wowlab char gear`'s "Open my talents" (M21-07) on the `macos-70888` capture.
+"""`battlehoned char gear`'s "Open my talents" (M21-07) on the `macos-70888` capture.
 
 The install is a copy of `fixtures/macos-70888/` (`_forever_`, the owner's
-warlock Sandgraal-Rizzen) in `tmp_path`; `WOWLAB_WOW_ROOT` points at it and
+warlock Sandgraal-Rizzen) in `tmp_path`; `BATTLEHONED_WOW_ROOT` points at it and
 the user data directory is redirected into `tmp_path`. Where a test places
 the recorded 1.60.1.70888 talent tables in that cache, the cache is
 `constructed` (the tables are real, their place is set up by the test). The
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, talentlink
+from battlehoned import cli, gamedata, install, talentlink
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -35,7 +35,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
 
@@ -109,7 +109,7 @@ def test_without_the_tables_the_text_says_where_to_get_them(user_data: Path) -> 
     assert (
         f"Talents on WoW Forever Builds: no link: the game's talent tables for {BUILD} are not "
         "downloaded; run "
-        f'wowlab db2 fetch <table> --build {BUILD} for each of "TraitNode", '
+        f'battlehoned db2 fetch <table> --build {BUILD} for each of "TraitNode", '
         '"TraitNodeGroup" and "TraitNodeGroupXTraitNode"'
     ) in " ".join(out.split())
     assert not (user_data / "gamedata").exists()  # nothing was written

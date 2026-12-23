@@ -1,7 +1,7 @@
 /**
  * The Keybinds page's edits as a proposal file (M26-13, ADR-0050 decision 9
- * and its amendments of 2026-12-14): the TOML document `wowlab_core.proposal`
- * reads, the one `wowlab char proposal --file` checks and `wowlab binds coach
+ * and its amendments of 2026-12-14): the TOML document `battlehoned.proposal`
+ * reads, the one `battlehoned char proposal --file` checks and `battlehoned binds coach
  * --apply` (`macros fix --apply` when only macros change) checks, plans and
  * writes through `guard`, with a snapshot first.
  *
@@ -28,7 +28,7 @@
  * checks this module's output against it.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import { bindableCommand, codePoints, LENGTH_LIMIT, proposableKey } from "./keybinds";
 import { copySafe, visible } from "./safetext";
 import { posixWord, quoteCommand } from "./shellquote";
@@ -92,8 +92,8 @@ export function tomlString(text: string): string {
 /** The document as the proposal file's text: its character, then one [[change]] each, in order. */
 export function proposalToml(doc: ProposalDocument): string {
   const lines = [
-    "# A wowlab proposal, made on the Keybinds page. Nothing is changed until you apply it",
-    "# on your computer, with the game closed: wowlab checks it against your character first.",
+    "# A battlehoned proposal, made on the Keybinds page. Nothing is changed until you apply it",
+    "# on your computer, with the game closed: battlehoned checks it against your character first.",
     `character = ${tomlString(doc.character)}`,
   ];
   for (const entry of doc.change) {
@@ -180,7 +180,7 @@ export const UNKNOWN_COMMAND_WORDS = "this key's command isn't synced yet";
 
 /**
  * Why a change cannot go into the file, in words, or null. These are the
- * shape rules of `wowlab_core.proposal` the page can see for itself; the
+ * shape rules of `battlehoned.proposal` the page can see for itself; the
  * local check applies every rule again, with the character's own data.
  */
 export function changeProblem(c: Change): string | null {
@@ -270,8 +270,8 @@ export function applyCommands(
 ): (ApplyCommands & { powershell: ApplyCommands }) | null {
   if (!characterAllowed(characterSpec)) return null;
   const keys = changes.some((c) => "key" in c);
-  const check = [...WOWLAB, "char", "proposal", "--file", fileName, "--character", characterSpec];
-  const apply = [...WOWLAB, ...(keys ? ["binds", "coach"] : ["macros", "fix"]), "--apply", fileName, "--character", characterSpec];
+  const check = [...BATTLEHONED, "char", "proposal", "--file", fileName, "--character", characterSpec];
+  const apply = [...BATTLEHONED, ...(keys ? ["binds", "coach"] : ["macros", "fix"]), "--apply", fileName, "--character", characterSpec];
   return {
     check: quoteCommand("posix", check),
     apply: quoteCommand("posix", apply),

@@ -6,13 +6,13 @@
     "realm": "Labrealmf",
     "region": "us"
   },
-  "schema_version": "c277a92f37de6fe4",
+  "schema_version": "12c85bf87691d344",
   "synced_at": "2026-12-14T00:08:00Z",
   "body": {
     "flavor_folder": "_classic_beta_",
     "files": [],
     "notes": [
-      "Each file is read as data and never run. wowlab is stricter than the game in places: it refuses things the game is not known to write (a long comment, a long-bracket string, a function) and number spellings not yet seen in a real file, such as an infinite value [verify]. So a file edited by hand, or one holding such a number, may be listed here and still load in the game.",
+      "Each file is read as data and never run. battlehoned is stricter than the game in places: it refuses things the game is not known to write (a long comment, a long-bracket string, a function) and number spellings not yet seen in a real file, such as an infinite value [verify]. So a file edited by hand, or one holding such a number, may be listed here and still load in the game.",
       "SavedVariables are written at logout, /reload or a clean exit: these files are from the last save, not the session in progress, and a running client overwrites them at its next save."
     ],
     "orphans": false,

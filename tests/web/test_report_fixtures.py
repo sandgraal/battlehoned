@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import redact, syncpacket
-from wowlab_core.syncpacket import REPORT_KINDS, ReportItem
+from battlehoned import redact, syncpacket
+from battlehoned.syncpacket import REPORT_KINDS, ReportItem
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "web" / "fixtures" / "reports"

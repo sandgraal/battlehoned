@@ -3,7 +3,7 @@
 CONSTRUCTED INPUT, every byte: the crew book from `parser/_crew_build.py`
 with its invented keys, synced into a crew database built at run time under
 a user data directory redirected into `tmp_path` (`test_crewdb.make`), and
-for `char pvp` the install and real schema-5 WowLab.lua that
+for `char pvp` the install and real schema-5 Battlehoned.lua that
 `test_cli_char_pvp.py` puts together. An older schema is made by dropping
 what the later ones added, as the migration tests do; an empty file is a
 zero-byte file. Nothing here reads a real install or the real data
@@ -13,7 +13,7 @@ What is graded: the readers (`crewdb.read`, the functions behind
 `_read_with`, `crewdb.marks`, and `char pvp` over them) open the database
 read-only (`mode=ro`), run no setting that writes, and on a current
 database read as before; an empty or older-schema database is refused with
-words to run `wowlab crew sync` and is left byte for byte as it was, its
+words to run `battlehoned crew sync` and is left byte for byte as it was, its
 change time too, with nothing added beside it (no journal, no
 `.before-schema-N` copy); no database is not created by a reader; a
 writer's open and a sync still bring an older database up to date, after
@@ -33,7 +33,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -154,7 +154,7 @@ def test_an_older_database_is_refused_and_left_as_it_was_constructed(make: Any, 
     with pytest.raises(crewdb.CrewDbError) as caught:
         READERS[name]()
     words = str(caught.value)
-    assert "older version (10" in words and "wowlab crew sync" in words
+    assert "older version (10" in words and "battlehoned crew sync" in words
     assert _state(env.db()) == before
     assert not env.db().with_name(env.db().name + ".before-schema-10").exists()
     conn = sqlite3.connect(env.db())
@@ -170,7 +170,7 @@ def test_an_empty_database_is_refused_and_left_empty_constructed(make: Any, name
     before = _state(env.db())
     with pytest.raises(crewdb.CrewDbError) as caught:
         READERS[name]()
-    assert "is empty" in str(caught.value) and "wowlab crew sync" in str(caught.value)
+    assert "is empty" in str(caught.value) and "battlehoned crew sync" in str(caught.value)
     assert _state(env.db()) == before
     assert env.db().read_bytes() == b""
 
@@ -195,10 +195,10 @@ def test_char_pvp_on_an_older_database_asks_for_a_sync_and_changes_nothing_cross
     before = _state(env.db())
     report = charpvp._json(env)
     assert report["database"] == "unreadable" and report["matches"] == []
-    assert "wowlab crew sync" in report["database_words"]
+    assert "battlehoned crew sync" in report["database_words"]
     text = charpvp._run(env)
     assert text.exit_code == 0, text.output
-    assert "wowlab crew sync" in text.output
+    assert "battlehoned crew sync" in text.output
     assert _state(env.db()) == before
 
 
@@ -212,7 +212,7 @@ def test_char_pvp_on_an_empty_database_asks_for_a_sync_cross_capture(make: Any) 
     report = charpvp._json(env)
     assert report["database"] == "unreadable"
     assert "is empty" in report["database_words"]
-    assert "wowlab crew sync" in report["database_words"]
+    assert "battlehoned crew sync" in report["database_words"]
     assert _state(path) == before
 
 
@@ -221,7 +221,7 @@ def test_char_pvp_without_a_database_asks_for_a_sync_cross_capture(make: Any) ->
     charpvp._schema5(env)
     report = charpvp._json(env)
     assert report["database"] == "none"
-    assert "wowlab crew sync" in report["database_words"]
+    assert "battlehoned crew sync" in report["database_words"]
     assert not env.db().exists()
 
 
@@ -286,7 +286,9 @@ def test_a_wal_database_is_refused_and_nothing_is_left_beside_it_constructed(
     with pytest.raises(crewdb.CrewDbError) as caught:
         READERS[name]()
     words = str(caught.value)
-    assert "journal mode this wowlab does not read" in words and "wowlab crew sync" in words
+    assert (
+        "journal mode this battlehoned does not read" in words and "battlehoned crew sync" in words
+    )
     assert _state(env.db()) == before
 
 
@@ -327,7 +329,7 @@ def test_a_hot_journal_asks_for_a_sync_and_changes_nothing_constructed(
     with pytest.raises(crewdb.CrewDbError) as caught:
         crewdb.read(FLAVOR, ACCOUNT)
     words = str(caught.value)
-    assert "cannot be read now" in words and "wowlab crew sync" in words
+    assert "cannot be read now" in words and "battlehoned crew sync" in words
     assert "is not a crew database" not in words
     assert _state(env.db()) == before
     assert journal.read_bytes() == journal_before
@@ -448,9 +450,9 @@ def test_a_locked_database_says_to_try_again_in_a_moment_constructed(
             crewdb.read(FLAVOR, ACCOUNT)
         words = str(caught.value)
         assert "locked" in words and "try again in a moment" in words
-        assert "run wowlab crew sync" not in words
+        assert "run battlehoned crew sync" not in words
         done = env.run("crew", "show", KEY_A)
         assert "try again in a moment" in done.output
-        assert "run wowlab crew sync" not in done.output
+        assert "run battlehoned crew sync" not in done.output
     finally:
         holder.close()

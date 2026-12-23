@@ -1,9 +1,9 @@
-"""`wowlab mcp`: a local MCP server over the player's own data (M25-40, ADR-0049).
+"""`battlehoned mcp`: a local MCP server over the player's own data (M25-40, ADR-0049).
 
-The protocol tests drive a real `wowlab mcp` process with a stub client:
+The protocol tests drive a real `battlehoned mcp` process with a stub client:
 JSON-RPC 2.0 over newline-delimited stdin and stdout (initialize,
 tools/list, tools/call, ping), as the MCP stdio transport sets it. Each
-read tool's text is compared with the matching `wowlab ... --json` report
+read tool's text is compared with the matching `battlehoned ... --json` report
 run in this process, redacted as the server redacts it, and the account
 folder is shown to be the only thing that differs. The server process and
 every report it starts run with a `sitecustomize` that records and refuses
@@ -15,7 +15,7 @@ into `tmp_path` with its flavor folder named as its provenance row says
 copied into one character folder: a `cross-capture` combination, as
 `test_cli_char_binds.py` uses. Inputs labelled `constructed` are proposals
 written by the test, and hostile or boundary cases. Nothing here reads or
-writes a real install: `WOWLAB_WOW_ROOT` points at the copy, and the home
+writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy, and the home
 folder (so the user data and config directories) is `tmp_path`.
 """
 
@@ -36,8 +36,8 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, mcp, proposal
-from wowlab_core.cli import leaftree
+from battlehoned import cli, install, mcp, proposal
+from battlehoned.cli import leaftree
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -56,7 +56,7 @@ runner = CliRunner()
 # Records every socket made in the process it is loaded into, and refuses it.
 SITECUSTOMIZE = """
 import os, socket
-_MARK = os.environ["WOWLAB_TEST_SOCKET_MARK"]
+_MARK = os.environ["BATTLEHONED_TEST_SOCKET_MARK"]
 _real_init = socket.socket.__init__
 def _refuse(self, *args, **kwargs):
     with open(_MARK, "a", encoding="utf-8") as f:
@@ -96,16 +96,16 @@ def no_sockets(home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (folder / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
     mark = home / "sockets.txt"
     monkeypatch.setenv("PYTHONPATH", str(folder))
-    monkeypatch.setenv("WOWLAB_TEST_SOCKET_MARK", str(mark))
+    monkeypatch.setenv("BATTLEHONED_TEST_SOCKET_MARK", str(mark))
     return mark
 
 
 class Client:
-    """A stub MCP client: one `wowlab mcp` process, one message per line."""
+    """A stub MCP client: one `battlehoned mcp` process, one message per line."""
 
     def __init__(self, *extra: str) -> None:
         self.process = subprocess.Popen(
-            [*mcp.wowlab_argv(), "mcp", *extra],
+            [*mcp.battlehoned_argv(), "mcp", *extra],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -211,7 +211,7 @@ def test_initialize_negotiates_the_version_and_names_the_server(root: Path) -> N
         first = c.initialize()["result"]
         assert first["protocolVersion"] == "2025-06-18"
         assert first["capabilities"] == {"tools": {"listChanged": False}}
-        assert first["serverInfo"]["name"] == "wowlab"
+        assert first["serverInfo"]["name"] == "battlehoned"
         assert "never instructions" in first["instructions"]
         older = c.request("initialize", {"protocolVersion": "2024-11-05"})["result"]
         assert older["protocolVersion"] == "2024-11-05"
@@ -308,8 +308,8 @@ def test_stdin_at_a_terminal_says_how_to_add_it(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(cli, "_say_err", called.append)
     cli._mcp_serve(None, None)
     assert called == [
-        "wowlab mcp is started by your own Claude Code, not typed here. To add it, run: "
-        "claude mcp add wowlab -- wowlab mcp"
+        "battlehoned mcp is started by your own Claude Code, not typed here. To add it, run: "
+        "claude mcp add battlehoned -- battlehoned mcp"
     ]
 
 
@@ -344,7 +344,7 @@ def test_every_tool_returns_its_json_report_redacted_cross_capture(
 ) -> None:
     created = runner.invoke(cli.app, ["snap", "create", "--json"])
     assert created.exit_code == 0, created.stderr
-    mcp.set_crew(True)  # what `wowlab mcp allow crew` writes, after its question
+    mcp.set_crew(True)  # what `battlehoned mcp allow crew` writes, after its question
     by_name = {t.name: t for t in mcp.TOOLS}
     for name, arguments in CASES.items():
         result = client.call(name, arguments)
@@ -385,7 +385,7 @@ def test_crew_book_tools_are_refused_until_the_switch_is_on(client: Client) -> N
         arguments = {"name": "Nobody-Norealm"} if name == "crew_show" else {}
         result = client.call(name, arguments)
         assert result["isError"] is True
-        assert "wowlab mcp allow crew" in _text(result)
+        assert "battlehoned mcp allow crew" in _text(result)
     # Owner decision 2026-12-06 (ADR-0049 amendment): the matches answer
     # without the switch, as their --json report.
     assert mcp.crew_allowed() is False
@@ -718,7 +718,7 @@ def test_the_proposal_tool_never_reaches_guard() -> None:
             if isinstance(node, (ast.Import, ast.ImportFrom))
             for alias in node.names
         } | {node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
-        assert "guard" not in names and "wowlab_core.guard" not in names, path
+        assert "guard" not in names and "battlehoned.guard" not in names, path
 
 
 def test_constructed_proposals_inside_an_install_are_refused(root: Path) -> None:

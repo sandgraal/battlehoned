@@ -1,4 +1,4 @@
-"""`wowlab char history` (M17-02, docs/LAB_PLAN.md §19 CW-2) through Typer's
+"""`battlehoned char history` (M17-02, docs/LAB_PLAN.md §19 CW-2) through Typer's
 runner, over a snapshot store built in `tmp_path`.
 
 The install is the `macos/` capture copied into `tmp_path` with its flavor
@@ -19,7 +19,7 @@ The records are real captures; putting the records of other character
 folders in this one, so one folder walks through three schemas, is the
 constructed part of the sequence. Inputs labelled `constructed` are boundary
 cases (L8): a record of an unknown schema, a damaged manifest. Nothing here
-reads or writes a real install: `WOWLAB_WOW_ROOT` points at the copy and the
+reads or writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy and the
 user data and config directories are redirected into `tmp_path`.
 """
 
@@ -39,7 +39,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import charhistory, cli, install, labaddon, snapshot
+from battlehoned import charhistory, cli, install, labaddon, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance rows' flavor folder; tests may name it (L6)
@@ -69,8 +69,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return data
@@ -184,7 +184,7 @@ def test_an_unreadable_copy_is_listed_and_does_not_stop_the_others(
 def test_rows_carry_level_item_level_and_spec_as_each_record_holds_them(
     history: dict[str, Any],
 ) -> None:
-    from wowlab_core import dressing, gear, labaddon
+    from battlehoned import dressing, gear, labaddon
 
     rows = _json()["rows"]
     for row, rec in zip(rows, (R1, R2, R3, R_LIVE), strict=True):
@@ -215,7 +215,7 @@ def _instance(link: str) -> tuple[str, ...]:
 
 
 def _gear_links(data: bytes) -> dict[int, tuple[str, int | None]]:
-    from wowlab_core import labaddon
+    from battlehoned import labaddon
 
     section = labaddon.parse_char(data).gear
     assert isinstance(section, labaddon.Gear)
@@ -330,7 +330,7 @@ def test_constructed_same_item_id_another_instance_names_the_field(
 
 
 def _currencies(rec: tuple[str, str]) -> dict[int, int | None]:
-    from wowlab_core import labaddon
+    from battlehoned import labaddon
 
     section = labaddon.parse_char(_record(*rec)).currencies
     if not isinstance(section, labaddon.Currencies):
@@ -358,7 +358,7 @@ def test_text_has_one_head_line_per_save_and_names_the_changes(history: dict[str
     out = result.stdout
     assert "4 saves, from 4 of 5 snapshots and the file in the install, oldest first:" in out
     assert out.count("  from ") == 4
-    assert "the oldest record wowlab has" in out
+    assert "the oldest record battlehoned has" in out
     assert "  gear: slot " in out
     assert "the file in the install" in out
     assert out.rstrip().splitlines()[-1].endswith("--notes shows them")
@@ -427,7 +427,7 @@ def test_constructed_damaged_manifest_is_listed_by_name(
     assert "snapshot file 20261106T000000000000Z-deadbeef.json does not load" in out
     # A damaged manifest is a snapshot that did not load, not a copy.
     assert "Could not read 1 copy (the others were read):" in out
-    assert "1 snapshot did not load, so wowlab cannot tell whether they hold" in out
+    assert "1 snapshot did not load, so battlehoned cannot tell whether they hold" in out
 
 
 def test_constructed_damaged_manifest_content_is_never_quoted(
@@ -442,8 +442,8 @@ def test_constructed_damaged_manifest_content_is_never_quoted(
         json.dumps({"format": 1, "id": sid, "entries": planted}, ensure_ascii=False).encode()
     )
     said = (
-        f"snapshot {sid} is damaged: its record in wowlab's snapshot folder cannot be read. "
-        f"`wowlab snap rm {sid} --break-undo` removes it."
+        f"snapshot {sid} is damaged: its record in battlehoned's snapshot folder cannot be read. "
+        f"`battlehoned snap rm {sid} --break-undo` removes it."
     )
     result = _run("--json")
     [damaged] = json.loads(result.stdout)["damaged_snapshots"]
@@ -632,7 +632,7 @@ def test_constructed_summary_names_the_install_file_only_when_it_gave_a_row(
 
 def test_notes_say_names_come_from_the_installed_build(history: dict[str, Any]) -> None:
     out = " ".join(_run("--notes").stdout.split())
-    assert "installed client (wowlab db2 fetch), even for older saves" in out
+    assert "installed client (battlehoned db2 fetch), even for older saves" in out
     assert "character's level and spec, and its name and colour are display text" in out
     assert "same instance whose item level, the client's figure, changed" in out
 

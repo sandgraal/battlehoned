@@ -13,7 +13,7 @@ the segment) passes on the branch head.
 
 from __future__ import annotations
 
-from wowlab_core import combatlog, practice
+from battlehoned import combatlog, practice
 
 _ME = 'Player-1-0000000A,"Me-Realm-",0x511,0x80000000'
 _DUMMY = 'Creature-0-1-1-1-31146-0000000001,"Training Dummy",0xa28,0x80000000'

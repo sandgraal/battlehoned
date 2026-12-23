@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wowlab_core import bindscoach, combatlog, labaddon
+from battlehoned import bindscoach, combatlog, labaddon
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 SCHEMA_3 = (

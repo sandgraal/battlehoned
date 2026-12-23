@@ -13,7 +13,7 @@ import pytest
 import test_m20_16_schema_5_first_run as m16
 import test_m20_17_logout_gather as m17
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 # 2026-12-20 18:00:00 UTC.
 EARLIER = 1797789600

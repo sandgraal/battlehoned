@@ -1,4 +1,4 @@
-"""Tests for the `reports` scope of `wowlab_core.syncpacket` (M26-11).
+"""Tests for the `reports` scope of `battlehoned.syncpacket` (M26-11).
 
 The allowlist (every kind is a read command of the CLI whose help names the
 model, no `crew` command is allowed, and no allowlisted model reaches a crew
@@ -30,8 +30,8 @@ import typer
 from _user_dirs import redirect_user_dirs
 from pydantic import BaseModel, ValidationError
 
-from wowlab_core import cli, redact, syncpacket
-from wowlab_core.syncpacket import (
+from battlehoned import cli, redact, syncpacket
+from battlehoned.syncpacket import (
     MAX_REPORT_BYTES,
     REPORT_KINDS,
     REPORT_MODELS,
@@ -41,6 +41,7 @@ from wowlab_core.syncpacket import (
     SyncPacket,
     holds_path,
     make_report_item,
+    report_command,
     report_model,
     report_schema_version,
 )
@@ -60,7 +61,7 @@ ACCOUNT = "CONSTRUCTEDACCT"
 class Player:
     home: Path
     root: Path  # the install, `<home>/Games/World of Warcraft` (not created)
-    data: Path  # wowlab's user data directory
+    data: Path  # battlehoned's user data directory
 
 
 @pytest.fixture
@@ -72,7 +73,9 @@ def player(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Player:
         monkeypatch.setenv(name, LOGIN)
     import platformdirs
 
-    return Player(home, home / "Games" / "World of Warcraft", platformdirs.user_data_path("wowlab"))
+    return Player(
+        home, home / "Games" / "World of Warcraft", platformdirs.user_data_path("battlehoned")
+    )
 
 
 def validate(kind: str, body: dict[str, Any]) -> ReportItem:
@@ -122,8 +125,8 @@ def _help_model(command: Any) -> str:
 
 
 def _command(kind: str) -> str:
-    """`sv list --orphans` -> `sv list`."""
-    return kind.split(" --", 1)[0]
+    """`sv list --orphans` -> `sv list`; `char twink` -> `char upgrades`."""
+    return report_command(kind).split(" --", 1)[0]
 
 
 # --- the allowlist ---
@@ -536,10 +539,10 @@ def test_char_pvp_holds_no_rating_or_note() -> None:
     for model in reached:
         for name in model.model_fields:
             if model is report_model("char pvp") and name == "notes":
-                continue  # wowlab's own standing notes: fixed text, below
+                continue  # battlehoned's own standing notes: fixed text, below
             assert "rating" not in name.lower() and "note" not in name.lower(), (model, name)
-    # The standing notes are wowlab's words, not the crew book's notes.
-    from wowlab_core.cli import _cmd_charpvp
+    # The standing notes are battlehoned's words, not the crew book's notes.
+    from battlehoned.cli import _cmd_charpvp
 
     assert fixture("char pvp")["notes"] == list(_cmd_charpvp._PVP_NOTES)
 
@@ -548,7 +551,7 @@ def test_char_pvp_holds_no_rating_or_note() -> None:
 
 HOME = "/Users/constructedlogin"
 INSTALL_ROOT = f"{HOME}/Games/World of Warcraft"
-DATA = f"{HOME}/Library/Application Support/wowlab"
+DATA = f"{HOME}/Library/Application Support/battlehoned"
 
 
 def _sanitizer(**over: Any) -> PathSanitizer:
@@ -587,8 +590,8 @@ def _clean(text: str) -> str:
         ("constructed-not-the-root", INSTALL_ROOT + "x/WTF", "<path>"),
         (
             "constructed-in-text",
-            f"run `wowlab char list --root '{INSTALL_ROOT}'` now",
-            "run `wowlab char list --root '<install>'` now",
+            f"run `battlehoned char list --root '{INSTALL_ROOT}'` now",
+            "run `battlehoned char list --root '<install>'` now",
         ),
         (
             "constructed-inside-in-text",
@@ -598,7 +601,7 @@ def _clean(text: str) -> str:
         ("constructed-data-in-text", f"kept in {DATA}/store today", "kept in <path> today"),
         (
             "constructed-data-as-tilde-in-text",
-            "put it in ~/Library/Application Support/wowlab/twink.toml (create it)",
+            "put it in ~/Library/Application Support/battlehoned/upgrades.toml (create it)",
             "put it in <path> (create it)",
         ),
         # Unknown paths run to the end of the line or their closing quote (H1).
@@ -672,7 +675,7 @@ def test_constructed_windows_home_with_a_space_leaves_no_name(label: str, text: 
     clean = PathSanitizer(
         "C:\\Program Files (x86)\\World of Warcraft",
         flavor_folders=["_retail_"],
-        others=[home + "\\AppData\\Local\\wowlab", home],
+        others=[home + "\\AppData\\Local\\battlehoned", home],
         replace=replace,
     )
     got = clean(replace(text))
@@ -761,7 +764,7 @@ def test_constructed_paths_in_keys_and_values_are_rewritten(player: Player) -> N
         "%2Fopt%2Fconstructed%2Fx",
         "Foo:/opt/constructed/x",
         "<HOME>/constructed",
-        "<path> Support/wowlab/x",
+        "<path> Support/battlehoned/x",
     ],
 )
 def test_constructed_unrewritten_path_is_refused_without_quoting_it(text: str) -> None:
@@ -773,13 +776,13 @@ def test_constructed_unrewritten_path_is_refused_without_quoting_it(text: str) -
 
 
 def test_char_twink_config_file_is_no_path(player: Player) -> None:
-    # The committed fixture: where the player's own twink.toml goes is a
+    # The committed fixture: where the player's own upgrades.toml goes is a
     # path under the user config folder, so it is `<path>`, in the field and
     # in the note that names it.
     body = fixture("char twink")
     assert body["twink"]["config_file"] == "<path>"
     assert any("<path> (create the folder" in note for note in body["twink"]["notes"])
-    body["twink"]["config_file"] = f"{player.data}/twink.toml"
+    body["twink"]["config_file"] = f"{player.data}/upgrades.toml"
     with pytest.raises(ValidationError, match="absolute path"):
         validate("char twink", body)
     item = make_report_item("char twink", ME, body, install_root=player.root)

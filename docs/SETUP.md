@@ -1,6 +1,6 @@
 # Machine setup
 
-wowlab targets machines without a system package manager. Every tool below
+battlehoned targets machines without a system package manager. Every tool below
 installs into the user's home directory from a verified release artifact.
 On Homebrew, apt or winget, install the same versions your own way.
 
@@ -57,7 +57,7 @@ Then:
 ```bash
 make setup    # uv sync --frozen, git hooks via core.hooksPath, pre-commit hook envs, .env
 make ci       # lint, Lua lint, the whole suite (parser and hook tests included), hook tests on 3.9
-uv run wowlab --version
+uv run battlehoned --version
 ```
 
 While you work, `make test-fast` runs the suite without the review probes
@@ -85,20 +85,20 @@ installs under Wine, Lutris or Proton, set the install root, the directory
 that holds `.build.info`:
 
 ```bash
-export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"
+export BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft"
 ```
 
-On Windows, in PowerShell: `$env:WOWLAB_WOW_ROOT = "D:\Games\World of Warcraft"`
-(this window only), or `setx WOWLAB_WOW_ROOT "D:\Games\World of Warcraft"` for
-new windows. Windows is supported; nobody has yet run wowlab on a real
+On Windows, in PowerShell: `$env:BATTLEHONED_WOW_ROOT = "D:\Games\World of Warcraft"`
+(this window only), or `setx BATTLEHONED_WOW_ROOT "D:\Games\World of Warcraft"` for
+new windows. Windows is supported; nobody has yet run battlehoned on a real
 Windows PC (`docs/INSTALL.md`, "Platforms").
 
 `.env.example` documents the variable; an explicit `--root` argument wins
-over it. There are no credentials anywhere in this project: wowlab reads a
+over it. There are no credentials anywhere in this project: battlehoned reads a
 local install and public game tables, and uploads nothing.
 
-Where wowlab keeps its own data (the snapshot store, the game-table cache):
-the platform user data directory, `platformdirs.user_data_path("wowlab")`.
+Where battlehoned keeps its own data (the snapshot store, the game-table cache):
+the platform user data directory, `platformdirs.user_data_path("battlehoned")`.
 Never inside the install and never inside the repository.
 
 ## GitHub Actions secrets (owner)
@@ -111,22 +111,22 @@ deleted that day. What they left behind on GitHub, for the owner to remove.
 Deleting a secret only makes GitHub forget its copy; it does not revoke the
 token it held, so each credential is also revoked at its source.
 
-1. `gh secret delete CLAUDE_CODE_OAUTH_TOKEN --repo sandgraal/wowlab`. A
+1. `gh secret delete CLAUDE_CODE_OAUTH_TOKEN --repo sandgraal/battlehoned`. A
    `claude setup-token` token stays valid until it expires (a year after it
    was minted) and has no self-service revocation; if it ever leaked, ask
    Anthropic support (support.claude.com) to revoke it.
 2. `ANTHROPIC_API_KEY`, if it is still set: revoke the key in the Claude
    Console (API keys), then `gh secret delete ANTHROPIC_API_KEY --repo
-   sandgraal/wowlab`.
+   sandgraal/battlehoned`.
 3. `WIKI_PUSH_TOKEN`, if it was ever created: revoke the fine-grained token
    at GitHub, Settings, Developer settings, Personal access tokens, then
-   `gh secret delete WIKI_PUSH_TOKEN --repo sandgraal/wowlab`.
+   `gh secret delete WIKI_PUSH_TOKEN --repo sandgraal/battlehoned`.
 4. The `WIKI_DAILY_PUBLISH` variable:
-   `gh variable delete WIKI_DAILY_PUBLISH -R sandgraal/wowlab`.
+   `gh variable delete WIKI_DAILY_PUBLISH -R sandgraal/battlehoned`.
 5. The `wiki-daily` label and any open report issue: close the issue
-   (`gh issue list -R sandgraal/wowlab --label wiki-daily`, then
-   `gh issue close <n> -R sandgraal/wowlab`) and
-   `gh label delete wiki-daily -R sandgraal/wowlab --yes`.
+   (`gh issue list -R sandgraal/battlehoned --label wiki-daily`, then
+   `gh issue close <n> -R sandgraal/battlehoned`) and
+   `gh label delete wiki-daily -R sandgraal/battlehoned --yes`.
 6. The Claude GitHub App: uninstall it, or remove this repository from it,
    at GitHub, Settings, Applications, Installed GitHub Apps.
 
@@ -143,6 +143,46 @@ repository; set each in Vercel (and `.env` for local runs).
    URI too to sign in on a preview, and leave `NEXT_PUBLIC_SITE_URL` unset
    for the Preview environment. A sign-in started on any other host is moved
    to the site origin first.
+   The site moves from `wowlab-peach.vercel.app` to `battlehoned.com`
+   (M30-15). The sign-in callback and a page's own POSTs are accepted on
+   either address. Supabase needs nothing for it: the site turns its own magic
+   link into a session on the server and never follows it, so its redirect
+   list is not consulted. Do these in this order, and none earlier:
+   1. `battlehoned.com` is attached to the Vercel project and answers; its
+      callback `https://battlehoned.com/api/auth/bnet/callback` is registered
+      at Battle.net, and the old callback is kept. Before attaching it: if
+      `NEXT_PUBLIC_SITE_URL` is not set for Production, set it to
+      `https://wowlab-peach.vercel.app`. Vercel may otherwise name the new
+      domain as the site's own at the next deploy, and until step 3 the site
+      would refuse what a page on the old address sends.
+   2. The repository is renamed to `sandgraal/battlehoned`, and never again
+      created under its old name. PyPI's trusted publisher for `battlehoned`
+      names the repository as it is called when the release runs (workflow
+      `release.yml`, environment `release`).
+   3. The branch that renames the links is merged (its links break until step
+      2 is done, so it waits).
+   4. `NEXT_PUBLIC_SITE_URL=https://battlehoned.com` is set for Production,
+      the site is redeployed, and sign-in is tried on both addresses.
+   5. Only then `REDIRECT_OLD_SITE_ADDRESS=1`, and a redeploy. It sends the old
+      address's pages, and only its pages, to the same path on the new one:
+      never `/api`, `/sync/revoke`, `/live/feed`, a POST or a call with an
+      `Authorization` header. While production still names the old host, the
+      new host would send a sign-in back to the old one and the old would send
+      it on again: a loop. So the code does nothing unless
+      `NEXT_PUBLIC_SITE_URL` is the new address, whatever the variable says.
+   6. The CLI release that reads a saved old address as the new one goes out.
+   7. When convenient, the Vercel project's own name. Check first and after
+      that `wowlab-peach.vercel.app` is still in its list of domains.
+
+   **The old address stays on the Vercel project for good.** Computers set up
+   from it saved it, and whoever owned `wowlab-peach.vercel.app` after us
+   could show those players a page of their own. If it must ever go: first
+   ship a CLI that reads a saved old address as the new one (this change does:
+   `OLD_WEB_HOSTS` in `sync.py`, which only changes what is shown and opened,
+   and never rewrites the player's file), wait until those who set up
+   from it have updated, then remove the old callback at Battle.net, then the
+   host from `OLD_HOSTS` (`web/src/lib/site.ts`) and `OLD_WEB_HOSTS`, then
+   detach it from the project.
 2. `SUPABASE_SERVICE_ROLE_KEY`: the secret (`sb_secret_…`) or `service_role`
    key, never the publishable one, which the site refuses. Server only; the sign-in route uses it to
    create the player, open the session, record Blizzard's list and delete an
@@ -179,6 +219,6 @@ gitignored. A `CLAUDE.local.md` template:
 ```markdown
 # Local notes (not committed)
 - No Homebrew; user binaries in ~/.local/bin (uv, go, gh).
-- WoW install: <path>; flavors present: <list>. WOWLAB_WOW_ROOT is exported in ~/.zshrc.
+- WoW install: <path>; flavors present: <list>. BATTLEHONED_WOW_ROOT is exported in ~/.zshrc.
 - This volume has dropped writes before: verify pushes with `git ls-remote`.
 ```

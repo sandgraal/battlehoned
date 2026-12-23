@@ -1,4 +1,4 @@
-"""`wowlab char macros` and `macroplace` (M14-07, docs/LAB_PLAN.md §16.2).
+"""`battlehoned char macros` and `macroplace` (M14-07, docs/LAB_PLAN.md §16.2).
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -16,7 +16,7 @@ written by the test with made-up names and bodies (no player's macro name
 or body is in this file), a record with a macro slot's id changed or its
 macro slots turned into item slots, and a `bind` line added to the account
 `bindings-cache.wtf`. Nothing here reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, and the user data and user config
+`BATTLEHONED_WOW_ROOT` points at the copy, and the user data and user config
 directories are redirected into `tmp_path`.
 
 No placement rule exists yet that a capture has confirmed, so no output may
@@ -36,7 +36,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, keymap, labaddon, macroplace
+from battlehoned import cli, install, keymap, labaddon, macroplace
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -63,8 +63,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config
@@ -157,7 +157,7 @@ def test_char_macros_on_the_fixture_install_with_no_record_places_nothing(root: 
         "--character",
     )
     assert rep.record_file is None and rep.record_schema is None
-    assert rep.record_error is not None and "no WowLab.lua" in rep.record_error
+    assert rep.record_error is not None and "no saved file of the addon" in rep.record_error
     assert [(f.scope, f.path, f.macros, f.unknown_lines) for f in rep.files] == [
         ("account", f"{ACCOUNT_DIR}/macros-cache.txt", 0, 0),
         ("character", f"{CHAR_DIR}/macros-cache.txt", 1, 0),
@@ -185,11 +185,11 @@ def test_char_macros_on_the_fixture_install_with_no_record_places_nothing(root: 
     assert [c.rule for c in rep.cannot_judge] == ["spell-not-in-spellbook", "not-on-action-bar"]
     assert cli.CharMacrosReport.model_validate_json(rep.model_dump_json()) == rep
     lines = ok("char", "macros", "--character", CHARACTER).stdout.splitlines()
-    assert lines[1].startswith("Record: none (no WowLab.lua in 1/Labcharb-Labrealmd.")
+    assert lines[1].startswith("Record: none (no saved file of the addon in 1/Labcharb-Labrealmd.")
     assert "Macros: 1 (0 with a candidate slot, 1 with none; 0 findings)" in lines
     assert (
         "    placement: none: cannot place: no action-bar record: no lab-addon record: no "
-        "WowLab.lua in 1/Labcharb-Labrealmd."
+        "saved file of the addon in 1/Labcharb-Labrealmd."
     ) in "\n".join(lines)
     assert _state(root) == before
 
@@ -517,8 +517,13 @@ def test_case_variant_records_read_nothing_as_macros_check_says_constructed(
         assert [(c.rule, c.reason) for c in rep.cannot_judge] == [
             (c.rule, c.reason) for c in checked.cannot_judge if c.macro is None
         ]
-        assert rep.cannot_judge[0].reason == "no spellbook record: the WowLab.lua was not read"
-        assert "has a WowLab.lua" not in ok("char", "macros", *args).stdout.splitlines()[0]
+        assert (
+            rep.cannot_judge[0].reason == "no spellbook record: the addon's saved file was not read"
+        )
+        assert (
+            "has a saved file of the addon"
+            not in ok("char", "macros", *args).stdout.splitlines()[0]
+        )
 
 
 def test_no_record_reasons_match_macros_check_on_the_fixture_install(root: Path) -> None:

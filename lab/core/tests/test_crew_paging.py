@@ -1,4 +1,4 @@
-"""`wowlab crew list` in pages, for a book of thousands (M25-09).
+"""`battlehoned crew list` in pages, for a book of thousands (M25-09).
 
 `--limit` and `--offset` list one page of the players every filter passes,
 and `--json`'s `matched` counts them all, so the Crew tab never reads the
@@ -27,8 +27,8 @@ from typing import Any, get_args
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, crewdb, nemesis
-from wowlab_core.cli import _cmd_crew
+from battlehoned import cli, crewbook, crewdb, nemesis
+from battlehoned.cli import _cmd_crew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -89,8 +89,8 @@ def big(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Book]:
     """The 5,000-player book, built once; the install is unchanged at the end."""
     folder = tmp_path_factory.mktemp("crew_paging")
     with pytest.MonkeyPatch.context() as mp:
-        mp.delenv("WOWLAB_WOW_ROOT", raising=False)
-        mp.delenv("WOWLAB_FLAVOR", raising=False)
+        mp.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+        mp.delenv("BATTLEHONED_FLAVOR", raising=False)
         home = folder / "home"
         home.mkdir()
         redirect_user_dirs(mp, home)

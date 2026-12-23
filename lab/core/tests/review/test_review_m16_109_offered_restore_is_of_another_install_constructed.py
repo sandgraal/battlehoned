@@ -1,6 +1,6 @@
 # Probe from review of m16/109-doctor-generic-answer; reproduces doctor offering a snapshot of another install, or a command without the --root it was given, so the one command it ends with fails.
-"""`doctor`'s answer for a failure wowlab cannot work out (M16-109, ADR-0037)
-ends with `wowlab snap restore <id> --dry-run` "for the player to inspect
+"""`doctor`'s answer for a failure battlehoned cannot work out (M16-109, ADR-0037)
+ends with `battlehoned snap restore <id> --dry-run` "for the player to inspect
 before restoring". That command must be one the player can run as printed.
 
 `_newest_whole_snapshot` picks the newest whole snapshot of the whole store,
@@ -45,7 +45,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, install, snapshot
+from battlehoned import guard, install, snapshot
 
 
 def _other_install(tmp_path: Path) -> Path:

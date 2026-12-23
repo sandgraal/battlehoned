@@ -61,7 +61,7 @@
   "costs": {
     "source": "default",
     "shipped": "<package>/binds_coach_costs.toml",
-    "user_file": "<tmp>/userconfig/wowlab/binds_coach_costs.toml",
+    "user_file": "<tmp>/userconfig/battlehoned/binds_coach_costs.toml",
     "table": {
       "high_cost": 4,
       "frequent_share": 0.05,

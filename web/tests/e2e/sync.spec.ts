@@ -9,8 +9,8 @@ test("shows the computers, what they sent, the commands and the setup check", as
   expect(res?.headers()["cache-control"]).toContain("no-store");
   await expect(page.getByTestId("devices").locator("tbody tr")).toHaveCount(2);
   await expect(page.getByTestId("sync-log")).toContainText("3 matches, 1 character");
-  await expect(page.getByTestId("settings-commands")).toContainText("wowlab sync pause");
-  await expect(page.getByTestId("settings-commands")).toContainText("wowlab sync scopes");
+  await expect(page.getByTestId("settings-commands")).toContainText("battlehoned sync pause");
+  await expect(page.getByTestId("settings-commands")).toContainText("battlehoned sync scopes");
   await expect(page.getByTestId("doctor")).toContainText("Game folders: _forever_");
   // The demo has an `mcp log` fixture only once M27-03 adds it.
   await expect(page.getByRole("region", { name: "What your Claude Code asked for" })).toContainText(/mcp log|Tool/);

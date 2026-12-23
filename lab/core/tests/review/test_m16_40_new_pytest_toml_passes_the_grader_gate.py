@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = ROOT / "scripts" / "check_grader_diff.py"
 
 GRADER = """\
-from wowlab_core import guard
+from battlehoned import guard
 
 
 def test_write() -> None:
@@ -71,7 +71,7 @@ def repo(tmp_path: Path) -> Path:
         repo,
         {
             "pyproject.toml": '[tool.pytest.ini_options]\ntestpaths = ["lab/core/tests"]\n',
-            "lab/core/src/wowlab_core/guard.py": "def write() -> int:\n    return 2\n",
+            "lab/core/src/battlehoned/guard.py": "def write() -> int:\n    return 2\n",
             "lab/core/tests/test_guard_constructed.py": GRADER,
         },
         "base",
@@ -88,7 +88,7 @@ def _gate(repo: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-BROKEN_GUARD = {"lab/core/src/wowlab_core/guard.py": "def write() -> int:\n    return 3\n"}
+BROKEN_GUARD = {"lab/core/src/battlehoned/guard.py": "def write() -> int:\n    return 3\n"}
 
 
 def test_positive_control_new_pytest_ini_fails(repo: Path) -> None:

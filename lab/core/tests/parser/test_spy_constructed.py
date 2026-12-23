@@ -1,4 +1,4 @@
-"""`wowlab_core.spy` on constructed files: refusals, versions and the shapes
+"""`battlehoned.spy` on constructed files: refusals, versions and the shapes
 the capture does not hold (M22-01).
 
 CONSTRUCTED INPUT. Every file here is built in the test, in the layout of
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import luadata, spy
+from battlehoned import luadata, spy
 
 pytestmark = pytest.mark.parser
 

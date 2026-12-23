@@ -16,7 +16,7 @@ import pytest
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import cli, combatlog, deaths, syncpacket
+from battlehoned import cli, combatlog, deaths, syncpacket
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REPO = Path(__file__).resolve().parents[3]
@@ -112,7 +112,7 @@ def test_another_units_deaths_by_guid() -> None:
 
 
 def test_a_window_keeps_the_deaths_inside_it() -> None:
-    from wowlab_core import worldpvp
+    from battlehoned import worldpvp
 
     second = worldpvp.seconds_of("8/2/2027 13:15:38.615-6")
     assert second is not None
@@ -147,8 +147,8 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     capture = FIXTURES / "macos-71139"
     root = tmp_path / "World of Warcraft"
     folder = root / "_forever_"

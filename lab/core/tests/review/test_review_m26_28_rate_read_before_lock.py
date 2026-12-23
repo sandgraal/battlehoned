@@ -23,7 +23,7 @@ from test_sync_migration import (  # noqa: E402
     pg,  # noqa: F401  (the module-scoped Postgres fixture)
 )
 
-from wowlab_core.syncpacket import CharacterRef  # noqa: E402
+from battlehoned.syncpacket import CharacterRef  # noqa: E402
 
 PSQL = ["psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"]
 

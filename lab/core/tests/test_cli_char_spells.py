@@ -1,4 +1,4 @@
-"""`wowlab char spells` (M25-31): one character's recorded spellbook.
+"""`battlehoned char spells` (M25-31): one character's recorded spellbook.
 
 The install is the `macos-71139` capture (build 1.60.1.71139) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -15,7 +15,7 @@ capture's own record.
 
 Inputs labelled `constructed` are boundary cases (L8): a record whose
 spellbook section was replaced by an absent marker. Nothing here reads or
-writes a real install: `WOWLAB_WOW_ROOT` points at the copy, the user data
+writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy, the user data
 and user config directories are redirected into `tmp_path`, and nothing
 reaches the network.
 """
@@ -31,7 +31,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, pictures
+from battlehoned import cli, gamedata, install, pictures
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-71139"
@@ -48,8 +48,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return data
@@ -296,7 +296,7 @@ def test_without_the_icon_tables_there_are_no_icons_and_nothing_is_fetched(
     rep = report()
     assert all(s.icon is None for s in rep.spells)
     assert rep.icons_absent == (
-        "the spell icon tables are not downloaded for this game version; run wowlab db2 fetch "
+        "the spell icon tables are not downloaded for this game version; run battlehoned db2 fetch "
         '<table> --build 1.60.1.71139 for each of "SpellMisc" and "ManifestInterfaceData"'
     )
     assert not (user_dirs / "gamedata").exists()
@@ -367,7 +367,7 @@ def test_a_schema_1_record_has_no_spellbook(
     rep = report("--account", "90000001#6", "--character", "1/Labchard-Labrealmg")
     assert rep.record_schema == 1 and rep.spells == [] and rep.no_key == []
     assert rep.absent == (
-        "this record (schema 1) has no spellbook; the wowlab addon records one from schema 3 on"
+        "this record (schema 1) has no spellbook; the battlehoned addon records one from schema 3 on"
     )
     text = ok("char", "spells", "--account", "90000001#6", "--character", "1/Labchard-Labrealmg")
     assert "Spellbook: none (this record (schema 1) has no spellbook;" in text.stdout

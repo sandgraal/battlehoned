@@ -31,7 +31,7 @@ from test_cli import (
 )
 from test_cli_restore_left_alone import ADDED, _add, _snapshot
 
-from wowlab_core import cli
+from battlehoned import cli
 
 DRY = "Dry run: nothing was changed."
 

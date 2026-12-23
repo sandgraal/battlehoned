@@ -7,7 +7,7 @@ when `create` returns. There are 256 shards. A tree of a few thousand files
 so one `create` needs about 260 directory descriptors on top of its own
 files. macOS's default soft limit for a process started from Terminal or
 Finder is 256 (`launchctl limit maxfiles` prints `256 unlimited`), so there
-`create` runs out of descriptors: `wowlab snap create`, and every guard write
+`create` runs out of descriptors: `battlehoned snap create`, and every guard write
 (its pre-write snapshot is a `create`), then fail on the owner's Mac. origin/main,
 which opens and closes each chain per object, passes under the same limit
 (checked by hand with the same tree: fresh 1.53 s, reuse 0.49 s).
@@ -43,8 +43,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32" or not snapshot._WRITE_BY_DIR_FD,
@@ -59,7 +59,7 @@ CHILD = textwrap.dedent(
     import resource, sys
     from datetime import UTC, datetime, timedelta
     from pathlib import Path
-    from wowlab_core.snapshot import SnapshotStore
+    from battlehoned.snapshot import SnapshotStore
 
     limit, root, store = int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
     hard = resource.getrlimit(resource.RLIMIT_NOFILE)[1]

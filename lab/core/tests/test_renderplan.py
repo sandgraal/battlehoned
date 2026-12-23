@@ -30,10 +30,10 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core import labaddon, renderplan
-from wowlab_core.casc import STATE_WORDS, CascFileStat, FileState
-from wowlab_core.gamedata import GameData
-from wowlab_core.renderplan import RenderPlan, RenderPlanError, RenderTables
+from battlehoned import labaddon, renderplan
+from battlehoned.casc import STATE_WORDS, CascFileStat, FileState
+from battlehoned.gamedata import GameData
+from battlehoned.renderplan import RenderPlan, RenderPlanError, RenderTables
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"

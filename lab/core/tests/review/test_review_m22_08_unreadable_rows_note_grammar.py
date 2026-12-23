@@ -1,5 +1,5 @@
 # Probe from review of m22/08-addon-lookups; reproduces `lookup --notes` saying "2 entrys of QuestieDB ... were" and "1 entry ... were"
-"""The standing note `wowlab lookup` prints (and `--json` carries in
+"""The standing note `battlehoned lookup` prints (and `--json` carries in
 `notes`) when QuestieDB rows could not be decoded is built with `_plural`,
 which adds a bare `s`: two rows read "2 entrys of QuestieDB could not be
 read and were left out.", one row "1 entry ... and were left out.". The
@@ -7,8 +7,8 @@ positive control is that the note is there at all, for one and for two."""
 
 from __future__ import annotations
 
-from wowlab_core.cli._cmd_lookup import _notes
-from wowlab_core.lookup import QuestieState
+from battlehoned.cli._cmd_lookup import _notes
+from battlehoned.lookup import QuestieState
 
 
 def _note(n: int) -> str:

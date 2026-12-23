@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -95,7 +95,7 @@ export default async function PracticePage({ params }: Props) {
           {segments ? (
             <Segments view={segments} />
           ) : (
-            <EmptyReport words={[...WOWLAB, "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
+            <EmptyReport words={[...BATTLEHONED, "log", "practice"]} label="Segments" unreadable={loaded?.unreadable} />
           )}
         </Panel>
 
@@ -133,7 +133,7 @@ export default async function PracticePage({ params }: Props) {
         </PracticePanel>
 
         <p className="muted small char-foot">
-          Practice sessions and goals are kept by wowlab on your computer and synced as they are. Nothing on this
+          Practice sessions and goals are kept by battlehoned on your computer and synced as they are. Nothing on this
           page changes them by itself: a change happens only on your computer.
         </p>
       </div>

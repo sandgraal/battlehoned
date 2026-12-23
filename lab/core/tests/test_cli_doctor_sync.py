@@ -31,15 +31,13 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import install
+from battlehoned import install
 
 ACCOUNT = "12345678#1"  # constructed; the shape `<digits>#<digits>` makes it an account
 MACHINE = "WTF/Config.wtf"
 ACCOUNT_FILE = f"WTF/Account/{ACCOUNT}/config-cache.wtf"
 NAMES = ("synchronizeBindings", "synchronizeMacros", "synchronizeConfig")
-UNSET_ONE = (
-    "not set (the client may treat it as on or may not have it at all; wowlab cannot tell which)"
-)
+UNSET_ONE = "not set (the client may treat it as on or may not have it at all; battlehoned cannot tell which)"
 
 
 def _install(
@@ -76,10 +74,10 @@ def test_no_sync_line_anywhere_is_one_line_with_no_default_claimed_constructed(
     _install(tmp_path, monkeypatch, machine=_PLAIN_CVARS, account=_PLAIN_CVARS)
     out = _flat(_doctor())
     assert (
-        f"Server sync: the three sync settings wowlab reads are not set in {MACHINE} or "
+        f"Server sync: the three sync settings battlehoned reads are not set in {MACHINE} or "
         f"{ACCOUNT_FILE} (when on, the server can replace your bindings, macros or settings "
         "at login; with no line, the client may treat a setting as on or may not have it at "
-        "all, and wowlab cannot tell which)"
+        "all, and battlehoned cannot tell which)"
     ) in out
     assert "client's default" not in out
     for name in NAMES:

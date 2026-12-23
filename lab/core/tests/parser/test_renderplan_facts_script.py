@@ -19,7 +19,7 @@ from types import ModuleType
 import pytest
 from _casc_build import FLAVOR, VERSION, make_source_install, tree_state
 
-from wowlab_core import renderplan
+from battlehoned import renderplan
 
 pytestmark = pytest.mark.parser
 

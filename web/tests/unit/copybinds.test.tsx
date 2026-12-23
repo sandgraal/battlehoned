@@ -126,6 +126,6 @@ describe("CopyFromView", () => {
 
   it("names the command to run when this character's keys are not synced", () => {
     const empty = renderToStaticMarkup(<CopyFromView mine={loadRows([], KINDS)} sources={[]} />);
-    expect(empty).toContain("wowlab char binds");
+    expect(empty).toContain("battlehoned char binds");
   });
 });

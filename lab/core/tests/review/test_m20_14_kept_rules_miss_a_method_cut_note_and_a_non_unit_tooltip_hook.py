@@ -86,12 +86,12 @@ def _graders(root: Path, tag: str) -> tuple[ModuleType, list[ModuleType]]:
     g = _load("test_lab_addon", tag)
     g.ROOT = root
     g.ADDON_ROOT = root / "lab" / "addon"
-    g.ADDON = g.ADDON_ROOT / "WowLab"
+    g.ADDON = g.ADDON_ROOT / "Battlehoned"
     for attr, file in (
         ("ACTIONS", "Actions.lua"),
         ("IDENTITY", "Identity.lua"),
         ("TALENTS", "Talents.lua"),
-        ("TOC", "WowLab.toc"),
+        ("TOC", "Battlehoned.toc"),
     ):
         if hasattr(g, attr):
             setattr(g, attr, g.ADDON / file)
@@ -112,7 +112,7 @@ def _graders(root: Path, tag: str) -> tuple[ModuleType, list[ModuleType]]:
 
 def _failing_tests(tmp_path: Path, tag: str, edits: Edits) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
-    target = tmp_path / "lab" / "addon" / "WowLab" / "Crew.lua"
+    target = tmp_path / "lab" / "addon" / "Battlehoned" / "Crew.lua"
     text = target.read_text(encoding="utf-8")
     for found, replacement in edits:
         assert text.count(found) == 1, "the edit did not apply; Crew.lua moved"

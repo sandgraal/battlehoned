@@ -1,7 +1,7 @@
-# Probe from review of m16/84-left-alone-paths; reproduces `doctor` saying "undo leaves this record as it is" (and offering no command) for a record with no paths but a created folder, which `wowlab undo --expect <id> --yes` does undo and record.
+# Probe from review of m16/84-left-alone-paths; reproduces `doctor` saying "undo leaves this record as it is" (and offering no command) for a record with no paths but a created folder, which `battlehoned undo --expect <id> --yes` does undo and record.
 """For a `rollback_incomplete` record whose `paths` is empty, `doctor`
 (`cli._rollback_unfinished`, `paths == 0`) says the change wrote nothing,
-"undo leaves this record as it is", and offers no command. `wowlab undo`
+"undo leaves this record as it is", and offers no command. `battlehoned undo`
 returns early only when a record has no paths *and* no `created_dirs`
 (`cli.py`, `if not last.paths and not last.created_dirs`). A create into a
 folder the change made, refused at the re-check because another program
@@ -43,7 +43,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, install
+from battlehoned import guard, install
 
 TEMP = re.compile(r"\.wowlab-[0-9a-f]{32}\.tmp")
 LEAVES = "undo leaves this record as it is"
@@ -76,7 +76,7 @@ def _refused_create(root: Path, flavor: Path, rel: str, monkeypatch: pytest.Monk
         pytest.raises(guard.GuardError),
         guard.transaction(discovered, label="constructed: refused create") as tx,
     ):
-        tx.write(rel, b"constructed: wowlab\n")
+        tx.write(rel, b"constructed: battlehoned\n")
     monkeypatch.setattr(os, "fsync", real_fsync)
     if real_fdatasync is not None:
         monkeypatch.setattr(os, "fdatasync", real_fdatasync)

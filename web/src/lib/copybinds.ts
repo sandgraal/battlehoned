@@ -72,7 +72,7 @@ export const SKIP_WORDS: Record<SkipReason, string> = {
   "key-name": "not a key name a proposal can write",
   "theirs-direct": "theirs runs a spell, item, macro or click bound straight to the key, which a proposal cannot bind",
   "not-recorded": "this character's lab-addon record does not list that command",
-  "here-unknown": "this character's record left some bindings out, so wowlab cannot tell that this key is free",
+  "here-unknown": "this character's record left some bindings out, so battlehoned cannot tell that this key is free",
   "here-direct": "here it runs a spell, item, macro or click bound straight to the key, which a copy never changes",
 };
 

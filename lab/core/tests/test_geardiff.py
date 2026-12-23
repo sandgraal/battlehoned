@@ -24,7 +24,7 @@ import pytest
 import test_bnet as recorded
 from test_bnet import no_network, user_data  # noqa: F401  (autouse)
 
-from wowlab_core import bnet, geardiff
+from battlehoned import bnet, geardiff
 
 API = recorded.API
 YOU = bnet.Name("Sandgraal", "Rizzen")

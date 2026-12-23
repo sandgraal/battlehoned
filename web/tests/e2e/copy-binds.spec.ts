@@ -34,7 +34,7 @@ test("picking a character shows the diff and the macro texts, and adds them to t
   await expect(page.getByTestId("change")).toHaveCount(5);
   await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
   await expect(page.getByTestId("command-apply")).toHaveText(
-    "wowlab binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
+    "battlehoned binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
   );
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("proposal-download").click()]);
   const text = readFileSync(await download.path(), "utf8");
@@ -50,5 +50,5 @@ test("picking a character shows the diff and the macro texts, and adds them to t
 test("a character with no synced keys is told what to run", async ({ page }) => {
   await page.route("https://wow.zamimg.com/**", (route) => route.abort());
   await page.goto("/c/constructed-keybinds/keybinds");
-  await expect(page.locator("#copy-from").getByTestId("empty-report")).toContainText("wowlab char binds");
+  await expect(page.locator("#copy-from").getByTestId("empty-report")).toContainText("battlehoned char binds");
 });

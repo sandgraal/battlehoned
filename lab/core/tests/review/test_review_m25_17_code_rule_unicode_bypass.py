@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from wowlab_core import proposal
+from battlehoned import proposal
 
 CHARACTER = proposal.Character(
     name="A-B", binding_commands=frozenset(), spells=frozenset(), frames=frozenset({"OkFrame"})

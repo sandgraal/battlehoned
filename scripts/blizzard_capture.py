@@ -48,7 +48,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import bnet, redact
+from battlehoned import bnet, redact
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "web" / "fixtures" / "blizzard" / "recorded"
@@ -372,7 +372,7 @@ class Recording:
 
 
 def _headers(token: str | None = None, *, basic: str | None = None) -> dict[str, str]:
-    h = {"Accept": "application/json", "User-Agent": "wowlab-blizzard-capture"}
+    h = {"Accept": "application/json", "User-Agent": "battlehoned-blizzard-capture"}
     if token:
         h["Authorization"] = f"Bearer {token}"
     if basic:

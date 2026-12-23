@@ -25,8 +25,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
-from wowlab_core.gamedata import GameData, TableNotPublished
+from battlehoned import cli, install
+from battlehoned.gamedata import GameData, TableNotPublished
 
 WAGO = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 BUILD = "1.60.1.70009"
@@ -56,7 +56,7 @@ class _Source:
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    data_dir = tmp_path / "userdata" / "wowlab"
+    data_dir = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data_dir)
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     empty = tmp_path / "defaults" / "World of Warcraft"

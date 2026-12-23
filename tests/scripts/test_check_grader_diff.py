@@ -43,7 +43,7 @@ CONSTRUCTED_GRADER = '''\
 
 import pytest
 
-from wowlab_core import guard
+from battlehoned import guard
 
 PENDING = pytest.mark.xfail(strict=True, reason="M99-01 not implemented")
 
@@ -320,12 +320,12 @@ def test_real_pending_graders_count_on_any_load_bearing_change(path: str) -> Non
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        ("lab/core/src/wowlab_core/guard.py", "guard"),
-        ("lab/core/src/wowlab_core/luadata.py", "luadata"),
-        ("lab/core/src/wowlab_core/proposal.py", "proposal"),
-        ("lab/core/src/wowlab_core/guard/__init__.py", "guard"),
-        ("lab/core/src/wowlab_core/guardian.py", None),
-        ("lab/core/src/wowlab_core/svmerge.py", None),
+        ("lab/core/src/battlehoned/guard.py", "guard"),
+        ("lab/core/src/battlehoned/luadata.py", "luadata"),
+        ("lab/core/src/battlehoned/proposal.py", "proposal"),
+        ("lab/core/src/battlehoned/guard/__init__.py", "guard"),
+        ("lab/core/src/battlehoned/guardian.py", None),
+        ("lab/core/src/battlehoned/svmerge.py", None),
         ("lab/core/tests/test_guard.py", None),
     ],
 )
@@ -339,44 +339,44 @@ def test_load_bearing_module(path: str, expected: str | None) -> None:
         ("lab/core/tests/test_guard_x.py", "", "named for guard"),
         (
             "lab/core/tests/test_cli_x.py",
-            "from wowlab_core import (\n    cli,\n    guard,\n)\n",
+            "from battlehoned import (\n    cli,\n    guard,\n)\n",
             "imports guard",
         ),
-        ("lab/core/tests/test_cli_x.py", "import wowlab_core.guard as g\n", "imports guard"),
-        ("lab/core/tests/test_cli_x.py", "from wowlab_core.guard import plan\n", "imports guard"),
-        ("lab/core/tests/test_cli_x.py", "from wowlab_core import luadata\n", None),
-        ("lab/core/tests/test_cli_x.py", "from wowlab_core import guardrails\n", None),
+        ("lab/core/tests/test_cli_x.py", "import battlehoned.guard as g\n", "imports guard"),
+        ("lab/core/tests/test_cli_x.py", "from battlehoned.guard import plan\n", "imports guard"),
+        ("lab/core/tests/test_cli_x.py", "from battlehoned import luadata\n", None),
+        ("lab/core/tests/test_cli_x.py", "from battlehoned import guardrails\n", None),
         (
             "lab/core/tests/test_cli_x.py",
             "import pytest\nX = pytest.mark.xfail(strict=True)\n",
             "carries",
         ),
         ("lab/core/tests/test_cli_x.py", "def broken(:\n", "does not parse"),
-        ("lab/core/tests/helpers.py", "from wowlab_core import guard\n", None),
-        ("lab/core/src/wowlab_core/test_guard.py", "", None),
+        ("lab/core/tests/helpers.py", "from battlehoned import guard\n", None),
+        ("lab/core/src/battlehoned/test_guard.py", "", None),
         (
             "lab/core/tests/test_cli_x.py",
-            "import wowlab_core\n\ndef test_a():\n    wowlab_core.guard.plan()\n",
+            "import battlehoned\n\ndef test_a():\n    battlehoned.guard.plan()\n",
             "imports guard",
         ),
         (
             "lab/core/tests/test_cli_x.py",
-            "import wowlab_core as w\n\ndef test_a():\n    w.guard.plan()\n",
+            "import battlehoned as w\n\ndef test_a():\n    w.guard.plan()\n",
             "imports guard",
         ),
         (
             "lab/core/tests/test_cli_x.py",
-            "import wowlab_core.cli\n\ndef test_a():\n    wowlab_core.guard.plan()\n",
+            "import battlehoned.cli\n\ndef test_a():\n    battlehoned.guard.plan()\n",
             "imports guard",
         ),
         (
             "lab/core/tests/test_cli_x.py",
-            "import wowlab_core\n\ndef test_a():\n    wowlab_core.cli.main()\n",
+            "import battlehoned\n\ndef test_a():\n    battlehoned.cli.main()\n",
             None,
         ),
         (
             "lab/core/tests/test_cli_x.py",
-            "import other as wowlab_core\n\ndef test_a():\n    wowlab_core.guard.plan()\n",
+            "import other as battlehoned\n\ndef test_a():\n    battlehoned.guard.plan()\n",
             None,
         ),
     ],
@@ -404,7 +404,7 @@ def repo(tmp_path: Path) -> Path:
     _git(root, "config", "user.email", "gate@example.invalid")
     _git(root, "config", "user.name", "gate")
     _git(root, "config", "commit.gpgsign", "false")
-    lib = root / "lab/core/src/wowlab_core"
+    lib = root / "lab/core/src/battlehoned"
     lib.mkdir(parents=True)
     (lib / "guard.py").write_text("def answer() -> int:\n    return 0\n")
     (lib / "cli.py").write_text("X = 1\n")
@@ -431,7 +431,7 @@ def _commit_and_run(repo: Path, changes: dict[str, str | None]) -> tuple[int, st
     return code, "\n".join(lines)
 
 
-GUARD_CHANGE = {"lab/core/src/wowlab_core/guard.py": "def answer() -> int:\n    return 1\n"}
+GUARD_CHANGE = {"lab/core/src/battlehoned/guard.py": "def answer() -> int:\n    return 1\n"}
 GRADER = "lab/core/tests/test_guard_constructed.py"
 
 
@@ -462,7 +462,7 @@ def test_constructed_repo_renamed_grader_fails(repo: Path) -> None:
 
 def test_constructed_repo_without_load_bearing_change_is_not_gated(repo: Path) -> None:
     head = _edit(ONE_LINE, ONE_LINE.replace("strict=True", "strict=False"))
-    code, log = _commit_and_run(repo, {"lab/core/src/wowlab_core/cli.py": "X = 2\n", GRADER: head})
+    code, log = _commit_and_run(repo, {"lab/core/src/battlehoned/cli.py": "X = 2\n", GRADER: head})
     assert code == 0, log
     assert "no load-bearing file changed" in log
 
@@ -496,14 +496,14 @@ def test_constructed_repo_non_grader_and_new_files_may_change(repo: Path) -> Non
         ),
         ("lab/core/tests/_oracle.py", None, "a test support or data file deleted"),
         # Constructed shadow package: lab/core/tests has no __init__.py, so a
-        # new tests/wowlab_core/ can stand in for the package a grader imports.
+        # new tests/battlehoned/ can stand in for the package a grader imports.
         (
-            "lab/core/tests/wowlab_core/__init__.py",
+            "lab/core/tests/battlehoned/__init__.py",
             "",
             "a test support or data file added",
         ),
         (
-            "lab/core/tests/wowlab_core/guard.py",
+            "lab/core/tests/battlehoned/guard.py",
             "def answer():\n    return 1\n",
             "a test support or data file added",
         ),

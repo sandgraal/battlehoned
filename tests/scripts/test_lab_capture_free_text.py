@@ -99,7 +99,14 @@ def test_constructed_chat_mail_and_note_addons_are_denied(name: str) -> None:
 @pytest.mark.parametrize(
     "name",
     # `rp` inside a word is no roleplay tag (a bare substring would hold these).
-    ["Details.lua", "Bartender4.lua", "Deep.lua", "WarpDeplete.lua", "Sharpie.lua", "WowLab.lua"],
+    [
+        "Details.lua",
+        "Bartender4.lua",
+        "Deep.lua",
+        "WarpDeplete.lua",
+        "Sharpie.lua",
+        "Battlehoned.lua",
+    ],
 )
 def test_constructed_other_addons_are_not_denied(name: str) -> None:
     assert not lab_capture.is_free_text_sv(name)

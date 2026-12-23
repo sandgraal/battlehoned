@@ -30,8 +30,8 @@ from _casc_build import (
     tree_state,
 )
 
-from wowlab_core import casc
-from wowlab_core.install import read_install
+from battlehoned import casc
+from battlehoned.install import read_install
 
 pytestmark = pytest.mark.parser
 
@@ -490,8 +490,8 @@ def test_a_build_key_that_is_not_hex_names_no_path_constructed(tmp_path: Path, k
 
 
 _RULE = (
-    ". wowlab reads the build of the one Active row and does not pick between rows "
-    "(`wowlab install show` lists them)."
+    ". battlehoned reads the build of the one Active row and does not pick between rows "
+    "(`battlehoned install show` lists them)."
 )
 
 
@@ -522,7 +522,7 @@ _RULE = (
 def test_a_product_without_exactly_one_active_row_is_refused_constructed(
     tmp_path: Path, rows: list[tuple[str, str]], count: int, saw: str
 ) -> None:
-    """The refusal says what it saw and that wowlab does not pick."""
+    """The refusal says what it saw and that battlehoned does not pick."""
     root, _ = make_install(tmp_path, rows=rows)
     with pytest.raises(casc.BuildRowError) as caught:
         casc.open_storage(read_install(root), FLAVOR)
@@ -532,18 +532,16 @@ def test_a_product_without_exactly_one_active_row_is_refused_constructed(
 
 LEFTOVER = (
     f"the folder '{FLAVOR}' is left over from a game version no longer installed: this "
-    f"install's .build.info has no row for its product '{PRODUCT}' (`wowlab install show` "
+    f"install's .build.info has no row for its product '{PRODUCT}' (`battlehoned install show` "
     "lists the versions that are)."
 )
-UNREADABLE = (
-    ".build.info lists no game version wowlab can read (`wowlab install show` shows what it holds)."
-)
+UNREADABLE = ".build.info lists no game version battlehoned can read (`battlehoned install show` shows what it holds)."
 
 
 def test_a_product_with_no_row_is_a_leftover_folder_constructed(tmp_path: Path) -> None:
     """Another product has a row and the flavor's does not (M15-15): the
     folder is left over; the refusal says so first and names
-    `wowlab install show`, and does not speak of picking between rows."""
+    `battlehoned install show`, and does not speak of picking between rows."""
     root, _ = make_install(tmp_path, rows=[("1", "wow_other_product")])
     with pytest.raises(casc.BuildRowError) as caught:
         casc.open_storage(read_install(root), FLAVOR)
@@ -571,7 +569,7 @@ def test_a_build_info_listing_no_product_is_not_called_a_leftover_constructed(
     tmp_path: Path, rows: list[tuple[str, str]] | None, edit: Callable[[Path], object] | None
 ) -> None:
     """No product listed at all (M15-15 review): nothing says the folder is
-    left over, only that the file lists nothing wowlab can read."""
+    left over, only that the file lists nothing battlehoned can read."""
     root, _ = make_install(tmp_path, rows=rows)
     if edit is not None:
         edit(root)

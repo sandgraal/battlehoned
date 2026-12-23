@@ -23,7 +23,7 @@ import platformdirs.windows
 import pytest
 from _user_dirs import WINDOWS_OVERRIDES, redirect_user_dirs
 
-from wowlab_core import snapshot
+from battlehoned import names, snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNNER_LOCAL = "C:\\Users\\runneradmin\\AppData\\Local"
@@ -41,7 +41,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _root_conftest() -> object:
     spec = importlib.util.spec_from_file_location(
-        "wowlab_root_conftest_m18_14", ROOT / "conftest.py"
+        "battlehoned_root_conftest_m18_14", ROOT / "conftest.py"
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -135,7 +135,7 @@ def test_the_shared_home_keeps_the_store_in_tmp_path_on_windows_constructed(
     """The stand-in `home` (`redirect_user_dirs` on a tmp_path folder) moves
     the Windows store into tmp_path."""
     data = snapshot.user_data_dir()
-    assert data == home / "localappdata" / "wowlab" / "wowlab"
+    assert data == home / "localappdata" / "battlehoned" / "battlehoned"
     assert tmp_path in data.parents
     leaks = _root_conftest().user_store_leaks(  # type: ignore[attr-defined]
         os.environ, tmp_path, data, windows=True
@@ -161,3 +161,41 @@ def test_the_check_names_a_posix_store_outside_tmp_path_constructed(tmp_path: Pa
         environ, tmp_path, tmp_path.parent / "elsewhere", windows=False
     )
     assert len(leaks) == 1 and "outside tmp_path" in leaks[0]
+
+
+def test_the_check_watches_the_new_folder_and_the_old_one_constructed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M30-14: the folder of before the rename is still a real folder on a
+    player's computer, and the one-time move writes beside it, so a test that
+    reaches either is caught."""
+    conftest = _root_conftest()
+    both = conftest.USER_FOLDER_NAMES  # type: ignore[attr-defined]
+    assert set(both) == {names.USER_FOLDER, names.OLD_USER_FOLDER}
+    environ = {"HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path)}
+    for escaping in both:
+
+        def answer(app: str, out: str = escaping) -> Path:
+            return (tmp_path.parent / "real" if app == out else tmp_path) / app
+
+        monkeypatch.setattr(platformdirs, "user_data_path", answer)
+        leaks = [
+            leak
+            for folder in conftest._user_data_dirs()  # type: ignore[attr-defined]
+            for leak in conftest.user_store_leaks(  # type: ignore[attr-defined]
+                environ, tmp_path, folder, windows=False
+            )
+        ]
+        assert len(leaks) == 1 and escaping in leaks[0], leaks
+
+
+def test_the_stand_in_takes_both_folders_constructed(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """With no test asking for it, both names are answered from inside
+    pytest's own folder (`_user_dirs.wrap_user_folders`)."""
+    base = tmp_path_factory.getbasetemp().resolve()
+    for app in (names.USER_FOLDER, names.OLD_USER_FOLDER):
+        for kind in ("data", "config", "cache", "state", "log"):
+            answer = Path(getattr(platformdirs, f"user_{kind}_path")(app)).resolve()
+            assert base in answer.parents, answer

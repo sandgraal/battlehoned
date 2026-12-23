@@ -9,7 +9,7 @@ files have it. `explain` of a path that matches nothing exits 1.
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`
 with its flavor folder named as its provenance row says (`_classic_beta_`),
-as `test_cli.py` does. `WOWLAB_WOW_ROOT` points at the copy, the user data
+as `test_cli.py` does. `BATTLEHONED_WOW_ROOT` points at the copy, the user data
 directory is redirected into `tmp_path`, and `psutil.process_iter` is an
 empty table. Nothing reads or writes a real install.
 
@@ -30,7 +30,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, install, layout
+from battlehoned import cli, filemap, install, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -47,8 +47,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -199,7 +199,9 @@ def test_filemap_named_needs_a_spelled_out_last_segment() -> None:
         "character-wtf-config",
     ]
     # `*.lua` names no file: a bare name never matches it.
-    assert fm.named(["WowLab.lua"]) == ()
+    assert fm.named(["Syndicator.lua"]) == ()
+    # The addon's file of before its rename has a row by its name (M30-14).
+    assert [e.id for e in fm.named(["WowLab.lua"])] == ["lab-addon-old-savedvariables"]
     assert fm.named([]) == ()
     # The parts before the name match the pattern's segments in place.
     assert [e.id for e in fm.named(["WTF", "Config.wtf"])] == ["config-wtf"]
@@ -207,13 +209,13 @@ def test_filemap_named_needs_a_spelled_out_last_segment() -> None:
 
 
 def test_filemap_named_finds_the_gate_temp_row_by_its_name_constructed() -> None:
-    """M16-98: `<wowlab-temp>` matches only the write gate's temp-file names,
+    """M16-98: `<battlehoned-temp>` matches only the write gate's temp-file names,
     so a bare name of that shape finds its row, and nothing else does. With
-    a folder in front, the `**` in `WTF/**/<wowlab-temp>` stops the match,
+    a folder in front, the `**` in `WTF/**/<battlehoned-temp>` stops the match,
     as for every `**` pattern."""
     fm = filemap.load()
     temp = ".wowlab-0123456789abcdef0123456789abcdef.tmp"  # constructed
-    assert [e.id for e in fm.named([temp])] == ["wowlab-temp"]
+    assert [e.id for e in fm.named([temp])] == ["battlehoned-temp"]
     assert fm.named([".wowlab-0123.tmp"]) == ()
     assert fm.named([temp.upper()]) == ()
     assert fm.named(["WTF", temp]) == ()
@@ -290,5 +292,5 @@ def test_sv_dump_says_when_account_and_character_are_not_used(root: Path) -> Non
 def test_sv_dump_of_a_name_nothing_has_exits_1_constructed(root: Path) -> None:
     result = run("sv", "dump", "NoSuchAddon-constructed", code=1)
     assert "no SavedVariables file 'NoSuchAddon-constructed'" in result.stderr
-    assert "wowlab sv list" in result.stderr
+    assert "battlehoned sv list" in result.stderr
     assert "Errno" not in result.stderr

@@ -281,7 +281,7 @@ export function TalentPlanner({
             Spend at least one point, fix anything listed above, and give the plan a name.
           </p>
         )}
-        <p className="small muted">It is saved in wowlab&apos;s own folder on your computer, never in the game.</p>
+        <p className="small muted">It is saved in battlehoned&apos;s own folder on your computer, never in the game.</p>
       </Panel>
     </>
   );

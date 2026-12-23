@@ -1,6 +1,6 @@
 """`scripts/lab_capture.py` numbers invented player GUIDs per capture (M25-29).
 
-Before M25-29 a lab-addon file (`WowLabCharDB`, `WowLabCrewDB`) numbered the
+Before M25-29 a lab-addon file (`BattlehonedCharDB`, `BattlehonedCrewDB`) numbered the
 other players' GUIDs it held from `Player-9998-00000001` on its own, so two
 files of one run could each give `...00000001` to a different player, and a
 combat log pseudonymised in the same run could give it to a third. The M24
@@ -38,7 +38,7 @@ def _book(*guids: str) -> bytes:
         for n, guid in enumerate(guids)
         for line in (f'["Invented{n}-Fakerealm"] = {{', f'["guid"] = "{guid}",', "},")
     ]
-    return _lua("WowLabCrewDB = {", '["players"] = {', *players, "},", "}")
+    return _lua("BattlehonedCrewDB = {", '["players"] = {', *players, "},", "}")
 
 
 @pytest.fixture

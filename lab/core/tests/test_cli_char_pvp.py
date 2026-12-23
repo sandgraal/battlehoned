@@ -1,4 +1,4 @@
-"""`wowlab char pvp` (M25-39): one character's PvP record for the Codex.
+"""`battlehoned char pvp` (M25-39): one character's PvP record for the Codex.
 
 CONSTRUCTED INPUT for the crew data, every byte: the crew book from
 `parser/_crew_build.py` with its four invented keys, synced into a crew
@@ -34,7 +34,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewdb, snapshot, worldpvp
+from battlehoned import cli, crewdb, snapshot, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

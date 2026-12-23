@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wowlab_core import labaddon, macrocheck, wtfconfig
+from battlehoned import labaddon, macrocheck, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 SCHEMA_3 = (

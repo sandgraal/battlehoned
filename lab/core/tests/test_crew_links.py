@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import links
+from battlehoned import links
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -230,7 +230,7 @@ def test_crew_show_says_once_behind_notes_that_nothing_is_requested_constructed(
     plain = env.run("crew", "show", KEY_A).stdout
     assert "requests nothing" not in plain
     noted = env.run("crew", "show", KEY_A, "--notes").stdout
-    assert noted.count("wowlab itself requests nothing from those sites") == 1
+    assert noted.count("battlehoned itself requests nothing from those sites") == 1
     assert _json(env, "crew", "show", KEY_A)["notes"][-1].startswith("The profile links are")
 
 

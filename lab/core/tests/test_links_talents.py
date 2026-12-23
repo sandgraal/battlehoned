@@ -14,7 +14,7 @@ from importlib import resources
 
 import pytest
 
-from wowlab_core import links
+from battlehoned import links
 
 FOREVER = "1.60.1.70888"  # a launch client's version (the macos-70888 fixture's)
 SITES = links.load_link_sites()
@@ -22,7 +22,7 @@ WARLOCK, UNDEAD, GOBLIN = 9, 5, 9  # ChrClasses and ChrRaces ids (tests may name
 
 
 def _shipped() -> str:
-    return resources.files("wowlab_core").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
+    return resources.files("battlehoned").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
 
 
 def _url(made: links.Link | links.NoLink) -> str:
@@ -100,7 +100,7 @@ def test_the_longest_code_the_site_takes_is_built() -> None:
 
 def test_another_game_version_gets_no_link() -> None:
     why = _why(links.talents(WARLOCK, UNDEAD, "022", version="11.0.2.56000"))
-    assert "no pages wowlab knows" in why
+    assert "no pages battlehoned knows" in why
 
 
 @pytest.mark.parametrize(

@@ -80,7 +80,7 @@ export interface WorkbenchProps {
 const words = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The page's event by which a panel outside the workbench adds to its changes (M27-14). */
-const ADD_EVENT = "wowlab:add-changes";
+const ADD_EVENT = "battlehoned:add-changes";
 
 /** A button that puts `changes` into "Your changes". */
 export function AddToChanges({ changes, label, testId }: { changes: Change[]; label: string; testId: string }) {
@@ -1206,8 +1206,8 @@ function ChangesPanel({
       <p className="muted small">
         Nothing changes the game until you apply it. Each edit is a line below; together they make one proposal. Apply on
         my PC has your computer apply it as soon as the game is closed, without asking again; or download the file and
-        apply it with wowlab, which asks first. Either way wowlab checks it against your character, takes a snapshot, and{" "}
-        <code>wowlab undo</code> puts every file back.
+        apply it with battlehoned, which asks first. Either way battlehoned checks it against your character, takes a snapshot, and{" "}
+        <code>battlehoned undo</code> puts every file back.
       </p>
       {changes.length === 0 ? (
         <p data-testid="changes-none">No changes yet: bind, unbind or swap a key, edit a macro, or add a coach&apos;s fix.</p>
@@ -1265,7 +1265,7 @@ function ChangesPanel({
             </>
           ) : (
             <p className="small warn" data-testid="commands-none">
-              The reports name this character in a way a command cannot carry: apply the file with wowlab binds coach
+              The reports name this character in a way a command cannot carry: apply the file with battlehoned binds coach
               --apply and pick the character with --character.
             </p>
           )}

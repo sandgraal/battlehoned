@@ -31,8 +31,8 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
 )
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, keptroot
-from wowlab_core.cli import _cmd_companion
+from battlehoned import cli, install, keptroot
+from battlehoned.cli import _cmd_companion
 
 NOTE = "not there any more"
 

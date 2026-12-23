@@ -23,8 +23,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 from _blp_build import blp_file
 
-from wowlab_core import blp, compositor
-from wowlab_core.renderplan import (
+from battlehoned import blp, compositor
+from battlehoned.renderplan import (
     BodyModel,
     GeosetPlan,
     LookAsOf,

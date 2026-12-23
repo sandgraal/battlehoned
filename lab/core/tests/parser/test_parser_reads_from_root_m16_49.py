@@ -111,8 +111,8 @@ from typing import Any, NamedTuple
 
 import pytest
 
-from wowlab_core import luadata, snapshot, wtfconfig
-from wowlab_core.snapshot import UnsafeReadError
+from battlehoned import luadata, snapshot, wtfconfig
+from battlehoned.snapshot import UnsafeReadError
 
 pytestmark = pytest.mark.parser
 

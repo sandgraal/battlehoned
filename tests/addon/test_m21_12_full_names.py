@@ -55,13 +55,13 @@ def _flow(path: Path) -> g._Flow:
 GATE = "if not crewOn ( ) then return end if crewBlocked ( ) then return end"
 READ_REGION = (
     f"function readRegion ( ) {GATE} "
-    "if WowLabCrewDB . region ~= nil then return end "
+    "if BattlehonedCrewDB . region ~= nil then return end "
     'if type ( GetCurrentRegionName ) ~= "function" then return end '
     "local region = GetCurrentRegionName ( ) "
     "if secret ( region ) then addSkipped ( ) end "
     'if not secret ( region ) and type ( region ) == "string" and region ~= "" then '
-    "WowLabCrewDB . region = ns . String ( region ) "
-    'if type ( time ) == "function" then WowLabCrewDB . region_at = ns . Number ( time ( ) ) end '
+    "BattlehonedCrewDB . region = ns . String ( region ) "
+    'if type ( time ) == "function" then BattlehonedCrewDB . region_at = ns . Number ( time ( ) ) end '
     "end end"
 )
 RESOLVE_NAMES = (
@@ -70,7 +70,7 @@ RESOLVE_NAMES = (
     'if type ( time ) == "function" then now = ns . Number ( time ( ) ) end local '
     "seen , fresh , again , older , olderAt = { } , { } , { } , { } , { } local "
     "olderRoom = MAX_RESOLVES - backlogAsked for key , entry in pairs ( "
-    'WowLabCrewDB . players ) do local guid = nil if type ( entry ) == "table" and '
+    'BattlehonedCrewDB . players ) do local guid = nil if type ( entry ) == "table" and '
     "entry . resolved_name == nil then guid = ns . String ( entry . guid ) end if "
     'guid ~= nil and string . find ( guid , "^Player%-" ) ~= nil then local asked = '
     "resolveTried [ guid ] local due = asked == nil if asked ~= nil and "
@@ -92,7 +92,7 @@ RESOLVE_NAMES = (
     ". String ( again [ i ] ) kinds [ # queue ] = 2 end for i = 1 , # older do "
     "queue [ # queue + 1 ] = ns . String ( older [ i ] ) kinds [ # queue ] = 3 end "
     "local passRoom = MAX_RESOLVES for i = 1 , # queue do local entry = "
-    "WowLabCrewDB . players [ queue [ i ] ] local kind = kinds [ i ] local guid = "
+    "BattlehonedCrewDB . players [ queue [ i ] ] local kind = kinds [ i ] local guid = "
     'nil if type ( entry ) == "table" then guid = ns . String ( entry . guid ) end '
     "if guid ~= nil and ( kind == 1 or passRoom > 0 ) then if kind ~= 1 then "
     "passRoom = passRoom - 1 end if kind == 3 then backlogAsked = backlogAsked + 1 "
@@ -178,12 +178,12 @@ def pin_problems(crew: Path = CREW) -> list[str]:
     seen = re.findall(r"(?<![\w.])resolveSeen(?: \[ [^]]* \])? = (?!=)", text)
     if len(seen) != 3:
         problems.append("Crew.lua: resolveSeen is written other than where met")
-    if "WowLabCrewDB . resolve" in text:
+    if "BattlehonedCrewDB . resolve" in text:
         problems.append("Crew.lua: the session state is stored in the book")
     # The region and the name fields are stored only by the pinned two.
     for stored, owner, count in (
-        ("WowLabCrewDB . region", "readRegion", 1),
-        ("WowLabCrewDB . region_at", "readRegion", 1),
+        ("BattlehonedCrewDB . region", "readRegion", 1),
+        ("BattlehonedCrewDB . region_at", "readRegion", 1),
         ("entry . resolved_name", "resolveNames", 1),
         ("entry . resolved_realm", "resolveNames", 1),
         ("entry . resolved_eighth", "resolveNames", 1),
@@ -269,12 +269,12 @@ EDITS: dict[str, tuple[str, str]] = {
         "",
     ),
     "region: asked every pass": (
-        "    if WowLabCrewDB.region ~= nil then\n        return\n    end\n",
+        "    if BattlehonedCrewDB.region ~= nil then\n        return\n    end\n",
         "",
     ),
     "migration: a schema 2 book left at 2": (
-        "    if WowLabCrewDB.schema ~= 1 and WowLabCrewDB.schema ~= 2 and WowLabCrewDB.schema ~= 3 then\n",
-        "    if WowLabCrewDB.schema ~= 1 and WowLabCrewDB.schema ~= 3 then\n",
+        "    if BattlehonedCrewDB.schema ~= 1 and BattlehonedCrewDB.schema ~= 2 and BattlehonedCrewDB.schema ~= 3 then\n",
+        "    if BattlehonedCrewDB.schema ~= 1 and BattlehonedCrewDB.schema ~= 3 then\n",
     ),
 }
 
@@ -337,7 +337,7 @@ class Session:
 
 @dataclass
 class Book:
-    """WowLabCrewDB as the functions touch it."""
+    """BattlehonedCrewDB as the functions touch it."""
 
     on: bool = True
     region: Any = None

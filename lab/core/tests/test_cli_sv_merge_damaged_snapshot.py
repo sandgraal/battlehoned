@@ -36,9 +36,9 @@ from test_cli import (
 )
 from test_cli_snap_rm import _player_copy_problems
 
-import wowlab_core
-from wowlab_core import cli, snapshot
-from wowlab_core.cli import _cmd_snap, _cmd_sv
+import battlehoned
+from battlehoned import cli, snapshot
+from battlehoned.cli import _cmd_snap, _cmd_sv
 
 KEY_A = "Inventeda-Fakerealm"  # constructed name-realm-shaped keys
 KEY_B = "Inventedb-Fakerealm"
@@ -119,8 +119,8 @@ def _quotes_nothing(result: Any) -> None:
 
 def _unreadable(sid: str) -> str:
     return (
-        f"snapshot {sid} is damaged: its record in wowlab's snapshot folder cannot be read. "
-        f"`wowlab snap rm {sid} --break-undo` removes it."
+        f"snapshot {sid} is damaged: its record in battlehoned's snapshot folder cannot be read. "
+        f"`battlehoned snap rm {sid} --break-undo` removes it."
     )
 
 
@@ -170,8 +170,8 @@ def test_merge_with_a_damaged_base_quotes_nothing(root: Path, user_data: Path, h
 def test_the_sentence_is_written_once() -> None:
     # One function says it, shared by the snap commands and sv merge.
     assert _cmd_sv._damaged_words is _cmd_snap._damaged_words is cli._damaged_words
-    src = Path(wowlab_core.__file__).parent
-    phrase = "is damaged: its record in wowlab's snapshot folder cannot be read."
+    src = Path(battlehoned.__file__).parent
+    phrase = "is damaged: its record in battlehoned's snapshot folder cannot be read."
     holders = [
         p.relative_to(src).as_posix()
         for p in sorted(src.rglob("*.py"))

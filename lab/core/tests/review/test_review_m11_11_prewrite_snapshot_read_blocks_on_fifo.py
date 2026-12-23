@@ -40,7 +40,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 
 def _load_base() -> types.ModuleType:

@@ -1,4 +1,4 @@
-"""`wowlab binds coach`: its inputs and defaults (M16-36, docs/LAB_PLAN.md §16.2).
+"""`battlehoned binds coach`: its inputs and defaults (M16-36, docs/LAB_PLAN.md §16.2).
 
 Four things the coach settles before any finding: the bindings it cannot
 see, which combat log is read (by the caster name that matches the
@@ -50,7 +50,7 @@ from test_cli_binds_coach import (
     user_dirs,
 )
 
-from wowlab_core import bindscoach, cli, combatlog, labaddon, layout
+from battlehoned import bindscoach, cli, combatlog, labaddon, layout
 
 __all__ = ["flavor", "record", "root", "user_dirs"]  # the fixtures, used by name
 

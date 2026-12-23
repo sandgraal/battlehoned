@@ -161,12 +161,12 @@ describe("a proposal file", () => {
       renderToStaticMarkup(<ProposalResult read={read} fileName="swap.toml" spec={SPEC} setup={setup} />);
     expect(html(ON)).toContain('data-testid="apply-on-pc"');
     expect(html({ kind: "off" })).not.toContain('data-testid="apply-on-pc"');
-    expect(html({ kind: "off" })).toContain("wowlab binds coach --apply swap.toml --character 1/Sandgraal-Rizzen");
+    expect(html({ kind: "off" })).toContain("battlehoned binds coach --apply swap.toml --character 1/Sandgraal-Rizzen");
   });
 
   it("names the command by what changes, and never reads a file name as an option", () => {
     expect(applyWords([{ op: "macro add", scope: "account", name: "A", body: "" }], "-x.toml", null)).toEqual([
-      "wowlab",
+      "battlehoned",
       "macros",
       "fix",
       "--apply",
@@ -184,7 +184,7 @@ describe("the synced reports", () => {
   });
 
   it("only links to WoWSims' own origin, which the local tool names", () => {
-    const toml = readFileSync(new URL("../../../lab/core/src/wowlab_core/link_sites.toml", import.meta.url), "utf8");
+    const toml = readFileSync(new URL("../../../lab/core/src/battlehoned/link_sites.toml", import.meta.url), "utf8");
     expect(toml).toContain(`[sites.wowsims]\nname = "WoWSims"\norigin = "${WOWSIMS_ORIGIN}"`);
     expect(wowsimsUrl(simExport.body.link.url)).toBe(simExport.body.link.url);
     for (const bad of ["javascript:alert(1)", "http://www.wowsims.com/", "https://www.wowsims.com.evil.test/", null]) {

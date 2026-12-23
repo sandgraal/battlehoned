@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import Link from "next/link";
 
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -89,7 +89,7 @@ export function ItemHistory({ items, asked }: { items: ReportItem[]; asked: Item
             <strong>{visible(asked.item)}</strong> is not among your synced prices, which hold the items that moved
             suddenly. To see any other item, on your computer:
           </p>
-          <LocalCommand words={[...WOWLAB, "market", "history", "--", asked.item]} label="Item history" />
+          <LocalCommand words={[...BATTLEHONED, "market", "history", "--", asked.item]} label="Item history" />
         </div>
       ) : null}
       {found.map((f, i) => (

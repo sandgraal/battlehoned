@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
+from battlehoned import cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 SCHEMA_3 = (

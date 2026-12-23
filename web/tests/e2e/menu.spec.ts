@@ -201,10 +201,10 @@ test("Keybinds & macros and Matches send a visitor with a character to its pages
 
 test("signed out, the home page leads with the three and says what needs the app", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("gear compares");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("See how your character is doing");
   const leads = page.getByTestId("home-leads").locator("li");
   await expect(leads).toHaveCount(3);
-  await expect(leads.nth(0)).toContainText("Gear");
+  await expect(leads.nth(0)).toContainText("gear compares");
   await expect(leads.nth(1)).toContainText("Keys and macros");
   await expect(leads.nth(2)).toContainText("Backups");
   await expect(page.getByTestId("home-needs")).toHaveCount(3);

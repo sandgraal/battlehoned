@@ -1,7 +1,7 @@
-"""Tests for `wowlab_core.syncpacket`, the sync packet's models (M26-05).
+"""Tests for `battlehoned.syncpacket`, the sync packet's models (M26-05).
 
 Every packet here is constructed (the test ids say so): the packet is
-wowlab's own format, built by wowlab from what its readers found, so there is
+battlehoned's own format, built by battlehoned from what its readers found, so there is
 no external capture to grade it against. The names are made up.
 """
 
@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import syncpacket
-from wowlab_core.syncpacket import (
+from battlehoned import syncpacket
+from battlehoned.syncpacket import (
     CharacterRef,
     CharacterSnapshot,
     MatchSummary,

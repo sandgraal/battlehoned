@@ -149,10 +149,10 @@ describe("local commands", () => {
 
   it("start with the local tool, and put a name after --", () => {
     expect(localCommand("addons", "update", "--all")).toEqual({
-      command: "wowlab addons update --all",
-      powershell: "wowlab addons update --all",
+      command: "battlehoned addons update --all",
+      powershell: "battlehoned addons update --all",
     });
-    expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("wowlab addons pin --flavor=_x_ -- -y");
+    expect(localCommand("addons", "pin", "--flavor=_x_", "--", "-y").command).toBe("battlehoned addons pin --flavor=_x_ -- -y");
   });
 
   it("refuse to offer a command that holds a control or formatting character", () => {
@@ -163,7 +163,7 @@ describe("local commands", () => {
       expect(copySafe(made.command)).toBe(true);
     }
     expect(localCommand("addons", "updates", "--", "A\u001b[201~").command).toBe(
-      "wowlab addons updates -- 'A⟨U+001B⟩[201~'",
+      "battlehoned addons updates -- 'A⟨U+001B⟩[201~'",
     );
   });
 
@@ -237,15 +237,15 @@ describe("the table", () => {
   it("offers the update, a pin, on or off per character, and a stamped backup, each as a command", () => {
     const commands = row(view, "Questie").actions.map((a) => a.command);
     expect(commands).toEqual([
-      "wowlab addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
-      "wowlab addons update --flavor=_forever_ -- Questie",
-      "wowlab addons pin --flavor=_forever_ -- Questie",
-      "wowlab profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-forever-Questie-20261214-090807",
-      "wowlab profile list",
+      "battlehoned addons disable --character=1/Sandgraal-Rizzen --flavor=_forever_ -- Questie",
+      "battlehoned addons update --flavor=_forever_ -- Questie",
+      "battlehoned addons pin --flavor=_forever_ -- Questie",
+      "battlehoned profile save --subtree=Interface/AddOns/Questie --flavor=_forever_ -- addon-forever-Questie-20261214-090807",
+      "battlehoned profile list",
     ]);
     expect(row(view, "Questie").actions.every((a) => a.refused === undefined)).toBe(true);
     expect(row(view, "Baganator").actions.map((a) => a.command)).toContain(
-      "wowlab addons updates --flavor=_forever_ -- Baganator",
+      "battlehoned addons updates --flavor=_forever_ -- Baganator",
     );
   });
 
@@ -265,7 +265,7 @@ describe("the table", () => {
       { path: "WTF/Account/A/SavedVariables/Other.lua", addon: "Other" },
     ]);
     expect(both?.command).toBe(
-      "wowlab profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-x-Pawn-20261214-090807",
+      "battlehoned profile save --subtree=Interface/AddOns/Pawn --subtree=WTF/Account/A/SavedVariables/Pawn.lua --flavor=_x_ -- addon-x-Pawn-20261214-090807",
     );
     const held = saved([{ path: "WTF/Account/<ACCOUNT>/SavedVariables/Pawn.lua", addon: "pawn" }]);
     expect(held?.command).not.toContain("<ACCOUNT>");
@@ -279,11 +279,11 @@ describe("the table", () => {
 
   it("has the commands for every addon", () => {
     expect(view.toolbar.map((a) => a.command)).toEqual([
-      "wowlab addons update --all --flavor=_forever_",
-      "wowlab addons updates --all --flavor=_forever_",
-      "wowlab addons scan --flavor=_forever_",
-      "wowlab profile save --preset=addons --flavor=_forever_ -- addons-forever-20261214-090807",
-      "wowlab profile list",
+      "battlehoned addons update --all --flavor=_forever_",
+      "battlehoned addons updates --all --flavor=_forever_",
+      "battlehoned addons scan --flavor=_forever_",
+      "battlehoned profile save --preset=addons --flavor=_forever_ -- addons-forever-20261214-090807",
+      "battlehoned profile list",
     ]);
   });
 
@@ -291,12 +291,12 @@ describe("the table", () => {
     expect(view.scanSaid).toMatch(/^Scanned: 4 addons, 4 with flags\. Calls were not checked/);
   });
 
-  it("gives the lab-addon no backup or update", () => {
+  it.each(["Battlehoned", "WowLab", "wowlab"])("gives the lab-addon (%s) no backup or update", (name) => {
     const lab = flavorView({
       ...empty("_x_"),
       check: {
         flavor_folder: "_x_",
-        check: { client_interface: 1, addons: [{ name: "WowLab", path: "Interface/AddOns/WowLab" }] },
+        check: { client_interface: 1, addons: [{ name, path: `Interface/AddOns/${name}` }] },
       },
     });
     expect(lab.rows?.[0]?.lab).toBe(true);
@@ -330,7 +330,7 @@ describe("the table", () => {
       expect(a.refused).toBe(REFUSED_UNSAFE);
       expect(copySafe(a.command)).toBe(true);
     }
-    expect(dash?.actions.map((a) => a.command)).toContain("wowlab addons updates --flavor=_x_ -- -y");
+    expect(dash?.actions.map((a) => a.command)).toContain("battlehoned addons updates --flavor=_x_ -- -y");
     expect(JSON.stringify(hostile)).not.toMatch(/\\u001b|\\u0015/);
   });
 });
@@ -343,7 +343,7 @@ describe("checkChips", () => {
         { name: "X", selection: "single", counted_tocs: ["X.toc"], tocs: [{ file: "X.toc", interface_status: "none" }] },
         null,
       )[0]?.title,
-    ).toBe("wowlab cannot work out this game's interface version");
+    ).toBe("battlehoned cannot work out this game's interface version");
   });
 });
 
@@ -381,18 +381,18 @@ describe("issues", () => {
 
   it("offer the out-of-date setting and the orphans' removal as commands", () => {
     expect(group("late")?.fixes[0]?.command).toBe(
-      "wowlab cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
+      "battlehoned cvar set --flavor=_classic_beta_ -- checkAddonVersion 0",
     );
     expect(group("late")?.items[0]?.text).toBe(
       "lists interface 120100, made for another game version; this game is 16001.",
     );
     expect(group("needs")?.items[0]?.text).toBe("needs DBM-Core, which is not installed.");
     expect(group("needs")?.items[0]?.fix?.command).toBe(
-      "wowlab addons install --repo=OWNER/NAME --flavor=_classic_beta_ -- DBM-Core",
+      "battlehoned addons install --repo=OWNER/NAME --flavor=_classic_beta_ -- DBM-Core",
     );
-    expect(group("orphans")?.fixes[0]?.command).toBe("wowlab sv remove-orphans --flavor=_classic_beta_");
+    expect(group("orphans")?.fixes[0]?.command).toBe("battlehoned sv remove-orphans --flavor=_classic_beta_");
     const fixes = group("orphans")?.items.flatMap((i) => (i.fix ? [i.fix.command] : []));
-    expect(fixes).toContain("wowlab sv remove-orphans --addon=DBM-Party-Vanilla --flavor=_classic_beta_");
+    expect(fixes).toContain("battlehoned sv remove-orphans --addon=DBM-Party-Vanilla --flavor=_classic_beta_");
     // One removal per addon, however many files it left.
     expect(new Set(fixes).size).toBe(fixes?.length);
   });
@@ -407,7 +407,7 @@ describe("issues", () => {
     const missing = flavorView({ ...empty("_x_"), check: forever.check }).missing;
     expect(missing.map((m) => m.kind)).toContain("sv list --orphans");
     expect(missing.find((m) => m.kind === "addons updates")?.command).toBe(
-      "wowlab addons updates --all --flavor=_x_ --json",
+      "battlehoned addons updates --all --flavor=_x_ --json",
     );
   });
 });
@@ -419,8 +419,8 @@ describe("updates", () => {
     if (!questie) throw new Error("no Questie check");
     const view = updateView(questie, "_forever_");
     expect(view.actions.map((a) => a.command)).toEqual([
-      "wowlab addons update --flavor=_forever_ -- Questie",
-      "wowlab addons pin --flavor=_forever_ -- Questie",
+      "battlehoned addons update --flavor=_forever_ -- Questie",
+      "battlehoned addons pin --flavor=_forever_ -- Questie",
     ]);
     expect(view.available).toBe(true);
     expect(view.latest).toEqual({
@@ -469,7 +469,7 @@ describe("errors, resource use and crashes", () => {
     ]);
     expect(view.groups[0]?.errors[0]).toMatchObject({ count: 5, where: "WeakAuras.lua:123" });
     expect(view.groups[0]?.errors[0]?.stack).toContain("[C]: ?");
-    expect(view.groups[1]?.errors[0]?.seen).toContain("cut to WowLab's limit");
+    expect(view.groups[1]?.errors[0]?.seen).toContain("cut to Battlehoned's limit");
   });
 
   it("rank the heaviest addons with their share for the bar", () => {

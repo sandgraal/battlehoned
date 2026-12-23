@@ -47,7 +47,7 @@ export function AddonsView({
           <p>
             A button queues the change: the companion makes it when it is running and the game is closed, taking a
             snapshot first. Each change also comes as the exact command to copy into a terminal there; it shows its
-            plan first, and <code>wowlab undo</code> reverses it. Pick the shell you paste into: the commands are
+            plan first, and <code>battlehoned undo</code> reverses it. Pick the shell you paste into: the commands are
             quoted for it.
           </p>
           <ShellSwitch />

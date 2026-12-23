@@ -1,4 +1,4 @@
-"""The first run of `wowlab doctor` (M13-04, docs/LAB_PLAN.md §15.2, ADR-0031).
+"""The first run of `battlehoned doctor` (M13-04, docs/LAB_PLAN.md §15.2, ADR-0031).
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`
 by `test_cli`'s `root` fixture; the user data directory (the snapshot store)
@@ -40,8 +40,8 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import cli, firstrun, install, snapshot
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli, firstrun, install, snapshot
+from battlehoned.snapshot import SnapshotStore
 
 SECOND = "_constructed_"  # a second flavor folder (constructed)
 SECRET = b"outside the install: never captured\n"
@@ -123,21 +123,21 @@ def test_a_first_run_on_the_fixture_install_ends_with_a_verified_snapshot_and_th
     lines = _lines(out)
 
     # The trust model comes first, before the report and its request.
-    assert lines[0].startswith("First run: wowlab has no snapshot of this install yet.")
+    assert lines[0].startswith("First run: battlehoned has no snapshot of this install yet.")
     trust = out[: out.index("Install:")]
     assert "It reads your install and writes nothing there" in trust
     assert "reading one makes the service download it" in trust
     assert "asks first (unless you pass --yes)" in trust
     assert "wago.tools, a community-run public site of game data" in trust
-    assert "takes a snapshot before it writes, so `wowlab undo` can put things back" in trust
+    assert "takes a snapshot before it writes, so `battlehoned undo` can put things back" in trust
     assert "never runs code from your files" in trust
-    # M26-11 reworded the disclosure head: only an opted-in `wowlab sync` uploads.
-    assert "Only `wowlab sync` uploads, and only what you opted into:" in trust
+    # M26-11 reworded the disclosure head: only an opted-in `battlehoned sync` uploads.
+    assert "Only `battlehoned sync` uploads, and only what you opted into:" in trust
     assert "Nothing is uploaded" not in trust
     assert "downloads the public list of game versions from wago.tools" in trust
     assert "Without `--check-builds`, `doctor` makes no network request." in trust
     assert "--offline" not in out
-    assert f"Snapshots are kept in wowlab's own store, {SnapshotStore().path}" in trust
+    assert f"Snapshots are kept in battlehoned's own store, {SnapshotStore().path}" in trust
 
     # The size and estimate come before the snapshot.
     scan_at = out.index(
@@ -151,7 +151,7 @@ def test_a_first_run_on_the_fixture_install_ends_with_a_verified_snapshot_and_th
     assert manifest.flavor_folder == FLAVOR
     assert manifest.client_running is False
     assert f"Snapshot {manifest.id} (first run):" in out
-    assert "Verified the store (wowlab snap verify): " in out
+    assert "Verified the store (battlehoned snap verify): " in out
     assert "  all sound" in out
     assert lines[-1].startswith("To undo: this run changed nothing in your install.")
     # The captured install has no Fonts folder, so the line names only what was there.
@@ -160,14 +160,16 @@ def test_a_first_run_on_the_fixture_install_ends_with_a_verified_snapshot_and_th
         "(SavedVariables as of your last logout or /reload)." in lines[-1]
     )
     assert "Fonts" not in lines[-1]
-    assert f"`wowlab snap restore {manifest.id} --dry-run` shows what restoring it" in lines[-1]
+    assert (
+        f"`battlehoned snap restore {manifest.id} --dry-run` shows what restoring it" in lines[-1]
+    )
     assert (
         "A restore writes back the files it holds that changed since (client-written backups "
         "such as .lua.bak are skipped unless named with --paths); it does not remove files "
         "added since. It asks first (unless you pass --yes)."
     ) in lines[-1]
     assert "removes anything added" not in lines[-1]
-    assert "`wowlab undo`" in lines[-1]
+    assert "`battlehoned undo`" in lines[-1]
 
     assert _state(root) == before, "the install is only read (L1)"
     assert SnapshotStore().verify().ok
@@ -237,7 +239,7 @@ def test_the_verify_line_counts_in_words(root: Path) -> None:
     report = SnapshotStore().verify()
     assert report.manifests_checked == 1
     assert (
-        f"Verified the store (wowlab snap verify): {report.objects_checked:,} objects and "
+        f"Verified the store (battlehoned snap verify): {report.objects_checked:,} objects and "
         "1 manifest checked."
     ) in out
     assert "(s)" not in out[out.index("Verified the store") :].splitlines()[0]
@@ -307,7 +309,9 @@ def test_without_a_terminal_it_offers_but_does_not_ask(
 ) -> None:
     _never_ask(monkeypatch)
     lines = _lines(ok("doctor").stdout)
-    assert "To take a first snapshot: wowlab doctor --yes (or wowlab snap create)." in lines
+    assert (
+        "To take a first snapshot: battlehoned doctor --yes (or battlehoned snap create)." in lines
+    )
     assert lines[-1] == firstrun.undo_line(None)
     assert _manifests() == ()
 
@@ -320,13 +324,13 @@ def test_interactive_first_run_asks_before_the_snapshot(
     result = ok("doctor", input=answer)
     assert (
         f"Take a first snapshot of {FLAVOR} (wow_classic_beta, 1.60.1.69913) into "
-        "wowlab's store (about"
+        "battlehoned's store (about"
     ) in result.stderr
     assert len(_manifests()) == (1 if taken else 0)
     last = _lines(result.stdout)[-1]
     if taken:
         assert "Verified the store" in result.stdout
-        assert f"`wowlab snap restore {_manifests()[0].id} --dry-run`" in last
+        assert f"`battlehoned snap restore {_manifests()[0].id} --dry-run`" in last
     else:
         assert "No snapshot was taken." in result.stdout
         assert last == firstrun.undo_line(None)
@@ -397,10 +401,10 @@ def test_no_install_says_how_to_point_at_one(
     # With no install, the verdict comes first and the first-run text after
     # the report (M16-13; before, the intro opened the output).
     assert out.startswith("Install: no install found at the default locations")
-    assert out.index("Problems:") < out.index("First run: wowlab has no snapshot")
-    assert 'wowlab doctor --root "<that folder>"' in out
-    assert 'export WOWLAB_WOW_ROOT="<that folder>"' in out
-    assert '$env:WOWLAB_WOW_ROOT = "<that folder>"' in out
+    assert out.index("Problems:") < out.index("First run: battlehoned has no snapshot")
+    assert 'battlehoned doctor --root "<that folder>"' in out
+    assert 'export BATTLEHONED_WOW_ROOT="<that folder>"' in out
+    assert '$env:BATTLEHONED_WOW_ROOT = "<that folder>"' in out
     assert "the folder that holds .build.info" in out
     assert _lines(out)[-1] == firstrun.undo_line(None)
     first = _first(_report("--offline", code=1))
@@ -415,7 +419,7 @@ def test_a_root_that_is_not_an_install_says_how_to_point_at_one(
     result = run("doctor", "--offline", "--root", str(tmp_path / "empty"))
     assert result.exit_code == 1
     assert "is not a WoW install" in result.stdout
-    assert 'wowlab doctor --root "<that folder>"' in result.stdout
+    assert 'battlehoned doctor --root "<that folder>"' in result.stdout
 
 
 def test_a_bad_flavor_fails_before_any_request(root: Path, replayed: list[httpx.Request]) -> None:
@@ -503,7 +507,7 @@ def test_a_synced_wtf_is_reported_and_never_refused_constructed(
     shutil.rmtree(SnapshotStore().path)  # a first run again, for the text
     text = ok("doctor", "--yes").stdout
     assert f"WTF looks synced by {service}: " in text
-    assert "wowlab still reads and snapshots it" in text
+    assert "battlehoned still reads and snapshots it" in text
     assert text.index("looks synced") < text.index("Taking a snapshot")
     assert _lines(text)[-1].startswith("To undo:")
     assert moved.exists()
@@ -536,14 +540,14 @@ def test_sync_conflict_copies_are_listed_constructed(root: Path, flavor: Path) -
     ]
     out = ok("doctor").stdout
     assert "2 conflict copies left by a sync service (snapshotted like any other file; " in out
-    assert "wowlab does not merge them)" in out
+    assert "battlehoned does not merge them)" in out
 
 
 def test_one_conflict_copy_is_said_in_the_singular_constructed(root: Path, flavor: Path) -> None:
     (flavor / "WTF" / "Config.sync-conflict-20261014-120000-ABCDEFG.wtf").write_bytes(b"y\n")
     out = ok("doctor").stdout
     assert "  1 conflict copy left by a sync service (snapshotted like any other file; " in out
-    assert "wowlab does not merge it)" in out
+    assert "battlehoned does not merge it)" in out
 
 
 @pytest.mark.parametrize(
@@ -655,7 +659,7 @@ def test_wtf_itself_a_link_is_said_plainly_constructed(
     assert f"    WTF -> {elsewhere} (symlink)" in out
     assert "WTF itself is a link, so the settings and SavedVariables behind it are not" in out
     assert (
-        f"WTF is a link into a folder Dropbox appears to sync ({elsewhere}). wowlab does "
+        f"WTF is a link into a folder Dropbox appears to sync ({elsewhere}). battlehoned does "
         "not read through links, so your settings and SavedVariables are not in this "
         "snapshot; back up the folder it points to yourself."
     ) in out
@@ -782,7 +786,7 @@ def test_two_flavors_interactively_the_player_chooses_constructed(
     assert "Take a first snapshot" not in result.stderr, "choosing is the answer"
     if picked is not None:
         other = SECOND if picked == FLAVOR else FLAVOR
-        line = f"{other} has no snapshot yet: wowlab snap create --flavor {other}"
+        line = f"{other} has no snapshot yet: battlehoned snap create --flavor {other}"
         assert line in result.stdout
         assert result.stdout.index(line) < result.stdout.index("To undo:")
 
@@ -813,7 +817,7 @@ def test_two_flavors_with_the_game_running_say_so_and_ask_again_constructed(
     assert "Snapshot which flavor?" in result.stderr
     assert (
         f"Take a first snapshot of {FLAVOR} (wow_classic_beta, 1.60.1.69913) into "
-        "wowlab's store anyway"
+        "battlehoned's store anyway"
     ) in result.stderr
     assert len(_manifests()) == (1 if taken else 0)
     if taken:
@@ -825,7 +829,7 @@ def test_two_flavors_without_a_terminal_say_how_to_choose_constructed(
 ) -> None:
     _second_flavor(root, flavor)
     out = ok("doctor").stdout
-    assert "To take a first snapshot, choose a flavor: wowlab doctor --yes --flavor" in out
+    assert "To take a first snapshot, choose a flavor: battlehoned doctor --yes --flavor" in out
     assert _manifests() == ()
 
 
@@ -843,7 +847,7 @@ def test_a_running_game_is_said_plainly_and_the_snapshot_behaves_as_snap_create_
     (taken,) = _manifests()
     assert taken.client_running is True
     created = ok("snap", "create")
-    assert "wowlab could not confirm the client was closed" in created.stderr
+    assert "battlehoned could not confirm the client was closed" in created.stderr
     later = [m for m in _manifests() if m.id != taken.id]
     assert [m.client_running for m in later] == [True]
     assert later[0].subtrees == taken.subtrees, "the same subtrees as snap create"
@@ -856,7 +860,7 @@ def test_a_client_that_cannot_be_checked_is_said_plainly_constructed(
     first = _first(_report("--yes"))
     assert first.client_running is None
     out_lines = firstrun._client_lines(None)
-    assert out_lines[0].startswith("wowlab cannot tell whether the game is running.")
+    assert out_lines[0].startswith("battlehoned cannot tell whether the game is running.")
 
 
 @needs_symlinks

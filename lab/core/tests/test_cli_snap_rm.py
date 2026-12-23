@@ -1,7 +1,7 @@
-"""`wowlab snap rm` (M19-09; docs/LAB_PLAN.md §6.9 as amended 2026-11-19,
+"""`battlehoned snap rm` (M19-09; docs/LAB_PLAN.md §6.9 as amended 2026-11-19,
 §20.3, §20.8 decision 9; ADR-0036 term 5; ADR-0037).
 
-The command removes snapshot manifests from wowlab's own store, under the
+The command removes snapshot manifests from battlehoned's own store, under the
 store lock, after a plan and a confirmation; `snap gc` then drops the
 objects nothing refers to. It refuses a snapshot a journal record needs
 unless `--break-undo` is given, and `undo` of such a record then refuses
@@ -46,8 +46,8 @@ from test_cli import (
 from test_cli_player_copy import Install as PlayerCopyInstall
 from test_cli_player_copy import hits
 
-from wowlab_core import cli, guard, snapshot
-from wowlab_core.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
+from battlehoned import cli, guard, snapshot
+from battlehoned.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
 
 TRUE_ON = b'"show_tooltips_on_shift"] = false'
 TRUE_OFF = b'"show_tooltips_on_shift"] = true'
@@ -112,10 +112,12 @@ def test_plan_then_confirm_removes_the_manifest_and_the_rest_verifies(
     declined = run("snap", "rm", a.id, input="n\n")
     assert declined.exit_code == 1
     plan = declined.stdout
-    assert f"Remove 1 snapshot(s) from wowlab's snapshot folder ({user_data / 'store'}):" in plan
+    assert (
+        f"Remove 1 snapshot(s) from battlehoned's snapshot folder ({user_data / 'store'}):" in plan
+    )
     assert a.id in plan and b.id not in plan
     assert 'label: "a"' in plan
-    assert "`wowlab snap gc`" in plan
+    assert "`battlehoned snap gc`" in plan
     assert "Remove them?" in declined.stderr
     assert _manifest_file(user_data, a.id).is_file(), "a no removes nothing"
 
@@ -201,7 +203,7 @@ def test_a_snapshot_a_journal_record_needs_is_refused_without_break_undo(
         assert result.exit_code == 1, extra
         text = " ".join(result.stderr.split())
         assert (
-            f'{pre} is the copy wowlab took just before your change "{record.label}" '
+            f'{pre} is the copy battlehoned took just before your change "{record.label}" '
             f"({record.created_at}). Removing it means the files can no longer be put back "
             "as they were before that change, so nothing was removed. Add --break-undo to "
             "remove it anyway." in text
@@ -224,8 +226,8 @@ def test_break_undo_on_the_most_recent_change_says_undo_ends_and_undo_refuses_wi
     dry = ok("snap", "rm", pre, "--break-undo", "--dry-run").stdout
     plan = " ".join(dry.split())
     assert (
-        "It is the copy wowlab took just before your most recent change "
-        f'{record.id} ("{record.label}", {record.created_at}): `wowlab undo` will no longer '
+        "It is the copy battlehoned took just before your most recent change "
+        f'{record.id} ("{record.label}", {record.created_at}): `battlehoned undo` will no longer '
         "be able to reverse it." in plan
     )
     assert "not affected" not in plan
@@ -254,7 +256,7 @@ def test_break_undo_on_the_most_recent_change_says_undo_ends_and_undo_refuses_wi
 _HOLD = (
     "import sys\n"
     "from pathlib import Path\n"
-    "from wowlab_core import guard\n"
+    "from battlehoned import guard\n"
     "with guard.store_lock(Path(sys.argv[1])):\n"
     "    print('held', flush=True)\n"
     "    sys.stdin.read()\n"
@@ -265,7 +267,7 @@ def test_a_store_locked_by_another_process_is_refused(
     root: Path, flavor: Path, user_data: Path, tmp_path: Path
 ) -> None:
     a, _, _ = _three(flavor)
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BATTLEHONED_")}
     child = subprocess.Popen(
         [sys.executable, "-c", _HOLD, str(user_data / "store")],
         stdin=subprocess.PIPE,
@@ -407,7 +409,7 @@ def test_an_imported_snapshot_loses_its_import_record(root: Path, tmp_path: Path
 def test_break_undo_on_an_older_change_leaves_undo_working(
     root: Path, flavor: Path, user_data: Path
 ) -> None:
-    """The review's probe (M19-09, round 1): `wowlab undo` only ever reverses
+    """The review's probe (M19-09, round 1): `battlehoned undo` only ever reverses
     the most recent change, so removing an older change's snapshot leaves it
     working; the plan says so, and that `snap restore` from it ends."""
     a, b, _ = _three(flavor)
@@ -420,9 +422,9 @@ def test_break_undo_on_an_older_change_leaves_undo_working(
     dry = ok("snap", "rm", older.snapshot_id, "--break-undo", "--dry-run").stdout
     plan = " ".join(dry.split())
     assert (
-        f"It is the copy wowlab took just before your change {older.id} "
-        f'("{older.label}", {older.created_at}). `wowlab undo` only ever reverses your most '
-        "recent change, so it is not affected; `wowlab snap restore` from this snapshot will "
+        f"It is the copy battlehoned took just before your change {older.id} "
+        f'("{older.label}", {older.created_at}). `battlehoned undo` only ever reverses your most '
+        "recent change, so it is not affected; `battlehoned snap restore` from this snapshot will "
         "no longer be possible." in plan
     )
     assert "will no longer be able to reverse it" not in plan
@@ -453,7 +455,7 @@ def test_a_damaged_snapshot_is_refused_in_player_words_constructed(
         assert result.exit_code == 1, ref
         text = " ".join(result.stderr.split())
         assert "is damaged" in text and "nothing was removed" in text
-        assert "`wowlab snap verify` names it." in text
+        assert "`battlehoned snap verify` names it." in text
         for raw in ("validation", "pydantic", "Manifest", "json_invalid", "line 1"):
             assert raw not in text, (raw, text)
         assert _player_copy_problems(root, result.stderr) == []

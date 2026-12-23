@@ -15,7 +15,7 @@ import time
 
 import pytest
 
-from wowlab_core import desiredstate
+from battlehoned import desiredstate
 
 _HEAD = (
     'format = "wowlab-desired-state"\nversion = 1\nflavor = "f"\naccount = "a"\ncharacter = "r/c"\n'
@@ -72,7 +72,7 @@ def test_a_multi_line_string_with_a_stray_quote_cannot_hide_a_long_key_construct
     start = time.process_time()
     with pytest.raises(
         desiredstate.StateFileError,
-        match=r"uses a multi-line string, which wowlab's files never hold \(line 6\)",
+        match=r"uses a multi-line string, which battlehoned's files never hold \(line 6\)",
     ):
         desiredstate.from_toml(text)
     assert time.process_time() - start < 1.0

@@ -18,8 +18,8 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core.db2lake import Cell, Lake, attach_alias
-from wowlab_core.gamedata import GameData, TableNotPublished
+from battlehoned.db2lake import Cell, Lake, attach_alias
+from battlehoned.gamedata import GameData, TableNotPublished
 
 pytestmark = pytest.mark.parser
 

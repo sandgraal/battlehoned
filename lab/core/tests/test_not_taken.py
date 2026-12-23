@@ -23,8 +23,8 @@ import pytest
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
-from wowlab_core import cli, doctorredact, gaps, install, redact, snapshot
-from wowlab_core.install import NotTaken, discover, read_install
+from battlehoned import cli, doctorredact, gaps, install, redact, snapshot
+from battlehoned.install import NotTaken, discover, read_install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -32,7 +32,7 @@ FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name 
 LINKED = "_retail_"  # constructed: a link beside it
 EMPTY = "_empty_"  # constructed: a folder with no .flavor.info
 VERDICT_LINK = (
-    "no file-map row; a link, or inside one; wowlab never follows it or writes "
+    "no file-map row; a link, or inside one; battlehoned never follows it or writes "
     "through it, and a restore does not put it back"
 )
 
@@ -48,7 +48,7 @@ def userdata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -205,7 +205,7 @@ def test_a_flavor_lookup_of_a_linked_folder_says_it_is_a_link(tmp_path: Path) ->
     result = _run("sv", "list", "--root", str(root), "--flavor", LINKED, code=2)
 
     assert result.stderr == (
-        f"wowlab: {LINKED!r} in {root}: {_link_note(target)}; "
+        f"battlehoned: {LINKED!r} in {root}: {_link_note(target)}; "
         f"{install.NOT_TAKEN_LINK}; flavors found: {FLAVOR}\n"
     )
     assert "no flavor folder" not in result.stderr
@@ -217,7 +217,7 @@ def test_a_flavor_lookup_of_a_linked_folder_says_it_is_a_link(tmp_path: Path) ->
     (root2 / EMPTY).mkdir()
     empty = _run("sv", "list", "--root", str(root2), "--flavor", EMPTY, code=2)
     assert empty.stderr == (
-        f"wowlab: {EMPTY!r} in {root2}: {gaps.NOT_A_FLAVOR}; flavors found: {FLAVOR}\n"
+        f"battlehoned: {EMPTY!r} in {root2}: {gaps.NOT_A_FLAVOR}; flavors found: {FLAVOR}\n"
     )
     # A name that is nowhere is still "no flavor folder".
     absent = _run("sv", "list", "--root", str(root), "--flavor", "_absent_", code=2)
@@ -233,7 +233,7 @@ def test_no_flavor_folders_names_what_was_not_taken(
     result = _run(*command, "--root", str(root), code=1)
 
     assert result.stderr == (
-        f"wowlab: {root} has no flavor folder wowlab can read (a real folder named _..._ "
+        f"battlehoned: {root} has no flavor folder battlehoned can read (a real folder named _..._ "
         "holding a regular .flavor.info); "
         f"not taken: {EMPTY} (no regular .flavor.info file), "
         f"{LINKED} (link to {target}, not followed); {install.NOT_TAKEN_LINK}\n"
@@ -303,7 +303,7 @@ def test_with_nothing_not_taken_the_old_opening_stays(tmp_path: Path) -> None:
     doctor = _run("doctor", "--offline", "--root", str(root), code=1)
 
     assert refused.stderr == (
-        f"wowlab: {root} has no flavor folders (a folder named _..._ holding .flavor.info)\n"
+        f"battlehoned: {root} has no flavor folders (a folder named _..._ holding .flavor.info)\n"
     )
     assert f"{root} has no flavor folders, so there is nothing to snapshot yet.\n" in doctor.stdout
 

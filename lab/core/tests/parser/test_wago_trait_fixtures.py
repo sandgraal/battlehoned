@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 WAGO = FIXTURES / "wago"

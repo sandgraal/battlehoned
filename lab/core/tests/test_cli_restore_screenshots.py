@@ -1,4 +1,4 @@
-"""`wowlab snap restore` of a snapshot taken with `--screenshots` (M13-30).
+"""`battlehoned snap restore` of a snapshot taken with `--screenshots` (M13-30).
 
 `snap create --screenshots` also captures `Screenshots/`, whose file-map row
 (`screenshots`) has Edit `n/a`: the write gate never writes there. A whole
@@ -47,8 +47,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, profiles
-from wowlab_core.snapshot import (
+from battlehoned import cli, guard, profiles
+from battlehoned.snapshot import (
     Entry,
     Manifest,
     SnapshotStore,
@@ -120,7 +120,7 @@ def test_whole_restore_of_a_screenshots_snapshot_restores_the_rest_constructed(
     text = _plain(ok("snap", "restore", a.id, "--dry-run").stdout)
     assert "3 change(s)" in text
     assert (
-        '  Not restored: 2 screenshot(s) wowlab never writes (file-map Edit "n/a"; --paths '
+        '  Not restored: 2 screenshot(s) battlehoned never writes (file-map Edit "n/a"; --paths '
         f"cannot restore them either). They stay in snapshot {a.id}; 2 differ from or are "
         "missing on disk:"
     ) in text
@@ -149,7 +149,7 @@ def test_whole_restore_text_restores_and_names_the_screenshots_constructed(
     a = _screenshots_snapshot(flavor)
     _later_session(flavor)
     out = _plain(ok("snap", "restore", a.id, "--yes").stdout)
-    assert "Not restored: 2 screenshot(s) wowlab never writes" in out
+    assert "Not restored: 2 screenshot(s) battlehoned never writes" in out
     assert "Restored 3 file(s)." in out
     assert (flavor / FONT).read_bytes() == FONT_BYTES
 
@@ -196,7 +196,10 @@ def test_whole_restore_with_only_screenshots_changed_writes_nothing_constructed(
     assert "0 change(s)" in out
     assert "Not restored: 2 screenshot(s)" in out
     assert f"They stay in snapshot {a.id}; 1 differs from or is missing on disk:" in out
-    assert "Nothing to restore but the screenshots wowlab never writes; nothing was changed." in out
+    assert (
+        "Nothing to restore but the screenshots battlehoned never writes; nothing was changed."
+        in out
+    )
     assert guard.history() == ()
     report = _json(cli.RestoreReport, "snap", "restore", a.id, "--yes")
     assert report.plan == [] and not report.applied and len(report.not_restored) == 2
@@ -240,7 +243,7 @@ def test_only_skipped_files_and_screenshots_changed_says_both_constructed(
     (flavor / SHOT_A).write_bytes(LATER_JPEG)
     out = _plain(ok("snap", "restore", a.id, "--yes").stdout)
     assert (
-        "Nothing to restore but the skipped files and the screenshots wowlab never writes; "
+        "Nothing to restore but the skipped files and the screenshots battlehoned never writes; "
         "nothing was changed."
     ) in out
     (flavor / SHOT_A).write_bytes(JPEG)
@@ -279,7 +282,7 @@ def test_screenshots_behind_a_link_are_not_read_and_counted_apart_constructed(
     text = _plain(ok("snap", "restore", a.id, "--dry-run").stdout)
     assert (
         f"They stay in snapshot {a.id}; 2 not read (each is reached through Screenshots/, "
-        "which is now a link, and wowlab does not read through links):"
+        "which is now a link, and battlehoned does not read through links):"
     ) in text
     assert f"    {SHOT_A}  [behind_link]" in text
     assert "differ" not in text
@@ -302,10 +305,10 @@ def test_one_changed_and_one_unread_are_both_counted_constructed(root: Path, fla
     )
     assert lines[0].endswith(
         "They stay in snapshot S1; 1 differs from or is missing on disk; 1 not read "
-        "(it is reached through Screenshots/, which is now a link, and wowlab does not read "
+        "(it is reached through Screenshots/, which is now a link, and battlehoned does not read "
         "through links):"
     )
-    assert lines[0].startswith("  Not restored: 3 screenshot(s) wowlab never writes")
+    assert lines[0].startswith("  Not restored: 3 screenshot(s) battlehoned never writes")
     assert lines[1:] == [f"    {SHOT_A}  [missing]", f"    {SHOT_B}  [behind_link]"]
 
 
@@ -374,11 +377,11 @@ def test_restore_naming_a_screenshot_is_refused_by_the_gate_constructed(
     assert result.exit_code == 3, (result.stdout, result.stderr)
     lines = _plain(result.stderr).splitlines()
     assert lines[-2] == (
-        f"wowlab: refused by the write gate: {SHOT_A!r} is outside the allowlist "
+        f"battlehoned: refused by the write gate: {SHOT_A!r} is outside the allowlist "
         "(WTF/, Interface/, Fonts/)"
     )
     assert lines[-1] == (
-        f'wowlab never writes Screenshots/ (file-map Edit "n/a"); the file stays in '
+        f'battlehoned never writes Screenshots/ (file-map Edit "n/a"); the file stays in '
         f"snapshot {a.id}."
     )
     assert (flavor / SHOT_A).read_bytes() == LATER_JPEG
@@ -394,7 +397,7 @@ def test_restore_naming_a_screenshot_with_others_is_refused_whole_constructed(
     result = run("snap", "restore", a.id, "--paths", FONT, "--paths", SHOT_A, "--dry-run")
     assert result.exit_code == 3, (result.stdout, result.stderr)
     assert "is outside the allowlist" in _plain(result.stderr)
-    assert "wowlab never writes Screenshots/" in _plain(result.stderr)
+    assert "battlehoned never writes Screenshots/" in _plain(result.stderr)
     assert (flavor / FONT).read_bytes() == font_now
 
 

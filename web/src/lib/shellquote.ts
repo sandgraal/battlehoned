@@ -1,5 +1,5 @@
 /**
- * Quoting a local `wowlab` command for the shell the player pastes it into
+ * Quoting a local `battlehoned` command for the shell the player pastes it into
  * (M26-19). Every page that offers a command to copy builds it here, in two
  * forms: one for a POSIX shell (macOS, Linux: bash, zsh) and one for
  * PowerShell (Windows PowerShell 5.1 and PowerShell 7).
@@ -33,7 +33,7 @@
  * - a dash word holding `.` or `:`: Windows PowerShell 5.1 splits a bare
  *   `-foo.bar` into two arguments before a native program sees it;
  * - `--` itself: a bare `--` is PowerShell's own end-of-parameters token.
- *   Quoted, `'--'` is an ordinary argument in every version, so `wowlab`
+ *   Quoted, `'--'` is an ordinary argument in every version, so `battlehoned`
  *   always receives the `--`;
  * - the dash characters U+2013, U+2014 and U+2015, which PowerShell reads as
  *   `-` when they start a bare word, and the non-ASCII spaces it splits on.

@@ -1,6 +1,6 @@
-"""`wowlab_core.sync` on its own (M26-07): packets, scopes, the transport and the answers.
+"""`battlehoned.sync` on its own (M26-07): packets, scopes, the transport and the answers.
 
-Everything is **constructed**: the packets are wowlab's own format, and the
+Everything is **constructed**: the packets are battlehoned's own format, and the
 site's answers are written here in PostgREST's shapes (no Supabase project
 to record from; ADR-0012). Nothing reaches the network: `httpsget.fetch` is
 replaced where the transport is graded, and every socket is refused.
@@ -19,7 +19,7 @@ import platformdirs
 import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 
-from wowlab_core import httpsget, sync, syncpacket
+from battlehoned import httpsget, sync, syncpacket
 
 ME = syncpacket.CharacterRef(name="Constructed", realm="Realm", region="eu")
 SITE = sync.Site(
@@ -200,7 +200,7 @@ def test_a_version_1_state_is_read_as_the_current_logins_or_dropped_constructed(
 ) -> None:
     """A state written before sent items were kept per site (version 1, one
     flat `sent`) is the current login's when there is one, else dropped."""
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "battlehoned")
     if logged_in:
         sync.save_device(TOKEN)
     item = match(1)

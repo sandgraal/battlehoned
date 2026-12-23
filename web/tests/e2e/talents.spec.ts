@@ -27,7 +27,7 @@ test("the tree is drawn, edited, compared and turned into a command", async ({ p
   await expect(page.getByTestId("talent-differences").locator("tbody tr")).toHaveCount(1);
 
   await page.getByTestId("talent-name").fill("my-plan");
-  await expect(page.getByTestId("local-command-text")).toContainText("wowlab talents save --tree=1116");
+  await expect(page.getByTestId("local-command-text")).toContainText("battlehoned talents save --tree=1116");
   await expect(page.getByTestId("local-command-text")).toContainText("-- my-plan");
   // The demo has no signed-in player, so nothing can be queued.
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);

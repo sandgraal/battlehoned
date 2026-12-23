@@ -1,5 +1,5 @@
-# Probe from review of m20/19-auto-combat-log; reproduces `/wowlab combatlog off` typed in a fight leaving `fighting` stuck (readBack must set `fighting = inCombatNow()` on resume), so a later `on` checks nothing; since M30-08 the observable is a log that is off in a raid group not turning on in a dungeon
-"""M20-19 fix round 2, as changed by M30-08: `/wowlab combatlog on` asks for
+# Probe from review of m20/19-auto-combat-log; reproduces `/battlehoned combatlog off` typed in a fight leaving `fighting` stuck (readBack must set `fighting = inCombatNow()` on resume), so a later `on` checks nothing; since M30-08 the observable is a log that is off in a raid group not turning on in a dungeon
+"""M20-19 fix round 2, as changed by M30-08: `/battlehoned combatlog on` asks for
 a check at once (Core.lua's `wake`, out of combat), and `readBack` sets
 `waiting` and `fighting = inCombatNow()` on resume. While paused, `gather`
 returns before `run`, so PLAYER_REGEN_ENABLED never clears `fighting`.
@@ -52,13 +52,13 @@ def test_on_in_a_dungeon_turns_its_own_log_off(in_fight: bool) -> None:
     assert s.c.log is False
     if in_fight:
         s.fire("PLAYER_REGEN_DISABLED")
-        s.command_switch(False)  # /wowlab combatlog off, in the fight
+        s.command_switch(False)  # /battlehoned combatlog off, in the fight
         s.fire("PLAYER_REGEN_ENABLED")
     else:
-        s.command_switch(False)  # /wowlab combatlog off
+        s.command_switch(False)  # /battlehoned combatlog off
     s.c.instance = True  # a loading screen into a dungeon, paused
     s.fire("PLAYER_ENTERING_WORLD")
     s.advance(m.FIRST_DELAY + 5)
     assert s.c.log is False  # paused: left as it is
-    s.command_switch(True)  # /wowlab combatlog on, out of combat
+    s.command_switch(True)  # /battlehoned combatlog on, out of combat
     assert s.c.log is True, "`on` out of combat checked nothing: `fighting` stayed set"

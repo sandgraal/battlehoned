@@ -35,7 +35,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install, snapshot
+from battlehoned import cli, guard, install, snapshot
 
 ALLOWED_ADDED = "Fonts/PROBE_ADDED.TTF"  # positive control: under an allowlist root
 OUTSIDE_ADDED = "ProbeAddedSince/new.log"  # added under a subtree outside the roots

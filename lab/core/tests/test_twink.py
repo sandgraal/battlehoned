@@ -1,4 +1,4 @@
-"""`wowlab_core.twink` (M22-06): the configuration, the table reader and the
+"""`battlehoned.twink` (M22-06): the configuration, the table reader and the
 scoring rules, on the recorded tables of 1.60.1.70888 (`fixtures/wago/`,
 the same recordings `test_cli_char_twink.py` serves).
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import gear, links, twink
+from battlehoned import gear, links, twink
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 BUILD = "1.60.1.70888"
@@ -122,15 +122,15 @@ def test_a_user_file_is_read_and_named_when_damaged_constructed(
 ) -> None:
     import platformdirs
 
-    config_dir = tmp_path / "config" / "wowlab"
+    config_dir = tmp_path / "config" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config_dir)
     assert twink.load_config().source == "default"
     config_dir.mkdir(parents=True)
-    (config_dir / "twink.toml").write_text("[brackets]\ncaps = [39]\n", encoding="utf-8")
+    (config_dir / "upgrades.toml").write_text("[brackets]\ncaps = [39]\n", encoding="utf-8")
     loaded = twink.load_config()
     assert loaded.source == "user" and loaded.config.brackets == [39]
-    (config_dir / "twink.toml").write_bytes(b"\xff\xfe")
-    with pytest.raises(twink.TwinkConfigError, match=r"twink\.toml"):
+    (config_dir / "upgrades.toml").write_bytes(b"\xff\xfe")
+    with pytest.raises(twink.TwinkConfigError, match=r"upgrades\.toml"):
         twink.load_config()
 
 
@@ -247,9 +247,9 @@ def test_the_links(config: twink.TwinkConfig, monkeypatch: pytest.MonkeyPatch) -
         None,
     )
     link, why = twink.planner_link(config, "WARLOCK", 70, 29, version=VERSION)
-    assert link is None and why == "twink.toml has no planner word for race id 70"
+    assert link is None and why == "upgrades.toml has no planner word for race id 70"
     link, why = twink.planner_link(config, "DEATHKNIGHT", 5, 29, version=VERSION)
-    assert link is None and why == "twink.toml has no planner word for the class DEATHKNIGHT"
+    assert link is None and why == "upgrades.toml has no planner word for the class DEATHKNIGHT"
     link, why = twink.planner_link(config, "WARLOCK", None, 29, version=VERSION)
     assert link is None and why is not None and "the record has no race" in why
 
@@ -263,7 +263,10 @@ def test_the_planner_address_is_the_link_builders(config: twink.TwinkConfig) -> 
     assert isinstance(made, links.Link) and (link, why) == (made.url, None)
     assert link is not None and link.startswith(links.origins()["forevertwinking"] + "/")
     link, why = twink.planner_link(config, "WARLOCK", 5, 29, version="9.9.9.1")
-    assert link is None and why == "ForeverTwinking has no pages wowlab knows for this game version"
+    assert (
+        link is None
+        and why == "ForeverTwinking has no pages battlehoned knows for this game version"
+    )
 
 
 @pytest.mark.parametrize(
@@ -373,7 +376,7 @@ def _panel(
         weights_name=None,
         weights_source="default",
         version=VERSION,
-        config_file="~/config/wowlab/twink.toml",
+        config_file="~/config/battlehoned/upgrades.toml",
     )
 
 
@@ -451,9 +454,9 @@ def test_the_notes_count_and_name_the_user_file_constructed(
     test_ring = _item(900005, name="Ring of Critical Testing", **ring)
     panel = _panel(_with(tables, test_ring), config, "WARLOCK", 29)
     assert panel.by_name_left_out >= 1
-    assert panel.config_file == "~/config/wowlab/twink.toml"
+    assert panel.config_file == "~/config/battlehoned/upgrades.toml"
     joined = " ".join(panel.notes)
-    assert "put the values to change in ~/config/wowlab/twink.toml" in joined
+    assert "put the values to change in ~/config/battlehoned/upgrades.toml" in joined
     assert "named as a test, placeholder or retired item" in joined
     one = " ".join(twink._notes(tables, 29, 29, twink._LeftOut(1, 1, 1), 5, None))
     assert "1 item that needs standing" in one and "was left out" in one

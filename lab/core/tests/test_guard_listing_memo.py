@@ -46,7 +46,7 @@ What the graders hold the code to
   key. Reading the key before and after, and keeping the listing only when
   both agree, also satisfies this.
 - The memo lasts one transaction: a second transaction's first lookup lists
-  the directory again (`wowlab ui` is one long-running process).
+  the directory again (`battlehoned ui` is one long-running process).
 - A listing error is not cached: when listing a directory fails once
   (injected), that lookup raises a `GuardError` naming the path and carrying
   the injected error as a cause, and the next lookup in the same directory
@@ -57,7 +57,7 @@ What the graders hold the code to
 How a listing is observed (the seam)
 ------------------------------------
 A directory listing is a call of `os.listdir` or `os.scandir` (what
-`pathlib.Path.iterdir`, `os.walk` and `wowlab_core.longpath` call), by path
+`pathlib.Path.iterdir`, `os.walk` and `battlehoned.longpath` call), by path
 or by descriptor, looked up at call time. For the length of a test both are
 wrapped; a call is attributed to a directory by its real path (an
 extended-length `\\\\?\\` prefix is dropped; a descriptor is resolved
@@ -765,7 +765,7 @@ def test_constructed_a_change_right_after_the_listing_is_not_stored_under_the_ne
 def test_constructed_the_memo_lasts_one_transaction(
     guard: Any, tmp_path: Path, flavor: Flavor, idle: None, dry_run: bool
 ) -> None:
-    """The memo is per transaction (§18.1 item 6), and `wowlab ui` runs for a
+    """The memo is per transaction (§18.1 item 6), and `battlehoned ui` runs for a
     long time in one process: a second transaction's first lookup in `SV`
     lists it again, although nothing changed in between, and its later
     lookups are served from its own memo."""

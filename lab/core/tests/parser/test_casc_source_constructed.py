@@ -40,8 +40,8 @@ from _casc_build import (
     z_block,
 )
 
-from wowlab_core import casc
-from wowlab_core.install import read_install
+from battlehoned import casc
+from battlehoned.install import read_install
 
 pytestmark = pytest.mark.parser
 
@@ -601,7 +601,7 @@ def test_the_states_of_files_not_read_constructed(tmp_path: Path) -> None:
     assert (unfetched.state, unfetched.words) == ("not_local", "not in your client's local files")
     assert unfetched.encoding_keys == (built.ek["unfetched"].hex(),)
     # Every not_local stat says it is part of this game version, not on this
-    # computer, and that wowlab never downloads (domain review, 2026-11-18).
+    # computer, and that battlehoned never downloads (domain review, 2026-11-18).
     assert unfetched.note == casc.NOTE_NOT_LOCAL
     french = source.stat(built.ids["french"])
     # Listed only for another locale: part of this game version, but not
@@ -930,7 +930,7 @@ def test_not_local_notes_name_the_flags_constructed(tmp_path: Path) -> None:
     assert install.note == casc.NOTE_LOOSE_FILE
     assert install.note == (
         "it is part of this game version but not in the game-data archives; it may be on "
-        "disk as a loose file in the flavor folder (for example inside the .app). wowlab "
+        "disk as a loose file in the flavor folder (for example inside the .app). battlehoned "
         "never downloads game files"
     )
     assert "not on this computer" not in install.note
@@ -946,9 +946,9 @@ def test_the_speech_locale_is_reported_and_named_in_the_note_constructed(
     assert (source.report.locale, source.report.speech_locale) == ("enUS", "deDE")
     stat = source.stat(ids["deDE"])
     assert stat.state == "not_in_build" and stat.note is not None
-    assert stat.words == "listed only for your speech language, which wowlab does not read"
+    assert stat.words == "listed only for your speech language, which battlehoned does not read"
     assert stat.note.startswith(
-        "your speech language is deDE; wowlab reads the files for your text language"
+        "your speech language is deDE; battlehoned reads the files for your text language"
     )
     assert "(enUS) alone" in stat.note
     assert "does not load it" not in stat.note

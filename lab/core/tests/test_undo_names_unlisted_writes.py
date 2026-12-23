@@ -37,7 +37,7 @@ from test_cli import (
 )
 from test_undo_login_note_agrees import CONFIG_CACHE, _cache_changes_at_the_prompt, _restored
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 
 def _undone_at(out: list[str]) -> int:

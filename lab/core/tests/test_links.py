@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import dressing, links
+from battlehoned import dressing, links
 
 FOREVER = "1.60.1.70888"  # a launch client's version (the macos-70888 fixture's)
 SITES = links.load_link_sites()
@@ -240,7 +240,7 @@ def test_a_pasted_address_is_trimmed_and_checked_against_the_named_site() -> Non
 def _shipped() -> str:
     from importlib import resources
 
-    return resources.files("wowlab_core").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
+    return resources.files("battlehoned").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(

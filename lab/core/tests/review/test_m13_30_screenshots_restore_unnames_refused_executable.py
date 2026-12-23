@@ -44,8 +44,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard
-from wowlab_core.snapshot import Manifest
+from battlehoned import guard
+from battlehoned.snapshot import Manifest
 
 ADDON = "Interface/AddOns/DBM-Brawlers"
 windows_skip = pytest.mark.skipif(

@@ -1,4 +1,4 @@
-"""`wowlab_core.process` against an injected fake process table (M10-09).
+"""`battlehoned.process` against an injected fake process table (M10-09).
 
 No test here needs a game install or a running client. Flavor folder names
 appear in tests only (L6). Paths are built under `tmp_path` so they are
@@ -20,8 +20,8 @@ from typing import Any
 import psutil
 import pytest
 
-from wowlab_core import process
-from wowlab_core.process import (
+from battlehoned import process
+from battlehoned.process import (
     KNOWN_CLIENT_NAMES,
     ClientProcess,
     ClientState,

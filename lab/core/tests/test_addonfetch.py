@@ -35,7 +35,7 @@ from typing import Any, cast
 import pytest
 from _user_dirs import redirect_user_dirs
 
-from wowlab_core import addonfetch, httpsget
+from battlehoned import addonfetch, httpsget
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "github"
 QUESTIE = FIXTURES / "Questie--Questie.2026-12-01.json"
@@ -213,7 +213,7 @@ def test_a_key_others_can_read_is_refused_and_not_quoted_constructed() -> None:
     with pytest.raises(addonfetch.AddonKeyExposedError) as caught:
         addonfetch.read_key(src)
     assert TOKEN not in str(caught.value)
-    assert "wowlab addons key set github" in str(caught.value)
+    assert "battlehoned addons key set github" in str(caught.value)
 
 
 def test_a_damaged_key_file_is_refused_and_not_quoted_constructed() -> None:
@@ -245,16 +245,16 @@ def test_a_key_folder_inside_an_install_is_refused_constructed(
     game = tmp_path / "World of Warcraft"
     game.mkdir()
     (game / ".build.info").write_text("constructed\n", encoding="utf-8")
-    monkeypatch.setattr(addonfetch, "key_dir", lambda: game / "wowlab" / "addon-keys")
+    monkeypatch.setattr(addonfetch, "key_dir", lambda: game / "battlehoned" / "addon-keys")
     with pytest.raises(addonfetch.AddonKeyError, match="inside a game install"):
         addonfetch.save_key(addonfetch.SourceKey(_github(), TOKEN))
-    assert not (game / "wowlab").exists()
+    assert not (game / "battlehoned").exists()
 
 
 # ─── get_json ────────────────────────────────────────────────────────────────
 
 
-def test_a_request_names_wowlab_and_carries_the_key_to_the_api_host(
+def test_a_request_names_battlehoned_and_carries_the_key_to_the_api_host(
     serve: Callable[[dict[str, Answer]], Server],
 ) -> None:
     src = _github()
@@ -297,7 +297,7 @@ def test_an_oversize_answer_is_refused_not_cut_constructed(
 ) -> None:
     body = b"[" + b" " * addonfetch.MAX_JSON_BYTES + b"]"
     serve({API: (200, {}, body)})
-    with pytest.raises(addonfetch.AddonFetchError, match="larger than wowlab reads"):
+    with pytest.raises(addonfetch.AddonFetchError, match="larger than battlehoned reads"):
         addonfetch.get_json(_github(), API)
 
 

@@ -1,6 +1,6 @@
 """The player-output lint (M16-15, docs/LAB_PLAN.md §18.1 item 4, §6.11).
 
-Everything a player reads from `wowlab` is checked here: every `--help`
+Everything a player reads from `battlehoned` is checked here: every `--help`
 screen (and its `-h` twin), and the text output, stdout and stderr, of the
 read commands run on the fixture sandbox. That text carries no ticket id,
 ADR id, invariant label (`L1`..`L8`), doc path or section sign, `[verify]`
@@ -13,7 +13,7 @@ The sandbox is the one `docs/handoffs/outside-evaluation-2026-10/_make_sandbox.s
 builds: the captured tree (`fixtures/macos/`) copied into `tmp_path` with its
 flavor folder named as its provenance row says (`_classic_beta_`), optionally
 with one capture overlaid on it (`macos-70450`, `macos-70058`). Nothing here
-reads or writes a real install: `WOWLAB_WOW_ROOT` names the copy, the user
+reads or writes a real install: `BATTLEHONED_WOW_ROOT` names the copy, the user
 data directory is redirected into `tmp_path`, `psutil.process_iter` is a fake
 table with no client in it, and wago.tools is replayed from `fixtures/wago/`
 (ADR-0012).
@@ -51,9 +51,9 @@ from _user_dirs import no_wowup_list
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-import wowlab_core
-from wowlab_core import casc, cli, install
-from wowlab_core.gamedata import GameData, TableNotPublished
+import battlehoned
+from battlehoned import casc, cli, install
+from battlehoned.gamedata import GameData, TableNotPublished
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -66,9 +66,9 @@ OVERLAYS = ("", "macos-70450", "macos-70058")
 runner = CliRunner()
 
 # Environment variables the player sets, named in help on purpose.
-ENV_NAMES = frozenset({"WOWLAB_WOW_ROOT", "WOWLAB_FLAVOR", "NO_COLOR"})
+ENV_NAMES = frozenset({"BATTLEHONED_WOW_ROOT", "BATTLEHONED_FLAVOR", "NO_COLOR"})
 # The game's table names wago.tools serves, as the recordings name them
-# (`wago/<Table>.<build>...`). One of them is also the name of a wowlab model
+# (`wago/<Table>.<build>...`). One of them is also the name of a battlehoned model
 # (`TraitNode`); written in double quotes it is the game's word, a table
 # name `char gear` tells the player to download (M21-07), and is admitted.
 GAME_TABLES = frozenset(p.name.split(".", 1)[0] for p in WAGO.iterdir() if p.is_file())
@@ -78,19 +78,19 @@ GAME_TABLES = frozenset(p.name.split(".", 1)[0] for p in WAGO.iterdir() if p.is_
 
 
 def _modules() -> list[str]:
-    return sorted(m.name for m in pkgutil.iter_modules(wowlab_core.__path__))
+    return sorted(m.name for m in pkgutil.iter_modules(battlehoned.__path__))
 
 
 def _model_modules() -> list[ModuleType]:
     """Every module models are defined in: each top-level module of the
-    package, and each module of `wowlab_core.cli` (`_PART_NAMES`), imported
+    package, and each module of `battlehoned.cli` (`_PART_NAMES`), imported
     here by name. Since the CLI imports a command's module only when the
     command runs (M15-22), the package alone holds none of their models, so
     reading it would make the lint depend on what ran first."""
-    from wowlab_core.cli import _common
+    from battlehoned.cli import _common
 
-    found = [importlib.import_module(f"wowlab_core.{mod}") for mod in _modules()]
-    found += [importlib.import_module(f"wowlab_core.cli.{p}") for p in _common._PART_NAMES]
+    found = [importlib.import_module(f"battlehoned.{mod}") for mod in _modules()]
+    found += [importlib.import_module(f"battlehoned.cli.{p}") for p in _common._PART_NAMES]
     return found
 
 
@@ -104,7 +104,7 @@ def _model_names() -> frozenset[str]:
             if (
                 inspect.isclass(obj)
                 and issubclass(obj, BaseModel)
-                and obj.__module__.startswith("wowlab_core")
+                and obj.__module__.startswith("battlehoned")
                 and re.fullmatch(r"_?[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+", name)
             ):
                 names.add(name.lstrip("_"))
@@ -125,7 +125,7 @@ def _patterns() -> dict[str, re.Pattern[str]]:
         "doc path": re.compile(r"LAB_PLAN|LAB_FORMATS|LAB_FILE_MAP|LAB_IDEAS|docs/|§\s?\d"),
         "invariant": re.compile(r"\bL[1-8]\b"),
         "module path": re.compile(
-            rf"\bwowlab_core\.\w|\b(?:{modules})\.[A-Za-z_]\w*\(|`(?:{modules})`"
+            rf"\bbattlehoned\.\w|\b(?:{modules})\.[A-Za-z_]\w*\(|`(?:{modules})`"
         ),
         "qualified name": re.compile(rf"\b(?:{modules})\.[A-Z]\w*"),
         "model class": re.compile(rf"\b(?:{models})\b"),
@@ -138,7 +138,7 @@ PATTERNS = _patterns()
 @dataclass(frozen=True)
 class Install:
     """What the sandbox itself says: text printed as it was read from it is
-    the install's, not wowlab's, and is not linted.
+    the install's, not battlehoned's, and is not linted.
 
     `words`: the UPPER_SNAKE words of its files and of the recorded tables (a
     combat-log event, a table's column). `text`: its files, decoded, so that
@@ -222,7 +222,7 @@ COMMANDS = list(_walk(_root()))
 
 
 @pytest.mark.parametrize(
-    ("path", "cmd"), COMMANDS, ids=[" ".join(p) or "wowlab" for p, _ in COMMANDS]
+    ("path", "cmd"), COMMANDS, ids=[" ".join(p) or "battlehoned" for p, _ in COMMANDS]
 )
 def test_help_screen_is_player_copy(path: tuple[str, ...], cmd: Any) -> None:
     long = runner.invoke(cli.app, [*path, "--help"], terminal_width=80)
@@ -237,12 +237,12 @@ def test_the_model_lint_sees_a_model_of_every_command_module() -> None:
     """Every module of the CLI package that defines a model class with a
     CamelCase name has it in the lint's set, however the tests were ordered
     (the lazy CLI of M15-22 once hid them all)."""
-    from wowlab_core.cli import _common
+    from battlehoned.cli import _common
 
     names = _model_names()
     checked = 0
     for part in _common._PART_NAMES:
-        module = importlib.import_module(f"wowlab_core.cli.{part}")
+        module = importlib.import_module(f"battlehoned.cli.{part}")
         own = {
             name
             for name, obj in vars(module).items()
@@ -267,7 +267,7 @@ def test_lint_catches_what_it_is_for_constructed() -> None:
         "docs/LAB_PLAN.md",
         "§13.4",
         "out of scope (L7)",
-        "wowlab_core.guard",
+        "battlehoned.guard",
         "`guard.undo(expected_id=...)`",
         "JSON: snapshot.Manifest.",
         "JSON: DoctorReport.",
@@ -282,7 +282,7 @@ def test_lint_catches_what_it_is_for_constructed() -> None:
     ):
         assert hits(line), line
     for line in (
-        "Set WOWLAB_WOW_ROOT or NO_COLOR.",
+        "Set BATTLEHONED_WOW_ROOT or NO_COLOR.",
         "Config.wtf, WowLab.lua and SavedVariables",
         "Level 15, version 1.60.1.70450",
         f"one {CONFIRM}",
@@ -365,10 +365,10 @@ def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, overlay: str) -> Pa
         if (FIXTURES / overlay / ".build.info").is_file():
             shutil.copy2(FIXTURES / overlay / ".build.info", root / ".build.info")
         shutil.copytree(FIXTURES / overlay / "forever", root / FLAVOR, dirs_exist_ok=True)
-    user = tmp_path / "userdata" / "wowlab"
+    user = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user)
     # M22-11: `blizzard logout` and `login` reach the config folder.
-    config = tmp_path / "userconfig" / "wowlab"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     process = _NoClient(str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([process]))
@@ -471,14 +471,14 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         ["log", "practice", "--segment", "1", "--with", "1", "--notes"],
         ["log", "practice", "--since", "0", "--until", "4000000000", "--notes"],
         # M25-48: trends and goals; a save and a goal as plans only (they
-        # write into wowlab's user data directory).
+        # write into battlehoned's user data directory).
         ["log", "practice-save", "--segment", "1", "--dry-run"],
         ["log", "practice-goal", "set", "uptime", "95%", "--spell", "Corruption", "--dry-run"],
         ["log", "practice-goal", "remove", "gcd-busy", "--dry-run"],
         ["log", "practice-goal", "list"],
         ["log", "practice-trends"],
         ["log", "practice-trends", "--notes"],
-        # M25-37: the desired state; import writes only into wowlab's user
+        # M25-37: the desired state; import writes only into battlehoned's user
         # data directory (redirected into tmp_path), then plan reads it back.
         ["state", "plan"],
         ["state", "import", "--character", "Labchard"],
@@ -546,7 +546,7 @@ def read_commands(root: Path, tmp_path: Path) -> list[list[str]]:
         # M22-06: the sandbox's versions have no recorded item tables, or its
         # records no class, so it ends in its one error line, which is player
         # copy too; its full text is linted in test_cli_char_twink.py.
-        ["char", "twink"],
+        ["char", "upgrades"],
         # M19-02: the captures hold no crew book, so both say it is not
         # turned on; test_cli_crew.py runs them on constructed books.
         ["crew", "list"],
@@ -746,6 +746,8 @@ NOT_RUN = {
     # M26-43: test_cli_sync_setup.py runs it with typed answers and a constructed site.
     ("sync", "setup"): "asks for a login code and sends to the site",
     # M30-02: test_cli_setup.py runs it with typed answers, a constructed site and a copy of an install.
+    # M30-14: test_move.py runs it on constructed folders, its preview and its full run.
+    ("move",): "copies battlehoned's own folders and changes the game folder",
     ("setup",): "installs the addon, asks for a login code and sends to the site",
     # M26-41: test_loginitem.py runs these on a temporary home and a fake registry.
     ("companion", "login", "on"): "writes a login entry outside the sandbox",
@@ -776,11 +778,11 @@ NOT_RUN = {
     ("crew", "note"): "writes into the install",
     ("undo",): "writes into the install",
     # M21-03: test_cli_char_link.py runs them and checks their text.
-    ("char", "link", "set"): "writes into wowlab's user data directory",
-    ("char", "link", "forget"): "writes into wowlab's user data directory",
+    ("char", "link", "set"): "writes into battlehoned's user data directory",
+    ("char", "link", "forget"): "writes into battlehoned's user data directory",
     # M25-15: test_cli_char_note.py runs them and checks their text.
-    ("char", "note", "set"): "writes into wowlab's user data directory",
-    ("char", "note", "clear"): "writes into wowlab's user data directory",
+    ("char", "note", "set"): "writes into battlehoned's user data directory",
+    ("char", "note", "clear"): "writes into battlehoned's user data directory",
 }
 
 
@@ -825,10 +827,10 @@ def test_read_output_is_player_copy(
     for args, result in run_read_commands(root, tmp_path):
         ran.add(_leaf(args))
         if result.exception is not None and not isinstance(result.exception, SystemExit):
-            problems.append(f"wowlab {' '.join(args)}: raised {result.exception!r}")
+            problems.append(f"battlehoned {' '.join(args)}: raised {result.exception!r}")
         for stream, text in (("stdout", result.stdout), ("stderr", result.stderr)):
             problems += [
-                f"wowlab {' '.join(args)} ({stream}): {h}" for h in hits(text, install_says)
+                f"battlehoned {' '.join(args)} ({stream}): {h}" for h in hits(text, install_says)
             ]
     assert problems == [], "\n".join(problems)
     leaves = {p for p, c in COMMANDS if p and not hasattr(c, "commands")}
@@ -991,7 +993,7 @@ def test_char_show_prints_record_values_as_read_constructed(
 
 def test_a_record_value_in_what_a_key_does_prints_as_read_constructed() -> None:
     """Constructed: the record's value in a `does` line is kept as read; the
-    marker in wowlab's own words around it is rendered."""
+    marker in battlehoned's own words around it is rendered."""
     holds = cli.keymap.Holds(
         type="macro", id=7, sub_type="spell (L3) [verify]", name=None, subtext=None
     )
@@ -1051,12 +1053,12 @@ def test_casc_extra_byte_refusal_is_player_copy_constructed() -> None:
 
 
 def test_casc_encrypted_block_refusal_is_player_copy_constructed() -> None:
-    """Constructed: an `E` block's refusal names the key and says wowlab
+    """Constructed: an `E` block's refusal names the key and says battlehoned
     does not decrypt, with no ADR id."""
     body = b"E" + b"\x08" + bytes(range(8)) + b"\x08" + bytes(8) + b"S" + b"\xa5" * 40
     data = b"BLTE" + struct.pack(">I", 0) + body
     with pytest.raises(casc.EncryptedContent) as caught:
         casc.decode_blte(data)
     text = str(caught.value)
-    assert "wowlab does not decrypt" in text
+    assert "battlehoned does not decrypt" in text
     assert hits(text) == [], text

@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import guard, snaparchive
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import guard, snaparchive
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="POSIX symlinks")
 

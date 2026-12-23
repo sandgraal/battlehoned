@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import charmodel, gltf, renderplan
+from battlehoned import charmodel, gltf, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
@@ -37,12 +37,13 @@ LABELS = ("Sangraal-Sett", "Dangling-Participle")
 # the origin, as the real body models store them (`cb.ORIGIN_HANDS`), and
 # with them away from it (`cb.ATTACHMENTS`). The bones and sheath points
 # the derived body adds draw nothing on their own, so `held=False` must give
-# these bytes on either body.
+# these bytes on either body. The file names its generator, so the sums changed
+# with the project's name (M30-14): with the old name in `gltf`, the old ones hold.
 MAIN_GLB = {
-    ("Sangraal-Sett", "origin"): "1f887d78b0639d4dcfc88cf0eb99c3ff",
-    ("Sangraal-Sett", "hands"): "f6d7a0a4dd710dde57e3575483d0515f",
-    ("Dangling-Participle", "origin"): "753cc83854102d743c387a9061249550",
-    ("Dangling-Participle", "hands"): "3f5e8476f3faa10fde1d1ad43e016a7e",
+    ("Sangraal-Sett", "origin"): "e41961e902c9258cf2d59b5ded331244",
+    ("Sangraal-Sett", "hands"): "4bc0b259c8361b857fab0b7b2572cc0b",
+    ("Dangling-Participle", "origin"): "7cc62767551e6f15de8f2ceae3917a1b",
+    ("Dangling-Participle", "hands"): "f3cccbcf80c0dd23b7d76927b33b057a",
 }
 MAIN_PNG = {
     "body": "d25473d55139ca4c49b4f8b243690a93",
@@ -220,11 +221,11 @@ def _build(plan: renderplan.RenderPlan, files: dict[int, bytes]) -> charmodel.Ch
         ({"sheathe_type": None}, "the game's tables give no sheathe type for this item"),
         (
             {"sheathe_type": 0},
-            "its sheathe type in the game's tables (0) is not one wowlab places",
+            "its sheathe type in the game's tables (0) is not one battlehoned places",
         ),
         (
             {"sheathe_type": 7},
-            "its sheathe type in the game's tables (7) is not one wowlab places",
+            "its sheathe type in the game's tables (7) is not one battlehoned places",
         ),
     ],
 )
@@ -296,7 +297,7 @@ def test_a_bone_without_an_angle_stays_not_drawn_constructed(
     assert staff.sheath_reason.startswith(why)
     # The player reads plain words; the detail stays in `sheath_reason`.
     assert staff.reason == (
-        "the game's model file does not hold what wowlab needs to place it on the back or hip, "
+        "the game's model file does not hold what battlehoned needs to place it on the back or hip, "
         "so it is not drawn sheathed, and in this pose the model keeps no place for it in the hand"
     )
     assert "sequence" not in staff.reason and "bone" not in staff.reason

@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag `v*` builds wowlab and publishes a GitHub Release with
+# Pushing a tag `v*` builds battlehoned and publishes a GitHub Release with
 # three files: the wheel, the sdist and SHA256SUMS (ADR-0031, M13-03), and a
 # signed build-provenance attestation for the wheel and the sdist that
 # `gh attestation verify` checks (M16-43, docs/INSTALL.md). Nothing else:
@@ -124,13 +124,13 @@ jobs:
       # resolver sees it; --no-create-gitignore keeps the folder to the two files.
       - name: uv build
         run: >-
-          uv build --package wowlab --no-sources --no-create-gitignore
+          uv build --package battlehoned --no-sources --no-create-gitignore
           --build-constraints lab/core/build-constraints.txt --require-hashes
           --out-dir "$RUNNER_TEMP/dist"
       # The notes' install line ends in `#sha256=` and the hash of the wheel
       # just built, which release_check.py reads from the file itself
-      # (M16-43). The README's line is copied from these notes after the
-      # release is out.
+      # (M16-43). The line in docs/INSTALL.md is copied from these notes
+      # after the release is out.
       - name: Release notes
         run: >-
           uv run --isolated --no-project --python "$PYTHON_VERSION" --
@@ -164,7 +164,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The wheel installs the way the README says, into a tool directory of its
+  # The wheel installs the way docs/INSTALL.md says, into a tool directory of its
   # own, and its console script runs. Read-only, and nothing it does reaches
   # what `release` publishes.
   smoke:
@@ -193,18 +193,18 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
-      - name: uv tool install, wowlab --version, wowlab doctor --offline
+      - name: uv tool install, battlehoned --version, battlehoned doctor --offline
         env:
           UV_TOOL_DIR: ${{ runner.temp }}/uv-tools
           UV_TOOL_BIN_DIR: ${{ runner.temp }}/uv-bin
-          WOWLAB_WOW_ROOT: ${{ runner.temp }}/no-install
+          BATTLEHONED_WOW_ROOT: ${{ runner.temp }}/no-install
         run: |
-          mkdir -p "$WOWLAB_WOW_ROOT"
+          mkdir -p "$BATTLEHONED_WOW_ROOT"
           uv tool install --python "$PYTHON_VERSION" "release/$WHEEL"
-          test "$("$UV_TOOL_BIN_DIR/wowlab" --version)" = "wowlab $VERSION"
+          test "$("$UV_TOOL_BIN_DIR/battlehoned" --version)" = "battlehoned $VERSION"
           # No install on the runner: doctor reports that and exits 1, with a report.
           set +e
-          "$UV_TOOL_BIN_DIR/wowlab" doctor --offline --json > "$RUNNER_TEMP/doctor.json"
+          "$UV_TOOL_BIN_DIR/battlehoned" doctor --offline --json > "$RUNNER_TEMP/doctor.json"
           code=$?
           set -e
           test "$code" -eq 1
@@ -216,10 +216,10 @@ jobs:
         env:
           UV_TOOL_DIR: ${{ runner.temp }}/uv-tools
         run: |
-          source="$("$UV_TOOL_DIR/wowlab/bin/python" -I -c 'from wowlab_core import addoninstall as a; s = a.find_source(); a.addon_files(10000, s); print(s)')"
+          source="$("$UV_TOOL_DIR/battlehoned/bin/python" -I -c 'from battlehoned import addoninstall as a; s = a.find_source(); a.addon_files(10000, s); print(s)')"
           echo "$source"
           case "$source" in
-            */site-packages/wowlab_core/_addon/WowLab) ;;
+            */site-packages/battlehoned/_addon/Battlehoned) ;;
             *) echo "the lab-addon was not found in the installed wheel: $source" >&2; exit 1 ;;
           esac
 
@@ -268,8 +268,8 @@ jobs:
       # SLSA build provenance for the two files, signed through Sigstore with
       # the job's OIDC token and stored on the repository: it names this
       # workflow, the tag and the commit. A player checks it with
-      # `gh attestation verify <file> --repo sandgraal/wowlab
-      # --signer-workflow sandgraal/wowlab/.github/workflows/release.yml
+      # `gh attestation verify <file> --repo sandgraal/battlehoned
+      # --signer-workflow sandgraal/battlehoned/.github/workflows/release.yml
       # --source-ref refs/tags/<tag>` (docs/INSTALL.md). Before `gh release create`, so a failed
       # attestation publishes nothing.
       - name: Attest the wheel and the sdist
@@ -287,7 +287,7 @@ jobs:
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "wowlab $TAG" \
+            --title "battlehoned $TAG" \
             --notes-file release/notes.md \
             --generate-notes \
             "${flags[@]}" \
@@ -295,9 +295,9 @@ jobs:
 
   # M16-32 (ADR-0031, amendment of 2026-10-21): the same wheel and sdist, the
   # files `build` made and `release` published, go to PyPI as well, so
-  # `uvx wowlab doctor` works (the project on PyPI is named as in
-  # lab/core/pyproject.toml: `wowlab` since 2026-11-13, when the
-  # distribution was renamed from `wowlab-core`). Trusted publishing: PyPI
+  # `uvx battlehoned doctor` works (the project on PyPI is named as in
+  # lab/core/pyproject.toml: `battlehoned` since 2026-12-22; it was `wowlab`
+  # up to v0.7.0, and that project stays the owner's). Trusted publishing: PyPI
   # trusts an OIDC token for this repository, this workflow file and the
   # `release` environment, and nothing else; there is no API token and no
   # secret. The job runs in `environment: release`, so it waits for the

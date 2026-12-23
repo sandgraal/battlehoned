@@ -1,4 +1,4 @@
-"""`wowlab talents show` (the list of saved plans) names the nodes a plan
+"""`battlehoned talents show` (the list of saved plans) names the nodes a plan
 holds that its tree no longer has (`stray_nodes`, M25-52).
 
 A plan is saved against one build; a later build may drop or move a node.
@@ -19,7 +19,7 @@ from pathlib import Path
 import test_cli_talents as base
 from test_cli_talents import BUILD, RANKED, TREE, _json, _save, ok
 
-from wowlab_core import cli, talents, talentstore
+from battlehoned import cli, talents, talentstore
 
 user_data = base.user_data
 no_install = base.no_install

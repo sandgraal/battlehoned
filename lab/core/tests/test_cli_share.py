@@ -1,4 +1,4 @@
-"""`wowlab share show|diff|save` (M22-19).
+"""`battlehoned share show|diff|save` (M22-19).
 
 Every share string is CONSTRUCTED by `_share_build.py` (no addon's string
 is copied; `docs/LAB_FORMATS.md` §18). `diff --config` reads the real
@@ -21,7 +21,7 @@ from _share_build import elvui, grip_cvar
 from _user_dirs import redirect_user_dirs
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, sharestring
+from battlehoned import cli, install, sharestring
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -117,11 +117,13 @@ def test_show_each_answer_that_is_not_a_listing_constructed(root: Path) -> None:
     assert "marked by its author as protected: protected content, not shown." in marked.stdout
     known = run("share", "show", "!WA:2!abc")
     assert known.stdout.splitlines()[0] == (
-        "A WeakAuras export. wowlab recognises it and does not read what it holds."
+        "A WeakAuras export. battlehoned recognises it and does not read what it holds."
     )
     unknown = run("share", "show", "hello there")
     assert unknown.exit_code == 0
-    assert unknown.stdout.startswith("Not a share string wowlab recognises. It knows the strings")
+    assert unknown.stdout.startswith(
+        "Not a share string battlehoned recognises. It knows the strings"
+    )
     assert "!GEMSCP1! (GRIP-EMS)" in unknown.stdout
 
 

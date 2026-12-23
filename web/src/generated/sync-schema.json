@@ -3,7 +3,7 @@
   "$defs": {
     "BindsSummary": {
       "additionalProperties": false,
-      "description": "How many binds and macros the character has; never their text.",
+      "description": "How many binds and macros the character has, as numbers. Not the bindings and not\nthe macros' text: those travel in the `reports` scope.",
       "properties": {
         "binds": {
           "maximum": 1000000,

@@ -1,7 +1,7 @@
 """The older link notes say what the readers now say (M16-80).
 
 Four notes outside M16-65's readers named a link in the words from before
-#429 ("wowlab does not follow it"). Each now ends in the readers' sentence,
+#429 ("battlehoned does not follow it"). Each now ends in the readers' sentence,
 `snapshot.not_read_through`, as `labaddon.NOT_FOLLOWED` and
 `labaddon.LINKED_FILE` say it ("real folder", "real file", or "real one"
 where the file map cannot tell), or the readers' rule alone where their
@@ -21,13 +21,17 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import cli, firstrun, labaddon, layout, snapshot
+from battlehoned import cli, firstrun, labaddon, layout, snapshot
 
 FOLDER_WORDS = (
-    "wowlab does not read through links, so it reads this only when the real folder is there"
+    "battlehoned does not read through links, so it reads this only when the real folder is there"
 )
-FILE_WORDS = "wowlab does not read through links, so it reads this only when the real file is there"
-ONE_WORDS = "wowlab does not read through links, so it reads this only when the real one is there"
+FILE_WORDS = (
+    "battlehoned does not read through links, so it reads this only when the real file is there"
+)
+ONE_WORDS = (
+    "battlehoned does not read through links, so it reads this only when the real one is there"
+)
 
 
 def test_the_words_are_the_readers_constructed() -> None:
@@ -135,13 +139,13 @@ def test_a_root_level_file_with_no_row_stands_for_neither_constructed(
     [
         pytest.param(
             1,
-            "1 not read (it is reached through Screenshots/, which is now a link, and wowlab "
+            "1 not read (it is reached through Screenshots/, which is now a link, and battlehoned "
             "does not read through links):",
             id="constructed-one",
         ),
         pytest.param(
             3,
-            "3 not read (each is reached through Screenshots/, which is now a link, and wowlab "
+            "3 not read (each is reached through Screenshots/, which is now a link, and battlehoned "
             "does not read through links):",
             id="constructed-three",
         ),
@@ -159,7 +163,7 @@ def test_snap_restore_screenshot_clause_constructed(unread: int, clause: str) ->
     ]
     first = cli._not_restored_lines("S1", aside)[0]
     assert first == (
-        f"  Not restored: {unread} screenshot(s) wowlab never writes (file-map Edit "
+        f"  Not restored: {unread} screenshot(s) battlehoned never writes (file-map Edit "
         f'"n/a"; --paths cannot restore them either). They stay in snapshot S1; {clause}'
     )
 
@@ -178,6 +182,6 @@ def test_first_run_sync_link_line_constructed(path: str, behind: str) -> None:
     scan = firstrun.FlavorScan.model_construct(sync=[hint])
     assert firstrun._sync_lines(scan, wtf_is_link=path == "WTF") == [
         f"  {path} is a link into a folder Dropbox appears to sync (/Dropbox/WTF). "
-        f"wowlab does not read through links, so {behind} not in this snapshot; back up the "
+        f"battlehoned does not read through links, so {behind} not in this snapshot; back up the "
         "folder it points to yourself."
     ]

@@ -10,7 +10,7 @@ import pytest
 import test_m20_16_schema_5_first_run as m16
 import test_m20_17_logout_gather as m17
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 # The model bounds a number to +-2**53; none of these is a time a date holds.
 HOSTILE = [10**13, 10**15, 2**53, -(2**53), -(10**13)]

@@ -5,7 +5,7 @@ module adds the install locations the rest of the suite does not stand in:
 
 - a root whose path holds spaces and parentheses, as
   `C:\\Program Files (x86)\\World of Warcraft` does, named by
-  `WOWLAB_WOW_ROOT`, with a user data folder that has a space in it too;
+  `BATTLEHONED_WOW_ROOT`, with a user data folder that has a space in it too;
 - a root deep enough that every file path in it is past Windows' classic
   260-character `MAX_PATH`;
 - on Windows, a file the client holds open without read sharing while a
@@ -35,8 +35,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, guard, install
+from battlehoned.snapshot import Manifest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -83,7 +83,7 @@ def _user_data(monkeypatch: pytest.MonkeyPatch, where: Path) -> Path:
 
 
 def _install_at(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The real capture as an install at `root`, named by `WOWLAB_WOW_ROOT`."""
+    """The real capture as an install at `root`, named by `BATTLEHONED_WOW_ROOT`."""
     root.mkdir(parents=True)
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
     shutil.copytree(CAPTURE / "forever", root / FLAVOR)
@@ -127,9 +127,9 @@ def _round_trip(root: Path) -> None:
 def test_constructed_location_root_with_spaces_and_parentheses_round_trips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`WOWLAB_WOW_ROOT` names `…/Program Files (x86)/World of Warcraft`, and
+    """`BATTLEHONED_WOW_ROOT` names `…/Program Files (x86)/World of Warcraft`, and
     the user data folder sits under a name with a space in it."""
-    _user_data(monkeypatch, tmp_path / "App Data" / "wowlab")
+    _user_data(monkeypatch, tmp_path / "App Data" / "battlehoned")
     root = _install_at(tmp_path / "Program Files (x86)" / "World of Warcraft", monkeypatch)
     monkeypatch.chdir(tmp_path)
     _round_trip(root)
@@ -171,7 +171,7 @@ def test_constructed_location_root_past_max_path_round_trips(
     deep = tmp_path.joinpath(*(f"games-library-{n:02d}-" + "x" * 40 for n in range(5)))
     root = deep / "World of Warcraft"
     assert len(str(root)) > MAX_PATH
-    _user_data(monkeypatch, tmp_path / "data" / "wowlab")
+    _user_data(monkeypatch, tmp_path / "data" / "battlehoned")
     _install_at(root, monkeypatch)
     monkeypatch.chdir(tmp_path)
     _round_trip(root)
@@ -188,7 +188,7 @@ def test_constructed_windows_snapshot_of_a_file_held_without_read_sharing_fails_
     works."""
     import _winapi  # Windows only; CPython's own CreateFile wrapper
 
-    user_data = _user_data(monkeypatch, tmp_path / "data" / "wowlab")
+    user_data = _user_data(monkeypatch, tmp_path / "data" / "battlehoned")
     root = _install_at(tmp_path / "World of Warcraft", monkeypatch)
     monkeypatch.chdir(tmp_path)
     held = root / FLAVOR / SYNDICATOR

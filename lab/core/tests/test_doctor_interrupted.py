@@ -1,7 +1,7 @@
 """An interrupted change is visible, and its debris named (M16-13).
 
 - A most recent journal record still `open` is a `doctor` problem (exit 1)
-  that prints the exact `wowlab undo --expect <id>` line, and running that
+  that prints the exact `battlehoned undo --expect <id>` line, and running that
   line puts the files back and removes the change's leftover temp file.
 - `.wowlab-<32 hex>.tmp` has a file-map row, which `explain` prints.
 - With no `.build.info`, `doctor` says the folder is not an install, and
@@ -39,7 +39,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, filemap, firstrun, guard, install, snapshot
+from battlehoned import cli, filemap, firstrun, guard, install, snapshot
 
 TEMP_NAME = ".wowlab-0123456789abcdef0123456789abcdef.tmp"  # constructed
 TEMP = f"Interface/AddOns/{TEMP_NAME}"
@@ -65,7 +65,7 @@ def _interrupt(flavor: Path) -> str:
 
 def test_an_open_record_is_a_problem_with_the_exact_undo_line_constructed(flavor: Path) -> None:
     record_id = _interrupt(flavor)
-    line = f"wowlab undo --expect {record_id}"
+    line = f"battlehoned undo --expect {record_id}"
 
     text = run("doctor")
     assert text.exit_code == 1, text.output
@@ -85,11 +85,11 @@ def test_the_printed_line_undoes_the_change_and_removes_its_temp_file_constructe
     flavor: Path,
 ) -> None:
     record_id = _interrupt(flavor)
-    added = flavor / "Interface" / "AddOns" / "WowLab"
+    added = flavor / "Interface" / "AddOns" / "Battlehoned"
     assert added.is_dir() and (flavor / TEMP).is_file()
     printed = next(p for p in json.loads(run("doctor", "--json").stdout)["problems"] if "undo" in p)
     argv = shlex.split(printed.rsplit("run: ", 1)[1])
-    assert argv == ["wowlab", "undo", "--expect", record_id]
+    assert argv == ["battlehoned", "undo", "--expect", record_id]
 
     ok(*argv[1:], "--yes")
 
@@ -129,7 +129,7 @@ def test_an_older_open_record_is_not_a_problem_once_a_later_change_ran_construct
 )
 def test_the_temp_file_has_a_row_wherever_the_write_gate_writes(rel: str) -> None:
     found = filemap.load().classify(rel.split("/"), "flavor", "file")
-    assert found is not None and found.id == "wowlab-temp"
+    assert found is not None and found.id == "battlehoned-temp"
 
 
 @pytest.mark.parametrize(
@@ -140,15 +140,15 @@ def test_the_temp_file_has_a_row_wherever_the_write_gate_writes(rel: str) -> Non
         "WTF/.wowlab-0123456789abcdef0123456789abcdefg.tmp",
         "WTF/wowlab-0123456789abcdef0123456789abcdef.tmp",
         # Names the write gate never makes or removes: letter case counts.
-        "WTF/.WOWLAB-0123456789ABCDEF0123456789ABCDEF.TMP",
+        "WTF/.BATTLEHONED-0123456789ABCDEF0123456789ABCDEF.TMP",
         "WTF/.wowlab-0123456789ABCDEF0123456789abcdef.tmp",
-        "WTF/.Wowlab-0123456789abcdef0123456789abcdef.tmp",
+        "WTF/.Battlehoned-0123456789abcdef0123456789abcdef.tmp",
     ],
     ids=lambda v: f"constructed-{v}",
 )
 def test_other_names_are_not_the_temp_file(rel: str) -> None:
     found = filemap.load().classify(rel.split("/"), "flavor", "file")
-    assert found is None or found.id != "wowlab-temp"
+    assert found is None or found.id != "battlehoned-temp"
 
 
 def test_the_rows_name_rule_is_the_write_gates() -> None:
@@ -172,29 +172,29 @@ def test_a_whole_restore_skips_a_temp_file_its_snapshot_holds_constructed(
     ok("snap", "restore", held.id, "--yes")
 
     assert [(s["path"], s["entry_id"]) for s in plan["skipped"] if s["path"] == TEMP] == [
-        (TEMP, "wowlab-temp")
+        (TEMP, "battlehoned-temp")
     ]
     assert TEMP not in [i["path"] for i in plan["plan"]]
-    assert "wowlab's leftover temp files" in " ".join(text.split())
+    assert "battlehoned's leftover temp files" in " ".join(text.split())
     assert not (flavor / TEMP).exists()
 
 
 def test_explain_names_the_temp_file_constructed(flavor: Path) -> None:
     (flavor / TEMP).write_bytes(b"constructed\n")
-    row = filemap.load().entry("wowlab-temp")
+    row = filemap.load().entry("battlehoned-temp")
 
     text = ok("explain", f"{FLAVOR}/{TEMP}").stdout
     report = json.loads(ok("explain", f"{FLAVOR}/{TEMP}", "--json").stdout)
 
-    assert "interrupted" in text and "wowlab undo" in text
-    # The Edit words agree with the row: wowlab removes it, nothing restores it.
+    assert "interrupted" in text and "battlehoned undo" in text
+    # The Edit words agree with the row: battlehoned removes it, nothing restores it.
     assert (
         report["verdict"]["words"]
-        == "no; leave it to wowlab, which removes it at its next change or undo"
+        == "no; leave it to battlehoned, which removes it at its next change or undo"
     )
     assert "--paths" not in report["verdict"]["words"]
     assert not [h for h in report["hints"] if h["argv"][:1] == ["snap"]]
-    assert report["result"]["entry"]["id"] == "wowlab-temp"
+    assert report["result"]["entry"]["id"] == "battlehoned-temp"
     assert report["result"]["entry"]["what"] == row.what
 
 

@@ -147,7 +147,7 @@ describe("POSIX words", () => {
 
 describe("PowerShell words", () => {
   it("leaves only plain ASCII words bare", () => {
-    expect(powershellWord("wowlab")).toBe("wowlab");
+    expect(powershellWord("battlehoned")).toBe("battlehoned");
     expect(powershellWord("--flavor=_forever_")).toBe("--flavor=_forever_");
     expect(powershellWord("--subtree=Interface/AddOns/Questie")).toBe("--subtree=Interface/AddOns/Questie");
     expect(powershellWord("Sandgraal-Rizzen-keybinds.toml")).toBe("Sandgraal-Rizzen-keybinds.toml");
@@ -200,15 +200,15 @@ describe("PowerShell words", () => {
 
 describe("both forms of a command", () => {
   it("keeps -- before a positional, and a leading - after it", () => {
-    const f = commandForms(["wowlab", "snap", "restore", "--", "-y"]);
-    expect(f.posix).toEqual({ text: "wowlab snap restore -- -y", shown: "wowlab snap restore -- -y" });
-    expect(f.powershell).toEqual({ text: "wowlab snap restore '--' -y", shown: "wowlab snap restore '--' -y" });
+    const f = commandForms(["battlehoned", "snap", "restore", "--", "-y"]);
+    expect(f.posix).toEqual({ text: "battlehoned snap restore -- -y", shown: "battlehoned snap restore -- -y" });
+    expect(f.powershell).toEqual({ text: "battlehoned snap restore '--' -y", shown: "battlehoned snap restore '--' -y" });
   });
 
   it("refuses both for a control, format or separator character, and shows it as a code", () => {
     for (const w of CONTROL) {
       expect(copySafe(w), JSON.stringify(w)).toBe(false);
-      const f = commandForms(["wowlab", "addons", "updates", "--", w]);
+      const f = commandForms(["battlehoned", "addons", "updates", "--", w]);
       expect(f.posix.refused).toBe(REFUSED_CONTROL);
       expect(f.powershell.refused).toBe(REFUSED_CONTROL);
       expect(copySafe(f.posix.shown)).toBe(true);
@@ -220,16 +220,16 @@ describe("both forms of a command", () => {
 
   it("refuses only PowerShell's form for what PowerShell would misread", () => {
     for (const w of POWERSHELL_REFUSED) {
-      const f = commandForms(["wowlab", "snap", "show", "--", w]);
+      const f = commandForms(["battlehoned", "snap", "show", "--", w]);
       expect(f.posix.refused, JSON.stringify(w)).toBeUndefined();
       expect(f.powershell.refused, JSON.stringify(w)).toBe(REFUSED_POWERSHELL);
     }
-    expect(commandForms(["wowlab", "--", "a\u2019b"]).powershell.shown).toBe("wowlab '--' 'a\u27e8U+2019\u27e9b'");
+    expect(commandForms(["battlehoned", "--", "a\u2019b"]).powershell.shown).toBe("battlehoned '--' 'a\u27e8U+2019\u27e9b'");
   });
 
   it("offers both for every hostile name either accepts", () => {
     for (const w of HOSTILE) {
-      const f = commandForms(["wowlab", "--", w]);
+      const f = commandForms(["battlehoned", "--", w]);
       expect(f.posix.refused, JSON.stringify(w)).toBeUndefined();
       expect(f.powershell.refused, JSON.stringify(w)).toBeUndefined();
     }

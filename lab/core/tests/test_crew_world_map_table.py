@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewdb, gamedata, install, worldpvp
+from battlehoned import crewdb, gamedata, install, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -117,7 +117,7 @@ def test_constructed_without_the_table_the_old_rule_holds_and_says_so(
     assert (
         f"The game's map table for {_version(env)} is not downloaded, so fights in a dungeon, "
         "raid or battleground whose zone line looks like the open world's may be counted: "
-        f"wowlab db2 fetch Map --flavor {FLAVOR} downloads it from wago.tools" in text
+        f"battlehoned db2 fetch Map --flavor {FLAVOR} downloads it from wago.tools" in text
     )
     assert _encounters(env) == [("Shadowfang Keep", 33, 0), ("Silverpine Forest", 0, 0)]
     # Once the table is cached, the next read checks what was kept.
@@ -154,7 +154,7 @@ def test_constructed_a_schema_5_database_is_copied_then_rechecked(make: Any, own
         "Checked 2 open-world encounters an earlier read kept against the game's map table: "
         "removed 1 that was in a dungeon, raid, battleground or arena, and 1 player only those "
         "fights held. The ones removed no longer count toward the open-world record or "
-        "Nemesis; the copies wowlab keeps beside its crew database still hold them."
+        "Nemesis; the copies battlehoned keeps beside its crew database still hold them."
         in " ".join(result.stdout.split())
     )
     copy = env.db().with_name(env.db().name + ".before-schema-5")
@@ -304,7 +304,7 @@ def test_constructed_an_unknown_map_is_said_in_the_text(make: Any, owner: Any) -
     result = _scan(env)
     assert result.exit_code == 0, result.output
     assert (
-        "Set aside: 1 fight on a map the game's map table does not hold (id 4242), so wowlab "
+        "Set aside: 1 fight on a map the game's map table does not hold (id 4242), so battlehoned "
         "cannot tell whether it was in the open world: kept, with its players, but counted and "
         "listed nowhere until a later table names the map." in " ".join(result.stdout.split())
     )
@@ -375,7 +375,7 @@ def test_constructed_every_kept_encounter_is_the_open_world_by_the_shared_rule(
 def test_constructed_the_recheck_line_leaves_out_a_zero_removal_and_says_the_set_aside(
     make: Any, owner: Any
 ) -> None:
-    from wowlab_core import cli
+    from battlehoned import cli
 
     line = cli._recheck_line(crewdb.WorldRecheck(checked=2, set_aside=1))
     assert line is not None

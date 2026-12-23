@@ -1,5 +1,5 @@
 # Probe from review of m20/11-crew-matches; reproduces three edits of the real Crew.lua that break a kept rule (once per match, the 20,000 limit) and pass every Crew.lua rule
-"""CONSTRUCTED INPUT: one-line edits of the real `lab/addon/WowLab/Crew.lua`,
+"""CONSTRUCTED INPUT: one-line edits of the real `lab/addon/Battlehoned/Crew.lua`,
 graded by `_crew_problems` of `tests/addon/test_lab_addon.py`; no crew record,
 no player name, no Lua is run (L3). The book's global name is taken from the
 grader, never written here.
@@ -27,7 +27,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
 ADDON_TESTS = ROOT / "tests" / "addon"
-CREW = ROOT / "lab" / "addon" / "WowLab" / "Crew.lua"
+CREW = ROOT / "lab" / "addon" / "Battlehoned" / "Crew.lua"
 
 MARKER_RETURN = (
     '    if type(marker) == "table" and marker.map_id == mapId then\n        return\n    end\n'

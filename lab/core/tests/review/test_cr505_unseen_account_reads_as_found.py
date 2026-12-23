@@ -1,10 +1,10 @@
-# Probe from review of m16/116-char-list-account-flavors; reproduces a flavor whose --account folder wowlab could not look inside reported as `account_found: true`.
+# Probe from review of m16/116-char-list-account-flavors; reproduces a flavor whose --account folder battlehoned could not look inside reported as `account_found: true`.
 """M16-116 wants `flavors[]` to let a script tell "no account X there" from
 "flavor not looked at". When a flavor's account folder X is a link that
-wowlab does not follow (a `not_looked_at` place), `_char_list_flavor` takes
+battlehoned does not follow (a `not_looked_at` place), `_char_list_flavor` takes
 its hidden branch and returns no rows, and `char_list` marks that flavor
 `account_found: true` with `characters: 0`: the account folder was not
-found there, wowlab could not look inside it.
+found there, battlehoned could not look inside it.
 
 Positive control: the same setup with X a real folder (copied, not linked)
 is `account_found: true` with characters, as the ticket wants.

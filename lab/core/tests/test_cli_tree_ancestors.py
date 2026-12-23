@@ -17,7 +17,7 @@ import pytest
 from _explain_exit import expected_exit
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap
+from battlehoned import cli, filemap
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"

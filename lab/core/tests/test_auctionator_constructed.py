@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _auctionator_build import DAY, REALM_TABLE, auctionator_file, cbor, item, lua_string
 
-from wowlab_core import auctionator, luadata
-from wowlab_core.auctionator import CborError, PriceRow
+from battlehoned import auctionator, luadata
+from battlehoned.auctionator import CborError, PriceRow
 
 
 def _rows(db: auctionator.Database, realm: str) -> dict[tuple[str, int], PriceRow]:
@@ -217,7 +217,7 @@ def test_lua_code_in_the_file_is_refused_not_run_constructed() -> None:
 
 
 def test_the_file_finder_takes_only_account_files_constructed() -> None:
-    from wowlab_core.layout import SavedVariablesFile
+    from battlehoned.layout import SavedVariablesFile
 
     def f(path: str, scope: str, backup: bool = False) -> SavedVariablesFile:
         return SavedVariablesFile(

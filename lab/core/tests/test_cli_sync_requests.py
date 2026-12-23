@@ -1,4 +1,4 @@
-"""Read requests in `wowlab sync` (M27-23): off by default, allowlisted, cleaned.
+"""Read requests in `battlehoned sync` (M27-23): off by default, allowlisted, cleaned.
 
 ADR-0050 decision 6 and the owner's approval of 2026-12-14. The install is
 the captured launch-client tree (`fixtures/macos-70888/`, build 70888) copied
@@ -39,8 +39,8 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every connection refused)
 from typer.testing import CliRunner
 
-from wowlab_core import cli, httpsget, install, redact, sync
-from wowlab_core.cli import _cmd_sync
+from battlehoned import cli, httpsget, install, redact, sync
+from battlehoned.cli import _cmd_sync
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -100,7 +100,7 @@ runner = CliRunner()
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -172,10 +172,10 @@ class Site:
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     monkeypatch.delenv(sync.ENV_URL, raising=False)
     monkeypatch.delenv(sync.ENV_KEY, raising=False)
@@ -366,7 +366,7 @@ def snapshots(root: Path) -> None:
 
 
 def test_the_reads_cover_the_allowlist() -> None:
-    from wowlab_core import syncrequest
+    from battlehoned import syncrequest
 
     assert {c for c, _ in READS} == set(syncrequest.COMMANDS)
 

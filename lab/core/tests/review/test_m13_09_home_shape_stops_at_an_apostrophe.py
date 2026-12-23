@@ -3,7 +3,7 @@
 separator, quote or line end, and `'` is one of its stop characters. A
 Windows profile folder may hold an apostrophe (`C:\\Users\\Sean O'Brien`), so
 a home path of a user other than this machine's (an install in another
-account's folder on a shared PC, named by `--root` or `WOWLAB_WOW_ROOT`)
+account's folder on a shared PC, named by `--root` or `BATTLEHONED_WOW_ROOT`)
 comes out as `<HOME>'Brien\\...`: the surname is printed. ADR-0031: absolute
 home paths never leave the machine unredacted.
 
@@ -16,7 +16,7 @@ Constructed (hostile input, L8); pure string redaction, no install.
 
 from __future__ import annotations
 
-from wowlab_core import redact
+from battlehoned import redact
 
 
 def test_constructed_windows_home_with_an_apostrophe_is_redacted_whole() -> None:

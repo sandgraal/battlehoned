@@ -6,8 +6,8 @@ M30-09: a kept folder that is gone falls through to the usual places and is
 usual places hold a game it is said (`test_keptroot.py`, and the positive
 control here). When they hold none, which is what a player who moved the game
 sees, the error says only that no install was found and how to name one with
-`--root` or `WOWLAB_WOW_ROOT`: nothing about the folder wowlab kept, nor that
-`wowlab setup --root FOLDER` keeps a new one.
+`--root` or `BATTLEHONED_WOW_ROOT`: nothing about the folder battlehoned kept, nor that
+`battlehoned setup --root FOLDER` keeps a new one.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, keptroot
+from battlehoned import cli, install, keptroot
 
 
 def _game(base: Path) -> Path:
@@ -51,4 +51,4 @@ def test_a_gone_kept_folder_is_said_when_nothing_is_found_constructed(
     done = CliRunner().invoke(cli.app, ["install", "show"])
     assert done.exit_code != 0
     said = " ".join(done.output.split())
-    assert "not there any more" in said and "wowlab setup --root" in said
+    assert "not there any more" in said and "battlehoned setup --root" in said

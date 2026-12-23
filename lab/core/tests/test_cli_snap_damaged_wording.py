@@ -41,8 +41,8 @@ from test_cli import (
 )
 from test_cli_snap_rm import _player_copy_problems
 
-from wowlab_core import cli, snapshot
-from wowlab_core.snapshot import Manifest, VerifyReport
+from battlehoned import cli, snapshot
+from battlehoned.snapshot import Manifest, VerifyReport
 
 WORD = "PLANTEDM1913WORD"
 KEY = "Zarqwyn-Silvermoonx"  # a name-realm-shaped key (constructed)
@@ -148,8 +148,8 @@ def _quotes_nothing(result: Any) -> None:
 
 def _unreadable(sid: str) -> str:
     return (
-        f"snapshot {sid} is damaged: its record in wowlab's snapshot folder cannot be read. "
-        f"`wowlab snap rm {sid} --break-undo` removes it."
+        f"snapshot {sid} is damaged: its record in battlehoned's snapshot folder cannot be read. "
+        f"`battlehoned snap rm {sid} --break-undo` removes it."
     )
 
 
@@ -214,7 +214,7 @@ def test_a_reference_that_reads_every_record_quotes_nothing(
             assert result.exit_code == 1
             _quotes_nothing(result)
             assert "one or more cannot be read" in _said(result)
-            assert "`wowlab snap verify` names each" in _said(result)
+            assert "`battlehoned snap verify` names each" in _said(result)
 
 
 @pytest.mark.parametrize("how", ["truncated", "wrong-typed"], ids=IDS[0:2])
@@ -228,7 +228,7 @@ def test_diff_export_restore_and_profile_list_quote_nothing(
     for args in (
         ("snap", "diff", good.id, bad.id),
         ("snap", "diff", bad.id, good.id),
-        ("snap", "export", bad.id, str(tmp_path / "out.wowlab")),
+        ("snap", "export", bad.id, str(tmp_path / "out.battlehoned")),
         ("snap", "restore", bad.id, "--dry-run"),
     ):
         for extra in ((), ("--json",)):
@@ -236,7 +236,7 @@ def test_diff_export_restore_and_profile_list_quote_nothing(
             assert result.exit_code == 1, args
             _quotes_nothing(result)
             assert said in _said(result), args
-    assert not (tmp_path / "out.wowlab").exists()
+    assert not (tmp_path / "out.battlehoned").exists()
     profiles = run("profile", "list", "--json")
     _quotes_nothing(profiles)
     _quotes_nothing(run("profile", "list"))
@@ -258,9 +258,9 @@ def test_a_link_in_a_records_place_gets_the_leave_it_alone_sentence_constructed(
     path.symlink_to(elsewhere)
     sentence = (
         "something other than a snapshot record (a link, or not a regular file) stands in "
-        f"the place of the record of {linked.id} in wowlab's snapshot folder"
+        f"the place of the record of {linked.id} in battlehoned's snapshot folder"
     )
-    tail = "wowlab leaves it alone and never removes it; you can remove it by hand."
+    tail = "battlehoned leaves it alone and never removes it; you can remove it by hand."
     outputs = [
         run("snap", "list"),
         run("snap", "list", "--json"),

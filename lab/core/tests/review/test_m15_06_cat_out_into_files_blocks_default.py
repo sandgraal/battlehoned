@@ -3,7 +3,7 @@
 """`--out` may name any path inside the build folder, including `files`
 itself (a regular file where the default subfolder must be) or another
 file's default name under `files/`. Either one makes a later plain
-`wowlab casc cat --fdid N` refuse, the first with a false "reached through
+`battlehoned casc cat --fdid N` refuse, the first with a false "reached through
 a link". Constructed installs only (the suite's `_casc_build`), user data
 directory redirected into `tmp_path`.
 """

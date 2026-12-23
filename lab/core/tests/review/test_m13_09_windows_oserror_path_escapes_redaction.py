@@ -4,7 +4,7 @@ every backslash: `[WinError 5] Access is denied: 'C:\\\\Users\\\\Jaina
 Proudmoore\\\\...'` as printed. Neither the known-home pass (it looks for
 `C:\\Users\\Jaina Proudmoore` and `C:/Users/Jaina Proudmoore`) nor the
 home-shape pattern (one separator between `C:`, `Users` and the name) of
-`wowlab_core.redact` matches that spelling, so the user name reaches the
+`battlehoned.redact` matches that spelling, so the user name reaches the
 output `bug.yml` asks a player to paste.
 
 `doctor` puts `str(exc)` of an OSError in the report in several places:
@@ -46,7 +46,7 @@ from test_cli_doctor_redact import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, process
+from battlehoned import cli, process
 
 WINDOWS_HOME = r"C:\Users\Jaina Proudmoore"
 CONFIG = WINDOWS_HOME + r"\Games\World of Warcraft\_classic_\WTF\Config.wtf"

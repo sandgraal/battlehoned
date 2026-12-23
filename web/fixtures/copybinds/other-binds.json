@@ -6,7 +6,7 @@
     "realm": "Example",
     "region": "us"
   },
-  "schema_version": "0c05ca14600d74fb",
+  "schema_version": "6726b0a225b1c75f",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -20,7 +20,7 @@
         "mtime_ns": 1797228189545133565,
         "bind_lines": 0,
         "unknown_lines": 0,
-        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see wowlab doctor)"
+        "note": "(account bindings; a character with character-specific key bindings on uses its own file instead [verify]. The server can replace this file at login when binding sync is on; see battlehoned doctor)"
       },
       {
         "scope": "character",
@@ -28,7 +28,7 @@
         "mtime_ns": 1797228189540464139,
         "bind_lines": 8,
         "unknown_lines": 0,
-        "note": "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+        "note": "(the server can replace this file at login when binding sync is on; see battlehoned doctor)"
       }
     ],
     "record_file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/SavedVariables/WowLab.lua",

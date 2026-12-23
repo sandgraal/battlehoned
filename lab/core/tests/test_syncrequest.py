@@ -1,4 +1,4 @@
-"""`wowlab_core.syncrequest` (M27-23): what a read request may ask, and the argv it becomes.
+"""`battlehoned.syncrequest` (M27-23): what a read request may ask, and the argv it becomes.
 
 Every request here is **constructed**: the site's rows as `requests_pending`
 returns them, with hostile arguments (paths out of the game folder, option
@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import syncrequest
-from wowlab_core.syncrequest import Opted, RequestError
+from battlehoned import syncrequest
+from battlehoned.syncrequest import Opted, RequestError
 
 FLAVOR = "_forever_"  # tests may name a flavor (L6)
 ME = Opted(FLAVOR, "LABACCOUNTA", "1/Sandgraal-Rizzen")
@@ -32,7 +32,12 @@ GOOD: list[tuple[str, dict[str, Any]]] = [
     ("sv dump", {"flavor": None, "character": None, "file": "Purist", "path": None}),
     (
         "sv dump",
-        {"flavor": FLAVOR, "character": ME.character, "file": "WowLab.lua", "path": 'X["a b"]'},
+        {
+            "flavor": FLAVOR,
+            "character": ME.character,
+            "file": "Battlehoned.lua",
+            "path": 'X["a b"]',
+        },
     ),
     ("cvar list", {"flavor": None, "scope": "global", "character": None}),
     ("cvar list", {"flavor": None, "scope": "account", "character": None}),
@@ -83,11 +88,15 @@ BAD: list[tuple[str, str, dict[str, Any]]] = [
     ("sv-account", "sv dump", {**SV, "account": "LABACCOUNTB"}),
     # Other players never leave in a read (ADR-0036): the crew book, the
     # tooltip records and Spy's tables, in any casing, and Spy's own file.
-    ("sv-crew-book", "sv dump", {**SV, "file": "WowLab.lua", "path": "WowLabCrewDB"}),
-    ("sv-crew-players", "sv dump", {**SV, "file": "WowLab", "path": "WowLabCrewDB.players"}),
-    ("sv-crew-case", "sv dump", {**SV, "file": "WowLab", "path": "wowlabcrewdb"}),
-    ("sv-crew-inside", "sv dump", {**SV, "file": "WowLab", "path": '_G["WowLabCrewDB"]'}),
-    ("sv-desk", "sv dump", {**SV, "file": "WowLab", "path": "WowLabDeskDB.players"}),
+    ("sv-crew-book", "sv dump", {**SV, "file": "Battlehoned.lua", "path": "BattlehonedCrewDB"}),
+    (
+        "sv-crew-players",
+        "sv dump",
+        {**SV, "file": "Battlehoned", "path": "BattlehonedCrewDB.players"},
+    ),
+    ("sv-crew-case", "sv dump", {**SV, "file": "Battlehoned", "path": "battlehonedcrewdb"}),
+    ("sv-crew-inside", "sv dump", {**SV, "file": "Battlehoned", "path": '_G["BattlehonedCrewDB"]'}),
+    ("sv-desk", "sv dump", {**SV, "file": "Battlehoned", "path": "BattlehonedDeskDB.players"}),
     ("sv-spy-path", "sv dump", {**SV, "file": "Purist", "path": "SpyPerCharDB"}),
     ("sv-spy-file", "sv dump", {**SV, "file": "Spy"}),
     ("sv-spy-lua", "sv dump", {**SV, "file": "SPY.lua"}),
@@ -404,11 +413,11 @@ CREW_ROWS = {
     "file": "WTF/Account/LABACCOUNTA/SavedVariables/WowLab.lua",
     "path": None,
     "values": [
-        {"id": 0, "parent": None, "style": "variable", "name": "WowLabDB", "value": 1},
-        {"id": 1, "parent": None, "style": "variable", "name": "WowLabCrewDB", "value": 2},
+        {"id": 0, "parent": None, "style": "variable", "name": "BattlehonedDB", "value": 1},
+        {"id": 1, "parent": None, "style": "variable", "name": "BattlehonedCrewDB", "value": 2},
         {"id": 2, "parent": 1, "style": "name", "name": "players", "value": 3},
         {"id": 3, "parent": 2, "style": "string", "name": None, "value": "Constructedmate"},
-        {"id": 4, "parent": None, "style": "variable", "name": "WowLabDeskDB", "value": 5},
+        {"id": 4, "parent": None, "style": "variable", "name": "BattlehonedDeskDB", "value": 5},
         {"id": 5, "parent": 4, "style": "name", "name": "note", "value": "constructed note"},
         {"id": 6, "parent": 0, "style": "name", "name": "schema", "value": 4},
     ],
@@ -430,39 +439,71 @@ def test_constructed_crew_changes_are_taken_out_of_a_diff() -> None:
                 "path": "_forever_/WTF/Account/LABACCOUNTA/SavedVariables/WowLab.lua",
                 "lua": [
                     {
-                        "path": "WowLabCrewDB.players.x.note",
+                        "path": "BattlehonedCrewDB.players.x.note",
                         "before": "a",
                         "after": "Constructedmate",
                     },
                     {"path": 'SpyDB.kosData["Constructedfoe"]', "before": None, "after": "1"},
-                    {"path": "WowLabDB.schema", "before": "3", "after": "4"},
+                    {"path": "BattlehonedDB.schema", "before": "3", "after": "4"},
                 ],
             }
         ],
-        "WowLabCrewDB": {"x": "Constructedmate"},
+        "BattlehonedCrewDB": {"x": "Constructedmate"},
     }
     clean = syncrequest.clean_result(
         body, install_root=ROOT, accounts=["LABACCOUNTA"], other_accounts=set()
     )
-    assert [c["path"] for c in clean["changed"][0]["lua"]] == ["WowLabDB.schema"]
+    assert [c["path"] for c in clean["changed"][0]["lua"]] == ["BattlehonedDB.schema"]
     assert "Constructedmate" not in str(clean) and "Constructedfoe" not in str(clean)
 
 
 def test_constructed_crew_leftover_is_withheld() -> None:
     """A crew value in a shape the strip does not know is refused whole."""
-    body = {"rows": [["WowLabCrewDB.players", "Constructedmate"]]}
+    body = {"rows": [["BattlehonedCrewDB.players", "Constructedmate"]]}
     with pytest.raises(RequestError) as refused:
         syncrequest.clean_result(body, install_root=ROOT, accounts=[], other_accounts=set())
     assert refused.value.reason == "withheld"
 
 
 def test_the_crew_variables_are_every_crew_table_the_lab_addon_saves() -> None:
-    toc = Path(__file__).resolve().parents[3] / "lab" / "addon" / "WowLab" / "WowLab.toc"
+    toc = Path(__file__).resolve().parents[3] / "lab" / "addon" / "Battlehoned" / "Battlehoned.toc"
     saved = [
         name.strip()
         for line in toc.read_text(encoding="utf-8").splitlines()
         if line.startswith("## SavedVariables")
         for name in line.split(":", 1)[1].split(",")
     ]
-    assert set(saved) == {"WowLabDB", "WowLabCrewDB", "WowLabDeskDB", "WowLabCharDB"}
-    assert {"WowLabCrewDB", "WowLabDeskDB"} <= set(syncrequest.CREW_VARIABLES)
+    assert set(saved) == {
+        "BattlehonedDB",
+        "BattlehonedCrewDB",
+        "BattlehonedDeskDB",
+        "BattlehonedCharDB",
+    }
+    assert {"BattlehonedCrewDB", "BattlehonedDeskDB"} <= set(syncrequest.CREW_VARIABLES)
+
+
+# M30-14: a file saved before the addon's rename still holds the old names, so
+# all four are refused, whatever name the addon has now.
+CREW_NAMES = ("BattlehonedCrewDB", "BattlehonedDeskDB", "WowLabCrewDB", "WowLabDeskDB")
+
+
+@pytest.mark.parametrize("name", CREW_NAMES)
+def test_constructed_the_old_and_new_crew_names_never_leave_in_a_read(name: str) -> None:
+    assert name in syncrequest.CREW_VARIABLES
+    args = {"flavor": None, "character": None, "file": "WowLab.lua", "path": "WowLabCharDB.gear"}
+    assert syncrequest.parse_request(raw("sv dump", args)).command == "sv dump"
+    with pytest.raises(RequestError):
+        syncrequest.parse_request(raw("sv dump", args | {"path": f"{name}.players"}))
+    body = {
+        name: {"players": {"x": "Constructedmate"}},
+        "changed": [{"lua": [{"path": f"{name}.players.x", "before": "Constructedmate"}]}],
+    }
+    clean = syncrequest.clean_result(body, install_root=ROOT, accounts=[], other_accounts=set())
+    assert "Constructedmate" not in str(clean)
+    with pytest.raises(RequestError):
+        syncrequest.clean_result(
+            {"rows": [[f"{name}.players", "Constructedmate"]]},
+            install_root=ROOT,
+            accounts=[],
+            other_accounts=set(),
+        )

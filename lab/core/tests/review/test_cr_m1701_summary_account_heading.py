@@ -18,7 +18,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 
 def _load(name: str, filename: str) -> Any:
@@ -37,7 +37,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def both(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     root = summary_tests.two_flavors(tmp_path / "World of Warcraft")

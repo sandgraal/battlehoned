@@ -6,7 +6,7 @@ success says it was a re-press. But a failure of any other spell calls
 `settle()`, which closes the held failure as the cast's end and drops the
 pending start. Pressing Shadow Bolt again and then Corruption while Shadow
 Bolt is still being cast does not end the cast: its success follows at
-2.5 s. wowlab then reads Shadow Bolt as cast in no time from 2.5 s, and
+2.5 s. battlehoned then reads Shadow Bolt as cast in no time from 2.5 s, and
 0.5 to 2.5 s as idle, a whole global cooldown the player spent casting.
 
 Whether the client writes these failure lines for presses mid-cast is not
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import combatlog, practice
+from battlehoned import combatlog, practice
 
 _ME = 'Player-1-0000000A,"Me-Realm-",0x511,0x80000000'
 _DUMMY = 'Creature-0-1-1-1-31146-0000000001,"Training Dummy",0xa28,0x80000000'

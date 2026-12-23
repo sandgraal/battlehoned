@@ -33,7 +33,7 @@ from _world_lines import (
     zone,
 )
 
-from wowlab_core import combatlog, worldpvp
+from battlehoned import combatlog, worldpvp
 
 OWNERS = {OWNER_GUID: None}
 WSG = 489  # Warsong Gulch: `InstanceType` 3 in the recorded Map table

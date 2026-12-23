@@ -30,8 +30,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, longpath, snapshot
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, install, longpath, snapshot
+from battlehoned.snapshot import Manifest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -56,7 +56,7 @@ runner = CliRunner()
 
 
 class _FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -78,8 +78,8 @@ class _FakeProcess:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -91,7 +91,7 @@ def idle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The captured tree as an install, named by `WOWLAB_WOW_ROOT`."""
+    """The captured tree as an install, named by `BATTLEHONED_WOW_ROOT`."""
     root = tmp_path / "World of Warcraft"
     root.mkdir()
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
@@ -307,7 +307,7 @@ def test_profile_listing_prints_the_survey_words_for_an_unreadable_target_constr
 
 def test_the_cli_and_the_survey_print_one_spelling() -> None:
     """One string, in one place: the survey's words are the CLI's."""
-    from wowlab_core import firstrun
+    from battlehoned import firstrun
 
     assert firstrun.UNREADABLE_TARGET == UNREADABLE_WORDS
     assert cli._stored_target(None) == UNREADABLE_WORDS

@@ -8,7 +8,7 @@ header, then a zone line on the same battleground: the rejoin `live._stays`
 continues), is read from the rejoin's zone line only. `recap.matches` then
 gives it as a `final` match with a later start and part of its figures (one
 killing blow of two here), where it should be left out or said to be cut.
-`wowlab sync` sends what `recap.matches` gives.
+`battlehoned sync` sends what `recap.matches` gives.
 
 The positive control is the same log read whole: one match, both killing
 blows, from its first zone line.
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 
 from _world_lines import FOE_B, FOE_D, HEADER, OWNER_GUID, _at, log, you_hit, you_kill, zone
 
-from wowlab_core import recap, worldpvp
+from battlehoned import recap, worldpvp
 
 BG = 489
 NAME = "Invented Test Valley"

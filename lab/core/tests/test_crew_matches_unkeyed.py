@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import crewbook, crewdb
+from battlehoned import crewbook, crewdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,7 +33,7 @@ make = test_crew_matches.make  # the fixture, as `test_crew_matches` builds it
 
 LINE_29 = (
     "29 players on the scoreboard were not kept: the game gave only part of their names, "
-    "too little for wowlab to keep them by"
+    "too little for battlehoned to keep them by"
 )
 
 
@@ -226,7 +226,7 @@ def test_crew_matches_says_the_players_not_kept_constructed(make: Any) -> None:
     assert lines.count(LINE_29) == 1, result.stdout
     one = (
         "1 player on the scoreboard was not kept: the game gave only part of their name, "
-        "too little for wowlab to keep them by"
+        "too little for battlehoned to keep them by"
     )
     assert lines.count(one) == 1, result.stdout
     assert sum("not kept: the game gave only part" in line for line in lines) == 2
@@ -252,7 +252,7 @@ def test_a_solo_shuffle_says_it_too_constructed(make: Any) -> None:
     lines = [line.strip() for line in report["lines"]]
     at = lines.index(
         "2 players on the scoreboard were not kept: the game gave only part of their "
-        "names, too little for wowlab to keep them by"
+        "names, too little for battlehoned to keep them by"
     )
     assert lines[at - 1] == f"In it with you: {KEY_A}"
 

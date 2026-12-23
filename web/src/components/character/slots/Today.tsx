@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { PlanAction } from "@/components/ui/PlanAction";
@@ -150,7 +150,7 @@ function KeptPanel({ loaded }: { loaded: LoadedReport<unknown> }) {
         <Kept rows={keptRows(loaded.report)} />
       ) : (
         <EmptyReport
-          words={[...WOWLAB, "char", "kept"]}
+          words={[...BATTLEHONED, "char", "kept"]}
           label="List characters kept only in backups"
           unreadable={loaded.unreadable}
         />
@@ -175,7 +175,7 @@ export async function TodaySlot({ characterId }: { characterId: string }) {
           <NoteAndLinks view={noteView(gear.report)} setup={await planSetup()} />
         ) : (
           <EmptyReport
-            words={[...WOWLAB, "char", "gear"]}
+            words={[...BATTLEHONED, "char", "gear"]}
             label="Show this character's gear, note and links"
             unreadable={gear.unreadable}
           />

@@ -3,10 +3,10 @@
 """Constructed: the install, the site and the matches are `test_cli_sync`'s
 constructed stand-ins (no request leaves the test).
 
-ADR-0050's amendment of 2026-12-21: `wowlab setup` "lists what will be sent
+ADR-0050's amendment of 2026-12-21: `battlehoned setup` "lists what will be sent
 for each named character and to which site, and asks once". On a first run
 the list (`_SETUP_CONSENT`) comes before the question. A player who said no
-and runs `wowlab setup` again, as told ("Run wowlab setup again after you have
+and runs `battlehoned setup` again, as told ("Run battlehoned setup again after you have
 played"), gets the same question with no list, and the question's lead-in
 says "What each one holds is listed above" when nothing is.
 """
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_cli_setup import LINE, _no_records, quiet, run  # noqa: F401
 from test_cli_sync import Site, matches, reports, root, site, user_data  # noqa: F401
 
-QUESTION = "Allow wowlab to send these"
+QUESTION = "Allow battlehoned to send these"
 LISTED = "This is what would be sent for these characters"
 
 

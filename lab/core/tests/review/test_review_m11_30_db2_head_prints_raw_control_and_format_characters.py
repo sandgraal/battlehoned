@@ -1,4 +1,4 @@
-# Probe from review of m11/30-terminal-safe-errors; reproduces `wowlab db2 head` printing a table row's ESC, BEL, U+202E and U+2028 raw to stdout
+# Probe from review of m11/30-terminal-safe-errors; reproduces `battlehoned db2 head` printing a table row's ESC, BEL, U+202E and U+2028 raw to stdout
 """`db2 head` text output bypasses `_safe` (constructed, hostile input).
 
 M11-30's acceptance says no raw Cf, Zl, Zp or control character reaches
@@ -26,7 +26,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 RLO = chr(0x202E)  # RIGHT-TO-LEFT OVERRIDE, Cf
 LSEP = chr(0x2028)  # LINE SEPARATOR, Zl
@@ -56,7 +56,7 @@ def _raw_unsafe(text: str) -> list[str]:
 
 @pytest.fixture
 def stubbed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "battlehoned")
     monkeypatch.setenv(install.ENV_ROOT, str(tmp_path / "no install"))
     monkeypatch.setattr(cli, "_open_gamedata", _stub)
     monkeypatch.setattr(cli, "_check_table_key", lambda *a, **k: None)

@@ -1,7 +1,7 @@
-# Probe from review of m22/16-addon-provenance; reproduces `addonsource.read_wowup` (so `wowlab addons list` and the UI's Addons panel) blocking forever on a FIFO named addons.json
+# Probe from review of m22/16-addon-provenance; reproduces `addonsource.read_wowup` (so `battlehoned addons list` and the UI's Addons panel) blocking forever on a FIFO named addons.json
 """`read_wowup` opens WowUp's `addons.json` with a plain `Path.open("rb")`
 before it looks at what the path is. A FIFO in its place blocks that open
-until a writer appears, so `wowlab addons list`, which before M22-16 read
+until a writer appears, so `battlehoned addons list`, which before M22-16 read
 only the install, now hangs on a file outside it. Every other reader that
 can meet a hostile local path refuses a non-regular file without blocking
 (`luadata`, `addoninstall`, `crewdb`, `snaparchive`: `O_NONBLOCK` and
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addonsource
+from battlehoned import addonsource
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "wowup" / "macos" / "addons.json"
 BLOCKED_AFTER = 3.0

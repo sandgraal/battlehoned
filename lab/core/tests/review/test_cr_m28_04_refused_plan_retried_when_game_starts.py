@@ -41,7 +41,7 @@ from test_cli_sync_apply import (
     user_data,  # noqa: F401  (autouse)
 )
 
-from wowlab_core import cli
+from battlehoned import cli
 
 
 def _refused_plan() -> dict[str, Any]:

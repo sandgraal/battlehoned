@@ -84,12 +84,12 @@ describe("saved looks", () => {
     });
     expect(readPlan({ kind: "looks_save", body })).toEqual({ kind: "looks_save", body });
     expect(saveWords(body)).toEqual([
-      "wowlab", "looks", "save", "--race=1", "--sex=0",
+      "battlehoned", "looks", "save", "--race=1", "--sex=0",
       "--choice=1=2", "--choice=3=4", "--choice=8=9", "--", "edited",
     ]);
   });
 
-  it("refuses what wowlab would refuse", () => {
+  it("refuses what battlehoned would refuse", () => {
     const bad = (part: object) => savePlanBody({ ...draftOf(fixture), ...part });
     expect(bad({ name: "a b" })).toBeNull();
     expect(bad({ bodyType: "2" })).toBeNull();

@@ -1,4 +1,4 @@
-"""`wowlab talents` through Typer's runner (M12-06, carried as M25-45;
+"""`battlehoned talents` through Typer's runner (M12-06, carried as M25-45;
 docs/LAB_PLAN.md §14.3).
 
 The tables are the wago.tools recordings for 1.60.1.70058 under
@@ -7,7 +7,7 @@ committed ID-filtered subsets), served through `GameData` by a `Source` that
 reads those files, so nothing here reaches the network (ADR-0012). The
 character is the `macos-70058` capture, whose class config is tree 1116 with
 one node ranked (105924, rank 4, entry 130654), copied into `tmp_path` and
-named by `WOWLAB_WOW_ROOT`. The user data directory is redirected into
+named by `BATTLEHONED_WOW_ROOT`. The user data directory is redirected into
 `tmp_path`, and no test finds a real install.
 
 Inputs labelled `constructed` (L8): build 1.60.1.70059, the 70058 tables
@@ -32,8 +32,8 @@ import pytest
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from wowlab_core import cli, db2lake, install, labaddon, luadata, talents, talentstore
-from wowlab_core.gamedata import GameData, TableNotPublished
+from battlehoned import cli, db2lake, install, labaddon, luadata, talents, talentstore
+from battlehoned.gamedata import GameData, TableNotPublished
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -91,7 +91,7 @@ class _Source:
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     return redirected
 
@@ -119,7 +119,7 @@ def source(monkeypatch: pytest.MonkeyPatch, user_data: Path) -> _Source:
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The `macos-70058` capture as an install, named by `WOWLAB_WOW_ROOT`."""
+    """The `macos-70058` capture as an install, named by `BATTLEHONED_WOW_ROOT`."""
     root = tmp_path / "World of Warcraft"
     root.mkdir()
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")
@@ -341,16 +341,16 @@ def test_the_store_path_is_refused_inside_an_install(
     inst = tmp_path / "fake install"
     inst.mkdir()
     (inst / ".build.info").write_bytes(b"")
-    inside = inst / "data" / "wowlab"
+    inside = inst / "data" / "battlehoned"
     ok("talents", "trees", "--build", BUILD)  # the tables, cached outside
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
 
     @contextmanager
     def outside() -> Iterator[GameData]:
-        yield GameData(source, cache_dir=tmp_path / "userdata" / "wowlab" / "gamedata")
+        yield GameData(source, cache_dir=tmp_path / "userdata" / "battlehoned" / "gamedata")
 
     monkeypatch.setattr(cli, "_open_gamedata", outside)
-    lakes = tmp_path / "userdata" / "wowlab" / "db2lake"
+    lakes = tmp_path / "userdata" / "battlehoned" / "db2lake"
     monkeypatch.setattr(db2lake, "default_lake_dir", lambda: lakes)  # the lake, outside
     result = run(
         "talents", "save", "p", "--tree", str(TREE), "--rank", f"{RANKED}=1", "--build", BUILD
@@ -433,7 +433,7 @@ def test_another_build_without_the_saved_builds_tables_says_so_constructed(
     shutil.rmtree(user_data / "gamedata" / "tables" / BUILD)
     report = _json(cli.TalentPlanReport, "talents", "show", "corruption", "--build", OTHER)
     assert report.changes is not None and not report.changes.compared
-    assert "not in wowlab's cache" in (report.changes.why_not or "")
+    assert "not in battlehoned's cache" in (report.changes.why_not or "")
 
 
 # ─── import-char ─────────────────────────────────────────────────────────────
@@ -475,7 +475,7 @@ def test_import_char_reproduces_the_captured_tree_and_saves(root: Path, user_dat
 def test_import_char_without_the_name_tables_does_not_name_the_class(root: Path) -> None:
     report = _json(cli.TalentsImportReport, "talents", "import-char", "warlock")
     assert report.spec_id == 1490 and report.class_id is None
-    assert any("wowlab names fetch" in r for r in report.plan.remarks)
+    assert any("battlehoned names fetch" in r for r in report.plan.remarks)
 
 
 def _without_class_talents(text: bytes) -> bytes:
@@ -567,7 +567,7 @@ def test_a_config_of_several_trees_is_not_imported_constructed() -> None:
     with pytest.raises(cli.CliError) as caught:
         cli._class_tree(record, "1/Who")
     assert str(caught.value) == (
-        "1/Who: cannot be imported: the class talent config holds 2 trees, and wowlab imports "
+        "1/Who: cannot be imported: the class talent config holds 2 trees, and battlehoned imports "
         "a config of one tree; nothing was saved"
     )
 
@@ -595,12 +595,12 @@ def test_import_text_says_points_and_level_as_of_the_last_save(root: Path) -> No
 def test_the_class_says_which_name_table_is_missing(root: Path, user_data: Path) -> None:
     none = _json(cli.TalentsImportReport, "talents", "import-char", "a")
     assert none.class_id is None
-    assert "specialization table is not in wowlab's cache" in (none.class_absent or "")
-    assert "wowlab names fetch" in (none.class_absent or "")
+    assert "specialization table is not in battlehoned's cache" in (none.class_absent or "")
+    assert "battlehoned names fetch" in (none.class_absent or "")
     GameData(_Source(), cache_dir=user_data / "gamedata").table("ChrSpecialization", BUILD)
     half = _json(cli.TalentsImportReport, "talents", "import-char", "b")
     assert (half.class_id, half.class_name) == (9, None)
-    assert "class table is not in wowlab's cache" in (half.class_absent or "")
+    assert "class table is not in battlehoned's cache" in (half.class_absent or "")
     GameData(_Source(), cache_dir=user_data / "gamedata").table("ChrClasses", BUILD)
     whole = _json(cli.TalentsImportReport, "talents", "import-char", "c")
     assert (whole.class_id, whole.class_name, whole.class_absent) == (9, "Warlock", None)

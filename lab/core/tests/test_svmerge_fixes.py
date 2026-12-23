@@ -1,8 +1,8 @@
-"""`wowlab sv merge` fix round 1 (M11-09 reviews, 2026-09-29).
+"""`battlehoned sv merge` fix round 1 (M11-09 reviews, 2026-09-29).
 
 - The loader check and the `--from CHARACTER` lookup read only the selected
   account's files: another account folder holding a character folder of
-  the same name neither hides the target's `WowLab.lua` nor stands in for it.
+  the same name neither hides the target's `Battlehoned.lua` nor stands in for it.
 - One leaf is one conflict, however many overlapping `--key` passes meet it.
 - A same-path `--key` with no `--from` can change nothing: usage, exit 2.
 
@@ -31,7 +31,7 @@ from test_cli import (
 )
 from test_svmerge import CHAR_A, DBM, DBM_NAME, DBM_VAR, LAB, LAB_A, REAL_A, REAL_DBM, _lost
 
-from wowlab_core import guard, luadata, svmerge
+from battlehoned import guard, luadata, svmerge
 
 OTHER_ACCOUNT = "90000002#1"
 COPY = f'{DBM_VAR}["Labchard Labrealmg"]={DBM_VAR}["Labcharb Labrealmf"]'

@@ -1,4 +1,4 @@
-"""`wowlab blizzard compare` (M25-33): two saved profiles' gear, slot by slot.
+"""`battlehoned blizzard compare` (M25-33): two saved profiles' gear, slot by slot.
 
 The install, the redirected user folders and the refused sockets are
 `test_cli_blizzard.py`'s. The saved fetches are made from the
@@ -18,7 +18,7 @@ import test_geardiff as diff_tab
 from test_cli_blizzard import no_network, root, user_data  # noqa: F401  (autouse)
 from typer.testing import CliRunner
 
-from wowlab_core import bnet, cli
+from battlehoned import bnet, cli
 
 runner = CliRunner()
 item = diff_tab.item

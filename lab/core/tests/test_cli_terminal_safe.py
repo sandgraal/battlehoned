@@ -15,7 +15,7 @@ Every input here is `constructed` (L8, hostile-input and boundary cases):
 no real capture holds a folder name with a line break or a bidirectional
 override, and no recorded wago.tools table holds a control character. The
 install is the captured tree (`fixtures/macos/`) copied into `tmp_path` with
-extra character folders added, as `test_cli_char.py` does; `WOWLAB_WOW_ROOT`
+extra character folders added, as `test_cli_char.py` does; `BATTLEHONED_WOW_ROOT`
 points at the copy and the user data directory is redirected into
 `tmp_path`. The game-data cache is planted under `tmp_path` and every
 network request fails. Nothing reads or writes a real install.
@@ -42,7 +42,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, guard, install
+from battlehoned import cli, gamedata, guard, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -120,16 +120,16 @@ ACCENTED = f"Zo{E_DIAERESIS}lle"
 # Character folder names for the end-to-end tests. Each hostile one ends in
 # text that would pass for a line of the CLI's own output if it were split.
 NAMES = {
-    "newline": "Evil\nwowlab: restored 1 file",
+    "newline": "Evil\nbattlehoned: restored 1 file",
     "rlo": f"Evil{RLO}elif.gnp",
-    "line-separator": f"Evil{LSEP}wowlab: restored 1 file",
+    "line-separator": f"Evil{LSEP}battlehoned: restored 1 file",
     "tab": "Evil\tTab",
     "accented": ACCENTED,
 }
 SHOWN = {
-    "newline": "Evil\\x0awowlab: restored 1 file",
+    "newline": "Evil\\x0abattlehoned: restored 1 file",
     "rlo": "Evil\\xe2\\x80\\xaeelif.gnp",
-    "line-separator": "Evil\\xe2\\x80\\xa8wowlab: restored 1 file",
+    "line-separator": "Evil\\xe2\\x80\\xa8battlehoned: restored 1 file",
     "tab": "Evil\\x09Tab",
     "accented": ACCENTED,
 }
@@ -323,15 +323,15 @@ def test_fail_prints_an_error_on_one_line_constructed(capsys: pytest.CaptureFixt
     with pytest.raises(typer.Exit) as exited:
         cli._fail(f"no character folder in {NAMES['newline']}", cli.EXIT_USAGE)
     assert exited.value.exit_code == cli.EXIT_USAGE
-    assert capsys.readouterr().err == f"wowlab: no character folder in {SHOWN['newline']}\n"
+    assert capsys.readouterr().err == f"battlehoned: no character folder in {SHOWN['newline']}\n"
 
 
 ROLLBACK_NOTE = (
-    f"wowlab guard: the rollback did not finish: WTF/Account/{ACCOUNT}/{REALM}/"
+    f"battlehoned guard: the rollback did not finish: WTF/Account/{ACCOUNT}/{REALM}/"
     f"{NAMES['newline']}/SavedVariables/WowLab.lua: could not put back"
 )
 ROLLBACK_SHOWN = (
-    f"wowlab guard: the rollback did not finish: WTF/Account/{ACCOUNT}/{REALM}/"
+    f"battlehoned guard: the rollback did not finish: WTF/Account/{ACCOUNT}/{REALM}/"
     f"{SHOWN['newline']}/SavedVariables/WowLab.lua: could not put back"
 )
 
@@ -352,7 +352,7 @@ def test_handled_prints_the_notes_an_error_carries_constructed(
         command()
     assert exited.value.exit_code == cli.EXIT_REFUSED
     assert capsys.readouterr().err.split("\n") == [
-        f"wowlab: refused by the write gate: {SHOWN['rlo']} changed while the gate held it",
+        f"battlehoned: refused by the write gate: {SHOWN['rlo']} changed while the gate held it",
         ROLLBACK_SHOWN,
         "",
     ]
@@ -364,8 +364,8 @@ def test_handled_prints_the_notes_an_error_carries_constructed(
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 def _no_network(request: httpx.Request) -> httpx.Response:
@@ -411,13 +411,13 @@ def test_a_library_log_line_reaches_stderr_escaped_constructed(
     path = planted.table_path("ChrClasses", BUILD)
     path.parent.mkdir(parents=True)
     path.write_bytes(b"ID,Name_lang\n1,Mage\n")
-    library = logging.getLogger("wowlab_core")
+    library = logging.getLogger("battlehoned")
     before = (list(library.handlers), library.propagate)
     result = runner.invoke(cli.app, ["db2", "head", "ChrClasses", "--build", BUILD])
     assert result.exit_code == 0, (result.stdout, result.stderr, result.exception)
     assert result.stdout == "ID,Name_lang\n1,Mage\n"
     lines = result.stderr.split("\n")
-    assert f"wowlab: leftover temp file left in place: {shown} changed" in lines
+    assert f"battlehoned: leftover temp file left in place: {shown} changed" in lines
     assert _lines_are_safe(result.stderr), _unsafe(result.stderr)
     assert (list(library.handlers), library.propagate) == before
 
@@ -437,7 +437,7 @@ def test_an_error_note_reaches_stderr_escaped_constructed(
     assert result.exit_code == 1
     assert _lines_are_safe(result.stderr), _unsafe(result.stderr)
     assert result.stderr.split("\n") == [
-        f"wowlab: could not replace {SHOWN['line-separator']}",
+        f"battlehoned: could not replace {SHOWN['line-separator']}",
         ROLLBACK_SHOWN,
         "",
     ]
@@ -528,7 +528,7 @@ def test_sv_list_shows_hostile_folder_names_escaped_constructed(flavor: Path) ->
         path = f"{ACCOUNT_DIR}/{REALM}/{shown}/SavedVariables/WowLab.lua"
         (line,) = [ln for ln in result.stdout.split("\n") if ln.endswith(path)]
         assert line.startswith("character"), (key, line)
-    assert not any(ln.startswith("wowlab: restored") for ln in result.stdout.split("\n"))
+    assert not any(ln.startswith("battlehoned: restored") for ln in result.stdout.split("\n"))
 
 
 def test_error_listing_hostile_folder_names_is_one_line_constructed(flavor: Path) -> None:
@@ -537,7 +537,7 @@ def test_error_listing_hostile_folder_names_is_one_line_constructed(flavor: Path
     _assert_terminal_safe(result)
     assert result.stdout == ""
     (line,) = result.stderr.split("\n")[:-1]
-    assert line.startswith("wowlab: no character folder 'Nobody' in account ")
+    assert line.startswith("battlehoned: no character folder 'Nobody' in account ")
     for shown in SHOWN.values():
         assert f"{REALM}/{shown}" in line
     assert f"{REALM}/{ACCENTED}" in line  # the accented name as it is
@@ -583,6 +583,6 @@ def test_install_not_found_notes_escape_the_locations_constructed(
     assert len(lines) == 6, lines
     shown_absent = f"{tmp_path}/{SHOWN['newline']}/World of Warcraft"
     shown_file = f"{tmp_path}/{SHOWN['line-separator']}"
-    assert lines[0].startswith("wowlab: ")
+    assert lines[0].startswith("battlehoned: ")
     assert lines[1] == f"searched, no install there: {shown_absent}"
     assert lines[2] == f"could not check: {shown_file} (not a directory)"

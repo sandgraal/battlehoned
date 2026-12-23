@@ -21,7 +21,7 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import labaddon, luadata, macrocheck, wtfconfig
+from battlehoned import labaddon, luadata, macrocheck, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CHAR_FILE = (

@@ -1,4 +1,4 @@
-"""`wowlab char twink` (M22-06) through Typer's runner.
+"""`battlehoned char upgrades` (M22-06) through Typer's runner.
 
 The install is the `macos-70888` capture copied into `tmp_path` with its
 flavor folder named as its provenance row says (`_forever_`): Sandgraal, an
@@ -12,9 +12,9 @@ stand-in source in place of wago.tools: nothing is fetched. The expected
 lists below are what the full tables gave on 2026-11-23, which the subsets
 reproduce.
 
-Inputs labelled `constructed` are boundary cases (L8): a user twink.toml, a
+Inputs labelled `constructed` are boundary cases (L8): a user upgrades.toml, a
 damaged one, a source that is down. Nothing reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, and the user data and config folders
+`BATTLEHONED_WOW_ROOT` points at the copy, and the user data and config folders
 are redirected into `tmp_path`.
 """
 
@@ -34,8 +34,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, pictures, twink
-from wowlab_core.gamedata import GameData
+from battlehoned import cli, gamedata, install, pictures, twink
+from battlehoned.gamedata import GameData
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -76,8 +76,8 @@ class Tables:
 
 @pytest.fixture
 def served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Tables:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     tables = Tables()
@@ -97,7 +97,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     shutil.copy2(FIXTURES / "macos-70888" / ".build.info", root / ".build.info")
     shutil.copytree(FIXTURES / "macos-70888" / "forever", root / FLAVOR)
     monkeypatch.setenv(install.ENV_ROOT, str(root))
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     monkeypatch.chdir(tmp_path)
     before = _state(root)
     yield root
@@ -113,7 +113,7 @@ def _state(root: Path) -> dict[str, str]:
 
 
 def run(*args: str) -> Any:
-    return runner.invoke(cli.app, ["char", "twink", "--character", CHARACTER, *args])
+    return runner.invoke(cli.app, ["char", "upgrades", "--character", CHARACTER, *args])
 
 
 def report(*args: str) -> cli.CharTwinkReport:
@@ -256,7 +256,7 @@ def test_each_worn_and_candidate_item_has_its_icon(served: Tables, root: Path) -
         if item is not None and item.item_id is not None
     ]
     assert shown
-    cache = platformdirs.user_data_path("wowlab") / "gamedata"
+    cache = platformdirs.user_data_path("battlehoned") / "gamedata"
     expected = pictures.item_icons([i.item_id for i in shown], BUILD, cache_dir=cache)
     assert expected
     for item in shown:
@@ -391,7 +391,7 @@ def test_the_worn_items_and_the_gap(served: Tables, root: Path) -> None:
     waist = slot(r, 6)
     assert waist.worn is not None and waist.worn.item_id == 14113
     assert waist.worn.score is None and waist.gap is None
-    assert waist.worn.unscored == "a hotfix the copy of the game tables wowlab downloads lacks"
+    assert waist.worn.unscored == "a hotfix the copy of the game tables battlehoned downloads lacks"
     # The suffix is the link's bonus id that is a suffix list (12720, of the Owl).
     off = slot(r, 17).worn
     assert off is not None and off.suffix is not None
@@ -446,9 +446,9 @@ def test_a_bracket_or_weight_set_not_offered_is_refused(served: Tables, root: Pa
 def test_your_own_twink_toml_replaces_what_it_sets_constructed(
     served: Tables, root: Path, tmp_path: Path
 ) -> None:
-    config = tmp_path / "userconfig" / "wowlab"
+    config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text(
+    (config / "upgrades.toml").write_text(
         "[brackets]\ncaps = [29]\n\n[weights.WARLOCK.affliction]\nstamina = 1.0\n",
         encoding="utf-8",
     )
@@ -462,9 +462,9 @@ def test_your_own_twink_toml_replaces_what_it_sets_constructed(
 
 _OLD_PLANNER = '[planner]\norigin = "https://evil.example"\npath = "/planner"\n'
 _IGNORED_NOTE = (
-    "The [planner] origin and path of a twink.toml no longer apply, so your [planner] origin "
-    "and [planner] path were ignored: the planner link's address is now wowlab's own (its list "
-    "of sites, link_sites.toml), and your twink.toml changes only the planner's class and race "
+    "The [planner] origin and path of a upgrades.toml no longer apply, so your [planner] origin "
+    "and [planner] path were ignored: the planner link's address is now battlehoned's own (its list "
+    "of sites, link_sites.toml), and your upgrades.toml changes only the planner's class and race "
     "words."
 )
 
@@ -472,12 +472,12 @@ _IGNORED_NOTE = (
 def test_an_old_planner_address_in_your_twink_toml_is_ignored_with_a_note_constructed(
     served: Tables, root: Path, tmp_path: Path
 ) -> None:
-    """Owner ruling, 2026-11-30 (M22-28): a twink.toml copied from an older
+    """Owner ruling, 2026-11-30 (M22-28): a upgrades.toml copied from an older
     release, with `[planner] origin` and `path`, still works; the keys are
     ignored and one note says so, in --json and in the text's notes."""
-    config = tmp_path / "userconfig" / "wowlab"
+    config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text(_OLD_PLANNER, encoding="utf-8")
+    (config / "upgrades.toml").write_text(_OLD_PLANNER, encoding="utf-8")
     r = report("--bracket", "29")
     assert r.config_source == "user"
     assert r.twink.planner == PLANNER and r.twink.planner_absent is None
@@ -499,12 +499,12 @@ def test_without_the_old_keys_there_is_no_such_note(served: Tables, root: Path) 
 def test_a_damaged_twink_toml_is_refused_by_name_constructed(
     served: Tables, root: Path, tmp_path: Path
 ) -> None:
-    config = tmp_path / "userconfig" / "wowlab"
+    config = tmp_path / "userconfig" / "battlehoned"
     config.mkdir(parents=True)
-    (config / "twink.toml").write_text("[weights.WARLOCK.x]\nluck = 1\n", encoding="utf-8")
+    (config / "upgrades.toml").write_text("[weights.WARLOCK.x]\nluck = 1\n", encoding="utf-8")
     result = run("--json")
     assert result.exit_code == 1
-    assert "the twink settings cannot be used" in result.stderr
+    assert "the settings for gear upgrades cannot be used" in result.stderr
     assert "'luck' is not a stat name" in result.stderr
     assert served.asked == []  # refused before any table is read
 
@@ -517,7 +517,8 @@ def test_the_text_answer(served: Tables, root: Path) -> None:
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
-        "Twink gaps for the level 29 bracket, scored with the affliction weights (shipped)" in out
+        "Gear upgrades for the level 29 bracket, scored with the affliction weights (shipped)"
+        in out
     )
     assert "  slot  1 Head: empty" in out
     assert (
@@ -554,9 +555,9 @@ def test_the_notes(served: Tables, root: Path) -> None:
     flat = " ".join(out.split())
     assert (
         "Where each item comes from is not known: this game folder has no QuestieDB addon. "
-        "wowlab reads the quests, drops and vendors of each item from that addon" in flat
+        "battlehoned reads the quests, drops and vendors of each item from that addon" in flat
     )
-    assert "have no stats in the copy wowlab downloads" in flat
+    assert "have no stats in the copy battlehoned downloads" in flat
     # The copy has no hotfix cache (M22-23): the note says most are hotfixes.
     assert "Most of those in this game's range are sent by the server as hotfixes" in flat
     assert "Items only the other side's quests or vendors give are not yet left out" in flat
@@ -564,7 +565,7 @@ def test_the_notes(served: Tables, root: Path) -> None:
     assert "named as a test, placeholder or retired item were left out" in flat
     assert "A two-handed weapon also takes the off hand" in flat
     assert "a weight set replaces the whole set" in flat
-    assert os.sep + "twink.toml" in out or "/twink.toml" in out
+    assert os.sep + "upgrades.toml" in out or "/upgrades.toml" in out
 
 
 def test_a_level_above_the_bracket_says_so(
@@ -572,7 +573,7 @@ def test_a_level_above_the_bracket_says_so(
 ) -> None:
     # The record is level 13; the 19 bracket's own words name no caveat,
     # so the level is raised in the library's view of it (constructed).
-    from wowlab_core import dressing
+    from battlehoned import dressing
 
     monkeypatch.setattr(dressing, "level_of", lambda record: 24)
     r = report("--bracket", "19")
@@ -585,7 +586,7 @@ def test_a_level_above_the_bracket_says_so(
 
 
 def test_help_names_the_model() -> None:
-    out = runner.invoke(cli.app, ["char", "twink", "--help"], terminal_width=120).stdout
+    out = runner.invoke(cli.app, ["char", "upgrades", "--help"], terminal_width=120).stdout
     assert "--bracket" in out and "--weights" in out and "--top" in out
     assert "Reads only." in " ".join(out.split())
 

@@ -1,4 +1,4 @@
-"""`wowlab char binds` (M14-06, docs/LAB_PLAN.md §16.2).
+"""`battlehoned char binds` (M14-06, docs/LAB_PLAN.md §16.2).
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -11,7 +11,7 @@ also holds a schema-1 `WowLab.lua` (M11-03) in another character folder.
 
 Inputs labelled `constructed` are boundary cases (L8): a character
 `bindings-cache.wtf` written by the test. Nothing here reads or writes a
-real install: `WOWLAB_WOW_ROOT` points at the copy, and the user data and
+real install: `BATTLEHONED_WOW_ROOT` points at the copy, and the user data and
 user config directories are redirected into `tmp_path`.
 """
 
@@ -27,7 +27,7 @@ import pytest
 from _player_copy import unmarked
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -48,8 +48,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config
@@ -241,11 +241,13 @@ def test_a_schema_1_record_gives_the_file_rows_cannot_place(root: Path) -> None:
 def test_a_character_without_a_record_gives_the_file_rows_exit_0(root: Path) -> None:
     rep = report("--character", CHARACTER)
     assert rep.record_file is None and rep.record_error is not None
-    assert f"no WowLab.lua in 1/{CHARACTER}" in rep.record_error
+    assert f"no saved file of the addon in 1/{CHARACTER}" in rep.record_error
     assert rep.character == f"1/{CHARACTER}"
     assert [k.does for k in rep.keys] == ["cannot place: no action-bar record"] * 3
     text = ok("char", "binds", "--character", CHARACTER).stdout
-    assert text.splitlines()[1].startswith(f"Record: none (no WowLab.lua in 1/{CHARACTER}.")
+    assert text.splitlines()[1].startswith(
+        f"Record: none (no saved file of the addon in 1/{CHARACTER}."
+    )
     assert "Cannot place keys" not in text  # the Record line already says why
 
 
@@ -287,7 +289,7 @@ def test_case_variant_records_keep_the_latest_folder_as_char_macros_does_constru
     assert latest.record_error == pinned.record_error
     assert latest.keys == pinned.keys
     lines = wide("char", "binds", notes=False).stdout.splitlines()
-    assert "has a WowLab.lua" not in lines[0]
+    assert "has a saved file of the addon" not in lines[0]
     assert lines[0] == (
         f"Character: 1/{CHARACTER} in account {ACCOUNT} "
         "(written last; choose another with --character)"

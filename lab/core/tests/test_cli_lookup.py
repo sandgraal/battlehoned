@@ -1,4 +1,4 @@
-"""`wowlab lookup` (M22-08): the command over `lookup`.
+"""`battlehoned lookup` (M22-08): the command over `lookup`.
 
 The install is the captured tree `fixtures/macos-70888/` copied into
 `tmp_path` with two CONSTRUCTED changes, as labelled: its `.build.info`
@@ -29,8 +29,8 @@ from test_cli import (
 )
 from test_cli_player_copy import hits
 
-from wowlab_core import cli, install
-from wowlab_core.gamedata import GameData, WagoSource
+from battlehoned import cli, install
+from battlehoned.gamedata import GameData, WagoSource
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -290,7 +290,7 @@ def test_the_caveat_is_in_the_json_and_names_several_tocs_constructed(
     assert report.questiedb.tocs == ["QuestieDB_Forever.toc", "QuestieDB_Other.toc"]
     assert report.caveat is not None and report.caveat.startswith(
         "QuestieDB has 2 files that hold its data (QuestieDB_Forever.toc, QuestieDB_Other.toc); "
-        "wowlab read QuestieDB_Forever.toc"
+        "battlehoned read QuestieDB_Forever.toc"
     )
     assert report.caveat.endswith("may not be the one the game loads (not yet confirmed).")
 

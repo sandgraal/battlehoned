@@ -37,7 +37,7 @@ from test_cli_explain_detail import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import pathfacts, snapshot
+from battlehoned import pathfacts, snapshot
 
 NON_ASCII_ZEROS = [
     pytest.param(0x0660, id="constructed-arabic-indic"),

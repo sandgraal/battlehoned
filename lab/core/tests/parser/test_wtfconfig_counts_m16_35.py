@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from test_wtfconfig_fixtures import FIXTURES, _indexed
 
-from wowlab_core.wtfconfig import (
+from battlehoned.wtfconfig import (
     count_cvar_names,
     count_macro_records,
     parse_config,

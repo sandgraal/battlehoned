@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 

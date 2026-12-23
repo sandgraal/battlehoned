@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The site's shell (M27-02): the look taken from `wowlab ui` (its fonts, the
+// The site's shell (M27-02): the look taken from `battlehoned ui` (its fonts, the
 // art behind the page, text that fits in both colour schemes), the header's
 // sections and their tabs, the character picker, and the placeholder pages.
 
@@ -105,7 +105,7 @@ for (const [path, command] of PLACEHOLDERS) {
   test(`${path} names its local command`, async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    await expect(page.getByTestId("placeholder").getByTestId("local-command-text")).toContainText(`wowlab ${command}`);
+    await expect(page.getByTestId("placeholder").getByTestId("local-command-text")).toContainText(`battlehoned ${command}`);
   });
 }
 

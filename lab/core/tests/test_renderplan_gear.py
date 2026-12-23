@@ -37,10 +37,10 @@ from test_renderplan import (
     _States,
 )
 
-from wowlab_core import labaddon, renderplan
-from wowlab_core.casc import STATE_WORDS, FileState
-from wowlab_core.gamedata import GameData
-from wowlab_core.renderplan import EquippedItem, RenderPlan, RenderTables
+from battlehoned import labaddon, renderplan
+from battlehoned.casc import STATE_WORDS, FileState
+from battlehoned.gamedata import GameData
+from battlehoned.renderplan import EquippedItem, RenderPlan, RenderTables
 
 # Real items at 70959, named for the reader.
 HELM_1280, SHOULDERS_905, SHIRT_3427, CHEST_2435 = 1280, 905, 3427, 2435

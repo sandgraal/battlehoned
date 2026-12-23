@@ -124,7 +124,7 @@ describe("companionSite", () => {
     expect(companionSite({ url: `${CONFIG.url}/`, publishableKey: KEY })).toEqual({ url: CONFIG.url, key: KEY });
   });
 
-  it("never offers a secret key, or an address wowlab refuses", () => {
+  it("never offers a secret key, or an address battlehoned refuses", () => {
     const service = `x${"y".repeat(12)}.${Buffer.from('{"role":"service_role"}').toString("base64url")}.${"z".repeat(12)}`;
     for (const publishableKey of [`sb_secret_${"c".repeat(12)}`, service]) {
       expect(companionSite({ url: CONFIG.url, publishableKey })).toBeNull();
@@ -142,7 +142,7 @@ describe("setupLine", () => {
     "3bGlfYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJ" +
     "hYg";
 
-  it("packs the address, public key and code into shell-safe text wowlab reads", () => {
+  it("packs the address, public key and code into shell-safe text battlehoned reads", () => {
     const line = setupLine(
       { url: "https://abcdefgh.supabase.co", key: ["sb_publishable", "constructed_key_1"].join("_") },
       `wli_${"ab".repeat(32)}`,
@@ -152,7 +152,7 @@ describe("setupLine", () => {
     expect(line).toMatch(/^wls1\.[A-Za-z0-9_-]+$/);
   });
 
-  it("adds this web app's https origin, and leaves out one wowlab would refuse", () => {
+  it("adds this web app's https origin, and leaves out one battlehoned would refuse", () => {
     const site = { url: CONFIG.url, key: KEY };
     const fields = (web: string | null) =>
       Buffer.from((setupLine(site, CODE, web) ?? "").slice(5), "base64url").toString("utf-8").split("\n");
@@ -182,20 +182,20 @@ describe("the steps", () => {
     expect(html).not.toContain("wls1.");
   });
 
-  it("writes one setup command and names the host wowlab will ask about", () => {
+  it("writes one setup command and names the host battlehoned will ask about", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
-    expect(html).toContain("wowlab addon install lab");
-    expect(html).toContain(`wowlab sync setup ${setupLine(site, CODE, null)}<`);
+    expect(html).toContain("battlehoned addon install lab");
+    expect(html).toContain(`battlehoned sync setup ${setupLine(site, CODE, null)}<`);
     expect(html).toContain(">abcdefgh.supabase.co<");
     expect(html).not.toContain("sync config");
     expect(html).not.toContain("No copy");
     expect(html).not.toContain("wli_");
     // The combat-log step comes before the send.
     expect(html.indexOf("connect-combatlog")).toBeGreaterThan(-1);
-    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("wowlab sync setup"));
+    expect(html.indexOf("connect-combatlog")).toBeLessThan(html.indexOf("battlehoned sync setup"));
   });
 
-  it("says so when the deployment has nothing wowlab accepts", () => {
+  it("says so when the deployment has nothing battlehoned accepts", () => {
     expect(renderToStaticMarkup(<LoginCode site={null} />)).toContain("connect-unavailable");
   });
 });

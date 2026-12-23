@@ -1,7 +1,7 @@
 """`casc.open_source`, `CascSource.stat` and `CascSource.read` on the owner's
 install, by hand (M15-05; ADR-0033 layer c). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_casc_source_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_casc_source_live.py -s
 
 Close the client first, and let the Battle.net app finish any update or
 repair (both write `Data/data`). The tests compare the install with the
@@ -33,8 +33,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc
-from wowlab_core.gamedata import GameDataError
+from battlehoned import casc
+from battlehoned.gamedata import GameDataError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

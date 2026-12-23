@@ -1,4 +1,4 @@
-"""`wowlab macros check` (M13-06, docs/LAB_PLAN.md §15.2) through Typer's runner.
+"""`battlehoned macros check` (M13-06, docs/LAB_PLAN.md §15.2) through Typer's runner.
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -13,7 +13,7 @@ Inputs labelled `constructed` are boundary cases (L8): a `macros-cache.txt`
 written by the test with one macro per rule, each with made-up names (no
 player's macro name or body is in this file), a record with its macro slots
 turned into item slots, a tampered record, a hostile macro name. Nothing
-here reads or writes a real install: `WOWLAB_WOW_ROOT` points at the copy
+here reads or writes a real install: `BATTLEHONED_WOW_ROOT` points at the copy
 and the user data directory is redirected into `tmp_path`.
 """
 
@@ -27,7 +27,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, macrocheck, wtfconfig
+from battlehoned import cli, install, labaddon, macrocheck, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -46,7 +46,7 @@ MAY_BE = (
 )
 WORDS_1 = (
     "no spellbook record (schema 1 has no spellbook or action-bar record; install the lab-addon "
-    "with the client closed (wowlab addon install lab), log in on this character, then log out "
+    "with the client closed (battlehoned addon install lab), log in on this character, then log out "
     "or /reload; schema 3 is needed)"
 )
 
@@ -56,8 +56,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture
@@ -521,8 +521,8 @@ def test_ambiguous_record_is_cannot_judge_not_an_error_constructed(
     rep = report("--character", CHARACTER)
     assert rep.record_error is not None and "no single choice" in rep.record_error
     assert [c.reason for c in rep.cannot_judge] == [
-        "no spellbook record: the WowLab.lua was not read",
-        "no spellbook record: the WowLab.lua was not read",
+        "no spellbook record: the addon's saved file was not read",
+        "no spellbook record: the addon's saved file was not read",
     ]
     assert _ids(rep, "length") == [_id(1)]  # the other rules still run
 
@@ -540,8 +540,8 @@ def test_ambiguous_record_on_a_case_sensitive_volume_constructed(flavor: Path) -
     rep = report("--character", CHARACTER)
     assert rep.record_error is not None and "none spelled exactly" in rep.record_error
     assert [c.reason for c in rep.cannot_judge] == [
-        "no spellbook record: the WowLab.lua was not read",
-        "no spellbook record: the WowLab.lua was not read",
+        "no spellbook record: the addon's saved file was not read",
+        "no spellbook record: the addon's saved file was not read",
     ]
     assert _ids(rep, "length") == [_id(1)]  # the other rules still run
 

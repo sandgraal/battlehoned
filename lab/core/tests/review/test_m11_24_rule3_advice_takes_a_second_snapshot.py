@@ -1,11 +1,11 @@
 # Probe from review of m11/24-sv-merge-loader; reproduces a rule-3 refusal whose advice (one snapshot, one login) does not clear it: the snapshot pair still spans the Lab write, so a second snapshot is needed.
 """Constructed (L8: boundary case; edited copies of the real M11-03
-`WowLab.lua` stand for each session after the merge, and the object the merge
+`Battlehoned.lua` stand for each session after the merge, and the object the merge
 kept is deleted in the temporary user data, as the rule-3 graders do).
 
 docs/LAB_PLAN.md §13.4, the 2026-09-29 amendment, rule 3: when W's result
 cannot be read the merge is refused, naming the journal record. At e38e8fb
-the refusal advised "Take a snapshot (`wowlab snap create`), log in and out
+the refusal advised "Take a snapshot (`battlehoned snap create`), log in and out
 once with the lab-addon enabled and check again". After exactly that, the
 disk comparison no longer spans the merge, but the snapshot pair (guard's
 pre-write snapshot -> the new one) still does, and refuses on the same
@@ -42,12 +42,12 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 from test_svmerge import LAB_A, REAL_A, _copy_within, _once, _out, _snap
-from test_svmerge_loader import _merge_gear_into_wowlab_lua
+from test_svmerge_loader import _merge_gear_into_battlehoned_lua
 
-from wowlab_core import guard, snapshot
+from battlehoned import guard, snapshot
 
 ADVICE = (
-    "Take a snapshot now (wowlab snap create), log in and out once with the lab-addon "
+    "Take a snapshot now (battlehoned snap create), log in and out once with the lab-addon "
     "enabled, take another snapshot, then check again; or pass --force-loader-check if you "
     "are sure the last session loaded."
 )
@@ -64,7 +64,7 @@ def test_the_rule3_advice_takes_a_second_snapshot_constructed(
     flavor: Path, unreadable: bool
 ) -> None:
     _snap("loads 4")
-    _merge_gear_into_wowlab_lua()
+    _merge_gear_into_battlehoned_lua()
     merged = (flavor / LAB_A).read_bytes()
     assert merged != REAL_A
     (record,) = [

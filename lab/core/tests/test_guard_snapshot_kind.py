@@ -52,7 +52,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore, manifest_bytes, tree_fingerprint
+from battlehoned.snapshot import SnapshotStore, manifest_bytes, tree_fingerprint
 
 
 def _load(name: str, filename: str) -> types.ModuleType:

@@ -1,7 +1,7 @@
 /**
  * The Backups page's changes as plans (M27-20): `snap_create`, `snap_restore`
  * and `undo`, in the shapes `generated/plans.ts` types and
- * `wowlab_core.syncplan` validates. A builder returns null for a value
+ * `battlehoned.syncplan` validates. A builder returns null for a value
  * `syncplan` would refuse.
  *
  * A restore's paths come from a snapshot's own listing (`snap show --json`,
@@ -72,7 +72,7 @@ export interface Listing {
 }
 
 /**
- * A snapshot's listing, from the text `wowlab snap show --json` printed, or
+ * A snapshot's listing, from the text `battlehoned snap show --json` printed, or
  * why it is not one. It must name `wantId`; it is read as data.
  */
 export function readListing(

@@ -2,7 +2,7 @@
 It must split exactly as the algorithm it replaced, which built and measured
 the whole growing batch for each item. The old one is kept here, as written,
 and both run on constructed batches (labelled constructed; the packet format
-is wowlab's own) at limits that fall on and around every packet's size."""
+is battlehoned's own) at limits that fall on and around every packet's size."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_sync import ME, match, report, snapshot
 
-from wowlab_core import sync, syncpacket
+from battlehoned import sync, syncpacket
 
 
 def _old_packets_of(items: Sequence[syncpacket.SyncItem]) -> list[syncpacket.SyncPacket]:

@@ -11,7 +11,7 @@ Two shapes, each one line of 32 KB, well under `MAX_LUA_BYTES` (8 MiB):
   name followed by `,`, and it walks the rest of the list every time. The
   review measured 1.5 s at 10 KB, 6.0 s at 20 KB and 23.6 s at 40 KB.
 
-Extrapolated to 8 MiB, one such file in a downloaded addon stalls `wowlab
+Extrapolated to 8 MiB, one such file in a downloaded addon stalls `battlehoned
 addons scan` (and the UI's Commands form until its timeout) for days. A
 linear tokenizer takes milliseconds at this size.
 
@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import addonhealth, luatokens
+from battlehoned import addonhealth, luatokens
 
 BOUND_S = 2.0  # process CPU seconds
 SIZE = 32 * 1024

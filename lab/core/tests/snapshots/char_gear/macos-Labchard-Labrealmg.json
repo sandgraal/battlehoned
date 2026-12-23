@@ -10,15 +10,15 @@
   },
   "identity": {
     "race_id": null,
-    "race_id_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+    "race_id_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
     "sex": null,
-    "sex_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+    "sex_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
     "sex_raw": null,
-    "sex_raw_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+    "sex_raw_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
     "class_id": null,
-    "class_id_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+    "class_id_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
     "class_file": null,
-    "class_file_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)"
+    "class_file_absent": "this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)"
   },
   "level": 13,
   "level_absent": null,
@@ -292,9 +292,9 @@
     }
   ],
   "notes": [
-    "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+    "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
     "The addon records no time; the time shown is the file's modification time.",
-    "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in wowlab's user config folder replaces any value it sets.",
+    "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in battlehoned's user config folder replaces any value it sets.",
     "Item names are each link's bracketed text; nothing is fetched. The link fields past the item id (enchant, gems, suffix, specialization, bonus ids) are named as community documentation names them [verify]; \"upgrade\" (field 10 and the modifier pairs) is the older documentation's name for those fields, and the upgrade track itself is carried in bonus ids.",
     "Item levels and the averages are the client's figures as recorded, never derived from bonus ids. The averages are GetAverageItemLevel's returns, not the mean of the item levels listed, and how the client computes them is not known.",
     "overall: on Retail, the best items owned, bags included (community documentation, [verify] on Forever)."
@@ -307,12 +307,12 @@
   "region_absent": "the portal setting in WTF/Config.wtf is \"test\", not one of us, eu, kr, tw, cn",
   "saved_links": [],
   "item_icons": [],
-  "icons_absent": "the item icon tables are not downloaded for this game version; run wowlab db2 fetch <table> --build 1.60.1.69913 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
+  "icons_absent": "the item icon tables are not downloaded for this game version; run battlehoned db2 fetch <table> --build 1.60.1.69913 for each of \"Item\", \"ItemModifiedAppearance\", \"ItemAppearance\" and \"ManifestInterfaceData\"",
   "gear_kept": null,
   "gear_gathered_at_ns": null,
   "today": {
     "saved_ns": 1700000000000000000,
-    "rested_absent": "no file wowlab reads records rested XP",
+    "rested_absent": "no file battlehoned reads records rested XP",
     "bags": null,
     "bags_absent": "Syndicator lists no character of this name",
     "professions": [
@@ -390,7 +390,7 @@
       }
     ],
     "guild": null,
-    "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+    "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
     "guild_link": null
   },
   "item_links": [
@@ -505,6 +505,6 @@
       "2632",
       "5071"
     ],
-    "note": "No dressing-room link: the room needs the race, body type and class, and the record has no race_id: this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it). The item ids are listed instead, in slot order, to paste into a dressing room yourself."
+    "note": "No dressing-room link: the room needs the race, body type and class, and the record has no race_id: this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it). The item ids are listed instead, in slot order, to paste into a dressing room yourself."
   }
 }

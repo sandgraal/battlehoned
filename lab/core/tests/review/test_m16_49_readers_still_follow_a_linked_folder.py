@@ -11,7 +11,7 @@ captured tree `fixtures/macos/` copied into `tmp_path` (provenance row in
    detail (`cli._disk_now`, `cli._on_disk`).
 2. `sv dump` of a path inside the install spelled with a `..` falls back to
    the final-component check, follows a linked folder, and its note says the
-   file "is not in an install wowlab found", which is not so.
+   file "is not in an install battlehoned found", which is not so.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
+from battlehoned import cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -93,4 +93,4 @@ def test_sv_dump_with_dotdot_inside_the_install_is_not_read_through_a_link(
     done = CliRunner().invoke(cli.app, ["sv", "dump", str(given)])
     if done.exit_code == 0:
         # Read anyway: the note must not say the file is outside every install.
-        assert "not in an install wowlab found" not in done.stderr, done.stderr
+        assert "not in an install battlehoned found" not in done.stderr, done.stderr

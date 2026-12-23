@@ -37,7 +37,7 @@ def test_cr581_the_printed_record_does_not_name_the_account_folder_constructed(
     home.mkdir()
 
     def stand_in(*args: str) -> sweep.Ran:
-        return sweep.Ran("wowlab " + " ".join(args), 0, json_out=False)
+        return sweep.Ran("battlehoned " + " ".join(args), 0, json_out=False)
 
     monkeypatch.setattr(sweep, "_cli", stand_in)
 
@@ -48,7 +48,7 @@ def test_cr581_the_printed_record_does_not_name_the_account_folder_constructed(
     # Positive control: the install has the account folder, and the record
     # was printed with the account commands in it.
     assert (root / sweep.FLAVOR / "WTF" / "Account" / sweep.ACCOUNT).is_dir()
-    assert "exit   0  wowlab binds list" in printed
+    assert "exit   0  battlehoned binds list" in printed
     # The defect: the record meant for a public file names the folder.
     leaking = [line for line in printed.splitlines() if sweep.ACCOUNT in line]
     assert leaking == [], f"{len(leaking)} printed lines name the account folder:\n" + "\n".join(

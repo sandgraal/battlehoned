@@ -2,12 +2,12 @@
 the owner's install, changes nothing in it (M16-38). Never run in CI
 (ADR-0012); the owner runs it before each release:
 
-    WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
+    BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_l1_sweep_live.py -s -p no:cacheprovider
 
 Quit the game client and the Battle.net app first: both write into the
 install (the client at logout and `/reload`, the Battle.net app on an update
-or a repair), and either would show here as a change wowlab did not make.
-The test fails at once, before reading anything else, when wowlab cannot
+or a repair), and either would show here as a change battlehoned did not make.
+The test fails at once, before reading anything else, when battlehoned cannot
 tell that the client is closed.
 
 What it does, in order:
@@ -18,9 +18,9 @@ What it does, in order:
    inside an executable (a path with a component guard treats as one:
    `.app`, `.exe`, `.dll`, ...). Those are tens of GB the Lab never opens
    (L7); their sizes, modes and times are still compared. It also takes the
-   sizes, modes and times (no contents) of wowlab's own user data
+   sizes, modes and times (no contents) of battlehoned's own user data
    directory, where the snapshot store and the caches live.
-2. Runs every read command, as a player would (`python -m wowlab_core`, no
+2. Runs every read command, as a player would (`python -m battlehoned`, no
    `--yes` anywhere, stdin closed so nothing can be asked), for every flavor
    folder, every account folder, and one character per flavor; `snap show`,
    `snap diff`, `snap verify`, `profile show` and `cvar get` on what the
@@ -89,7 +89,7 @@ import _share_build
 import platformdirs
 import pytest
 
-from wowlab_core import (
+from battlehoned import (
     gamedata,
     guard,
     install,
@@ -100,7 +100,7 @@ from wowlab_core import (
     syncpacket,
     twink,
 )
-from wowlab_core.cli import leaftree
+from battlehoned.cli import leaftree
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"  # a whole captured flavor, with its .build.info
@@ -141,86 +141,88 @@ EXCLUDED: dict[str, str] = {
     "addons enable": "writes into the install",
     "cvar set": "writes into the install",
     "sv remove-orphans": "writes into the install",
-    # M25-25: an addon's release archive; and a pin, kept in wowlab's data.
+    # M25-25: an addon's release archive; and a pin, kept in battlehoned's data.
     "addons install": "writes into the install",
     "addons update": "writes into the install",
-    "addons pin": "writes wowlab's own data",
+    "addons pin": "writes battlehoned's own data",
     # M19-03: the crew book's write commands.
     "crew forget": "writes into the install",
     "crew rate": "writes into the install",
     "crew note": "writes into the install",
     "crew send": "writes into the install",
-    "crew sync": "writes into wowlab's crew database, and with --adopt moves one",
+    "crew sync": "writes into battlehoned's crew database, and with --adopt moves one",
     # M20-18: reads a combat log read-only; test_crew_world.py grades it.
-    "crew scan-log": "writes into wowlab's crew database",
+    "crew scan-log": "writes into battlehoned's crew database",
     "snap restore": "writes into the install",
     "profile apply": "writes into the install",
     "addon install": "writes into the install",
     "addon remove": "writes into the install",
-    "snap create": "writes into wowlab's store",
-    "snap gc": "writes into wowlab's store",
-    "snap rm": "writes into wowlab's store",  # M19-09
-    "snap import": "writes into wowlab's store",
-    "profile save": "writes into wowlab's store",
-    "profile delete": "writes into wowlab's store",
-    "looks save": "writes into wowlab's user data directory",
-    "looks import-char": "writes into wowlab's user data directory",
-    "looks page": "writes a page into wowlab's user data directory",
-    "casc cat": "writes an extracted file into wowlab's user data directory",
-    "char model": "writes a model into wowlab's user data directory and downloads tables",
-    # M21-03: the addresses a player pastes, kept in wowlab's links.json.
-    "char link set": "writes into wowlab's user data directory",
-    "char link forget": "writes into wowlab's user data directory",
-    # M25-15: the note a player keeps, in wowlab's notes.json (show runs).
-    "char note set": "writes into wowlab's user data directory",
-    "char note clear": "writes into wowlab's user data directory",
-    # M25-48: practice sessions and goals, kept in wowlab's practice.json.
-    "log practice-save": "writes into wowlab's user data directory",
-    "log practice-goal set": "writes into wowlab's user data directory",
-    "log practice-goal remove": "writes into wowlab's user data directory",
+    "snap create": "writes into battlehoned's store",
+    "snap gc": "writes into battlehoned's store",
+    "snap rm": "writes into battlehoned's store",  # M19-09
+    "snap import": "writes into battlehoned's store",
+    "profile save": "writes into battlehoned's store",
+    "profile delete": "writes into battlehoned's store",
+    "looks save": "writes into battlehoned's user data directory",
+    "looks import-char": "writes into battlehoned's user data directory",
+    "looks page": "writes a page into battlehoned's user data directory",
+    "casc cat": "writes an extracted file into battlehoned's user data directory",
+    "char model": "writes a model into battlehoned's user data directory and downloads tables",
+    # M21-03: the addresses a player pastes, kept in battlehoned's links.json.
+    "char link set": "writes into battlehoned's user data directory",
+    "char link forget": "writes into battlehoned's user data directory",
+    # M25-15: the note a player keeps, in battlehoned's notes.json (show runs).
+    "char note set": "writes into battlehoned's user data directory",
+    "char note clear": "writes into battlehoned's user data directory",
+    # M25-48: practice sessions and goals, kept in battlehoned's practice.json.
+    "log practice-save": "writes into battlehoned's user data directory",
+    "log practice-goal set": "writes into battlehoned's user data directory",
+    "log practice-goal remove": "writes into battlehoned's user data directory",
     # M25-20: the packet is saved under <user data>/advice; `char proposal` runs.
-    "char advise": "writes a packet into wowlab's user data directory",
+    "char advise": "writes a packet into battlehoned's user data directory",
     "snap export": "writes a file outside the install",
-    "db2 fetch": "downloads a table into wowlab's cache",
+    "db2 fetch": "downloads a table into battlehoned's cache",
     "db2 builds": "asks wago.tools for its list of versions",
     # M22-11: the Blizzard API client and profiles (status and show run).
-    "blizzard login": "asks for the API client's secret and writes wowlab's data folder",
-    "blizzard logout": "removes the API client from wowlab's data folder",
-    "blizzard fetch": "asks Blizzard's API and writes wowlab's data folder",
+    "blizzard login": "asks for the API client's secret and writes battlehoned's data folder",
+    "blizzard logout": "removes the API client from battlehoned's data folder",
+    "blizzard fetch": "asks Blizzard's API and writes battlehoned's data folder",
     # M22-19: show and diff run (on constructed strings); save keeps a copy.
-    "share save": "writes a copy into wowlab's user data directory",
-    # M25-45: the talent commands read the tables through wowlab's table
+    "share save": "writes a copy into battlehoned's user data directory",
+    # M25-45: the talent commands read the tables through battlehoned's table
     # database in its user data directory, which they create and fill.
-    "talents trees": "builds wowlab's table database in its user data directory",
-    "talents tree": "builds wowlab's table database in its user data directory",
-    "talents show": "builds wowlab's table database in its user data directory",
-    "talents compare": "builds wowlab's table database in its user data directory",
-    "talents save": "writes into wowlab's user data directory",
-    "talents import-char": "writes into wowlab's user data directory",
+    "talents trees": "builds battlehoned's table database in its user data directory",
+    "talents tree": "builds battlehoned's table database in its user data directory",
+    "talents show": "builds battlehoned's table database in its user data directory",
+    "talents compare": "builds battlehoned's table database in its user data directory",
+    "talents save": "writes into battlehoned's user data directory",
+    "talents import-char": "writes into battlehoned's user data directory",
     # M25-37: `state plan` runs; with no desired-state file kept it reads none.
-    "state import": "writes into wowlab's user data directory",
+    "state import": "writes into battlehoned's user data directory",
     # M25-24: the addon sites.
     "addons updates": "asks GitHub about addon releases",
-    "addons key set": "asks for an addon site's key and writes wowlab's settings folder",
-    "addons key remove": "removes an addon site's key from wowlab's settings folder",
+    "addons key set": "asks for an addon site's key and writes battlehoned's settings folder",
+    "addons key remove": "removes an addon site's key from battlehoned's settings folder",
     # M25-35: the price history; `market history` runs, reading it only.
-    "market sync": "writes wowlab's price history in its user data directory",
-    # M25-40: lab-mcp (test_mcp.py grades these and `wowlab mcp` itself).
-    "mcp allow": "needs a terminal and writes wowlab's settings folder",
-    "mcp deny": "writes wowlab's settings folder",
-    "mcp log": "reads wowlab's MCP call log, which only `wowlab mcp` writes; test_mcp.py grades it",
+    "market sync": "writes battlehoned's price history in its user data directory",
+    # M25-40: lab-mcp (test_mcp.py grades these and `battlehoned mcp` itself).
+    "mcp allow": "needs a terminal and writes battlehoned's settings folder",
+    "mcp deny": "writes battlehoned's settings folder",
+    "mcp log": "reads battlehoned's MCP call log, which only `battlehoned mcp` writes; test_mcp.py grades it",
     # M26-07: the companion site (test_cli_sync.py grades these). `sync log`
-    # and `sync scopes` with no change run; `wowlab sync` itself, which
+    # and `sync scopes` with no change run; `battlehoned sync` itself, which
     # sends, is the group's callback, not a leaf, so no run reaches it.
-    "sync config": "writes wowlab's settings folder",
-    "sync login": "sends an invite code to the site and writes wowlab's data folder",
-    "sync logout": "removes the device token from wowlab's data folder",
-    "sync pause": "writes wowlab's sync state in its user data directory",
-    "sync resume": "writes wowlab's sync state in its user data directory",
+    "sync config": "writes battlehoned's settings folder",
+    "sync login": "sends an invite code to the site and writes battlehoned's data folder",
+    "sync logout": "removes the device token from battlehoned's data folder",
+    "sync pause": "writes battlehoned's sync state in its user data directory",
+    "sync resume": "writes battlehoned's sync state in its user data directory",
     # M26-43: one-step setup (test_cli_sync_setup.py grades it).
     # M30-02: `test_cli_setup.py` grades it.
     "setup": "writes into the install (the lab-addon), logs in to the site and sends to it",
-    "sync setup": "asks for a login code, sends to the site and writes wowlab's data folder",
+    # M30-14: `test_move.py` grades it on constructed folders.
+    "move": "writes into the install, battlehoned's own folders and the login entry",
+    "sync setup": "asks for a login code, sends to the site and writes battlehoned's data folder",
     # M26-16: applies the site's plans through guard, after a yes at a terminal.
     # M26-41: test_loginitem.py grades these on a temporary home and a fake registry.
     "companion login on": "writes the account's login entry",
@@ -232,7 +234,7 @@ EXCLUDED: dict[str, str] = {
 
 # The one named exemption of the data directory check (M20-01, docs/LAB_PLAN.md
 # §21.3): `crew list` and `crew show` sync the crew
-# book into wowlab's crew database before they answer. Under `crew/` only the
+# book into battlehoned's crew database before they answer. Under `crew/` only the
 # files the database is made of may change: a database, its `-journal`, and
 # its daily and pre-schema-change copies, one flavor folder down; the `crew/`
 # folder, a flavor folder in it and the folders on the way may be made and
@@ -430,7 +432,7 @@ def install_fingerprint(root: Path) -> dict[str, Entry]:
 
 
 def store_fingerprint(path: Path) -> dict[str, Entry]:
-    """wowlab's user data directory: sizes, modes and times, no contents."""
+    """battlehoned's user data directory: sizes, modes and times, no contents."""
     return fingerprint(path, hash_file=lambda parts: False)
 
 
@@ -495,13 +497,13 @@ class Ran:
 
 
 def _cli(*args: str) -> Ran:
-    """`wowlab <args>` as a player runs it: this interpreter, the working
+    """`battlehoned <args>` as a player runs it: this interpreter, the working
     directory off the import path, stdin closed, never `--yes`."""
     assert "--yes" not in args and "-y" not in args, args
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
     done = subprocess.run(
-        [sys.executable, "-P", "-m", "wowlab_core", *args],
+        [sys.executable, "-P", "-m", "battlehoned", *args],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         env=env,
@@ -509,7 +511,7 @@ def _cli(*args: str) -> Ran:
         check=False,
     )
     ran = Ran(
-        what="wowlab " + " ".join(args),
+        what="battlehoned " + " ".join(args),
         exit_code=done.returncode,
         json_out="--json" in args,
         stdout=done.stdout.decode("utf-8", "replace"),
@@ -592,7 +594,7 @@ class Sweep:
         if refused_ok and ran.exit_code == 3 and ran.problem == "exit 3":
             ran.problem = None
         if before is not None and _crew_state() != before and ran.problem is None:
-            ran.problem = "changed wowlab's crew database (only the crew commands may)"
+            ran.problem = "changed battlehoned's crew database (only the crew commands may)"
         self.ran.append(ran)
         return ran
 
@@ -618,7 +620,7 @@ class Sweep:
 
 def _version() -> str:
     try:
-        return importlib.metadata.version("wowlab")
+        return importlib.metadata.version("battlehoned")
     except importlib.metadata.PackageNotFoundError:
         return "unknown"
 
@@ -655,10 +657,10 @@ def _scrubber(sweep: Sweep, root: Path) -> Callable[[str], str]:
 # (the crew book, docs/LAB_PLAN.md §20.5, "No real name through process"):
 # a failure of one prints its exit code only, never its output (M19-02).
 QUIET_RUNS = (
-    "wowlab crew ",
-    "wowlab spy ",
-    "wowlab sv dump ",
-    "wowlab snap diff ",
+    "battlehoned crew ",
+    "battlehoned spy ",
+    "battlehoned sv dump ",
+    "battlehoned snap diff ",
 )
 
 
@@ -791,16 +793,16 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     root = inst.root
     sweep.cli("doctor", "--json")
     sweep.cli("install", "show", "--json")
-    # M22-11: reads wowlab's data folder only; asks Blizzard nothing.
+    # M22-11: reads battlehoned's data folder only; asks Blizzard nothing.
     sweep.cli("blizzard", "status", "--json")
-    # M26-07: wowlab's own sync state, read only; asks the site nothing.
+    # M26-07: battlehoned's own sync state, read only; asks the site nothing.
     sweep.cli("sync", "log", "--json")
     sweep.cli("sync", "scopes", "--json")
     # M27-23: whether read requests are on, read only (`on` and `off` write
-    # wowlab's sync state, which this sweep holds unchanged too).
+    # battlehoned's sync state, which this sweep holds unchanged too).
     sweep.cli("sync", "requests", "--json")
-    # `wowlab sync --dry-run` builds the packets from the opted-in characters
-    # and prints them: it reads the install and wowlab's state, sends nothing
+    # `battlehoned sync --dry-run` builds the packets from the opted-in characters
+    # and prints them: it reads the install and battlehoned's state, sends nothing
     # and writes nothing (the group's callback, so no leaf names it).
     sweep.cli("sync", "--dry-run", "--json")
     # M22-19: a pasted share string is read as data; nothing of the install.
@@ -809,7 +811,7 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     # M25-46: a loadout string (the macos-70058 capture's) read as data; no
     # --tree, so no table and nothing of the install.
     sweep.cli("talents", "decode", "--json", "--", _LOADOUT_STRING)
-    # M27-03: the saved plans and looks, from wowlab's data folder; no table.
+    # M27-03: the saved plans and looks, from battlehoned's data folder; no table.
     sweep.cli("talents", "list", "--json")
     sweep.cli("looks", "list", "--json")
     sweep.cli("filemap", "gaps", "--json")
@@ -817,9 +819,9 @@ def run_install(inst: install.Install, sweep: Sweep) -> None:
     sweep.hide_rows(_report(sweep.cli("char", "list", "--json")), "characters", "label")
     sweep.cli("char", "list", "--summary", "--json")
     sweep.cli("char", "link", "list", "--json")  # M21-03: every saved address
-    # M25-48: the kept practice sessions and goals, from wowlab's practice.json.
+    # M25-48: the kept practice sessions and goals, from battlehoned's practice.json.
     sweep.cli("log", "practice-trends", "--json")
-    # M25-37: every desired-state file in wowlab's data folder, against the install.
+    # M25-37: every desired-state file in battlehoned's data folder, against the install.
     sweep.cli("state", "plan", "--json")
     sweep.cli("log", "practice-goal", "list", "--json")
     kept = _report(sweep.cli("char", "kept", "--json"))
@@ -880,7 +882,7 @@ def run_flavors(inst: install.Install, sweep: Sweep) -> None:
         # Reads the lab-addon's saved errors and resource samples (M25-23).
         sweep.cli("addons", "errors", *fl, "--json")
         sweep.cli("addons", "usage", *fl, "--json")
-        # Reads only wowlab's own price history (M25-35).
+        # Reads only battlehoned's own price history (M25-35).
         sweep.cli("market", "history", *fl, "--json")
         # Reads the flavor's QuestieDB and the cached item and zone tables
         # (M22-08); never `--fetch`, so it never goes online. Exit 1 where
@@ -964,7 +966,7 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         sweep.cli("sv", "list", *ch, "--json")
         # M21-08: `char sim-export` reads only without --out, which the sweep never passes.
         # M25-36: `char simc` reads without --out, which the sweep never passes.
-        # M25-39: `char pvp` reads wowlab's crew database and never syncs into it.
+        # M25-39: `char pvp` reads battlehoned's crew database and never syncs into it.
         for sub in (
             "show",
             "gear",
@@ -978,9 +980,9 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
             sweep.cli("char", sub, *ch, "--json")
         # M25-31: the spellbook; icons from the cached tables only, never fetched.
         sweep.cli("char", "spells", *ch, "--json")
-        # M21-03: the addresses saved for this character, from wowlab's links.json.
+        # M21-03: the addresses saved for this character, from battlehoned's links.json.
         sweep.cli("char", "link", "list", *ch, "--json")
-        # M25-15: the note kept for this character, from wowlab's notes.json.
+        # M25-15: the note kept for this character, from battlehoned's notes.json.
         sweep.cli("char", "note", "show", *ch, "--json")
         # M25-20: a proposal is checked against the character and the AddOns
         # folder, read only; nothing is planned or written.
@@ -993,7 +995,7 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         sweep.cli("binds", "coach", *ch, "--proposal", proposal, "--json", refused_ok=True)
 
         # M25-47: the character's recorded talents, read for a build no table
-        # is cached for, so nothing is downloaded and wowlab's table database
+        # is cached for, so nothing is downloaded and battlehoned's table database
         # is not built (with the tables there it would be, as `talents tree`'s).
         sweep.cli("talents", "char", *ch, "--build", _NO_TABLES_BUILD, "--json")
         # M22-05: the Live view's recap reads the logs, the store and the book.
@@ -1004,13 +1006,13 @@ def run_characters(inst: install.Install, sweep: Sweep) -> None:
         # saved it says so (`absent`) and writes nothing; asks Blizzard nothing.
         label = str(row["label"])
         sweep.cli("blizzard", "compare", *fl, "--json", "--", label, label)
-        # M22-06: `char twink` downloads its game tables on a first run, so it
+        # M22-06: `char upgrades` downloads its game tables on a first run, so it
         # runs only when every one is already cached for this version.
         if _cached(twink.TABLES, f.version):
-            sweep.cli("char", "twink", *ch, "--json")
+            sweep.cli("char", "upgrades", *ch, "--json")
         else:
             sweep.skipped.append(
-                f"char twink: {f.folder}'s item tables are not cached, so it would go online"
+                f"char upgrades: {f.folder}'s item tables are not cached, so it would go online"
             )
         if _has_combat_log(f.path):
             sweep.cli("binds", "coach", *ch, "--json")
@@ -1050,7 +1052,7 @@ def sweep_and_compare(root: Path, data_dir: Path, *, group: str | None = None) -
     data_changed = data_differences(data_before, data_after, data_dir)
     flagged = [r for r in sweep.ran if r.problem]
     verdicts = [
-        f"wowlab {_version()}; flavors: "
+        f"battlehoned {_version()}; flavors: "
         + ", ".join(f"{f.folder} {f.version}" for f in inst.flavors),
         f"install: {len(before)} paths, {hashed} files hashed; "
         + ("unchanged" if not changed else f"CHANGED ({len(changed)} lines in the failure)"),
@@ -1060,7 +1062,7 @@ def sweep_and_compare(root: Path, data_dir: Path, *, group: str | None = None) -
     sweep.summary = record_summary(sweep, inst.root, verdicts)
     print("\n" + "\n".join(sweep.summary))
     assert not changed, "the install changed (L1):\n" + "\n".join(changed)
-    assert not data_changed, f"wowlab's user data directory {data_dir} changed:\n" + "\n".join(
+    assert not data_changed, f"battlehoned's user data directory {data_dir} changed:\n" + "\n".join(
         data_changed
     )
     bad = failure_lines(sweep, inst.root)
@@ -1072,15 +1074,15 @@ def sweep_and_compare(root: Path, data_dir: Path, *, group: str | None = None) -
 
 
 def live_root() -> Path:
-    """The install `WOWLAB_WOW_ROOT` names; skips when it is unset or is not
-    an install wowlab can read."""
+    """The install `BATTLEHONED_WOW_ROOT` names; skips when it is unset or is not
+    an install battlehoned can read."""
     value = os.environ.get(install.ENV_ROOT, "")
     if not value.strip():
         pytest.skip(f"set {install.ENV_ROOT} to the install to run the L1 sweep")
     try:
         inst = install.discover(Path(value))
     except install.InstallError as exc:
-        pytest.skip(f"{install.ENV_ROOT} is not an install wowlab can read: {exc}")
+        pytest.skip(f"{install.ENV_ROOT} is not an install battlehoned can read: {exc}")
     if not inst.flavors:
         pytest.skip(f"{install.ENV_ROOT} names an install with no flavor folder")
     return inst.root
@@ -1111,10 +1113,10 @@ def test_live_root_skips_without_the_variable_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
-    with pytest.raises(pytest.skip.Exception, match="set WOWLAB_WOW_ROOT"):
+    with pytest.raises(pytest.skip.Exception, match="set BATTLEHONED_WOW_ROOT"):
         live_root()
     monkeypatch.setenv(install.ENV_ROOT, "   ")
-    with pytest.raises(pytest.skip.Exception, match="set WOWLAB_WOW_ROOT"):
+    with pytest.raises(pytest.skip.Exception, match="set BATTLEHONED_WOW_ROOT"):
         live_root()
 
 
@@ -1436,7 +1438,7 @@ def captured_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[P
             sys.executable,
             "-P",
             "-c",
-            "import platformdirs; print(platformdirs.user_data_path('wowlab'))",
+            "import platformdirs; print(platformdirs.user_data_path('battlehoned'))",
         ],
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -1481,7 +1483,7 @@ def _leaves() -> list[str]:
     """Every command of the CLI, as `"snap show"`."""
     import typer
 
-    from wowlab_core import cli
+    from battlehoned import cli
 
     return [" ".join(path) for path in leaftree._read_tree(typer.main.get_command(cli.app))]
 
@@ -1583,7 +1585,7 @@ GROUP_LEAVES = {
         "live recap",
         "blizzard show",
         "blizzard compare",
-        "char twink",
+        "char upgrades",
     },
 }
 
@@ -1633,7 +1635,9 @@ def test_sweep_group_changes_nothing_constructed(
     skipped = {reason.split(":", 1)[0] for reason in sweep.skipped}
     for leaf in GROUP_LEAVES[group]:
         if leaf not in skipped:
-            assert any(w == f"wowlab {leaf}" or w.startswith(f"wowlab {leaf} ") for w in ran), leaf
+            assert any(
+                w == f"battlehoned {leaf}" or w.startswith(f"battlehoned {leaf} ") for w in ran
+            ), leaf
 
     summary = "\n".join(sweep.summary)
     for secret in (ACCOUNT, CHARACTER, KEPT, str(root), str(home), str(root.parent)):
@@ -1643,9 +1647,9 @@ def test_sweep_group_changes_nothing_constructed(
     assert "excluded db2 builds: " in summary
 
     # Only these leaves are expected to skip on a fully populated capture.
-    assert skipped <= {"looks compare", "char twink"}
+    assert skipped <= {"looks compare", "char upgrades"}
     if group == "install":
-        (dry,) = [r for w, r in ran.items() if w.startswith("wowlab sync --dry-run")]
+        (dry,) = [r for w, r in ran.items() if w.startswith("battlehoned sync --dry-run")]
         assert json.loads(dry.stdout)["packets"], dry.stdout[:3000]
         kinds = {
             i["kind"]
@@ -1655,21 +1659,21 @@ def test_sweep_group_changes_nothing_constructed(
         }
         assert "char advise" in kinds, sorted(kinds)
         assert f"--character 1/{KEPT}" in " ".join(
-            w for w in ran if w.startswith("wowlab char kept")
+            w for w in ran if w.startswith("battlehoned char kept")
         )
         assert "account#1" in summary and sweep.hidden[KEPT] in summary and "<root>" in summary
-        (fetch,) = [r for w, r in ran.items() if w.startswith("wowlab names fetch")]
+        (fetch,) = [r for w, r in ran.items() if w.startswith("battlehoned names fetch")]
         assert fetch.exit_code == 0, fetch.stderr
         report = json.loads(fetch.stdout)
         assert report["fetched"] == 0
         assert {t["status"] for f in report["flavors"] for t in f["tables"]} == {"cached"}
     if group == "accounts":
         key = _crew_build().KEY_A
-        (shown,) = [r for w, r in ran.items() if w.startswith("wowlab crew show ")]
+        (shown,) = [r for w, r in ran.items() if w.startswith("battlehoned crew show ")]
         assert shown.exit_code == 0 and key in shown.what
         assert key not in summary and "player#1" in summary
     if group == "flavors" and with_questiedb:
-        lookups = [r for w, r in ran.items() if w.startswith("wowlab lookup ")]
+        lookups = [r for w, r in ran.items() if w.startswith("battlehoned lookup ")]
         assert lookups and all(r.exit_code == 0 for r in lookups)
         claw = json.loads(lookups[0].stdout)
         assert claw["questiedb"]["state"] == "read" and claw["total"] >= 1
@@ -1693,7 +1697,7 @@ def stand_in(
 
     def command(*args: str) -> Ran:
         effect = effects.get(args[0])
-        ran = Ran("wowlab " + " ".join(args), effect(args) if effect else 0, json_out=False)
+        ran = Ran("battlehoned " + " ".join(args), effect(args) if effect else 0, json_out=False)
         ran.check()
         return ran
 
@@ -1716,7 +1720,7 @@ def test_names_fetch_does_not_run_when_a_name_table_is_missing_constructed(
     is not run, and the skip says why."""
     root, data, _ = stand_in
     sweep = sweep_and_compare(root, data)
-    assert not [r.what for r in sweep.ran if r.what.startswith("wowlab names fetch")]
+    assert not [r.what for r in sweep.ran if r.what.startswith("battlehoned names fetch")]
     assert [s for s in sweep.skipped if s.startswith("names fetch:")] == [
         "names fetch: a name table is not cached, so it would go online"
     ]
@@ -1735,8 +1739,8 @@ def test_names_fetch_runs_when_every_name_table_is_cached_constructed(
     for name in gamedata.NAME_TABLES:
         (tables / f"{name}.csv").write_bytes(b"")
     sweep = sweep_and_compare(root, data)
-    assert [r.what for r in sweep.ran if r.what.startswith("wowlab names fetch")] == [
-        "wowlab names fetch --json"
+    assert [r.what for r in sweep.ran if r.what.startswith("battlehoned names fetch")] == [
+        "battlehoned names fetch --json"
     ]
     assert not [s for s in sweep.skipped if s.startswith("names fetch:")]
 
@@ -1778,7 +1782,8 @@ def test_a_command_that_exits_badly_fails_the_sweep_constructed(
     root, data, effects = stand_in
     effects["doctor"] = lambda args: code
     with pytest.raises(
-        AssertionError, match=rf"did not end as a read may:\n\s*wowlab doctor --json: exit {code}"
+        AssertionError,
+        match=rf"did not end as a read may:\n\s*battlehoned doctor --json: exit {code}",
     ):
         sweep_and_compare(root, data)
 
@@ -1856,10 +1861,12 @@ def test_record_summary_holds_no_folder_or_path_constructed(
         root / FLAVOR / "WTF" / "Account" / account / realm / character / "SavedVariables" / "X.lua"
     )
     sweep.ran += [
-        Ran(f"wowlab binds list --account {account} --character {realm}/{character} --json", 0),
-        Ran(f"wowlab sv dump --install-only --account {account} --json -- {sv}", 1),
-        Ran(f"wowlab explain --json -- {root / 'Data'}", 0),
-        Ran("wowlab char list --json", 2, problem="exit 2"),
+        Ran(
+            f"battlehoned binds list --account {account} --character {realm}/{character} --json", 0
+        ),
+        Ran(f"battlehoned sv dump --install-only --account {account} --json -- {sv}", 1),
+        Ran(f"battlehoned explain --json -- {root / 'Data'}", 0),
+        Ran("battlehoned char list --json", 2, problem="exit 2"),
     ]
     sweep.skipped.append(f"sv dump: {FLAVOR} {account} has no SavedVariables file")
     lines = record_summary(sweep, root, [f"install {root} by labloginz"])
@@ -1868,7 +1875,7 @@ def test_record_summary_holds_no_folder_or_path_constructed(
         assert secret not in text, secret
     assert "--account account#1 --character character#1 --json" in text
     assert "<root>" in text and "<login>" in text
-    assert "exit   2  wowlab char list --json  !! exit 2" in text
+    assert "exit   2  battlehoned char list --json  !! exit 2" in text
     assert f"skipped  sv dump: {FLAVOR} account#1 has no SavedVariables file" in text
 
 
@@ -1881,36 +1888,41 @@ def test_a_failed_crew_dump_or_diff_run_prints_its_exit_code_only_constructed() 
     sweep = Sweep()
     sweep.hide("player", "Inventeda-Fakerealm")
     sweep.ran += [
-        Ran("wowlab crew list --json", 1, stdout=secret, stderr=secret, problem="exit 1"),
+        Ran("battlehoned crew list --json", 1, stdout=secret, stderr=secret, problem="exit 1"),
         Ran(
-            "wowlab crew show --json -- Inventeda-Fakerealm",
+            "battlehoned crew show --json -- Inventeda-Fakerealm",
             2,
             stdout=secret,
-            stderr=f"wowlab: no player {secret}",
+            stderr=f"battlehoned: no player {secret}",
             problem="exit 2",
         ),
         Ran(
-            f"wowlab sv dump --install-only --json -- {root}/x.lua",
+            f"battlehoned sv dump --install-only --json -- {root}/x.lua",
             3,
             stderr=secret,
             problem="exit 3",
         ),
-        Ran("wowlab snap diff --json -- ~1 latest", 0, stdout=secret, problem="stdout is not JSON"),
-        Ran("wowlab spy list --json", 1, stderr=secret, problem="exit 1"),
-        Ran("wowlab doctor --json", 2, stderr="doctor's own error", problem="exit 2"),
-        Ran("wowlab crew list --json", 0),
+        Ran(
+            "battlehoned snap diff --json -- ~1 latest",
+            0,
+            stdout=secret,
+            problem="stdout is not JSON",
+        ),
+        Ran("battlehoned spy list --json", 1, stderr=secret, problem="exit 1"),
+        Ran("battlehoned doctor --json", 2, stderr="doctor's own error", problem="exit 2"),
+        Ran("battlehoned crew list --json", 0),
     ]
     lines = failure_lines(sweep, root)
     text = "\n".join(lines)
     assert secret not in text and "Inventeda-Fakerealm" not in text
     assert lines[:5] == [
-        "wowlab crew list --json: exit 1 (output not shown)",
-        "wowlab crew show --json -- player#1: exit 2 (output not shown)",
-        "wowlab sv dump --install-only --json -- <root>/x.lua: exit 3 (output not shown)",
-        "wowlab snap diff --json -- ~1 latest: exit 0 (output not shown)",
-        "wowlab spy list --json: exit 1 (output not shown)",
+        "battlehoned crew list --json: exit 1 (output not shown)",
+        "battlehoned crew show --json -- player#1: exit 2 (output not shown)",
+        "battlehoned sv dump --install-only --json -- <root>/x.lua: exit 3 (output not shown)",
+        "battlehoned snap diff --json -- ~1 latest: exit 0 (output not shown)",
+        "battlehoned spy list --json: exit 1 (output not shown)",
     ]
-    assert lines[5] == "wowlab doctor --json: exit 2\ndoctor's own error"
+    assert lines[5] == "battlehoned doctor --json: exit 2\ndoctor's own error"
     assert len(lines) == 6
 
 
@@ -1921,18 +1933,18 @@ def test_only_the_crew_database_may_change_under_the_data_directory_constructed(
     read writes under `crew/`, and the folders made on the way, pass; any
     other change under the data directory is still found."""
     data = tmp_path / "data"
-    monkeypatch.setattr(snapshot, "user_data_dir", lambda: data / "wowlab")
-    (data / "wowlab" / "store").mkdir(parents=True)
-    (data / "wowlab" / "store" / "kept").write_bytes(b"x")
+    monkeypatch.setattr(snapshot, "user_data_dir", lambda: data / "battlehoned")
+    (data / "battlehoned" / "store").mkdir(parents=True)
+    (data / "battlehoned" / "store" / "kept").write_bytes(b"x")
     before = store_fingerprint(data)
     time.sleep(0.01)
-    crew = data / "wowlab" / "crew" / "_flavor_"
+    crew = data / "battlehoned" / "crew" / "_flavor_"
     crew.mkdir(parents=True)
     (crew / "ACCOUNT.sqlite").write_bytes(b"constructed")
     after = store_fingerprint(data)
     assert differences(before, after) != []
     assert data_differences(before, after, data) == []
-    (data / "wowlab" / "store" / "added").write_bytes(b"y")
+    (data / "battlehoned" / "store" / "added").write_bytes(b"y")
     found = data_differences(before, store_fingerprint(data), data)
     assert any("store/added" in line for line in found)
     assert not [line for line in found if "crew" in line]
@@ -1942,7 +1954,7 @@ def test_only_the_crew_database_may_change_under_the_data_directory_constructed(
     found = data_differences(before, store_fingerprint(data), data)
     assert found and all("crew" not in line for line in found)  # only store/ is found
     (crew / "stray.txt").write_bytes(b"z")
-    (data / "wowlab" / "crew" / "stray.sqlite").write_bytes(b"z")
+    (data / "battlehoned" / "crew" / "stray.sqlite").write_bytes(b"z")
     found = data_differences(before, store_fingerprint(data), data)
     assert any("stray.txt" in line for line in found)
     assert any("crew/stray.sqlite" in line for line in found)
@@ -1954,17 +1966,17 @@ def test_a_command_other_than_a_crew_read_may_not_touch_the_crew_database_constr
     """Outside the crew reads, `crew/` must stay as it was: the sweep flags
     a command that changes it (a stand-in command, constructed)."""
     data = tmp_path / "data"
-    monkeypatch.setattr(snapshot, "user_data_dir", lambda: data / "wowlab")
-    crew = data / "wowlab" / "crew" / "_flavor_"
+    monkeypatch.setattr(snapshot, "user_data_dir", lambda: data / "battlehoned")
+    crew = data / "battlehoned" / "crew" / "_flavor_"
     crew.mkdir(parents=True)
 
     def touching(*args: str) -> Ran:
         (crew / "ACCOUNT.sqlite").write_bytes(b"changed by " + " ".join(args).encode())
-        return Ran("wowlab " + " ".join(args), 0)
+        return Ran("battlehoned " + " ".join(args), 0)
 
     monkeypatch.setattr(sys.modules[__name__], "_cli", touching)
     sweep = Sweep()
     assert sweep.cli("char", "list").problem == (
-        "changed wowlab's crew database (only the crew commands may)"
+        "changed battlehoned's crew database (only the crew commands may)"
     )
     assert sweep.cli("crew", "list").problem is None

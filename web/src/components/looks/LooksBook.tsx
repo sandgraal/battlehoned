@@ -206,8 +206,8 @@ export function LooksBook({ id, looks }: { id: string; looks: SavedLookView[] })
           </ul>
         )}
         <p className="small muted">
-          The ids are the ones <code>wowlab looks options</code> lists. Your computer checks them against the game&apos;s
-          tables and saves the look in wowlab&apos;s own folder, never in the game.
+          The ids are the ones <code>battlehoned looks options</code> lists. Your computer checks them against the game&apos;s
+          tables and saves the look in battlehoned&apos;s own folder, never in the game.
         </p>
       </Panel>
     </>

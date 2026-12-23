@@ -37,7 +37,7 @@ if str(PARSER) not in sys.path:
 
 from _cpu_clock import cpu_clock  # noqa: E402
 
-from wowlab_core import combatlog  # noqa: E402
+from battlehoned import combatlog  # noqa: E402
 
 pytestmark = pytest.mark.parser
 

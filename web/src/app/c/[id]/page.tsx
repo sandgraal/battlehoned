@@ -96,7 +96,7 @@ export default async function CharacterPage({ params }: Props) {
         {demo ? (
           <>
             {" "}
-            In this preview it shows a demo character: a real one, read by wowlab from its own
+            In this preview it shows a demo character: a real one, read by battlehoned from its own
             captured test install, not made up.
           </>
         ) : null}
@@ -109,13 +109,13 @@ export default async function CharacterPage({ params }: Props) {
       )}
 
       <p className="muted page-says" data-testid="page-says">
-        Your gear, slot by slot, and how it compares with the best for your bracket; this needs the app on your computer
+        Your gear, slot by slot, and how it compares with the best gear for the next of levels 19, 29, 39, 49 and 59; this needs the app on your computer
         to send it (a character Blizzard lists shows its gear with sign-in alone).
       </p>
 
       <nav className="char-jump" aria-label="This character's pages">
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
-          Bracket readiness
+          Gear readiness
         </Link>
         <Link href={`/c/${id}/keybinds`} data-testid="keybinds-link">
           Keybinds
@@ -202,7 +202,7 @@ export default async function CharacterPage({ params }: Props) {
 
       <p className="muted small char-foot">
         Everything here is what the game saved at the character&apos;s last logout or /reload, read on
-        your computer by wowlab and synced by the companion. Nothing on this page changes the game:
+        your computer by battlehoned and synced by the companion. Nothing on this page changes the game:
         notes and links are edited in the local tool.
       </p>
     </div>

@@ -1,4 +1,4 @@
-"""`wowlab companion login on|off|show` (M26-41, ADR-0053 decision 4).
+"""`battlehoned companion login on|off|show` (M26-41, ADR-0053 decision 4).
 
 Every test runs on a temporary home folder and a fake registry: the real
 `~/Library/LaunchAgents` and registry are never read or written.
@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, companion, loginitem, snapshot, sync, tray
+from battlehoned import cli, companion, loginitem, snapshot, sync, tray
 
 
 class FakeRegistry:
@@ -73,7 +73,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     registry = FakeRegistry()
     tool = tmp_path / "tool bin"
     tool.mkdir()
-    for name in ("python", "wowlab", "wowlab.exe"):
+    for name in ("python", "battlehoned", "battlehoned.exe"):
         (tool / name).write_text("", encoding="utf-8")
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: home))
     monkeypatch.setattr(loginitem, "_winreg", lambda: registry)
@@ -81,7 +81,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr("sys.executable", str(tool / "python"))
     monkeypatch.setattr(snapshot, "user_data_dir", lambda: tmp_path / "data")
     monkeypatch.setattr(loginitem, "user_data_dir", lambda: tmp_path / "data")
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
     return SimpleNamespace(home=home, registry=registry, tool=tool, data=tmp_path / "data")
 
 
@@ -124,7 +124,7 @@ def test_mac_on_writes_one_property_list_and_off_removes_it(world: SimpleNamespa
     assert [p for p in world.home.rglob("*") if p.is_file()] == [path]
     assert plistlib.loads(path.read_bytes()) == {
         "Label": loginitem.LABEL,
-        "ProgramArguments": [str(world.tool / "wowlab"), "companion", "--tray"],
+        "ProgramArguments": [str(world.tool / "battlehoned"), "companion", "--tray"],
         "RunAtLoad": True,
         "LimitLoadToSessionType": "Aqua",
     }
@@ -146,7 +146,7 @@ def test_windows_on_sets_one_registry_value_and_off_deletes_it(
     done = run("login", "on")
     assert done.exit_code == 0, done.output
     # No console: the tool's pythonw.exe and the package's entry point (M30-11).
-    line = f'"{world.tool / "pythonw.exe"}" -P -m wowlab_core companion --tray'
+    line = f'"{world.tool / "pythonw.exe"}" -P -m battlehoned companion --tray'
     assert world.registry.keys[RUN] == {
         "Another program": ("other.exe", 1),
         loginitem.VALUE: (line, 1),
@@ -165,7 +165,7 @@ def test_windows_without_pythonw_falls_back_to_the_console_script(
     monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
     assert run("login", "on").exit_code == 0
     assert world.registry.keys[RUN][loginitem.VALUE] == (
-        f'"{world.tool / "wowlab.exe"}" companion --tray',
+        f'"{world.tool / "battlehoned.exe"}" companion --tray',
         1,
     )
 
@@ -175,7 +175,7 @@ def test_an_entry_in_the_old_form_is_shown_and_turned_off(
     world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(loginitem, "_platform", lambda: "win32")
-    old = f'"{world.tool / "wowlab.exe"}" companion --tray'
+    old = f'"{world.tool / "battlehoned.exe"}" companion --tray'
     world.registry.keys[RUN] = {loginitem.VALUE: (old, 1)}
     assert loginitem.current() == old
     assert "Start at login: on." in run("login", "show").output
@@ -194,7 +194,7 @@ def test_windows_refuses_a_command_line_too_long_to_run(
 
 
 def test_no_tool_beside_python_writes_nothing(world: SimpleNamespace) -> None:
-    (world.tool / "wowlab").unlink()
+    (world.tool / "battlehoned").unlink()
     with pytest.raises(loginitem.LoginItemError, match="uv tool install"):
         loginitem.turn_on()
     assert not plist(world).exists()
@@ -202,7 +202,7 @@ def test_no_tool_beside_python_writes_nothing(world: SimpleNamespace) -> None:
 
 def test_a_home_inside_an_install_is_refused(world: SimpleNamespace) -> None:
     (world.home / ".build.info").write_text("", encoding="utf-8")
-    with pytest.raises(loginitem.WowlabError):
+    with pytest.raises(loginitem.BattlehonedError):
         loginitem.turn_on()
     assert not (world.home / "Library").exists()
 
@@ -223,7 +223,7 @@ def test_an_unreadable_property_list_is_reported(world: SimpleNamespace) -> None
 
 @pytest.mark.parametrize(
     ("missing", "words"),
-    [("tray", "wowlab[tray]"), ("login", "sync login"), ("shown", "wowlab setup")],
+    [("tray", "battlehoned[tray]"), ("login", "sync login"), ("shown", "battlehoned setup")],
 )
 @pytest.mark.usefixtures("ready")
 def test_on_needs_what_the_login_run_needs(

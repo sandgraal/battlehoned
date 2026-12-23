@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import httpsget
+from battlehoned import httpsget
 
 TIMEOUT = 0.5
 DEADLINE = 0.5

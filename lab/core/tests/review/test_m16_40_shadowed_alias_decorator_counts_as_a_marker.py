@@ -36,7 +36,7 @@ def _gate() -> ModuleType:
     return module
 
 
-HEAD = "import pytest\nfrom wowlab_core import guard\n"
+HEAD = "import pytest\nfrom battlehoned import guard\n"
 TEST = "@CHECK\ndef test_write():\n    assert guard.write()\n"
 
 

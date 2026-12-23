@@ -1,7 +1,7 @@
 """renderplan's file states on the owner's install, by hand (M15-09, the
 gear's files since M15-13; ADR-0033 layer c). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_renderplan_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_renderplan_live.py -s
 
 Builds the plan of each character the derived fixture
 (`fixtures/macos-70959/derived/renderplan-gear-files.json`) records, from the
@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc, labaddon, renderplan
+from battlehoned import casc, labaddon, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

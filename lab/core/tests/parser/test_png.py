@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pytest
 from _blp_build import BLUE, PATTERN, RED, bc1, blp_file
 
-from wowlab_core import blp, png
+from battlehoned import blp, png
 
 pytestmark = pytest.mark.parser
 

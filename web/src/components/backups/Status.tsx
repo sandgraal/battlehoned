@@ -43,7 +43,7 @@ export function VerifyStatus({
               Problems: {verify.corrupt_objects.length} damaged objects,{" "}
               {verify.missing_objects.length} missing objects,{" "}
               {verify.invalid_manifests.length} unreadable manifests. Run{" "}
-              <code>wowlab snap verify</code> on your computer for the detail.
+              <code>battlehoned snap verify</code> on your computer for the detail.
             </p>
           )}
           {syncedAt ? (
@@ -71,7 +71,7 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
         </>
       ) : list.profiles.length === 0 ? (
         <p className="muted">
-          No profiles saved. <code>wowlab profile save</code> keeps one.
+          No profiles saved. <code>battlehoned profile save</code> keeps one.
         </p>
       ) : (
         <ul>
@@ -109,7 +109,7 @@ export function CommandLineOnly({
       <ul>
         {items.map((c) => (
           <li key={c.command} data-testid="cli-only-item">
-            <code>wowlab {c.command}</code>{" "}
+            <code>battlehoned {c.command}</code>{" "}
             <span className="small muted">{c.why}</span>
           </li>
         ))}

@@ -1,4 +1,4 @@
-# wowlab — Constitution
+# Battlehoned — Constitution
 
 This file wins over every other instruction in the repository. `CLAUDE.md`
 imports it. Read it before touching anything. Then read the sections of
@@ -8,17 +8,17 @@ rule.
 
 ## What this is
 
-wowlab (the Lab) is a local toolchain for each player's own machine. It reads
-a World of Warcraft install directly, explains what every file in it is,
+Battlehoned (the Lab) is a local toolchain for each player's own machine. It
+reads a World of Warcraft install directly, explains what every file in it is,
 snapshots it, and lets the player change the client's configurable state and
-change it back. Its base is a Python library and a CLI (`wowlab_core`,
-`wowlab`). Players install it from a tagged GitHub release. It uploads
-nothing except what the player opted into through `wowlab sync` and the
-companion (ADR-0050).
+change it back. Its base is a Python library and a CLI, both `battlehoned`.
+Players install it from a tagged GitHub release. It uploads nothing except
+what the player opted into through `battlehoned sync` and the companion
+(ADR-0050).
 
-**wowlab (ADR-0050) is a companion for a player's whole journey through
-Forever, helping them become as powerful as they can.** It is being renamed
-to Battlehoned (M30-14, M30-15), not Sandgraal. It has three parts:
+**Battlehoned (ADR-0050) is a companion for a player's whole journey through
+Forever, helping them become as powerful as they can.** It was renamed in
+M30-14 and M30-15, the repository included. It has three parts:
 - a public site under `web/` (Vercel and Supabase, Battle.net sign-in),
   whose name contains neither "WoW" nor "Warcraft";
 - a background companion, built from this package, that tails the combat log
@@ -37,7 +37,7 @@ Its rules:
 - The site keeps other players' names private to the uploader. It keeps
   Blizzard's API terms (30-day cache, deletion on de-link, no paid tiers).
   It has no analytics beyond one cookieless page counter.
-- There is no local web app: `wowlab ui` was removed (ADR-0055). The site
+- There is no local web app: `battlehoned ui` was removed (ADR-0055). The site
   does what it did (milestone M27), except what has to run on the player's
   computer, which the CLI and the companion do. 3D works only on files the
   player opens in their own browser. No game-extracted or third-party art is
@@ -62,7 +62,7 @@ and the snapshot store live under the user data directory
 (`docs/LAB_PLAN.md` §6.9).
 
 **L2 — One write gate.** Every byte written into an install goes through
-`wowlab_core.guard` (ADR-0021). That means the client is not running, the
+`battlehoned.guard` (ADR-0021). That means the client is not running, the
 path is inside an allowlisted subtree, a snapshot is taken first, the
 operation is journaled, and the replace is atomic. There is no second code
 path and no `force` that skips the snapshot.
@@ -132,7 +132,7 @@ There are three exceptions:
 - `docs/AGENT_WORKFLOW.md` — how work moves: roles, lifecycle, conventions.
 - `docs/DATA_SOURCES.md` — the local install, wago.tools, format references, breakage log.
 - `docs/SETUP.md` — machine setup. Machine-specific notes go in `CLAUDE.local.md` (gitignored).
-- The GitHub wiki (`sandgraal/wowlab.wiki`) — the owner-facing guide. It
+- The GitHub wiki (`sandgraal/battlehoned.wiki`) — the owner-facing guide. It
   describes what is on `main`, never what is planned; the spec is `docs/`.
   User-facing changes are listed in reports and PRs so it can follow them
   (`docs/AGENT_WORKFLOW.md`, Definition of done).
@@ -172,7 +172,7 @@ and no fix or re-check.
   once; holding one back needs a named file or interface collision.
 - Test-writer / implementer separation is mandatory for the load-bearing
   files, which rewrite the owner's data: `luadata.py`, `guard.py` and
-  `proposal.py` under `lab/core/src/wowlab_core/` (ADR-0013). A `[TEST]`
+  `proposal.py` under `lab/core/src/battlehoned/` (ADR-0013). A `[TEST]`
   ticket lands graders before the `[IMPL]` ticket creates the file or
   changes what it does. The session that writes the code never writes,
   edits, or weakens the tests that grade it. For every other file the tests
@@ -201,8 +201,8 @@ One language per purpose, each admitted by an ADR (ADR-0030):
 - HTML, CSS and plain JavaScript only as template text inside the package,
   with no build step (ADR-0027: the generated `looks page`).
 - Optional, never in the core's dependencies: `pystray` and `Pillow` (with the
-  pyobjc frameworks on macOS) as the extra `wowlab[tray]`, for the companion's
-  tray icon on macOS and Windows, imported only by `wowlab_core/tray.py`
+  pyobjc frameworks on macOS) as the extra `battlehoned[tray]`, for the companion's
+  tray icon on macOS and Windows, imported only by `battlehoned/tray.py`
   (ADR-0053).
 - Node's Playwright and a Chromium headless shell, CI-only, for the web
   app's browser tests under `web/` (ADR-0042, ADR-0051). Never shipped.
@@ -243,7 +243,7 @@ make test-parser   # parser fixtures + round-trip (run on any parser change)
 make hooks-test    # harness hooks under 3.12 and 3.9
 make ci            # lint, lint-lua, test, hooks-test-py39, web (web needs Node 22, ADR-0051)
 make web           # the web app's checks: tsc, lint, vitest, build, playwright (ADR-0051)
-uv run wowlab --version
+uv run battlehoned --version
 ```
 
 Pipe long runs through `| tail -n 60` and read only the failures named.

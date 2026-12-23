@@ -5,7 +5,7 @@ Golden-tested on the real lab-addon record of `macos-71139`
 talents ranked and seventeen filled slots, one with a content tuning
 modifier). The expected profile,
 `snapshots/simc/macos-71139-Sandgraal-Rizzen.simc`, was checked by hand
-against the record's item links and talent nodes; it is wowlab's reading
+against the record's item links and talent nodes; it is battlehoned's reading
 of the option names at the commit `simc_format.toml` pins, and no simc ran
 it (owner decision of 2026-12-08: profile export only).
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import dressing, gear, itemlink, labaddon, simcprofile
+from battlehoned import dressing, gear, itemlink, labaddon, simcprofile
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SNAPSHOT = (
@@ -175,7 +175,7 @@ def test_a_record_of_the_data_build_says_nothing_more_constructed() -> None:
 def test_a_record_without_a_readable_build_says_so_constructed(build: str | None) -> None:
     caveat = simcprofile.build_caveat(build)
     assert caveat == (
-        "The record names no game build wowlab can read; simc-forever's data at the read commit "
+        "The record names no game build battlehoned can read; simc-forever's data at the read commit "
         "is 1.60.1.71309; items or talents of another build or game version may not load."
     )
 
@@ -301,24 +301,24 @@ def test_a_record_without_a_name_says_so_constructed() -> None:
         ('warlock="A"\rsave=x', "U\\+000D"),
         ('warlock="A"\u2028save=x', "U\\+2028"),
         ('warlock="A"\n=save=x', "starts with '='"),
-        ('warlock="A"\n save=x', "not an option wowlab writes"),
-        ('warlock="A"\nSave=x', "not an option wowlab writes"),
-        ('warlock="A"\nsave=x.simc', "not an option wowlab writes"),
-        ('warlock="A"\noutput=/tmp/x.txt', "not an option wowlab writes"),
-        ('warlock="A"\ninput=/tmp/x.simc', "not an option wowlab writes"),
-        ('warlock="A"\njson2=x.json', "not an option wowlab writes"),
-        ('warlock="A"\nmade_up=1', "not an option wowlab writes"),
-        ('warlock="A"\njust words', "not an option wowlab writes"),
-        ('warlock="A"\nhead=,id=1$(x)', "a value wowlab does not write"),
-        ('warlock="A"\nlevel=$(level)', "a value wowlab does not write"),
-        ('warlock="A"\nlevel=30 save=x.simc', "a value wowlab does not write"),
+        ('warlock="A"\n save=x', "not an option battlehoned writes"),
+        ('warlock="A"\nSave=x', "not an option battlehoned writes"),
+        ('warlock="A"\nsave=x.simc', "not an option battlehoned writes"),
+        ('warlock="A"\noutput=/tmp/x.txt', "not an option battlehoned writes"),
+        ('warlock="A"\ninput=/tmp/x.simc', "not an option battlehoned writes"),
+        ('warlock="A"\njson2=x.json', "not an option battlehoned writes"),
+        ('warlock="A"\nmade_up=1', "not an option battlehoned writes"),
+        ('warlock="A"\njust words', "not an option battlehoned writes"),
+        ('warlock="A"\nhead=,id=1$(x)', "a value battlehoned does not write"),
+        ('warlock="A"\nlevel=$(level)', "a value battlehoned does not write"),
+        ('warlock="A"\nlevel=30 save=x.simc', "a value battlehoned does not write"),
         ('warlock="A"\nlevel=30\tsave=x', "U\\+0009"),
-        ('warlock="A"\nrace=', "a value wowlab does not write"),
-        ('warlock="A"\nrace="undead"', "a value wowlab does not write"),
-        ("warlock=A", "a value wowlab does not write"),
-        ('warlock="A B"', "a value wowlab does not write"),
-        ('warlock="A1"', "a value wowlab does not write"),
-        ('warlock="A" save=x', "a value wowlab does not write"),
+        ('warlock="A"\nrace=', "a value battlehoned does not write"),
+        ('warlock="A"\nrace="undead"', "a value battlehoned does not write"),
+        ("warlock=A", "a value battlehoned does not write"),
+        ('warlock="A B"', "a value battlehoned does not write"),
+        ('warlock="A1"', "a value battlehoned does not write"),
+        ('warlock="A" save=x', "a value battlehoned does not write"),
     ],
     ids=lambda v: "constructed" if "=" in v else None,
 )
@@ -329,7 +329,7 @@ def test_check_profile_refuses_a_line_that_could_add_an_option_constructed(
         simcprofile.check_profile(text)
 
 
-def test_check_profile_passes_what_wowlab_writes() -> None:
+def test_check_profile_passes_what_battlehoned_writes() -> None:
     simcprofile.check_profile(
         '# a comment, with = and "quotes" in it\n\nwarlock="Øns"\nlevel=30\nrace=undead\n'
         "spec=unknown\nclass_talents=1:2/3:4\nhead=,id=1,gem_id=7/0/12,bonus_id=2/3,"

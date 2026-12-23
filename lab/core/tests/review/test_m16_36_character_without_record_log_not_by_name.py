@@ -1,7 +1,7 @@
 # Probe from review of m16/36-coach-inputs; reproduces `binds coach --character X` choosing the log without X's name when X has no record.
 """§16.2 (amended 2026-11-04) and M16-36: the combat log is chosen by the
 caster name that matches the chosen character. With `--character` naming a
-folder that has no WowLab.lua, the character is still known (the casts are
+folder that has no Battlehoned.lua, the character is still known (the casts are
 still counted, the record error is reported), but `_coach_pick_log` gets
 `who=None` from the missing target: the log is the newest regardless of
 caster, `caster_match` is "no character", and no warning is given although
@@ -9,7 +9,7 @@ the newest log's casts are someone else's while an older log holds the
 named character's casts.
 
 The install is the captured tree of `test_cli_binds_coach.py` with its real
-log (caster `Labchard-…-`); NAMESAKE's WowLab.lua is removed, and a newer
+log (caster `Labchard-…-`); NAMESAKE's Battlehoned.lua is removed, and a newer
 constructed log by another caster is added. Nothing reads or writes a real
 install.
 """

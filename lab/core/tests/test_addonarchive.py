@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addonarchive, httpsget
-from wowlab_core.addonarchive import ArchiveRefusedError
+from battlehoned import addonarchive, httpsget
+from battlehoned.addonarchive import ArchiveRefusedError
 
 MiB = 1024 * 1024
 
@@ -384,7 +384,7 @@ def test_a_claim_of_many_entries_over_a_short_directory_is_read_constructed() ->
 
 
 def test_the_entry_cap_names_its_limit_constructed() -> None:
-    with pytest.raises(ArchiveRefusedError, match="more than 1 entries, wowlab's limit"):
+    with pytest.raises(ArchiveRefusedError, match="more than 1 entries, battlehoned's limit"):
         addonarchive._open_zip(_zip(TOC, LUA), max_entries=1)
 
 

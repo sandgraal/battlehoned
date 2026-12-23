@@ -1,4 +1,4 @@
-"""`wowlab binds coach` (M13-08, docs/LAB_PLAN.md §15.2) and `bindscoach`.
+"""`battlehoned binds coach` (M13-08, docs/LAB_PLAN.md §15.2) and `bindscoach`.
 
 The install is the captured tree (`fixtures/macos/`, build 69913) copied into
 `tmp_path` with its flavor folder named as its provenance row says
@@ -15,7 +15,7 @@ Inputs labelled `constructed` are boundary cases (L8): combat-log lines in
 the real log's format-22 layout with made-up spells, a record with one
 section replaced or its probes changed, cost tables written by the test, a
 hostile spell name. Nothing here reads or writes a real install:
-`WOWLAB_WOW_ROOT` points at the copy, and the user data and user config
+`BATTLEHONED_WOW_ROOT` points at the copy, and the user data and user config
 directories are redirected into `tmp_path`.
 """
 
@@ -30,7 +30,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import bindscoach, cli, combatlog, install, labaddon
+from battlehoned import bindscoach, cli, combatlog, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -55,8 +55,8 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def user_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return config
@@ -487,7 +487,7 @@ def test_no_record_still_counts_the_casts(root: Path) -> None:
     """The character's folder has no WowLab.lua: a reported gap, not an error."""
     rep = report("--character", CHARACTER)
     assert rep.record_file is None and rep.record_error is not None
-    assert "no WowLab.lua in 1/" + CHARACTER in rep.record_error
+    assert "no saved file of the addon in 1/" + CHARACTER in rep.record_error
     assert rep.log.counts is not None and rep.log.counts.mine == 6
     assert [s.spell_name for s in rep.spells] == [
         "Bane of Agony",
@@ -640,7 +640,7 @@ def test_a_players_table_overrides_key_by_key_constructed(
     assert [(f.spell_name, f.cheapest) for f in rep.frequent_on_high_cost] == [("Health Funnel", 6)]
     text = wide("binds", "coach", "--character", CHARACTER).stdout
     assert (
-        f"Key costs: your {bindscoach.COSTS_FILE} in wowlab's user config folder, over the "
+        f"Key costs: your {bindscoach.COSTS_FILE} in battlehoned's user config folder, over the "
         "shipped default\n" in text
     )
     assert _state(user_dirs) == before
@@ -675,7 +675,10 @@ def test_a_bad_players_table_is_an_error_naming_the_file_constructed(
     result = run("binds", "coach", "--character", CHARACTER, "--json")
     assert result.exit_code == 1
     # Under --json, the error alone as a report (M16-22).
-    assert f"wowlab: {cli.ErrorReport.model_validate_json(result.stdout).message}" in result.stderr
+    assert (
+        f"battlehoned: {cli.ErrorReport.model_validate_json(result.stdout).message}"
+        in result.stderr
+    )
     assert f"the key-cost table cannot be used: {path}: " in result.stderr
     assert words in result.stderr
 

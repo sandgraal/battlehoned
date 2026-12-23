@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import filemap, install
+from battlehoned import filemap, install
 
 
 def _old_segment(pattern: str, name: str) -> bool:
-    if pattern in (filemap._DIGITS, filemap._NAME, filemap._WOWLAB_TEMP, filemap._EXECUTABLE):
+    if pattern in (filemap._DIGITS, filemap._NAME, filemap._BATTLEHONED_TEMP, filemap._EXECUTABLE):
         return filemap._segment(pattern, name)
     return fnmatch.fnmatchcase(name.casefold(), pattern.casefold())
 

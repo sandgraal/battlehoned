@@ -4,7 +4,7 @@
 `_keep_notes` copies every note of `InstallNotFoundError` onto the CLI
 error, including `name_the_install_lines()`, which offers `--root "<path>"`
 "for one command". With `--install-only` the message says the opposite
-(M16-19, `_NAME_THE_INSTALL_BY_ITSELF`): only `WOWLAB_WOW_ROOT` can name the
+(M16-19, `_NAME_THE_INSTALL_BY_ITSELF`): only `BATTLEHONED_WOW_ROOT` can name the
 install. The positive control shows the same line is right for
 `install show`, where --root does choose the install.
 """
@@ -18,14 +18,14 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 ROOT_LINE = '  --root "<path>"'
 
 
 @pytest.fixture
 def no_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    user = tmp_path / "userdata" / "wowlab"
+    user = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(install.ENV_ROOT, raising=False)

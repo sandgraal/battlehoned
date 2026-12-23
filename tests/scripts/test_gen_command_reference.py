@@ -1,6 +1,6 @@
 """Grades for `scripts/gen_command_reference.py` (M12-13).
 
-The page is built from the current `wowlab` app. The Click tree is walked
+The page is built from the current `battlehoned` app. The Click tree is walked
 here independently of the script, so a leaf the script skips or repeats is
 caught rather than agreed with. Inputs named `constructed` are invented
 parameter objects for the default-rendering boundary cases; everything else
@@ -25,52 +25,54 @@ import typer
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "gen_command_reference.py"
 
 # The commands with a `--yes` option (ticket M12-13, amended 2026-09-30).
 ASKS_FIRST = {
-    "wowlab snap restore",
-    "wowlab undo",
-    "wowlab profile apply",
-    "wowlab addon install",
-    "wowlab addon remove",
-    "wowlab sv merge",
-    "wowlab macros fix",
+    "battlehoned snap restore",
+    "battlehoned undo",
+    "battlehoned profile apply",
+    "battlehoned addon install",
+    "battlehoned addon remove",
+    # M30-14: the one-time move from the old name.
+    "battlehoned move",
+    "battlehoned sv merge",
+    "battlehoned macros fix",
     # M19-03: the crew book's write commands.
-    "wowlab crew forget",
-    "wowlab crew rate",
-    "wowlab crew note",
+    "battlehoned crew forget",
+    "battlehoned crew rate",
+    "battlehoned crew note",
     # M22-04: the records for the in-game tooltip.
-    "wowlab crew send",
+    "battlehoned crew send",
     # M25-41: the addon fixes.
-    "wowlab addons disable",
-    "wowlab addons enable",
-    "wowlab cvar set",
-    "wowlab sv remove-orphans",
+    "battlehoned addons disable",
+    "battlehoned addons enable",
+    "battlehoned cvar set",
+    "battlehoned sv remove-orphans",
     # M25-25: an addon's release archive.
-    "wowlab addons install",
-    "wowlab addons update",
+    "battlehoned addons install",
+    "battlehoned addons update",
     # M25-18: a proposal file, with --apply.
-    "wowlab binds coach",
-    "wowlab snap gc",
+    "battlehoned binds coach",
+    "battlehoned snap gc",
     # M19-09: removes snapshots from the Lab's store.
-    "wowlab snap rm",
+    "battlehoned snap rm",
     # On a first run it offers a first snapshot into the Lab's store (M13-04).
-    "wowlab doctor",
+    "battlehoned doctor",
     # M21-03: the addresses a player pastes, in the Lab's own links.json.
-    "wowlab char link set",
-    "wowlab char link forget",
+    "battlehoned char link set",
+    "battlehoned char link forget",
     # M25-15: the note a player keeps, in the Lab's own notes.json.
-    "wowlab char note set",
-    "wowlab char note clear",
+    "battlehoned char note set",
+    "battlehoned char note clear",
     # M22-07: a held sync into the Lab's own crew database.
-    "wowlab crew sync",
+    "battlehoned crew sync",
     # M25-48: practice sessions and goals, in the Lab's own practice.json.
-    "wowlab log practice-save",
-    "wowlab log practice-goal set",
-    "wowlab log practice-goal remove",
+    "battlehoned log practice-save",
+    "battlehoned log practice-goal set",
+    "battlehoned log practice-goal remove",
 }
 
 ASKS_MARKER = "**Asks before changing files.**"
@@ -105,7 +107,7 @@ def _tree_leaves() -> dict[str, Any]:
         else:
             leaves[path] = cmd
 
-    walk(typer.main.get_command(cli.app), "wowlab")
+    walk(typer.main.get_command(cli.app), "battlehoned")
     return leaves
 
 
@@ -128,7 +130,11 @@ def page() -> str:
 def test_every_leaf_appears_exactly_once_under_its_full_name(page: str) -> None:
     leaves = _tree_leaves()
     # The tree is really walked: top-level leaves and group leaves are both there.
-    assert {"wowlab doctor", "wowlab undo", "wowlab looks import-char"} | ASKS_FIRST <= set(leaves)
+    assert {
+        "battlehoned doctor",
+        "battlehoned undo",
+        "battlehoned looks import-char",
+    } | ASKS_FIRST <= set(leaves)
     assert len(leaves) >= 30
     headings = re.findall(r"^### (.+)$", page, flags=re.MULTILINE)
     for name in leaves:
@@ -138,7 +144,7 @@ def test_every_leaf_appears_exactly_once_under_its_full_name(page: str) -> None:
 
 def test_every_group_has_a_section(page: str) -> None:
     root = typer.main.get_command(cli.app)
-    groups = ["wowlab"]
+    groups = ["battlehoned"]
 
     def walk(command: object, name: str) -> None:
         for n, c in getattr(command, "commands", {}).items():
@@ -146,7 +152,7 @@ def test_every_group_has_a_section(page: str) -> None:
                 groups.append(f"{name} {n}")
                 walk(c, f"{name} {n}")  # a group inside a group (`char link`, M21-03)
 
-    walk(root, "wowlab")
+    walk(root, "battlehoned")
     headings = re.findall(r"^## (.+)$", page, flags=re.MULTILINE)
     assert sorted(headings) == sorted(groups)
 
@@ -168,7 +174,7 @@ def test_asking_first_is_not_described_as_writing_into_an_install(page: str) -> 
     (marker_line,) = marker_lines
     assert "install" not in marker_line
     assert "write gate" not in marker_line
-    assert ASKS_MARKER in _sections(page)["wowlab snap gc"]
+    assert ASKS_MARKER in _sections(page)["battlehoned snap gc"]
     intro = page.split("\n## ", 1)[0]
     assert "snapshot store" in intro
     assert "writes into an install" not in intro
@@ -204,15 +210,19 @@ def test_check_fails_with_a_diff_on_a_page_with_one_command_removed(
     page: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     removed = re.sub(
-        r"^### wowlab snap gc\n.*?(?=^#{2,3} )", "", page, count=1, flags=re.MULTILINE | re.DOTALL
+        r"^### battlehoned snap gc\n.*?(?=^#{2,3} )",
+        "",
+        page,
+        count=1,
+        flags=re.MULTILINE | re.DOTALL,
     )
-    assert removed != page and "### wowlab snap gc" not in removed
+    assert removed != page and "### battlehoned snap gc" not in removed
     stale = tmp_path / "Command-Reference.md"
     stale.write_bytes(removed.encode("utf-8"))
     capsys.readouterr()
     assert gen.main(["--check", str(stale)]) == 1
     out = capsys.readouterr().out
-    assert "+### wowlab snap gc" in out
+    assert "+### battlehoned snap gc" in out
     assert out.startswith("--- ")
 
 
@@ -240,34 +250,34 @@ def test_every_json_command_names_a_model_that_resolves(page: str) -> None:
 
 def test_json_models_follow_the_help_sentence() -> None:
     leaves = _tree_leaves()
-    assert gen.json_models(leaves["wowlab snap gc"]) == ["snapshot.GcReport"]
-    assert gen.json_models(leaves["wowlab looks show"]) == ["LookReport", "LooksListReport"]
-    assert gen.json_models(leaves["wowlab log tail"]) == ["LogTailReport", "LogTailLine"]
-    assert gen.json_models(leaves["wowlab snap show"]) == ["snapshot.Manifest"]
-    assert gen.json_models(leaves["wowlab install show"]) == ["install.Install"]
+    assert gen.json_models(leaves["battlehoned snap gc"]) == ["snapshot.GcReport"]
+    assert gen.json_models(leaves["battlehoned looks show"]) == ["LookReport", "LooksListReport"]
+    assert gen.json_models(leaves["battlehoned log tail"]) == ["LogTailReport", "LogTailLine"]
+    assert gen.json_models(leaves["battlehoned snap show"]) == ["snapshot.Manifest"]
+    assert gen.json_models(leaves["battlehoned install show"]) == ["install.Install"]
 
 
 def test_arguments_and_options_are_listed_with_type_default_and_help(page: str) -> None:
     sections = _sections(page)
-    tail = sections["wowlab log tail"]
+    tail = sections["battlehoned log tail"]
     assert "| `--lines`, `-n` | integer, 0 to 100000 | `10` | How many of the last lines" in tail
     assert "| `--follow`, `-f` | flag | off |" in tail
-    cvar = sections["wowlab cvar get"]
+    cvar = sections["battlehoned cvar get"]
     assert "| `name` | text | required | CVar name; compared without case. |" in cvar
     assert "| `--scope` | one of `global`, `account`, `character` | `global` |" in cvar
-    restore = sections["wowlab snap restore"]
-    assert "Usage: `wowlab snap restore [OPTIONS] {ID}`" in restore
+    restore = sections["battlehoned snap restore"]
+    assert "Usage: `battlehoned snap restore [OPTIONS] {ID}`" in restore
     assert "| `--paths` | text, repeatable | none |" in restore
     assert "| `--root` | path | none |" in restore
-    looks = sections["wowlab looks save"]
+    looks = sections["battlehoned looks save"]
     assert "| `--race` | text | required |" in looks
 
 
 def test_help_text_is_reflowed_one_paragraph_per_line(page: str) -> None:
-    restore = _sections(page)["wowlab snap restore"]
+    restore = _sections(page)["battlehoned snap restore"]
     assert (
         "Put back files from a snapshot, through the write gate: the client must be "
-        "closed, a pre-write snapshot is taken first, and `wowlab undo` reverses it.\n"
+        "closed, a pre-write snapshot is taken first, and `battlehoned undo` reverses it.\n"
     ) in restore
 
 
@@ -309,9 +319,9 @@ def test_constructed_machine_specific_defaults_are_rendered_generically() -> Non
 def test_constructed_env_defaults_name_the_variable_not_its_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("WOWLAB_CONSTRUCTED", "/somewhere/real")
-    rendered = gen._render_default(_param(envvar="WOWLAB_CONSTRUCTED"))
-    assert rendered == "`$WOWLAB_CONSTRUCTED`, else none"
+    monkeypatch.setenv("BATTLEHONED_CONSTRUCTED", "/somewhere/real")
+    rendered = gen._render_default(_param(envvar="BATTLEHONED_CONSTRUCTED"))
+    assert rendered == "`$BATTLEHONED_CONSTRUCTED`, else none"
     assert "/somewhere" not in rendered
 
 
@@ -332,7 +342,7 @@ def test_script_reads_only_the_package() -> None:
             imported.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
-    assert imported <= set(sys.stdlib_module_names) | {"typer", "pydantic", "wowlab_core"}
+    assert imported <= set(sys.stdlib_module_names) | {"typer", "pydantic", "battlehoned"}
     assert not imported & {
         "os",
         "shutil",
@@ -435,16 +445,16 @@ def test_the_web_copy_lists_every_leaf_and_why_one_is_command_line_only() -> Non
     body = json.loads(gen.render_web())
     commands = {c["command"]: c for c in body["commands"]}
     root = gen.root_command()
-    listed = [f"wowlab {name}" for name in commands]
-    groups = {f"wowlab {name}" for name in gen.GROUP_RUNS}
+    listed = [f"battlehoned {name}" for name in commands]
+    groups = {f"battlehoned {name}" for name in gen.GROUP_RUNS}
     assert [n for n in listed if n not in groups] == [name for name, _ in gen.iter_leaves(root)]
     # M26-41: a group with a run of its own is a command of the site too.
     assert groups <= set(listed)
     companion = commands["companion"]
-    assert companion["usage"] == "wowlab companion [OPTIONS]"
+    assert companion["usage"] == "battlehoned companion [OPTIONS]"
     assert any("--tray" in o["names"] for o in companion["options"])
     assert companion["command_line_only"]
-    assert listed.index("wowlab companion") < listed.index("wowlab companion login on")
+    assert listed.index("battlehoned companion") < listed.index("battlehoned companion login on")
     assert commands["talents list"]["json_models"] == ["TalentsSavedReport"]
     assert commands["talents list"]["command_line_only"] is None
     assert "ui" not in commands and not any(c.startswith("art ") for c in commands)

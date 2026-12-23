@@ -5,7 +5,7 @@ The owner picks a wave after each wave review (`docs/LAB_PLAN.md` §11,
 ADR-0024); until then an agent building from this file is off-task.
 
 Columns: **Tier** per ADR-0023 (`A` ordinary, `B` works but unsupported by
-Blizzard). **Needs** = `wowlab_core` modules it stands on. **New** = the
+Blizzard). **Needs** = `battlehoned` modules it stands on. **New** = the
 capability it has to add. **Size** = rough, for one wave: `S` a few tickets,
 `M` a wave, `L` more than one wave.
 
@@ -16,10 +16,10 @@ the rows below stay as the original descriptions. On 2026-10-14 Wave 3 was
 re-scoped (§14.8): db2lake, char-planner and alt-dashboard are deferred and
 can be picked again. Wave 4 (M13, 2026-10-13): the first public release
 (ADR-0031, §15), with the read-only halves of **macro-doctor**
-(`wowlab macros check`) and **keybind-coach** (`wowlab binds coach`, no
-writer), plus `wowlab macros fix`, whose form (print-only or a `guard`
+(`battlehoned macros check`) and **keybind-coach** (`battlehoned binds coach`, no
+writer), plus `battlehoned macros fix`, whose form (print-only or a `guard`
 writer) waits on an owner test (M13-07). Wave 5 (M14, specified
-2026-10-18, `docs/LAB_PLAN.md` §16): `wowlab ui`'s confirm flow (ADR-0029)
+2026-10-18, `docs/LAB_PLAN.md` §16): `battlehoned ui`'s confirm flow (ADR-0029)
 and, at the owner's request, the character in the UI: gear, keys and
 macros, read-only, the first slice of **char-planner**'s "view consolidated
 state"; the apply halves of **keybind-coach** and **macro-doctor** and the
@@ -40,7 +40,7 @@ repository if the owner ever wants it.
 
 | Idea | What it is | Tier | Needs | New | Size |
 |---|---|---|---|---|---|
-| **explorer** *(picked 2026-10-14 as the first view of `wowlab ui`: M13-21 to M13-27, `docs/LAB_PLAN.md` §15.6)* | Local static site generated from an install: every file annotated from the file map, with inline decoders (SavedVariables tree view, CVar tables, TOC view, snapshot timeline) | A | layout, luadata, wtfconfig, toc, snapshot | site generator | M |
+| **explorer** *(picked 2026-10-14 as the first view of `battlehoned ui`: M13-21 to M13-27, `docs/LAB_PLAN.md` §15.6)* | Local static site generated from an install: every file annotated from the file map, with inline decoders (SavedVariables tree view, CVar tables, TOC view, snapshot timeline) | A | layout, luadata, wtfconfig, toc, snapshot | site generator | M |
 | **wow-as-code** *(picked 2026-12-01: M25-37)* | Desired-state file (YAML) for CVars, binds, macros, enabled addons and chosen addon settings; `plan` / `apply` / `rollback`, drift detection, import current state | A | wtfconfig, luadata serializer, guard | writers for the WTF text formats | M |
 | **profiles** | Named whole-UI states (`raid`, `gamepad`, `clean`) switched with one command; built on snapshots restricted to chosen subtrees | A | snapshot, guard | subtree presets, merge rules | S |
 | **sv-merge** | Three-way structural merge of SavedVariables (copy one addon's settings between characters or machines without clobbering the rest) | A | luadata | merge engine | S |
@@ -49,7 +49,7 @@ repository if the owner ever wants it.
 | **addon-ready-link** *(picked 2026-12-01: M25-38)* *(2026-11-23)* | Beside each installed addon, a link to readycheck.fyi's Forever compatibility verdict, once it has a stable per-addon address | B | links (M21-03) | — | XS |
 | **eui-profiles** *(2026-11-23; only if the owner uses EllesmereUI)* | Decode EllesmereUI's `!EUI_` profile strings (LibDeflate print alphabet + its own serializer, read as data) so `profiles` can show and back them up | B | luadata, snapshot | decoder | S |
 | **addon-manager** *(picked 2026-12-01: M25-21 to M25-26)* | Install, update and pin addons from GitHub releases, CurseForge or Wago, with every change going through guard; undo reverts a bad update, including the addon's SavedVariables | A | guard, snapshot, toc | release fetchers, lockfile | M |
-| **sv-health** | A doctor check that SavedVariables round-trip: lab-addon writes a login counter and wowlab checks it increments across a restart. Catches Forever's loader bug and any regression of it. Mostly built in Wave 2: the addon's `probe` and `wowlab sv merge`'s loader check (M11-09); what is left is a standalone `doctor` command | A | luadata, lab-addon | probe + check | S |
+| **sv-health** | A doctor check that SavedVariables round-trip: lab-addon writes a login counter and battlehoned checks it increments across a restart. Catches Forever's loader bug and any regression of it. Mostly built in Wave 2: the addon's `probe` and `battlehoned sv merge`'s loader check (M11-09); what is left is a standalone `doctor` command | A | luadata, lab-addon | probe + check | S |
 | **keybind-coach** | Fix keybinds from what you actually cast: flags frequently cast spells on hard keys, spells you cast with no bind (you click them), and binds to spells you never cast; suggests a layout and applies it through guard with undo. Bindings map keys to action-bar slots (`ACTIONBUTTON3`), not spells, and slot contents live on the server, so the slot-to-spell map comes from lab-addon | A | wtfconfig, combatlog (cast counts from `SPELL_CAST_SUCCESS`), lab-addon (action bars), guard | bindings writer, cast statistics, layout suggester | S–M |
 | **macro-doctor** | Lint `macros-cache.txt`: spell names checked against your spellbook and ranks, bad conditional syntax, macros over 255 characters, macros on no action bar, duplicates; fixes through guard with undo. Whether an explicit rank (`Frostbolt(Rank 3)`) goes stale or fails once a higher rank is learned is **[verify]** (it is believed to keep casting that rank) | A | wtfconfig, lab-addon (spellbook, action bars), gamedata, guard | macros writer, rule set | S |
 | **crash-forensics** *(picked 2026-12-01: M25-23)* | Link crashes to causes: parse the crash reports and error logs the client writes and correlate them with the addon set, CVars and zone from the latest snapshot. On Forever for macOS the client writes `<date>_<time>_Error_<pid>.txt` into the flavor folder's `Errors/` (seen 2026-09-28); whether it also writes to `~/Library/Logs/DiagnosticReports` is **[verify]**. The reports name the character, account, BattleTag and guild, so the tool reads them locally and no report becomes a fixture without the scrub tool learning that format first | A | layout, snapshot, wtfconfig | crash-report parsers, correlation | S |
@@ -91,7 +91,7 @@ repository if the owner ever wants it.
 | **wcl-import** *(2026-11-23, bookmark review)* | Opt-in import of one Warcraft Logs report's fights for the player, through the player's own API client (token `forever.warcraftlogs.com/oauth/token`, API `classic.warcraftlogs.com/api/v2/client` per holymath) | B | crewdb, combatlog | GraphQL client | M |
 | **first-death** *(2026-11-23, from RatedTracker)* | Per battleground: who died first on each team and why, situational win rates, from the player's own logs (after M22-15) | A | worldpvp, M22-15 | segment analysis | M |
 | **deep-diff** *(picked 2026-12-01: M25-33)* *(2026-11-23, from WoW Mate)* | Compare your gear slot by slot with an opponent's, from Blizzard's profile equipment (M22-11) | B | M22-11 | — | S |
-| **intent-log** *(picked 2026-12-01: M25-34)* *(2026-11-23, from gseintentlogger)* | The lab-addon records, out of combat-sensitive paths, whether a macro or slot press produced the intended cast; wowlab shows "this macro fails N% of the time" | B | lab-addon | addon section | M |
+| **intent-log** *(picked 2026-12-01: M25-34)* *(2026-11-23, from gseintentlogger)* | The lab-addon records, out of combat-sensitive paths, whether a macro or slot press produced the intended cast; battlehoned shows "this macro fails N% of the time" | B | lab-addon | addon section | M |
 | **comp-builder** | Which groups are possible right now: from the online guild roster, propose viable dungeon groups by level band and role. **Same privacy ADR as crew-book (guild roster names): ADR-0036** | A | lab-addon, privacy ADR | group solver | S |
 
 ## D. Bridges and live data
@@ -107,10 +107,10 @@ repository if the owner ever wants it.
 
 | Idea | What it is | Tier | Needs | New | Size |
 |---|---|---|---|---|---|
-| **addon-kit** | `wowlab addon new`: scaffold with the right TOC for the discovered flavor, luacheck, LuaLS config, link into `Interface/AddOns` through guard | A | install, toc, guard | templates | S |
+| **addon-kit** | `battlehoned addon new`: scaffold with the right TOC for the discovered flavor, luacheck, LuaLS config, link into `Interface/AddOns` through guard | A | install, toc, guard | templates | S |
 | **api-types** | LuaLS type stubs generated from the flavor's exported `Blizzard_APIDocumentation` | A | layout | doc parser, stub emitter | S |
 | **addon-audit** *(picked 2026-12-01: M25-22)* | Static scan of `Interface/AddOns` for Forever breakage: missing `16001` in the TOC, the build-number trap (`select(4, GetBuildInfo()) >= 100000`), removed Classic globals (`GetItemInfo`, `UnitAura`, `GetSpecialization`, …), and calls whose results go secret in combat. Reports per addon; fixes nothing | A | toc, layout, api-types | rule set, report | S |
-| **addon-harness** | Headless Lua test harness with a mock of the API surface addons touch, including secret-value behaviour | A | api-types | mock runtime (runs Lua under a real interpreter, outside `wowlab_core`; LAB_PLAN L3 governs parsing game files, not testing addon code) | M |
+| **addon-harness** | Headless Lua test harness with a mock of the API surface addons touch, including secret-value behaviour | A | api-types | mock runtime (runs Lua under a real interpreter, outside `battlehoned`; LAB_PLAN L3 governs parsing game files, not testing addon code) | M |
 | **dev-console** | In-game REPL and snippet notebook addon; wrappers for `/fstack`, `/etrace`, `/tinspect`; explains why a value is secret or tainted | A | — | addon | S |
 | **api-rag** | Retrieval over exported FrameXML and API docs for agent-written addons, flagging calls that break under 12.x restrictions | A | layout | index + prompt tooling | S |
 | **lab-mcp** *(picked 2026-12-01: M25-40)* | MCP server exposing install inventory, SavedVariables, game data and snapshots to an agent; write tools go through guard | A | everything | MCP surface | S |

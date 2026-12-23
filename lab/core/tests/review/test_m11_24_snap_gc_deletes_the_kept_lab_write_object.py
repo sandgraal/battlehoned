@@ -1,20 +1,20 @@
-# Probe from review of m11/24-sv-merge-loader; checks that `wowlab snap gc` keeps the object an `sv merge` of WowLab.lua kept, so the next merge after a healthy login passes from it (rule 2) instead of being refused under rule 3.
+# Probe from review of m11/24-sv-merge-loader; checks that `battlehoned snap gc` keeps the object an `sv merge` of Battlehoned.lua kept, so the next merge after a healthy login passes from it (rule 2) instead of being refused under rule 3.
 """Constructed (L8: boundary case; an edited copy of the real M11-03
-`WowLab.lua` stands for the session after the merge, and the kept object's
+`Battlehoned.lua` stands for the session after the merge, and the kept object's
 mtime is set back past the gc grace period in the temporary user data).
 
 docs/LAB_PLAN.md §13.4, the 2026-09-29 amendment, rule 2: "Every Lab write to
-`WowLab.lua` (`snap restore`, profile apply, `sv merge`) keeps the bytes it
+`Battlehoned.lua` (`snap restore`, profile apply, `sv merge`) keeps the bytes it
 wrote as a store object, so this object exists for any write made after
 M11-24." `SnapshotStore.put_object` stores that object for `sv merge`, but no
-manifest refers to it, and `wowlab snap gc` removes an object no manifest
+manifest refers to it, and `battlehoned snap gc` removes an object no manifest
 refers to once it is an hour old (`GC_GRACE_SECONDS`) unless it keeps it for
 another reason. Were gc to remove this one, a healthy login (loads 4 -> 5)
 following an `sv merge` of the file would be refused as "W's result cannot be
 read" (rule 3), and `--force-loader-check` would be the only way through.
 
 The probe: a snapshot at loads 4, an `sv merge` of the first character's
-`WowLab.lua` (its gear block, from the second character) whose committed
+`Battlehoned.lua` (its gear block, from the second character) whose committed
 journal record names the kept object as `after`, a session that raises
 loads to 5 on disk, the kept object's mtime set back two hours, and
 `snap gc --yes`. A merge checked against that character must then pass
@@ -47,17 +47,17 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 from test_svmerge import LAB_A, REAL_A, _copy_within, _once, _out, _snap
-from test_svmerge_loader import _merge_gear_into_wowlab_lua
+from test_svmerge_loader import _merge_gear_into_battlehoned_lua
 
-from wowlab_core import guard, snapshot
+from battlehoned import guard, snapshot
 
 
 @pytest.mark.parametrize("gc", [True, False], ids=["probe", "positive-control"])
-def test_snap_gc_keeps_the_object_an_sv_merge_of_wowlab_lua_left_constructed(
+def test_snap_gc_keeps_the_object_an_sv_merge_of_battlehoned_lua_left_constructed(
     flavor: Path, gc: bool
 ) -> None:
     _snap("loads 4")
-    _merge_gear_into_wowlab_lua()
+    _merge_gear_into_battlehoned_lua()
     merged = (flavor / LAB_A).read_bytes()
     assert merged != REAL_A
     (record,) = [

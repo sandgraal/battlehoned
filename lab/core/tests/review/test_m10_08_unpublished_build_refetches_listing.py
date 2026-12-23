@@ -21,7 +21,7 @@ from typing import NamedTuple
 import httpx
 import pytest
 
-from wowlab_core.gamedata import BuildNotPublished, GameData, WagoSource
+from battlehoned.gamedata import BuildNotPublished, GameData, WagoSource
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 TABLE = "ChrClasses"

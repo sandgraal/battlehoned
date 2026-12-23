@@ -13,7 +13,7 @@
 # Limits of the scan: it sees string constants in the code (`web`, `web/x`,
 # `./web`, `../.claude/y`, the parts of an f-string), and imports by module
 # name. A path built from pieces (`"we" + "b"`), read from the environment, or
-# reached through a module in wowlab_core is not seen; review catches those.
+# reached through a module in battlehoned is not seen; review catches those.
 tests/repo
 tests/harness
 tests/scripts
@@ -65,3 +65,4 @@ tests/review/test_m13_71_gh_api_short_flag_equals.py
 tests/review/test_m13_71_graphql_endpoint_spellings.py
 tests/review/test_m13_71_graphql_mutation_past_the_allowlist.py
 lab/core/tests/test_deaths.py
+lab/core/tests/test_cli_setup_words.py

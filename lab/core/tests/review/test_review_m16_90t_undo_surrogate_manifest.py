@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wowlab_core.snapshot import Manifest, SnapshotStore, manifest_bytes
+from battlehoned.snapshot import Manifest, SnapshotStore, manifest_bytes
 
 
 def _load(name: str, filename: str) -> Any:

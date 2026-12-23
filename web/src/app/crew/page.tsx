@@ -61,7 +61,7 @@ export default async function CrewPage({ searchParams }: Props) {
       {book.missing.length > 0 ? (
         <p role="status" data-testid="crew-missing">
           Page{book.missing.length === 1 ? "" : "s"} {book.missing.join(", ")} of the synced book did not arrive, so
-          some players are missing. Run <code>wowlab sync</code> again.
+          some players are missing. Run <code>battlehoned sync</code> again.
         </p>
       ) : null}
       <Sides cards={sideCards(book.players)} query={query} />

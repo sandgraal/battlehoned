@@ -32,8 +32,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, snapshot
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli, snapshot
+from battlehoned.snapshot import SnapshotStore
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="file modes are a POSIX matter")
 

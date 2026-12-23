@@ -6,7 +6,7 @@ The install is the committed capture `fixtures/macos/` (M11-03) copied into
 (`_classic_beta_`), as `test_cli_char_list.py` does. Every test then adds a
 second flavor folder, `_forever_`, holding only a `.flavor.info` with a
 product no `.build.info` row names: a `constructed` boundary input (L8),
-never a capture. `WOWLAB_WOW_ROOT` points at the copy, `WOWLAB_FLAVOR` is
+never a capture. `BATTLEHONED_WOW_ROOT` points at the copy, `BATTLEHONED_FLAVOR` is
 cleared unless a test sets it, and the user data directory is redirected
 into `tmp_path`; nothing reads or writes a real install.
 """
@@ -24,7 +24,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -36,7 +36,7 @@ FIRST = "1/Labchard-Labrealmg"
 # The capture's version, from its .build.info row (what discovery reads).
 VERSION = "1.60.1.69913"
 ONLY = "the only flavor with character folders"
-USING = f"wowlab: using {FLAVOR} ({VERSION}), {ONLY} (--flavor picks another)"
+USING = f"battlehoned: using {FLAVOR} ({VERSION}), {ONLY} (--flavor picks another)"
 OTHER_ACCOUNT = "90000002#1"  # constructed
 
 runner = CliRunner()
@@ -45,7 +45,7 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def two_flavors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     # No client in the process table: the write gate's client check reads it,
     # and a Windows runner's table cannot always be read ("unknown", exit 3).
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
@@ -185,7 +185,7 @@ def test_write_without_flavor_lists_command_lines_constructed(args: tuple[str, .
     result = run(*args)
     assert result.exit_code == 2, (result.stdout, result.stderr)
     for folder in (FLAVOR, EMPTY):
-        assert f"`wowlab {' '.join(args)} --flavor {folder}`" in result.stderr
+        assert f"`battlehoned {' '.join(args)} --flavor {folder}`" in result.stderr
     assert ONLY not in result.stderr
     assert install.ENV_FLAVOR in result.stderr
 
@@ -200,10 +200,10 @@ def test_command_lines_keep_what_was_typed_constructed(two_flavors: Path) -> Non
 def test_read_command_without_flavor_lists_command_lines_constructed() -> None:
     result = run("cvar", "list")
     assert result.exit_code == 2
-    assert f"`wowlab cvar list --flavor {FLAVOR}`" in result.stderr
+    assert f"`battlehoned cvar list --flavor {FLAVOR}`" in result.stderr
 
 
-# ─── WOWLAB_FLAVOR ───────────────────────────────────────────────────────────
+# ─── BATTLEHONED_FLAVOR ───────────────────────────────────────────────────────────
 
 
 def test_env_flavor_is_used_constructed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -253,7 +253,7 @@ def test_blank_env_flavor_is_unset_constructed(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
-def test_a_flavor_wowlab_cannot_look_inside_is_not_passed_over_constructed(
+def test_a_flavor_battlehoned_cannot_look_inside_is_not_passed_over_constructed(
     two_flavors: Path, tmp_path: Path
 ) -> None:
     """The second flavor's WTF/Account is a link, never followed: it may hold
@@ -291,7 +291,7 @@ def test_account_picks_the_only_flavor_with_that_accounts_characters_constructed
     other = run("char", "show", "--account", OTHER_ACCOUNT, "--json")
     assert other.exit_code == 0, (other.stdout, other.stderr)
     assert json.loads(other.stdout)["flavor_folder"] == EMPTY
-    assert f"wowlab: using {EMPTY}, {ONLY}" in other.stderr
+    assert f"battlehoned: using {EMPTY}, {ONLY}" in other.stderr
 
 
 def test_char_list_names_a_flavor_without_the_account_constructed(two_flavors: Path) -> None:
@@ -338,7 +338,7 @@ def test_char_list_account_behind_an_unfollowed_link_is_not_found_constructed(
     two_flavors: Path, tmp_path: Path
 ) -> None:
     """M16-116: when the second flavor's whole `WTF/Account/` is a link
-    wowlab does not follow, the --account folder may be behind it: that
+    battlehoned does not follow, the --account folder may be behind it: that
     flavor is `account_found: null` (not looked at, named in
     `not_looked_at`), never true or false. The first flavor, read, stays
     true."""
@@ -384,7 +384,7 @@ def test_char_gear_names_its_flavor_constructed() -> None:
 def test_suggested_lines_go_before_a_double_dash_constructed() -> None:
     result = run("cvar", "get", "--", "x")
     assert result.exit_code == 2
-    assert f"`wowlab cvar get --flavor {FLAVOR} -- x`" in result.stderr
+    assert f"`battlehoned cvar get --flavor {FLAVOR} -- x`" in result.stderr
 
 
 # ─── snap create takes one snapshot per flavor (M16-124) ─────────────────────
@@ -419,13 +419,13 @@ def test_snap_create_snapshots_every_flavor_constructed(two_flavors: Path) -> No
     assert {s["label"] for s in listed} == {"both"}
     for s in listed:
         assert f"Snapshot {s['id']}" in result.stdout
-    # L1: the install is only read; every snapshot went to wowlab's own store.
+    # L1: the install is only read; every snapshot went to battlehoned's own store.
     assert _install_state(two_flavors) == before
 
 
 def test_snap_create_json_lists_one_manifest_per_flavor_constructed(two_flavors: Path) -> None:
-    from wowlab_core import snapshot
-    from wowlab_core.cli._cmd_snap import SnapCreateReport
+    from battlehoned import snapshot
+    from battlehoned.cli._cmd_snap import SnapCreateReport
 
     before = _install_state(two_flavors)
     result = run("snap", "create", "--json")
@@ -466,13 +466,13 @@ def test_snap_create_named_flavor_takes_one_constructed(
 def test_snap_create_unconfirmed_client_names_each_flavor_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from wowlab_core.cli import _cmd_snap
+    from battlehoned.cli import _cmd_snap
 
     monkeypatch.setattr(_cmd_snap, "_client_running", lambda inst, chosen: None)
     result = run("snap", "create")
     assert result.exit_code == 0, (result.stdout, result.stderr)
     for folder in (FLAVOR, EMPTY):
-        assert f"{folder}: wowlab could not confirm the client was closed" in result.stderr
+        assert f"{folder}: battlehoned could not confirm the client was closed" in result.stderr
 
 
 def test_snap_create_error_names_the_snapshots_already_taken_constructed(
@@ -481,8 +481,8 @@ def test_snap_create_error_names_the_snapshots_already_taken_constructed(
     """A capture that fails on the second flavor (an OSError injected for
     it): the run exits 1, and its error says which flavor was not
     snapshotted and which snapshot was already taken."""
-    from wowlab_core import firstrun
-    from wowlab_core.cli import _cmd_snap
+    from battlehoned import firstrun
+    from battlehoned.cli import _cmd_snap
 
     first, second = (f.folder for f in install.discover(two_flavors).flavors)
     real = firstrun.snapshot_flavor
@@ -508,7 +508,7 @@ def test_snap_create_error_on_the_first_flavor_says_none_was_taken_constructed(
 ) -> None:
     """An OSError injected for the first flavor: nothing was taken, and the
     note says so."""
-    from wowlab_core.cli import _cmd_snap
+    from battlehoned.cli import _cmd_snap
 
     first = install.discover(two_flavors).flavors[0].folder
 
@@ -528,4 +528,4 @@ def test_read_commands_keep_the_one_flavor_rule_after_snap_create_constructed() 
     assert run("snap", "create").exit_code == 0
     result = run("cvar", "list")
     assert result.exit_code == 2
-    assert f"`wowlab cvar list --flavor {FLAVOR}`" in result.stderr
+    assert f"`battlehoned cvar list --flavor {FLAVOR}`" in result.stderr

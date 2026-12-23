@@ -16,8 +16,8 @@ import pytest
 import test_m20_16_schema_5_first_run as m16
 import test_m20_17_logout_gather as m17
 
-from wowlab_core import labaddon, renderplan
-from wowlab_core.cli import _say_kept_sections
+from battlehoned import labaddon, renderplan
+from battlehoned.cli import _say_kept_sections
 
 EARLIER = 1797789600  # 2026-12-20 18:00:00 UTC
 OLD_BUILD = "11.2.0.71500"

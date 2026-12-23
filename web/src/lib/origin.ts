@@ -1,8 +1,10 @@
 /**
  * The site's public origin, for share links and (later) Open Graph images.
  *
- * Never hard-coded, because the deployment's host will change when the site
- * gets its name, and never taken from a request header an outsider controls
+ * Never hard-coded, because the deployment's host changed when the site got
+ * its name (M30-15: `lib/site.ts` holds the addresses, this file picks the
+ * one a deployment answers on), and never taken from a request header an
+ * outsider controls
  * (a share link must not point at another site). In order:
  *
  * 1. `NEXT_PUBLIC_SITE_URL`, when it is a valid http(s) URL;
@@ -18,6 +20,8 @@
  *
  * Otherwise there is no origin, and the page shows no share link.
  */
+
+import { OLD_HOSTS, SITE_HOST } from "./site";
 
 type Env = Record<string, string | undefined>;
 type Headers = { get(name: string): string | null };
@@ -66,4 +70,18 @@ export function requestOrigin(env: Env, headers: Headers): string | null {
 
 export function siteOrigin(env: Env, headers: Headers): string | null {
   return configuredOrigin(env) ?? vercelOrigin(env) ?? requestOrigin(env, headers);
+}
+
+/**
+ * The origin a request to this site came to, for the checks that must hold on
+ * either address while the site moves (M30-15): the sign-in callback, and the
+ * `Origin` header of a POST from a page. It is the request's own `Host` when
+ * that is one of the site's two addresses (`SITE_HOST`, `OLD_HOSTS`), and
+ * `siteOrigin` otherwise. A header an outsider controls can pick only between
+ * the site's own addresses here, never another site.
+ */
+export function ownOrigin(env: Env, headers: Headers): string | null {
+  const host = (headers.get("host") ?? "").trim().toLowerCase();
+  if (host === SITE_HOST || OLD_HOSTS.includes(host)) return `https://${host}`;
+  return siteOrigin(env, headers);
 }

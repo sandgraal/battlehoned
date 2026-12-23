@@ -9,7 +9,7 @@ backward read's cap (``(n + 1) * (MAX_LINE_BYTES + 2) + _CHUNK``, about
 2 MiB for ``n = 0``), the loop stops with no line break in its window and
 returns the file size, which is inside that line. `follow` from there
 yields the rest of the line as if it were a line of its own (`Unparsed` at
-an offset that is not a line start). `wowlab log tail --follow` passes that
+an offset that is not a line start). `battlehoned log tail --follow` passes that
 offset straight to `follow`.
 
 Positive control: a 1 MiB partial last line, inside the cap, where the
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog
+from battlehoned import combatlog
 
 pytestmark = pytest.mark.parser
 
