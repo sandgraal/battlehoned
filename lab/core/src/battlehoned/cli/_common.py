@@ -2806,7 +2806,9 @@ def sync_main(
     computer is logged in to. The first time, and with --show, it lists what
     the packet holds, in short, and asks first; `--dry-run --json` prints the
     whole packet word for word. An item the site already has is not sent
-    again. With a command after it, run that command.
+    again. After a game update the item data is downloaded again from
+    wago.tools, if you had downloaded it before and the game is not running.
+    With a command after it, run that command.
 
     \f
     JSON: SyncReport."""

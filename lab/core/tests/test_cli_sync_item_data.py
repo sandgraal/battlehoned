@@ -1,0 +1,401 @@
+# ruff: noqa: F811
+"""M30-23: the item data a game update leaves missing is fetched by
+`battlehoned sync` and the companion, for a player who had downloaded it, and
+what a sync prints while it builds reports.
+
+Constructed: the game-data client is a stand-in that writes one-line tables
+into the redirected cache and makes no request (ADR-0012); the site, the
+install and the child report runs are those of `test_cli_sync`, with the
+`char twink` run refused while a table is missing, as `--cached-only` does.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import threading
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_cli_sync import (  # noqa: F401  (autouse fixtures)
+    FOREVER,
+    REPORTS,
+    Site,
+    _kind_of,
+    _second_character,
+    login,
+    matches,
+    opt_in,
+    report_calls,
+    root,
+    run,
+    site,
+    user_data,
+)
+
+from battlehoned import cli, companion, gamedata, sync, syncpacket, twink
+from battlehoned.cli import _cmd_companion, _cmd_sync
+
+
+class Data:
+    """A stand-in for the game-data client over the redirected cache."""
+
+    def __init__(self) -> None:
+        self.cache_dir = gamedata.default_cache_dir()
+        self.asked: list[tuple[str, str]] = []
+        self.down_after: int | None = None  # tables had before the source goes away
+
+    def table_path(self, name: str, version: str) -> Path:
+        return self.cache_dir / "tables" / version / f"{name}.csv"
+
+    def table(self, name: str, version: str) -> Path:
+        if self.down_after is not None and len(self.asked) >= self.down_after:
+            self.asked.append((name, version))
+            raise gamedata.SourceUnavailable("https://constructed", 1, "down (constructed)")
+        self.asked.append((name, version))
+        return _keep(name, version, "new")
+
+
+def _keep(name: str, version: str, text: str) -> Path:
+    path = gamedata.default_cache_dir() / "tables" / version / f"{name}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def version(root: Path) -> str:
+    inst, _ = cli._discover(root)
+    found = next(f.version for f in inst.flavors if f.folder == FOREVER)
+    assert found is not None
+    return found
+
+
+def _earlier(version: str) -> str:
+    return f"{version.split('.')[0]}.0.0.1"
+
+
+def _downloaded_before(version: str) -> None:
+    for name in twink.TABLES:
+        _keep(name, _earlier(version), "old")
+
+
+@pytest.fixture
+def data(monkeypatch: pytest.MonkeyPatch, user_data: Path) -> Data:
+    fake = Data()
+
+    @contextlib.contextmanager
+    def opened() -> Iterator[Data]:
+        yield fake
+
+    monkeypatch.setattr(cli, "_open_gamedata", opened)
+    return fake
+
+
+@pytest.fixture
+def game(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool | None]:
+    """Whether the game runs: closed unless a test says otherwise."""
+    state: dict[str, bool | None] = {"running": False}
+    monkeypatch.setattr(cli, "_client_running", lambda *a, **k: state["running"])
+    return state
+
+
+@pytest.fixture
+def built(monkeypatch: pytest.MonkeyPatch, version: str) -> list[list[str]]:
+    ran: list[list[str]] = []
+
+    def child(argv: list[str]) -> tuple[int, str]:
+        ran.append(argv)
+        kind = _kind_of(argv)
+        if kind == "char twink" and gamedata.missing_tables(twink.TABLES, version):
+            return cli.EXIT_REFUSED, ""
+        name = kind.replace(" --", "--").replace(" ", "-") + ".json"
+        return 0, json.dumps(json.loads((REPORTS / name).read_text(encoding="utf-8"))["body"])
+
+    monkeypatch.setattr(cli, "_run_report", child)
+    return ran
+
+
+@pytest.fixture(autouse=True)
+def ready(root: Path, site: Site, user_data: Path, game: dict[str, bool | None]) -> None:
+    # `root` first: without it `sync scopes` would look for a real install.
+    login()
+    sync.update_state(lambda s: s.model_copy(update={"shown": True}))
+    opt_in("--on", "gear_talents", "--on", "reports")
+
+
+def sent_kinds(site: Site) -> list[str]:
+    return [i["kind"] for c in report_calls(site) for i in c["body"]["packet"]["items"]]
+
+
+def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert data.asked == [(name, version) for name in twink.TABLES]
+    assert done.output.count("Downloading the item data") == 1
+    assert "char twink" in sent_kinds(site)
+    # L5: the earlier version's tables are as they were.
+    for name in twink.TABLES:
+        held = data.table_path(name, _earlier(version))
+        assert held.read_text(encoding="utf-8") == "old"
+    again = run("--yes")
+    assert "Downloading" not in again.output and len(data.asked) == len(twink.TABLES)
+
+
+@pytest.mark.parametrize("held", ["nothing", "only some", "only a later one", "another game"])
+def test_a_player_who_never_downloaded_is_not_signed_up_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str, held: str
+) -> None:
+    major = int(version.split(".")[0])
+    if held == "only some":  # `lookup --fetch` and the like
+        _keep("ItemSparse", _earlier(version), "old")
+    elif held == "only a later one":
+        for name in twink.TABLES:
+            _keep(name, f"{major}.999.0.1", "old")
+    elif held == "another game":
+        for name in twink.TABLES:
+            _keep(name, f"{major + 1}.0.0.1", "old")
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert data.asked == [] and "Downloading" not in done.output
+    assert "battlehoned char upgrades" in " ".join(done.output.split())
+    assert "char twink" not in sent_kinds(site) and "char show" in sent_kinds(site)
+
+
+@pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
+def test_nothing_is_downloaded_while_the_game_runs_constructed(
+    site: Site,
+    data: Data,
+    built: list[list[str]],
+    version: str,
+    game: dict[str, bool | None],
+    running: bool | None,
+) -> None:
+    _downloaded_before(version)
+    game["running"] = running
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert data.asked == []
+    assert done.output.count("once the game is closed") == 1
+    assert "char show" in sent_kinds(site)
+    game["running"] = False
+    assert run("--yes").exit_code == 0
+    assert len(data.asked) == len(twink.TABLES) and "char twink" in sent_kinds(site)
+
+
+def test_a_dry_run_downloads_nothing_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    assert run("--dry-run").exit_code == 0
+    assert data.asked == []
+
+
+def test_pause_holds_the_download_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    assert run("pause").exit_code == 0
+    assert run("--yes").exit_code == 0
+    assert not _cmd_companion._full_pass(None, None).sent
+    failed = {version: -_cmd_sync._ITEM_DATA_WAIT_S * 2}
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert data.asked == []
+    assert run("resume").exit_code == 0
+    assert run("--yes").exit_code == 0
+    assert len(data.asked) == len(twink.TABLES)
+
+
+def test_the_match_pass_downloads_nothing_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    opt_in("--on", "matches")
+    _cmd_companion._one_pass(None, None)
+    assert data.asked == []
+
+
+def test_a_partial_download_loses_no_report_and_a_sync_by_hand_tries_at_once_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    data.down_after = 2
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert said.count("The item data could not be downloaded") == 1
+    everything = {k for k in syncpacket.REPORT_KINDS if k not in ("addons updates", "char twink")}
+    assert set(sent_kinds(site)) == everything
+    data.down_after = None
+    assert run("--yes").exit_code == 0
+    assert gamedata.missing_tables(twink.TABLES, version) == []
+    assert "char twink" in sent_kinds(site)
+
+
+def test_an_unexpected_error_in_the_download_does_not_stop_a_sync_constructed(
+    monkeypatch: pytest.MonkeyPatch, site: Site, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+
+    def broken() -> Any:
+        raise RuntimeError("constructed")
+
+    monkeypatch.setattr(cli, "_open_gamedata", broken)
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert "RuntimeError" in done.output and "char show" in sent_kinds(site)
+
+
+def test_the_companion_waits_an_hour_after_a_failure_constructed(
+    capsys: pytest.CaptureFixture[str],
+    site: Site,
+    data: Data,
+    built: list[list[str]],
+    version: str,
+    game: dict[str, bool | None],
+) -> None:
+    _downloaded_before(version)
+    data.down_after = 0
+    failed: dict[str, float] = {}
+    assert _cmd_companion._full_pass(None, None, None, failed).sent
+    assert list(failed) == [version] and len(data.asked) == 1
+    data.down_after = None
+    # Within the hour: neither another pass nor the retry asks again.
+    _cmd_companion._full_pass(None, None, None, failed)
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert len(data.asked) == 1
+    failed[version] -= _cmd_sync._ITEM_DATA_WAIT_S
+    game["running"] = True
+    capsys.readouterr()
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert len(data.asked) == 1
+    assert capsys.readouterr().err == ""  # asked every look, so it says nothing
+    game["running"] = False
+    assert _cmd_sync._item_data_retry(None, None, failed)
+    assert failed == {} and len(data.asked) == 1 + len(twink.TABLES)
+    assert _cmd_companion._full_pass(None, None, None, failed).sent
+    assert "char twink" in sent_kinds(site)
+
+
+@pytest.mark.parametrize("running", [True, None, False])
+def test_a_retry_that_works_makes_the_full_pass_due_only_with_the_game_closed_constructed(
+    running: bool | None,
+) -> None:
+    passes: list[int] = []
+    due = [False]
+    now = [100.0]
+
+    def full() -> companion.PassResult:
+        passes.append(1)
+        return companion.PassResult()
+
+    loop = companion.Companion(
+        watched=lambda: (),
+        sync_pass=companion.PassResult,
+        paused=lambda: False,
+        set_paused=lambda _: None,
+        saved_watched=lambda: ((), running),
+        full_pass=full,
+        full_retry=lambda: due.pop() if due else False,
+        clock=lambda: now[0],
+    )
+    loop.tick()
+    before = len(passes)
+    now[0] += 4000.0
+    due[:] = [True]
+    loop.tick()
+    assert len(passes) - before == (1 if running is False else 0)
+
+
+def test_a_game_update_changes_what_the_companion_watches_constructed(
+    built: list[list[str]], version: str
+) -> None:
+    seen, _running = _cmd_companion._saved_watch(None, None)
+    assert (f"version:{FOREVER}:{version}", 0, 0) in seen
+
+
+def test_each_character_gets_one_line_and_there_is_one_summary_constructed(
+    root: Path, built: list[list[str]]
+) -> None:
+    other = _second_character(root)
+    assert run("scopes", "--character", other, "--on", "reports").exit_code == 0
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    lines = done.output.splitlines()
+    assert sum(line.startswith("Reports for ") for line in lines) == 2
+    assert sum(line.startswith("Built the reports for 2 characters in ") for line in lines) == 1
+    assert "Building reports" not in done.output
+
+
+def test_a_slow_report_does_not_leave_the_screen_silent_constructed(
+    monkeypatch: pytest.MonkeyPatch, built: list[list[str]]
+) -> None:
+    release = threading.Event()
+    real = cli._run_report
+
+    def slow(argv: list[str]) -> tuple[int, str]:
+        if _kind_of(argv) == "char show":
+            release.wait(10)
+        return real(argv)  # type: ignore[no-any-return]
+
+    said: list[str] = []
+    note = cli._note
+
+    def heard(message: str, *values: object) -> None:
+        said.append(message)
+        if message.startswith("Still building"):
+            release.set()
+        note(message, *values)
+
+    monkeypatch.setattr(cli, "_run_report", slow)
+    monkeypatch.setattr(cli, "_note", heard)
+    monkeypatch.setattr(_cmd_sync, "_PROGRESS_EVERY_S", 0.05)
+    assert run("--yes").exit_code == 0
+    assert any(message.startswith("Still building reports: ") for message in said)
+
+
+@pytest.mark.parametrize("code", [1, 3, -1, -2, -3])
+def test_no_printed_sync_or_companion_line_holds_twink_constructed(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    data: Data,
+    version: str,
+    code: int,
+) -> None:
+    _downloaded_before(version)
+    data.down_after = 0
+    monkeypatch.setattr(cli, "_run_report", lambda argv: (code, ""))
+    monkeypatch.setattr(_cmd_sync, "_PROGRESS_EVERY_S", 0.0001)
+    said = [run("--yes").output, run("--dry-run").output, run("--help").output]
+    capsys.readouterr()
+    result = _cmd_companion._full_pass(None, None, set(), {})
+    if result.message:
+        said.append(result.message.format(*result.values))
+    heard = capsys.readouterr()
+    said += [heard.out, heard.err]
+    assert "gear upgrades" in "".join(said)
+    assert "twink" not in "".join(said).lower()
+
+
+def test_cached_earlier_is_a_whole_set_of_a_lower_version_of_the_same_game_constructed(
+    tmp_path: Path,
+) -> None:
+    for version, names in (("2.1.0.5", ("A", "B")), ("3.0.0.1", ("A",))):
+        for name in names:
+            path = tmp_path / "tables" / version / f"{name}.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("ID", encoding="utf-8")
+    asked = ("A", "B")
+    assert gamedata.cached_earlier(asked, "2.2.0.1", cache_dir=tmp_path)
+    assert not gamedata.cached_earlier(asked, "2.1.0.5", cache_dir=tmp_path)  # the same one
+    assert not gamedata.cached_earlier(asked, "2.0.0.1", cache_dir=tmp_path)  # a later one
+    assert not gamedata.cached_earlier(asked, "3.1.0.1", cache_dir=tmp_path)  # not a whole set
+    assert not gamedata.cached_earlier(asked, "4.0.0.1", cache_dir=tmp_path)
+    with pytest.raises(ValueError, match="full build string"):
+        gamedata.cached_earlier(asked, "2.2", cache_dir=tmp_path)

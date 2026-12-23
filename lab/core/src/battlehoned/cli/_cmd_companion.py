@@ -6,8 +6,10 @@ It watches the combat logs of the characters opted into sync and runs
 pass while a match is being logged and a final one once the log has been quiet
 (`battlehoned.companion` holds the timing). The scopes, the sync log, the
 redaction, the site-only token and Pause (`battlehoned sync pause`) are the
-CLI's, unchanged. It makes outgoing requests only, to the site, and never
-opens a socket to listen.
+CLI's, unchanged. It makes outgoing requests only and never opens a socket
+to listen: to the site, and, after a game update, to wago.tools for the item
+data of a player who had already downloaded it (M30-23, through `battlehoned
+sync`'s own `_item_data_update`; never while the game runs).
 
 It also applies the plans queued on the site as soon as it can (ADR-0054),
 through `battlehoned sync apply`'s own path (`_take_plans`): no question is
@@ -53,6 +55,7 @@ from battlehoned import (
 from battlehoned.cli._cmd_log import _logs_dir
 from battlehoned.cli._cmd_sync import (
     _answer_requests,
+    _item_data_retry,
     _plans_blocked,
     _sync_send,
     _take_plans,
@@ -279,6 +282,10 @@ def _saved_watch(
             continue
         if row.flavor not in seen:
             seen[row.flavor] = _client_running(inst, chosen)
+        if "reports" in row.scopes:
+            # A game update makes the full pass due: it brings the item data
+            # up to date (M30-23).
+            files.add((f"version:{row.flavor}:{chosen.version}", 0, 0))
         try:
             for f in opened.saved(row.flavor):
                 if f.account == row.account and _is_lab_file(f):
@@ -314,7 +321,10 @@ def _crew_waiting(flavor: str | None) -> list[str]:
 
 
 def _full_pass(
-    root: Path | None, flavor: str | None, told: set[str] | None = None
+    root: Path | None,
+    flavor: str | None,
+    told: set[str] | None = None,
+    item_data: dict[str, float] | None = None,
 ) -> companion.PassResult:
     """`battlehoned sync`'s send for every scope the player opted into (M30-10),
     through the same code: only opted-in scopes and characters, the sync log,
@@ -338,6 +348,7 @@ def _full_pass(
             skip_unshown_crew=True,
             require_shown=True,
             on_report=reports.append,
+            item_data_failed=item_data,
         )
     except sync.SyncNotShownError:
         return companion.PassResult(message=_NOT_SHOWN, idle=True)
@@ -479,7 +490,8 @@ def companion_main(
     """Watch the combat logs of the characters opted into match sync and send
     each match: a provisional summary soon after its log changes, the final
     one when the log has been quiet. Same scopes, log and pause as `battlehoned
-    sync`; outgoing requests to the site only, no listening port. Stop it
+    sync`; outgoing requests to the site (and, after a game update, to
+    wago.tools), no listening port. Stop it
     with Control-C. The first packet must have been shown once by `battlehoned
     sync`.
 
@@ -491,6 +503,10 @@ def companion_main(
     game runs, or sending is paused, plans wait on the site, for up to 24
     hours. --account and --flavor choose where plans apply, as for `battlehoned
     sync apply`; --flavor also limits the logs watched to one game folder.
+
+    After a game update it downloads the item data again from wago.tools and
+    builds the gear upgrades, if you had downloaded it before; only while the
+    game is not running.
 
     It does not start at login unless you run `battlehoned companion login on`.
     With a command after it, run that command."""
@@ -547,12 +563,14 @@ def _companion_loop(
     web = sync.web_address(site)
     seen: set[str] = set()
     told_crew: set[str] = set()
+    item_data: dict[str, float] = {}  # version -> when its download failed
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
         sync_pass=lambda: _noted(_one_pass(root, flavor)),
         plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account)),
         saved_watched=lambda: _saved_watch(root, flavor),
-        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew)),
+        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew, item_data)),
+        full_retry=lambda: _item_data_retry(root, flavor, item_data),
         requests_pass=lambda: _noted(_requests_pass(root)),
         status=_status_line,
         paused=lambda: sync.read_state().paused,

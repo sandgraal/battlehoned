@@ -1039,6 +1039,29 @@ def missing_tables(names: Iterable[str], build: str, *, cache_dir: Path | None =
     return [name for name in names if not _table_path(base, name, build).exists()]
 
 
+def cached_earlier(names: Iterable[str], build: str, *, cache_dir: Path | None = None) -> bool:
+    """Whether every one of ``names`` is cached for an earlier version of the
+    same game as ``build``: a lower version with the same first part (its
+    major). Never fetches and never writes. Raises ``ValueError`` for a
+    ``build`` that is not a full build string."""
+    if not _BUILD_STRING.fullmatch(build):
+        raise ValueError(f"not a full build string: {build[:64]!r}")
+    wanted = [*names]
+    base = cache_dir if cache_dir is not None else default_cache_dir()
+    now = tuple(int(part) for part in build.split("."))
+    try:
+        held = [p.name for p in (base / "tables").iterdir()]
+    except OSError:
+        return False
+    for other in held:
+        if not _BUILD_STRING.fullmatch(other):
+            continue
+        then = tuple(int(part) for part in other.split("."))
+        if then[0] == now[0] and then < now and not missing_tables(wanted, other, cache_dir=base):
+            return True
+    return False
+
+
 # ─── the hotfix cache over the cached tables (M22-23) ────────────────────────
 
 

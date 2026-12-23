@@ -34,11 +34,17 @@ allowlisted read command (`syncpacket.REPORT_KINDS`), run for the character
 as the player would run it (`_run_report`, a child `battlehoned` process), then
 redacted and stripped of paths by `syncpacket.make_report_item`, named by
 the snapshot's ref. `addons updates` is never run here: it asks GitHub, and
-a sync makes no request but the site's, so the report of the player's own
+a report makes no request, so the report of the player's own
 last run is sent, dated then (`addonupdates.read_run`, M27-03). `char twink`
 runs with `--cached-only` (M26-26): it downloads no game table, and when one
 is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
+
+The game's item data is kept current before the reports are built (M30-23,
+`_item_data_update`): after a game update, a player who had downloaded it for
+an earlier version gets the new version's tables from wago.tools, only while
+the game is not running and sending is not paused. A dry run and a read
+request download nothing.
 
 Read requests (M27-23, `syncrequest`) are off until the player runs `battlehoned
 sync requests on`. With them on, each `battlehoned sync` that is not paused or a
@@ -49,7 +55,6 @@ runs), and sends the cleaned report, or why it was refused, back
 """
 
 import contextlib
-import functools
 import hashlib
 import json
 import os
@@ -63,6 +68,7 @@ import time
 import urllib.parse
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import wait as _wait_futures
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
@@ -780,7 +786,8 @@ def _answer_requests(
                     RequestAnswer(id=request_id, command=command, outcome="refused", reason=reason)
                 )
                 notes.append(
-                    f"A read request ({command or 'unknown'}) was refused: {_REQUEST_WORDS[reason]}."
+                    f"A read request ({syncpacket.report_command(command) if command else 'unknown'}) "
+                    f"was refused: {_REQUEST_WORDS[reason]}."
                 )
         done = [a for a in answers if a.outcome in ("answered", "refused")]
         if done:
@@ -1224,11 +1231,11 @@ def _sibling_realm(
     return realm, source + newer, None
 
 
-# The report kinds a sync runs: a sync makes no request but the site's.
+# The report kinds a sync runs: a report makes no request.
 # `addons updates` asks GitHub (ADR-0043: only the player's own run asks), so
 # it is not run; the player's last run is sent (`_kept_updates`). `char twink`
 # is run with `--cached-only` (M26-26): it reads the game tables already
-# cached and downloads nothing.
+# cached and downloads nothing (the sync fetches them first, when it may).
 _REPORT_NOT_RUN = frozenset({"addons updates"})
 _REPORT_RUN: tuple[str, ...] = tuple(k for k in syncpacket.REPORT_KINDS if k not in _REPORT_NOT_RUN)
 _REPORT_NO_ARGUMENTS = frozenset(
@@ -1238,6 +1245,10 @@ _REPORT_NO_ARGUMENTS = frozenset(
 # packet, `talents char` its table database.
 _REPORT_NO_SAVE = frozenset({"char advise", "talents char"})
 _REPORT_TIMEOUT_S = 300.0
+# A line at least this often while reports are being built (M30-23).
+_PROGRESS_EVERY_S = 20.0
+# The companion waits this long after a failed item data download (M30-23).
+_ITEM_DATA_WAIT_S = 3600.0
 # The reports of one pass share a single pool (M26-47), sized to the CPUs.
 _REPORT_WORKERS_MIN = 2
 _REPORT_WORKERS_MAX = 8
@@ -1279,7 +1290,7 @@ def _report_argv(kind: str, row: sync.CharacterScopes, name: str, install_root: 
     else:
         args = [*account, *character, *flavor, *at]
     if kind == "char twink":
-        args = [*args, "--cached-only"]  # never downloads the game tables (M26-26)
+        args = [*args, "--cached-only"]  # the report downloads nothing (M26-26)
     if kind == "live recap":
         args = [*args, "--character-only"]  # nothing of the crew book (ADR-0036)
     if kind in _REPORT_NO_SAVE:
@@ -1421,6 +1432,8 @@ class _ReportPool:
         self.cache = cache
         self.executor = ThreadPoolExecutor(max_workers=_report_workers())
         self.futures: dict[tuple[str, str], Future[tuple[int, str]]] = {}
+        self.started: float | None = None
+        self.ready = 0  # characters whose reports have all been collected
 
     def __enter__(self) -> Self:
         return self
@@ -1460,17 +1473,10 @@ class _ReportsRun:
         install_root: Path,
         jobs: list[tuple[str, list[str]]],
         futures: list[Future[tuple[int, str]]],
-        started: float,
+        pool: _ReportPool,
     ) -> None:
         self.row, self.ref, self.install_root = row, ref, install_root
-        self.jobs, self.futures, self.started = jobs, futures, started
-
-
-def _progress_of(
-    progress: Callable[[str], None], kind: str, _future: Future[tuple[int, str]]
-) -> None:
-    if not _future.cancelled():
-        progress(kind)
+        self.jobs, self.futures, self.pool = jobs, futures, pool
 
 
 def _start_reports(
@@ -1482,24 +1488,14 @@ def _start_reports(
     """Start each allowlisted report of the character on `pool`, the slowest
     first, and return at once. `_finish_reports` collects them."""
     jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
-    started = time.monotonic()
-    done = 0
-    lock = threading.Lock()
-
-    def progress(kind: str) -> None:
-        nonlocal done
-        with lock:
-            done += 1
-            _note("Building reports: {} of {} for {} ({})...", done, len(jobs), ref.name, kind)
-
+    if pool.started is None:
+        pool.started = time.monotonic()
     rank = {kind: n for n, kind in enumerate(_REPORT_LONGEST_FIRST)}
     order = sorted(range(len(jobs)), key=lambda i: (rank.get(jobs[i][0], len(rank)), i))
     futures: list[Future[tuple[int, str]]] = [Future() for _ in jobs]
     for i in order:
-        future = pool.submit(jobs[i][1])
-        futures[i] = future
-        future.add_done_callback(functools.partial(_progress_of, progress, jobs[i][0]))
-    return _ReportsRun(row, ref, install_root, jobs, futures, started)
+        futures[i] = pool.submit(jobs[i][1])
+    return _ReportsRun(row, ref, install_root, jobs, futures, pool)
 
 
 def _kind_words(kind: str) -> str:
@@ -1518,14 +1514,12 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
     exits with an error still counts when it printed its report (`addons
     check` and the like exit 1 on a finding)."""
     row, ref, install_root, jobs = run.row, run.ref, run.install_root, run.jobs
+    while _wait_futures(run.futures, timeout=_PROGRESS_EVERY_S).not_done:
+        every = run.pool.futures.values()
+        _note("Still building reports: {} of {} done...", sum(f.done() for f in every), len(every))
     outputs = [future.result() for future in run.futures]
-    _note(
-        "Built {} reports for {}, {} seconds after they were started (every character's "
-        "reports run together).",
-        len(jobs),
-        ref.name,
-        round(time.monotonic() - run.started),
-    )
+    run.pool.ready += 1
+    _note("Reports for {} are ready.", ref.name)
     # `char kept` lists an account's characters: only those opted into
     # reports go (ADR-0050 decision 6).
     opted_in = {
@@ -1729,7 +1723,14 @@ def _sync_each(
         started = [
             _sync_items(row, root, cache, dest=dest, remarks=remarks, pool=pool) for row in rows
         ]
-        return [s.finish() if isinstance(s, _Pending) else s for s in started]
+        found = [s.finish() if isinstance(s, _Pending) else s for s in started]
+        if pool.started is not None:
+            _note(
+                "Built the reports for {} in {} seconds.",
+                _plural(pool.ready, "character"),
+                round(time.monotonic() - pool.started),
+            )
+        return found
 
 
 _KEEP_REALMS = [True]
@@ -2207,12 +2208,15 @@ def _sync_send(
     skip_unshown_crew: bool = False,
     require_shown: bool = False,
     on_report: Callable[[SyncReport], None] | None = None,
+    item_data_failed: dict[str, float] | None = None,
 ) -> None:
     """`battlehoned sync`: build, show when due, ask, send, remember.
 
     The companion (M26-30) calls it with `on_report`, which takes the report
     instead of printing it, and `matches_only`, which narrows each
-    character's scopes to match summaries for this call.."""
+    character's scopes to match summaries for this call. `item_data_failed`
+    is the companion's memory of item data downloads that failed
+    (`_item_data_update`)."""
     if flavor is not None:
         # Refused before anything else, paused or logged out too. Rows are
         # kept under the folder's own name, whatever case was typed.
@@ -2341,6 +2345,8 @@ def _sync_send(
     allowed: dict[str, list[syncpacket.Scope]] = {}
     skipped: list[str] = []
     cache: _MatchCache = {}
+    if not dry_run and not matches_only:
+        _item_data_update(root, rows, item_data_failed)
     with syncpacket.cleaning_pass(), _realms_kept(not dry_run):
         for row, (found, why) in zip(
             rows, _sync_each(rows, root, cache, remarks=notes, dest=dest), strict=True
@@ -3900,8 +3906,8 @@ def _sync_setup_run(
 
 
 def _setup_tables_wanted() -> tuple[str, ...]:
-    """The game tables a report a sync builds needs and a sync never
-    downloads: `char twink`'s (the only report run with `--cached-only`),
+    """The game tables a report a sync builds needs and the report itself
+    never downloads: `char twink`'s (the only report run with `--cached-only`),
     the ones `battlehoned char upgrades` itself downloads."""
     from battlehoned import twink
 
@@ -3951,18 +3957,117 @@ def _setup_download(missing: dict[str, list[str]]) -> list[str]:
     return failed
 
 
+def _item_data_behind(
+    root: Path | None, rows: Sequence[sync.CharacterScopes]
+) -> dict[str, list[str]]:
+    """The item tables to fetch after a game update, by version: missing for
+    the version of a game folder a character with reports is in, where an
+    earlier version of the same game has them all (the player chose to
+    download them then). A player who never did gets nothing here. No
+    request."""
+    from battlehoned import gamedata
+
+    out: dict[str, list[str]] = {}
+    for folder in sorted({r.flavor for r in rows if "reports" in r.scopes}):
+        try:
+            for version, names in _setup_missing(root, folder).items():
+                if gamedata.cached_earlier(_setup_tables_wanted(), version):
+                    out[version] = names
+        except (BattlehonedError, OSError, ValueError):
+            continue  # a game folder that is gone, or a version that cannot be told
+    return out
+
+
+def _item_data_update(
+    root: Path | None, rows: Sequence[sync.CharacterScopes], failed: dict[str, float] | None
+) -> bool:
+    """Fetch the item tables a game update left missing (`_item_data_behind`),
+    with setup's download, while the game is not running. `failed` is the
+    companion's: when each version last failed, not tried again for
+    `_ITEM_DATA_WAIT_S`; None (`battlehoned sync` run by hand) tries at once.
+    Nothing while sending is paused. Whether a version became complete. Never
+    raises: a download must not stop a sync."""
+    try:
+        if sync.read_state().paused:
+            return False
+        missing = _item_data_behind(root, rows)
+        if failed is not None:
+            now = time.monotonic()
+            missing = {
+                v: m
+                for v, m in missing.items()
+                if v not in failed or now - failed[v] >= _ITEM_DATA_WAIT_S
+            }
+        if not missing:
+            return False
+        inst, _ = _discover(root)
+        if any(_client_running(inst, f) is not False for f in inst.flavors):
+            _note("The item data for the new game version is downloaded once the game is closed.")
+            return False
+    except Exception:  # not worth a failed sync; the report says what is missing
+        return False
+    done = False
+    for version, names in missing.items():
+        try:
+            if sync.read_state().paused:  # paused while an earlier one was fetched
+                break
+        except sync.SyncError:
+            break
+        _note(
+            "Downloading the item data for game version {} from wago.tools (it can take a few "
+            "minutes)...",
+            version,
+        )
+        try:
+            why = _setup_download({version: names})
+        except Exception as exc:  # the other reports must still go
+            why = [type(exc).__name__]
+        if why:
+            if failed is not None:
+                failed[version] = time.monotonic()
+            _note(
+                "The item data could not be downloaded ({}). The gear upgrades wait for it; "
+                "everything else goes on.",
+                why[0],
+            )
+        else:
+            done = True
+            if failed is not None:
+                failed.pop(version, None)
+    return done
+
+
+def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, float]) -> bool:
+    """The companion's later try of a download that failed, once its wait is
+    over; whether it worked, so the reports are due again."""
+    now = time.monotonic()
+    if not any(now - at >= _ITEM_DATA_WAIT_S for at in failed.values()):
+        return False
+    rows = [r for r in sync.read_state().characters if flavor is None or r.flavor == flavor]
+    if not _item_data_behind(root, rows):
+        failed.clear()  # fetched by hand meanwhile, or no longer wanted
+        return False
+    try:
+        inst, _ = _discover(root)
+        if any(_client_running(inst, f) is not False for f in inst.flavors):
+            return False  # asked again every look: nothing is said while it waits
+    except (BattlehonedError, OSError):
+        return False
+    return _item_data_update(root, rows, failed)
+
+
 def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
     """Before the first send, offer to download the game tables the reports
-    need (sync itself never downloads: its reports read what is cached).
-    Declining sends without the reports that need them."""
+    need. Declining sends without the reports that need them; a yes is what
+    lets a later game update fetch them again (`_item_data_update`)."""
     missing = _setup_missing(root, flavor)
     if not missing:
         return
     _say("")
     _say_prose(
         "To show the gear upgrades you still miss on the site, battlehoned needs the game's item data. It is "
-        "downloaded once for your game version from wago.tools, is not personal, and is kept in "
-        "battlehoned's data folder (it can take a few minutes)."
+        "downloaded from wago.tools, and again after a game update; it is not personal and is kept "
+        "in battlehoned's data folder (it can take a few minutes)."
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(

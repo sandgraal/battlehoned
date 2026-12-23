@@ -3416,8 +3416,9 @@
       "command": "companion",
       "usage": "battlehoned companion [OPTIONS]",
       "help": [
-        "Watch the combat logs of the characters opted into match sync and send each match: a provisional summary soon after its log changes, the final one when the log has been quiet. Same scopes, log and pause as `battlehoned sync`; outgoing requests to the site only, no listening port. Stop it with Control-C. The first packet must have been shown once by `battlehoned sync`.",
+        "Watch the combat logs of the characters opted into match sync and send each match: a provisional summary soon after its log changes, the final one when the log has been quiet. Same scopes, log and pause as `battlehoned sync`; outgoing requests to the site (and, after a game update, to wago.tools), no listening port. Stop it with Control-C. The first packet must have been shown once by `battlehoned sync`.",
         "It also applies the plans you queue on the site (Apply on my PC) as soon as the game is closed, without asking: the button you pressed there is your yes. Each one runs as `battlehoned sync apply` runs it, through the write gate with a snapshot first, so `battlehoned undo` reverses it; it is printed, and the site is told it was applied or refused. While the game runs, or sending is paused, plans wait on the site, for up to 24 hours. --account and --flavor choose where plans apply, as for `battlehoned sync apply`; --flavor also limits the logs watched to one game folder.",
+        "After a game update it downloads the item data again from wago.tools and builds the gear upgrades, if you had downloaded it before; only while the game is not running.",
         "It does not start at login unless you run `battlehoned companion login on`. With a command after it, run that command."
       ],
       "arguments": [],
