@@ -2,7 +2,7 @@
  * Reads the best-item tables `scripts/gen_web_twink.py` writes under
  * `src/generated/twink-best/` (M26-22, M26-31), only as much as a request
  * needs: the class and race's lists for the brackets asked, and the scores of
- * the items a character wears. Server-only: the files hold about 12 MB, and
+ * the items a character wears. Server-only: the files hold about 13 MB, and
  * none reaches a browser. Each file is read once per server process.
  *
  * The shapes are the generator's (`tests/scripts/test_gen_web_twink.py` grades
@@ -14,7 +14,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { TwinkCandidate } from "@/generated/reports";
+import type { TwinkCandidate, TwinkStat } from "@/generated/reports";
 import type { BestTable, TableBracket, TableItem, TableScope } from "./lookupReadiness";
 
 const ROOT = path.join(process.cwd(), "src", "generated", "twink-best");
@@ -46,6 +46,13 @@ interface BracketFile {
 }
 type Facts = Record<string, [string, number, TableItem["stats_from"], Record<string, string | null>]>;
 type Scores = Record<string, [number | null, string | null, Record<string, [number | null, number]>]>;
+/** Stat amounts as flat `[stat, amount, ...]` lists. */
+interface StatsFile {
+  names: Record<string, string>;
+  two_hand: number[];
+  items: Record<string, number[]>;
+}
+type SuffixStats = Record<string, Record<string, number[]>>;
 
 const memo = new Map<string, unknown>();
 
@@ -124,9 +131,11 @@ export function loadTable(classId: number, raceId: number, opts: LoadOptions): B
       const wanted = ask === "all" ? c.brackets : c.brackets.filter((n) => ask.includes(n));
       const brackets: Record<string, TableBracket> = {};
       let scoreItems: Record<string, TableItem>;
+      let twoHand: number[];
       try {
         for (const n of wanted) brackets[String(n)] = bracket(`${build}/${classFile}.${weights}.${n}.json`, raceId);
         scoreItems = items(build, `${classFile}.${weights}`, opts.itemIds);
+        twoHand = twoHanded(build, opts.itemIds);
       } catch {
         unreadable = true;
         continue;
@@ -143,6 +152,7 @@ export function loadTable(classId: number, raceId: number, opts: LoadOptions): B
         available: c.brackets,
         brackets,
         items: scoreItems,
+        two_hand: twoHand,
       });
     }
     builds[build] = { recorded: b.recorded, scopes };
@@ -175,11 +185,36 @@ function bracket(rel: string, raceId: number): TableBracket {
   };
 }
 
+/** Which of `ids` are two-handed weapons, in the table or only in the game's item list. */
+function twoHanded(build: string, ids: readonly number[]): number[] {
+  if (ids.length === 0) return [];
+  const all = new Set((read(`${build}/stats.json`) as StatsFile).two_hand);
+  return ids.filter((id) => all.has(id));
+}
+
+/** The amounts by stat, `parts` summed, in stat order, as `twink._stats` lists them. */
+function statList(names: Record<string, string>, ...parts: (number[] | undefined)[]): TwinkStat[] {
+  const total = new Map<number, number>();
+  for (const flat of parts) {
+    if (flat === undefined) continue;
+    for (let i = 0; i + 1 < flat.length; i += 2) {
+      const stat = flat[i] as number;
+      total.set(stat, (total.get(stat) ?? 0) + (flat[i + 1] as number));
+    }
+  }
+  return [...total]
+    .filter(([, amount]) => amount !== 0)
+    .sort(([a], [b]) => a - b)
+    .map(([stat, amount]) => ({ stat, name: names[String(stat)] ?? `stat ${stat}`, amount }));
+}
+
 function items(build: string, set: string, ids: readonly number[]): Record<string, TableItem> {
   const out: Record<string, TableItem> = {};
   if (ids.length === 0) return out;
   const facts = read(`${build}/items.json`) as Facts;
   const scores = read(`${build}/${set}.scores.json`) as Scores;
+  const stats = read(`${build}/stats.json`) as StatsFile;
+  const extra = read(`${build}/suffix-stats.json`) as SuffixStats;
   for (const id of ids) {
     const fact = facts[String(id)];
     const score = scores[String(id)];
@@ -187,7 +222,16 @@ function items(build: string, set: string, ids: readonly number[]): Record<strin
     const suffixes: TableItem["suffixes"] = {};
     for (const [list, name] of Object.entries(fact[3])) {
       const s = score[2][list];
-      if (s !== undefined) suffixes[list] = { name, score: s[0], suffix_score: s[1] };
+      if (s === undefined) continue;
+      const own = stats.items[String(id)];
+      const part = extra[String(id)]?.[list];
+      suffixes[list] = {
+        name,
+        score: s[0],
+        suffix_score: s[1],
+        stats: statList(stats.names, own, part),
+        suffix_stats: statList(stats.names, part),
+      };
     }
     out[String(id)] = {
       name: fact[0],
@@ -195,6 +239,7 @@ function items(build: string, set: string, ids: readonly number[]): Record<strin
       score: score[0],
       unscored: score[1],
       stats_from: fact[2],
+      stats: statList(stats.names, stats.items[String(id)]),
       suffixes,
     };
   }

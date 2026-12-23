@@ -221,8 +221,83 @@ def test_the_lists_are_the_panels(
         for s in lists["variants"][variant]
     ]
     want = [(s.slot, [(c.item_id, c.score) for c in s.candidates]) for s in panel.slots]
+    # The main hand's list holds both kinds (M30-27); by score, its first are the panel's.
+    got = [(n, c[: twink.TOP_DEFAULT] if n == gen.MAIN_HAND else c) for n, c in got]
     assert got == want
     assert any(cands for _, cands in got), "a class with no best item anywhere is a broken table"
+
+
+@pytest.mark.parametrize(("class_file", "race", "weights", "bracket"), SAMPLE)
+def test_the_main_hand_keeps_the_best_of_both_kinds(
+    whole_tables: twink.TwinkTables, class_file: str, race: int, weights: str, bracket: int
+) -> None:
+    config = twink.shipped_config()
+    lists = _read(f"{WHOLE}/{class_file}.{weights}.{bracket}.json")
+    slots = lists["variants"][lists["races"][str(race)][0]]
+    got = next(s["candidates"] for s in slots if s["slot"] == gen.MAIN_HAND)
+    for two_hand, of in zip((False, True), gen._hands(whole_tables, config), strict=True):
+        panel = twink.build_panel(
+            of,
+            config,
+            filled=[],
+            slot_names=gear.shipped_slot_table().slots,
+            class_file=class_file,
+            class_id=gen._class_ids()[class_file],
+            race_id=race,
+            level=None,
+            bracket=bracket,
+            weights_name=weights,
+            weights_source="default",
+            version=WHOLE,
+        )
+        best = next(s.candidates for s in panel.slots if s.slot == gen.MAIN_HAND)
+        assert [c["item_id"] for c in got if c["two_hand"] is two_hand] == [c.item_id for c in best]
+    keys = [(-c["score"], -c["item_level"], c["item_id"]) for c in got]
+    assert keys == sorted(keys)
+
+
+def test_the_stats_files_hold_the_worn_items_amounts(whole_tables: twink.TwinkTables) -> None:
+    config = twink.shipped_config()
+    stats = _read(f"{WHOLE}/stats.json")
+    suffixes = _read(f"{WHOLE}/suffix-stats.json")
+
+    def flat(found: list[twink.TwinkStat]) -> list[int]:
+        return [n for s in found for n in (s.stat, s.amount)]
+
+    with_suffix = next(i for i in sorted(whole_tables.items) if whole_tables.suffix_options.get(i))
+    for item_id in [4368, with_suffix, *sorted(whole_tables.items)[::500]]:
+        lists = whole_tables.suffix_options.get(item_id, ())
+        for bonus in ([], list(lists[:1])):
+            worn = twink.score_worn(
+                whole_tables,
+                config,
+                item_id=item_id,
+                name=whole_tables.items[item_id].name,
+                bonus_ids=bonus,
+                class_file="MAGE",
+                weights_name="frost",
+                bracket=config.brackets[-1],
+                version=WHOLE,
+            )
+            if not bonus:
+                assert stats["items"].get(str(item_id), []) == flat(worn.stats)
+            else:
+                assert worn.suffix is not None
+                assert suffixes[str(item_id)][str(bonus[0])] == flat(worn.suffix.stats)
+    assert stats["items"]["4368"] == [6, 4, 7, 4]
+    assert [stats["names"][n] for n in ("6", "7")] == ["spirit", "stamina"]
+
+
+def test_two_handers_are_every_one_of_the_item_table(whole_tables: twink.TwinkTables) -> None:
+    listed = set(_read(f"{WHOLE}/stats.json")["two_hand"])
+    scored = {i for i, x in whole_tables.items.items() if x.inventory_type == gen.TWO_HAND_TYPE}
+    assert scored < listed, "items without an ItemSparse row take both hands too"
+
+
+def test_the_sites_words_are_the_apps() -> None:
+    text = (ROOT / "web" / "src" / "lib" / "character.ts").read_text(encoding="utf-8")
+    for words in (twink._EFFECT_WORDS, twink._EFFECTS_TOO, twink._ONE_HAND_WORDS):
+        assert f'= "{words}";' in text
 
 
 def test_item_scores_are_score_worn(whole_tables: twink.TwinkTables) -> None:

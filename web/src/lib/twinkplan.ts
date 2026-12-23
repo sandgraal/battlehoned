@@ -70,13 +70,14 @@ function measure(c: TwinkCandidate, aim: AimId): number | null {
 }
 
 /**
- * The worn item's figure for the aim. A table-backed view scores the worn item
- * but lists no stats for it; its stats are then the listed candidate that is the
- * same item and suffix, and unknown when there is none.
+ * A worn item's figure for the aim, or null when it is not known. An item
+ * with no stats listed has none only when it scores 0; else its stats are the
+ * listed candidate that is the same item and suffix, and unknown when there is
+ * none. An unscored item's stats are not known, whatever the aim.
  */
-function wornMeasure(row: TwinkRow, aim: AimId): number | null {
-  const worn = row.worn as TwinkCandidate;
-  if (aim === "score" || Object.keys(worn.amounts).length > 0) return measure(worn, aim);
+function wornMeasure(row: TwinkRow, worn: TwinkCandidate, aim: AimId): number | null {
+  if (worn.score === null) return null;
+  if (aim === "score" || worn.score === 0 || Object.keys(worn.amounts).length > 0) return measure(worn, aim);
   const same = row.candidates.find((c) => c.itemId === worn.itemId && c.suffixId === worn.suffixId);
   return same ? measure(same, aim) : null;
 }
@@ -88,19 +89,30 @@ function allowed(c: TwinkCandidate, choice: TwinkChoice, level: number | null): 
   return KINDS[choice.source].some((k) => c.kinds.includes(k));
 }
 
-function rowFor(row: TwinkRow, choice: TwinkChoice, level: number | null): TwinkRow {
-  const candidates = row.candidates
-    .filter((c) => allowed(c, choice, level))
-    .sort((a, b) => (measure(b, choice.aim) ?? 0) - (measure(a, choice.aim) ?? 0) || (b.score ?? 0) - (a.score ?? 0));
-  const best = candidates[0] ?? null;
-  // With the default choice the report's own verdict and gap stand.
+/** `offHand`: the off hand's row, whose worn item a two-handed weapon also replaces. */
+function rowFor(row: TwinkRow, offHand: TwinkRow | null, choice: TwinkChoice, level: number | null): TwinkRow {
+  const listed = row.candidates.filter((c) => allowed(c, choice, level));
+  // With the default choice the report's own order, verdict and gap stand.
   if (choice.aim === "score" && choice.source === "any" && !choice.now) return row;
-  if (!best) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "no listed item matches your choices" };
   // As the report counts: nothing worn, or an item above the bracket's level, is zero.
-  // An unscored item's stats are not known, whatever the aim.
-  const worn = !row.worn || row.worn.aboveCap ? 0 : row.worn.score === null ? null : wornMeasure(row, choice.aim);
-  if (worn === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
-  const gain = Math.round(((measure(best, choice.aim) ?? 0) - worn) * 100) / 100;
+  const figure = (r: TwinkRow | null): number | null =>
+    !r?.worn || r.worn.aboveCap ? 0 : wornMeasure(r, r.worn, choice.aim);
+  const main = figure(row);
+  const other = figure(offHand);
+  const gainOf = (c: TwinkCandidate): number | null => {
+    const off = c.twoHand ? other : 0;
+    return main === null || off === null ? null : Math.round(((measure(c, choice.aim) ?? 0) - main - off) * 100) / 100;
+  };
+  // What adds the most first, an unknown gain last.
+  const candidates = listed.sort((a, b) => {
+    const [x, y] = [gainOf(a), gainOf(b)];
+    return Number(x === null) - Number(y === null) || (y ?? 0) - (x ?? 0) || (b.score ?? 0) - (a.score ?? 0);
+  });
+  const best = candidates[0] ?? null;
+  if (!best) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "no listed item matches your choices" };
+  if (row.blocked) return { ...row, candidates, best, gap: null, verdict: "unknown" };
+  const gain = gainOf(best);
+  if (gain === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
   return gain > 0
     ? { ...row, candidates, best, gap: gain, verdict: "upgrade", words: null }
     : { ...row, candidates, best, gap: null, verdict: "best", words: "nothing listed beats what you wear under these choices" };
@@ -108,7 +120,10 @@ function rowFor(row: TwinkRow, choice: TwinkChoice, level: number | null): Twink
 
 export function planTwink(view: TwinkView, choice: TwinkChoice, level: number | null): TwinkView {
   const only: readonly number[] | null = SLOT_GROUPS.find((g) => g.id === choice.slots)?.slots ?? null;
-  const rows = view.rows.filter((r) => only === null || only.includes(r.slot)).map((r) => rowFor(r, choice, level));
+  const offHand = view.rows.find((r) => r.slot === 17) ?? null;
+  const rows = view.rows
+    .filter((r) => only === null || only.includes(r.slot))
+    .map((r) => rowFor(r, r.slot === 16 ? offHand : null, choice, level));
   const upgrades = rows.filter((r) => r.verdict === "upgrade");
   return {
     ...view,

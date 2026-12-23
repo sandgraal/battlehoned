@@ -398,6 +398,14 @@ export interface TwinkCandidate {
   aboveCap?: boolean;
 }
 
+/** Why a slot is not compared, in the app's words (`battlehoned char upgrades` says the same). */
+export const EFFECT_WORDS = "the worn trinket has no stat these weights count, and effects are not scored, so this list cannot say whether another is better";
+export const EFFECTS_TOO = "; effects are not scored";
+export const ONE_HAND_WORDS = "you wear a two-handed weapon; an off hand needs a one-handed weapon in the main hand";
+
+/** Said once wherever the site's own lists are shown: they cannot tell the two sides apart. */
+export const OTHER_SIDE_NOTE = "Some items may come from quests or vendors of the other side; the battlehoned app checks this once it is set up.";
+
 export interface TwinkRow {
   slot: number;
   slotName: string;
@@ -408,6 +416,8 @@ export interface TwinkRow {
   verdict: "upgrade" | "best" | "unknown";
   words: string | null;
   candidates: TwinkCandidate[];
+  /** No item is a gain here, whatever is chosen: an effect trinket is worn, or a two-handed weapon. */
+  blocked?: boolean;
 }
 
 export interface TwinkView {
@@ -481,6 +491,7 @@ export function twinkView(report: CharTwinkReport): TwinkView {
         verdict,
         words: shown(s.gap_words),
         candidates,
+        blocked: s.gap_words === EFFECT_WORDS || s.gap_words === ONE_HAND_WORDS,
       };
     });
   const upgrades = rows.filter((r) => r.verdict === "upgrade");

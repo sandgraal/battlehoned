@@ -239,9 +239,9 @@ export interface NextStep {
   from: string | null;
 }
 
-/** The upgrades, the ones you can wear now first, the biggest gain first. */
+/** The upgrades, the ones you can wear now first, the biggest gain first; never a two-hander together with an off hand. */
 export function nextSteps(view: ReadinessView): NextStep[] {
-  return view.slots
+  const steps = view.slots
     .flatMap((s): NextStep[] => {
       if (s.verdict !== "upgrade" || !s.best || s.gap === null) return [];
       const need = s.gate?.level ?? null;
@@ -249,6 +249,14 @@ export function nextSteps(view: ReadinessView): NextStep[] {
       return [{ slot: s.slot, slotName: s.slotName, item: s.best, gain: s.gap, now, gate: s.gate, from: s.from }];
     })
     .sort((a, b) => Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
+  let twoHand = false;
+  let offHand = false;
+  return steps.filter((s) => {
+    if ((s.slot === 17 && twoHand) || (s.item.twoHand && offHand)) return false;
+    twoHand ||= s.item.twoHand;
+    offHand ||= s.slot === 17;
+    return true;
+  });
 }
 
 /** The percentage after these steps are done, by the same arithmetic. */

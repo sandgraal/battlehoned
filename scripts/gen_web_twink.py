@@ -13,11 +13,19 @@ never ships them to a browser):
   weights, planner words and the races it has lists for;
 - `<build>/items.json`: per item id, what does not depend on the weights: name,
   required level, where its stats came from, and the names of its suffixes;
+- `<build>/stats.json`: each item's stat amounts (what a stat aim sets a worn
+  item's figure against), the stats' names, and the ids of the two-handed
+  weapons, from the whole `Item` table so that one without an `ItemSparse` row
+  is known to take both hands;
+- `<build>/suffix-stats.json`: per item id and suffix, the suffix's own amounts;
 - `<build>/<CLASS>.<weights>.scores.json`: per item id, its score with those
   weights, as `twink.score_worn` scores a worn one (and with each suffix);
 - `<build>/<CLASS>.<weights>.<bracket>.json`: the bracket's best items per slot
   (`TwinkCandidate`'s shape, ids, names, scores, stats, required levels,
-  Wowhead addresses) and the ForeverTwinking planner address. A race changes a
+  Wowhead addresses) and the ForeverTwinking planner address. The main hand's
+  list holds the best one-handed weapons and the best two-handed ones (as many
+  of each as the other slots hold), because the site can only rank them against
+  each other once it knows what the off hand holds. A race changes a
   list only through what it may wear and the factions it may earn, so the file
   holds each distinct list once and says which one each race has.
 
@@ -61,7 +69,7 @@ import json
 import lzma
 import sys
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +82,10 @@ GENERATOR = "scripts/gen_web_twink.py"
 TOP = twink.TOP_DEFAULT
 # ChrClasses and ChrRaces ids do not move between builds; the nearest recording.
 CLASSES_BUILD = "1.60.1.70058"
+
+# The client's main-hand slot and `Item.InventoryType` of a two-handed weapon.
+MAIN_HAND = 16
+TWO_HAND_TYPE = 17
 
 # What the site fills in itself: constant in a table built without a player's install.
 _SITE_FILLS = ("worn", "score_gain", "stat_changes", "icon", "source", "sources", "source_counts")
@@ -112,7 +124,7 @@ NOTES = (
     twink.SCORE_NOTE,
     twink.RATING_NOTE,
     twink.SUFFIX_NOTE,
-    twink.TWO_HAND_TABLE_NOTE,
+    twink.TWO_HAND_NOTE,
     twink.LEVEL_NOTE,
 )
 
@@ -160,14 +172,31 @@ def _candidate(c: twink.TwinkCandidate) -> dict[str, Any]:
     return out
 
 
+@dataclass(frozen=True)
+class Stats:
+    """Stat amounts as flat `[stat, amount, ...]` lists: they do not depend on
+    the weights."""
+
+    names: dict[str, str]
+    items: dict[str, list[int]]
+    suffixes: dict[str, dict[str, list[int]]]
+
+
+def _flat(stats: list[twink.TwinkStat], names: dict[str, str]) -> list[int]:
+    for s in stats:
+        names[str(s.stat)] = s.name
+    return [n for s in stats for n in (s.stat, s.amount)]
+
+
 def _item_rows(
     tables: twink.TwinkTables, config: twink.TwinkConfig, class_file: str, weights: str, build: str
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any], Stats]:
     """Every weapon and armour piece of the tables scored with the weights as a
     worn one is (with no suffix, and with each of its suffixes): the facts that
     do not depend on the weights, and the scores."""
     facts: dict[str, Any] = {}
     scores: dict[str, Any] = {}
+    stats = Stats({}, {}, {})
     for item_id in sorted(tables.items):
         item_name = tables.items[item_id].name
 
@@ -192,13 +221,47 @@ def _item_rows(
             assert worn.suffix is not None
             suffix_names[str(list_id)] = worn.suffix.name
             suffix_scores[str(list_id)] = [worn.score, worn.suffix.score]
+            stats.suffixes.setdefault(str(item_id), {})[str(list_id)] = _flat(
+                worn.suffix.stats, stats.names
+            )
+        if plain.stats:
+            stats.items[str(item_id)] = _flat(plain.stats, stats.names)
         facts[str(item_id)] = [plain.name, plain.required_level, plain.stats_from, suffix_names]
         scores[str(item_id)] = [plain.score, plain.unscored, suffix_scores]
-    return facts, scores
+    return facts, scores, stats
+
+
+def _two_handed(build: str) -> list[int]:
+    """Every two-handed weapon of `Item`, with or without an `ItemSparse` row."""
+    return sorted(
+        int(r["ID"]) for r in _reader(build)("Item") if int(r["InventoryType"]) == TWO_HAND_TYPE
+    )
+
+
+def _hands(
+    tables: twink.TwinkTables, config: twink.TwinkConfig
+) -> tuple[twink.TwinkTables, twink.TwinkTables]:
+    """The tables cut to the main hand's one-handed items, and to its two-handed ones."""
+    main = {
+        i: item
+        for i, item in tables.items.items()
+        if MAIN_HAND in config.slots.get(item.inventory_type, [])
+    }
+    return (
+        replace(
+            tables,
+            items={i: x for i, x in main.items() if x.inventory_type != TWO_HAND_TYPE},
+        ),
+        replace(
+            tables,
+            items={i: x for i, x in main.items() if x.inventory_type == TWO_HAND_TYPE},
+        ),
+    )
 
 
 def _bracket_file(
     tables: twink.TwinkTables,
+    hands: tuple[twink.TwinkTables, twink.TwinkTables],
     config: twink.TwinkConfig,
     slot_names: dict[int, str],
     class_file: str,
@@ -211,26 +274,41 @@ def _bracket_file(
     variants: list[Any] = []
     by_race: dict[str, Any] = {}
     for race_id in races:
-        panel = twink.build_panel(
-            tables,
-            config,
-            filled=[],
-            slot_names=slot_names,
-            class_file=class_file,
-            class_id=class_id,
-            race_id=race_id,
-            level=None,
-            bracket=bracket,
-            weights_name=weights,
-            weights_source="default",
-            version=build,
-            top=TOP,
-        )
+
+        def panel_of(of: twink.TwinkTables, race_id: int = race_id) -> twink.TwinkPanel:
+            return twink.build_panel(
+                of,
+                config,
+                filled=[],
+                slot_names=slot_names,
+                class_file=class_file,
+                class_id=class_id,
+                race_id=race_id,
+                level=None,
+                bracket=bracket,
+                weights_name=weights,
+                weights_source="default",
+                version=build,
+                top=TOP,
+            )
+
+        panel = panel_of(tables)
+        main = [
+            c
+            for of in hands
+            for s in panel_of(of).slots
+            if s.slot == MAIN_HAND
+            for c in s.candidates
+        ]
+        # The panel's order: score, then item level, then id.
+        main.sort(key=lambda c: (-c.score, -c.item_level, c.item_id))
         slots = [
             {
                 "slot": s.slot,
                 "slot_name": s.slot_name,
-                "candidates": [_candidate(c) for c in s.candidates],
+                "candidates": [
+                    _candidate(c) for c in (main if s.slot == MAIN_HAND else s.candidates)
+                ],
             }
             for s in panel.slots
         ]
@@ -257,6 +335,8 @@ def build() -> dict[str, str]:
         tables = twink.load_tables(source.build, _reader(source.build))
         classes: dict[str, Any] = {}
         facts: dict[str, Any] | None = None
+        stats: Stats | None = None
+        hands = _hands(tables, config)
         for class_file, sets in config.weights.items():
             if source.only is not None and class_file != source.only[0]:
                 continue
@@ -268,10 +348,12 @@ def build() -> dict[str, str]:
                 races = (source.only[2],)
                 brackets = source.only[3]
             for weights in names:
-                got_facts, scores = _item_rows(tables, config, class_file, weights, source.build)
+                got_facts, scores, got_stats = _item_rows(
+                    tables, config, class_file, weights, source.build
+                )
                 if facts is None:
-                    facts = got_facts
-                elif got_facts != facts:
+                    facts, stats = got_facts, got_stats
+                elif got_facts != facts or got_stats != stats:
                     raise SystemExit(f"item facts of {class_file} {weights} differ from the first")
                 path = f"{source.build}/{class_file}.{weights}"
                 files[f"{path}.scores.json"] = _dump(scores)
@@ -279,6 +361,7 @@ def build() -> dict[str, str]:
                     files[f"{path}.{bracket}.json"] = _dump(
                         _bracket_file(
                             tables,
+                            hands,
                             config,
                             slot_names,
                             class_file,
@@ -299,8 +382,12 @@ def build() -> dict[str, str]:
                 "races": {str(r): config.planner.races[r] for r in races},
                 "brackets": list(brackets),
             }
-        assert facts is not None
+        assert facts is not None and stats is not None
         files[f"{source.build}/items.json"] = _dump(facts)
+        files[f"{source.build}/stats.json"] = _dump(
+            {"names": stats.names, "two_hand": _two_handed(source.build), "items": stats.items}
+        )
+        files[f"{source.build}/suffix-stats.json"] = _dump(stats.suffixes)
         builds[source.build] = {"recorded": source.recorded, "classes": classes}
     files["index.json"] = _dump(
         {
