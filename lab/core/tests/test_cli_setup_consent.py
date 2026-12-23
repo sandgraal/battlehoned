@@ -425,3 +425,37 @@ def test_a_yes_for_another_login_holds_every_plan_constructed(
     other = consent.model_copy(update={"token_sha256": "0" * 64})
     sync.update_state(lambda s: s.model_copy(update={"consent": other}))
     assert_every_plan_waits(monkeypatch)
+
+
+ASKS = "match summaries to {}?"
+SAYS = "for them to {}."
+BY_LINE = "the account that made this setup line"
+BY_LOGIN = "the account this computer is logged in to"
+
+
+def flat(done: Any) -> str:
+    assert done.exit_code == 0, done.output
+    return " ".join(done.output.split())
+
+
+def test_a_yes_to_a_pasted_line_names_the_account_that_made_it_constructed(
+    root: Path, site: Site, reports: dict[str, Any], quiet: Any
+) -> None:
+    _no_records(root)
+    said = flat(run(LINE, stdin=ALL_YES))
+    assert ASKS.format(BY_LINE) in said and SAYS.format(BY_LINE) in said
+    assert BY_LOGIN not in said
+    assert sync.read_state().consent is not None
+
+
+def test_a_rerun_with_no_line_names_the_account_logged_in_to_constructed(
+    root: Path, site: Site, reports: dict[str, Any], quiet: Any
+) -> None:
+    _no_records(root)
+    flat(run(LINE, stdin="y\ny\nn\nn\nn\n"))  # connected; no to the characters
+    assert sync.read_state().consent is None
+    said = flat(run(stdin=ALL_YES))
+    assert "already logged in" in said
+    assert ASKS.format(BY_LOGIN) in said and SAYS.format(BY_LOGIN) in said
+    assert "this setup line" not in said
+    assert sync.read_state().consent is not None
