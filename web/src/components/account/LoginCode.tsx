@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
 import type { Connection } from "@/lib/connection";
+import { OLD_HOSTS, SITE_HOST } from "@/lib/site";
 import { setupLine, setupWeb } from "@/lib/setupline";
 import { setupCommand } from "@/lib/setupcommand";
 
@@ -34,6 +35,9 @@ export function SetupSteps({
   status?: ReactNode;
 }) {
   const shell = useShell();
+  // The program's own questions differ: for the official site it names battlehoned.com and never prints
+  // the "Open the site" line; for another address it names the database and prints it (battlehoned sync setup).
+  const official = web === null || [SITE_HOST, ...OLD_HOSTS].includes(URL.canParse(web) ? new URL(web).hostname : "");
   const windows = shell === "powershell";
   const line = code === null ? null : setupLine(site, code, web);
   const posix = line === null ? null : setupCommand("posix", line);
@@ -94,15 +98,27 @@ export function SetupSteps({
           <li>whether to start the companion now and each time you log in.</li>
         </ul>
         Each question shows what Enter does, for example &ldquo;(y or n; Enter for yes)&rdquo;. Type{" "}
-        <code>y</code> or <code>n</code>, or press Enter for the answer it names. When it asks whether to send, Enter
-        means no: type <code>y</code>. Say yes to the companion: it is
-        what brings your later matches and gear by itself. You are done when your prompt is back.
-        <p data-testid="setup-host">
-          Before you say yes to connecting, look at this page&rsquo;s address bar, then at the line in the terminal that
-          says <code>&quot;Open the site&quot; will open:</code>. The two should show the same address; if they do not,
-          answer <code>n</code>. The question itself names the site&rsquo;s database address, a <code>supabase.co</code>{" "}
-          name (here <code>{new URL(site.url).hostname}</code>): that is expected.
-        </p>
+        <code>y</code> or <code>n</code>, or press Enter for the answer it names. Enter is yes for most questions, but
+        the one that really sends, &ldquo;Send this to battlehoned.com?&rdquo; (or, for characters you have not played
+        yet, &ldquo;Allow battlehoned to send these &hellip; once you have played?&rdquo;), is no unless you type{" "}
+        <code>y</code>. Say yes to the companion: it is what brings your later matches and gear by itself. You are done
+        when your prompt is back. If it ends with &ldquo;There is no character to send yet&rdquo;, play a character for a
+        few minutes, log out, close the game and run <code>battlehoned setup</code> again.
+        {official ? (
+          <p data-testid="setup-host">
+            It asks &ldquo;Connect this computer to battlehoned.com?&rdquo;. Check the name, then press Enter. If it says
+            the address is not the official site, press Enter (no) and make a new line here. A line of its own, &ldquo;Where
+            the site keeps its data&rdquo;, shows a <code>supabase.co</code> name (here{" "}
+            <code>{new URL(site.url).hostname}</code>): that is expected.
+          </p>
+        ) : (
+          <p data-testid="setup-host">
+            Before you say yes to connecting, look at this page&rsquo;s address bar, then at the line in the terminal
+            that says <code>&quot;Open the site&quot; will open:</code>. The two should show the same address; if they
+            do not, answer <code>n</code>. The question itself names the site&rsquo;s database address, a{" "}
+            <code>supabase.co</code> name (here <code>{new URL(site.url).hostname}</code>): that is expected.
+          </p>
+        )}
         <details data-testid="setup-prompt">
           <summary>Keep the line out of your terminal&rsquo;s history</summary>
           Once battlehoned is installed, run <code>battlehoned setup</code> with nothing after it and paste the line when it asks.

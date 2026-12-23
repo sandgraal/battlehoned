@@ -105,11 +105,11 @@ export function useConnectionWatch(before: Connection | null, started: number | 
 const WORDS: Record<WatchState, string> = {
   waiting: "Waiting for your computer. This page looks by itself; leave it open.",
   connected:
-    "Your computer is connected. Your first matches and gear arrive after you have played and logged out. This page looks for about half an hour more, then stops; reload it later to see them.",
+    "Your computer is connected. Your first matches and gear arrive after you have played and logged out. This page looks for about half an hour more, then stops; reload it later to see them. If setup said there is no character to send yet, play one, log out, close the game and run `battlehoned setup` again.",
   sent: "Your computer's first data has arrived. If the terminal is still asking questions, finish them: it is done when your prompt is back. Then reload this page to see your character.",
   expired: "This setup line has expired. Press the button to make a new one.",
   stopped:
-    "Your computer is connected, but nothing has arrived yet, and this page has stopped looking. It arrives after you have played with the addon and logged out. Reload this page later.",
+    "Your computer is connected, but nothing has arrived yet, and this page has stopped looking. It arrives after you have played with the addon and logged out. If setup said there is no character to send yet, play one, log out, close the game and run `battlehoned setup` again. Reload this page later.",
   "signed-out": "Your sign-in ended, so this page cannot look any more. Reload it and sign in again.",
   unchecked: "This page cannot look for your computer by itself. Reload it after you have pasted the line.",
 };

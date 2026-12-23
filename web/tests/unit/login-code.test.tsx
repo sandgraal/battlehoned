@@ -188,7 +188,11 @@ describe("the steps", () => {
     expect(html).toContain(`battlehoned setup &#x27;${line}&#x27;`);
     expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;battlehoned[tray]&gt;=0.8.0&#x27;");
     expect(html).toContain(">abcdefgh.supabase.co<");
-    expect(html).toContain("Open the site");
+    // The official site: the program names battlehoned.com and never prints the "Open the site" line.
+    expect(html).toContain("Connect this computer to battlehoned.com?");
+    expect(html).toContain("If it says the address is not the official site, press Enter (no) and make a new line here.");
+    expect(html).toContain("Where the site keeps its data");
+    expect(html).not.toContain("Open the site");
     expect(html).toContain("Copy the setup line alone");
     expect(html).toContain("If you see red text or an error");
     expect(html).toContain("quit it from its icon first");
@@ -196,7 +200,11 @@ describe("the steps", () => {
     // M30-20: what Enter does, said once, and the line is not to be shared.
     expect(html).toContain("Each question shows what Enter does");
     expect(html).toContain("(y or n; Enter for yes)");
-    expect(html).toContain("When it asks whether to send, Enter means no: type <code>y</code>.");
+    expect(html).toContain("Send this to battlehoned.com?");
+    expect(html).toContain("Allow battlehoned to send these");
+    expect(html).toContain("is no unless you type");
+    expect(html).not.toContain("When it asks whether to send");
+    expect(html).toContain("There is no character to send yet");
     expect(html).not.toContain("for yes <code>");
     expect(html).toContain("Make this line yourself and don’t share it.");
     expect(html).toContain("Someone who gives you theirs would connect your computer to their account.");
@@ -212,6 +220,13 @@ describe("the steps", () => {
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(-1);
+  });
+
+  it("keeps the old check on a copy of the site served from another address", () => {
+    const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web="https://my.example.org" />);
+    expect(html).toContain("Open the site");
+    expect(html).toContain(">abcdefgh.supabase.co<");
+    expect(html).not.toContain("Connect this computer to battlehoned.com?");
   });
 
   it("tells a player with no terminal how to open one, and never says the other word", () => {
