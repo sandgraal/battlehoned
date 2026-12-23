@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
@@ -219,5 +220,17 @@ describe("the other side's quests and vendors", () => {
     const readiness = lookupReadiness(view([item("HEAD", GOGGLES)]), 29);
     const html = renderToStaticMarkup(createElement(LookupReadinessView, { readiness, bracketHref: (b: number) => `?bracket=${b}` }));
     expect(html.split(OTHER_SIDE_NOTE)).toHaveLength(2);
+  });
+
+  it("is said once on the gear when another level's list comes from the site", () => {
+    const tv = twinkView(report([]));
+    const html = renderToStaticMarkup(
+      createElement(BracketChoice, { view: tv, picked: 39, pick: () => undefined, onGear: true, character: null }),
+    );
+    expect(html.split(OTHER_SIDE_NOTE)).toHaveLength(2);
+    const synced = renderToStaticMarkup(
+      createElement(BracketChoice, { view: tv, picked: 29, pick: () => undefined, onGear: true, character: null }),
+    );
+    expect(synced).not.toContain(OTHER_SIDE_NOTE);
   });
 });
