@@ -3129,12 +3129,15 @@ class _TwinkSources:
 
 
 def _twink_sources(
-    sources: _TwinkSources, panel: twink.TwinkPanel, race: twink.Race | None
+    sources: _TwinkSources,
+    panel: twink.TwinkPanel,
+    race: twink.Race | None,
+    side_unknown: str | None = None,
 ) -> twink.TwinkPanel:
     """`panel` with where each worn and listed item comes from."""
     for item in twink.item_ids(panel):
         sources.get(item)
-    return twink.with_sources(panel, sources.found, sources.state, race)
+    return twink.with_sources(panel, sources.found, sources.state, race, side_unknown)
 
 
 def _twink_race(
@@ -3220,13 +3223,46 @@ def _twink_from(c: twink.TwinkCandidate) -> str:
     return twink.source_words(c.sources[:1]) + (" (and other places)" if more else "")
 
 
-def _twink_next(panel: twink.TwinkPanel) -> None:
+def _twink_again(
+    *,
+    character: str | None,
+    account: str | None,
+    root: Path | None,
+    flavor: str | None,
+    bracket: int | None,
+    weights: str | None,
+    top: int,
+    cached_only: bool,
+) -> str:
+    """The command that lists every slot of the same answer: the options the
+    player gave that change it, quoted for this machine's shell."""
+    args = ["char", "upgrades"]
+    for flag, value in (
+        ("--character", character),
+        ("--account", account),
+        ("--bracket", bracket),
+        ("--weights", weights),
+        ("--top", top if top != twink.TOP_DEFAULT else None),
+    ):
+        if value is not None:
+            args += [flag, str(value)]
+    if cached_only:
+        args.append("--cached-only")
+    given = None if root is None else str(root)
+    return _battlehoned_command([*args, "--all"], flavor or "", flavor is not None, given)
+
+
+def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], again: str) -> None:
     """The best next steps (M30-22), two or three lines each."""
     steps = twink.next_steps(panel)
     if not steps:
         _say("No next step: nothing listed scores more than what you wear.")
     else:
         _say("Best next steps:")
+        _say(
+            f"Score: the item's stats counted with the {panel.weights_name} weights; higher is "
+            "better."
+        )
     for n, step in enumerate(steps, 1):
         c = step.item
         name = c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
@@ -3234,10 +3270,13 @@ def _twink_next(panel: twink.TwinkPanel) -> None:
         if not step.wearable and panel.level is not None:
             level += f" (you are {panel.level})"
         _say(f"  {n}. {step.slot_name or f'Slot {step.slot}'}: {name}")
+        needs = standing(c.item_id)
+        if needs is not None:
+            level += f"; {needs}"
         _say(f"     score {step.now:g} now, {c.score:g} with it; {level}")
         if panel.sources_read:
             _say(f"     from: {_twink_from(c)}")
-    _say("Every slot and candidate: battlehoned char upgrades --all")
+    _say(f"Every slot and candidate: {again}")
 
 
 @char_app.command(
@@ -3359,16 +3398,7 @@ def char_upgrades(
         )
     except twink.TwinkError as exc:
         raise CliError(str(exc), EXIT_USAGE) from exc
-    panel = _twink_sources(sources, panel, race)
-    if side_unknown is not None and panel.sources_read:
-        panel = panel.model_copy(
-            update={
-                "notes": [
-                    *panel.notes,
-                    f"Items only the other side can get are not left out: {side_unknown}.",
-                ]
-            }
-        )
+    panel = _twink_sources(sources, panel, race, side_unknown)
     icon_tables: list[str] = []
     icons_absent: str | None = "battlehoned cannot tell this game folder's version"
     if chosen.version is not None:  # _twink_tables refused a folder with none
@@ -3411,7 +3441,20 @@ def char_upgrades(
     if every:
         _twink_all(panel)
     else:
-        _twink_next(panel)
+        _twink_next(
+            panel,
+            lambda item: twink.standing_needed(tables, item),
+            _twink_again(
+                character=character,
+                account=account,
+                root=root,
+                flavor=flavor,
+                bracket=bracket,
+                weights=weights,
+                top=top,
+                cached_only=cached_only,
+            ),
+        )
     if not from_lines and panel.sources_absent is not None:
         _say(f"Where each item comes from is not known: {panel.sources_absent}")
     if panel.planner is not None:

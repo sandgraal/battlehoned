@@ -96,7 +96,7 @@ import math
 import re
 import tomllib
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
@@ -146,6 +146,7 @@ __all__ = [
     "shipped_config",
     "shipped_config_path",
     "source_words",
+    "standing_needed",
     "user_config_path",
     "with_sources",
     "wowhead_link",
@@ -550,6 +551,7 @@ class _Item:
     bonding: int  # ItemSparse.Bonding: 1 binds when picked up [verify]
     min_faction: int  # ItemSparse.MinFactionID: the faction whose standing it needs, or 0
     from_hotfix: bool = False  # its ItemSparse row was read from the client's hotfix cache
+    min_reputation: int = 0  # ItemSparse.MinReputation: the standing with `min_faction`
 
 
 @dataclass(frozen=True, slots=True)
@@ -571,6 +573,7 @@ class TwinkTables:
     suffix_options: Mapping[int, tuple[int, ...]]  # item id: its suffix bonus lists
     suffixes: Mapping[int, _Suffix]  # bonus list id: the suffix
     factions: Mapping[int, tuple[tuple[int, int], ...]]  # faction: (race mask, base standing)
+    faction_names: Mapping[int, str] = field(default_factory=dict)
 
 
 def _int(table: str, row: Mapping[str, str], column: str) -> int:
@@ -626,6 +629,9 @@ def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) 
             bonding=_int("ItemSparse", row, "Bonding"),
             min_faction=_int("ItemSparse", row, "MinFactionID"),
             from_hotfix=row.get(hotfix.SOURCE_KEY) == hotfix.SOURCE_HOTFIX,
+            min_reputation=(
+                _int("ItemSparse", row, "MinReputation") if row.get("MinReputation") else 0
+            ),
         )
     gear_ids = [i for i, k in kinds.items() if k[0] in (_ITEM_CLASS_WEAPON, _ITEM_CLASS_ARMOR)]
     budgets: dict[int, dict[str, tuple[int, ...]]] = {}
@@ -635,7 +641,11 @@ def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) 
             for column in _QUALITY_COLUMN.values()
         }
     factions: dict[int, tuple[tuple[int, int], ...]] = {}
+    faction_names: dict[int, str] = {}
     for row in rows("Faction"):
+        name = (row.get("Name_lang") or "").strip()
+        if name:
+            faction_names[_int("Faction", row, "ID")] = name
         sides = []
         for n in range(_FACTION_SIDES):
             low = _int("Faction", row, f"ReputationRaceMasks{n}_0")
@@ -689,6 +699,7 @@ def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) 
         suffix_options={k: tuple(sorted(v)) for k, v in options.items() if v},
         suffixes=suffixes,
         factions=factions,
+        faction_names=faction_names,
     )
 
 
@@ -821,6 +832,8 @@ class TwinkCandidate(_Model):
     name: str  # ItemSparse.Display_lang, without the suffix
     quality: int  # ItemSparse.OverallQualityID
     item_level: int
+    # The level needed: the item's own, or, once the sources are laid over
+    # the panel and only quests give it, the lowest quest's if higher.
     required_level: int
     inventory_type: int
     two_hand: bool  # it also takes the off hand
@@ -1109,6 +1122,15 @@ def _options(
     return _Option(item, best[1], [t[1] for t in scored[1:]], best[0], best[2])
 
 
+def standing_needed(tables: TwinkTables, item_id: int) -> str | None:
+    """ "needs standing with <faction>" for an item that asks a standing
+    (`MinFactionID` and `MinReputation`), else None."""
+    item = tables.items.get(item_id)
+    if item is None or not item.min_faction or item.min_reputation <= 0:
+        return None
+    return f"needs standing with {tables.faction_names.get(item.min_faction, 'a faction')}"
+
+
 def _race_bit(race_id: int | None, race: Race | None) -> int | None:
     """The race's bit in a mask: `ChrRaces`' where it was read, else id - 1."""
     if race is not None and race.bit is not None:
@@ -1313,9 +1335,10 @@ def _gain(score: float, against: Sequence[TwinkWorn]) -> float | None:
 
 
 _EFFECT_WORDS = (
-    "the worn trinket has no stat this list counts: what it gives is its effect, and this list "
-    "counts stats only"
+    "the worn trinket has no stat these weights count, and effects are not scored, so this list "
+    "cannot say whether another is better"
 )
+_EFFECTS_TOO = "; effects are not scored"
 _ONE_HAND_WORDS = (
     "you wear a two-handed weapon; an off hand needs a one-handed weapon in the main hand"
 )
@@ -1461,8 +1484,7 @@ def build_panel(
     every_slot = sorted({n for slots in config.slots.values() for n in slots})
     for n in every_slot:
         # A two-handed weapon also takes the off hand's score away, so the
-        # main hand's list is cut by what each would add; what is kept is
-        # listed best score first, as every slot's is.
+        # main hand's list is cut by what each would add.
         off = 0.0
         if n == _MAIN_HAND_SLOT and off_hand is not None and off_hand.score is not None:
             off = off_hand.score
@@ -1526,11 +1548,19 @@ def build_panel(
                     ),
                 )
             )
-        # The candidate that adds the most; the first when no gain is known.
-        gains = [c for c in candidates if c.score_gain is not None]
+        # With the hands compared as a pair, what adds the most comes first
+        # (a gain that is not known, last): the slot's gap is the first's.
+        if n == _MAIN_HAND_SLOT and off_hand is not None:
+            candidates.sort(
+                key=lambda c: (
+                    c.score_gain is None,
+                    -(c.score_gain or 0.0),
+                    -c.score,
+                    -c.item_level,
+                    c.item_id,
+                )
+            )
         best = candidates[0] if candidates else None
-        if gains:
-            best = max(gains, key=lambda c: c.score_gain or 0.0)
         gap = best.score_gain if best is not None else None
         both = off_hand if n == _MAIN_HAND_SLOT and best is not None and best.two_hand else None
         if best is not None and needs_one_hand:
@@ -1539,6 +1569,8 @@ def build_panel(
             words = _EFFECT_WORDS
         else:
             words = _gap_words(best, worn, gap, both)
+            if best is not None and inventory_type(against) == _TRINKET_TYPE:
+                words += _EFFECTS_TOO
         out.append(
             TwinkSlot(
                 slot=n,
@@ -1680,8 +1712,9 @@ def _notes(
     if left.closed_sources:
         one = left.closed_sources == 1
         notes.append(
-            f"{_plural(left.closed_sources, 'item', 'items')} that only the other side's quests "
-            f"or vendors give {'was' if one else 'were'} left out."
+            f"{_plural(left.closed_sources, 'item', 'items')} you cannot get "
+            f"{'was' if one else 'were'} left out: {'its' if one else 'their'} quests or vendors "
+            "are for other races or the other side."
         )
     if left.by_name:
         notes.append(
@@ -1751,12 +1784,50 @@ _READ_WORDS = (
     "quests that give it, who drops it and who sells it. An item it lists nothing for may be "
     "crafted or come some other way."
 )
-SOURCE_READ_NOTE = f"{_READ_WORDS} {_SOURCE_CAVEAT}"
-# The same note when the race's side was known and applied (M30-22).
-SOURCE_SIDE_NOTE = (
-    f"{_READ_WORDS} Quests and vendors your side cannot use are not listed. {_CRAFT_CAVEAT}"
-)
-_OTHER_SIDE_ONLY = "Only from the other side's quests or vendors"
+
+
+def _read_note(race: Race | None, why: str | None = None) -> str:
+    """The sources note of a panel whose QuestieDB was read: what the race
+    closed (M30-22), and `why` something is not left out."""
+    quests = race is not None and race.bit is not None
+    vendors = race is not None and race.side is not None
+    because = f": {why}" if why else ""
+    if quests and vendors:
+        sides = "Quests and vendors for other races or the other side are not listed."
+    elif quests:
+        sides = (
+            "Quests for other races are not listed; vendors of the other side are not left "
+            f"out{because}."
+        )
+    elif vendors:
+        sides = (
+            "Vendors of the other side are not listed; quests for other races are not left "
+            f"out{because}."
+        )
+    else:
+        sides = f"Quests for other races and vendors of the other side are not left out{because}."
+    return f"{_READ_WORDS} {sides} {_CRAFT_CAVEAT}"
+
+
+# The note when neither the race nor its side is known, and when both are.
+SOURCE_READ_NOTE = _read_note(None)
+SOURCE_SIDE_NOTE = _read_note(Race(bit=0, side="A"))
+_OTHER_SIDE_ONLY = "You cannot get it: its quests or vendors are for other races or the other side"
+
+
+def _level_needed(item_level: int, hit: lookup.ItemSources | None, race: Race | None) -> int:
+    """The level needed to get and wear an item (M30-22): its own required
+    level, or, when only quests give it, the lowest of the open ones' if
+    higher."""
+    if hit is None:
+        return item_level
+    left = open_sources(hit, race)
+    if left.vendors or left.drops or left.object_drops or left.containers:
+        return item_level
+    quests = [*left.quest_rewards, *left.given_by_quests]
+    return max(item_level, min((q.required_level or 0 for q in quests), default=0))
+
+
 # Why no item's source is known, by what became of QuestieDB (`lookup.QuestieState`).
 _QUESTIE_ABSENT: Mapping[str, str] = {
     "not_installed": "this game folder has no QuestieDB addon",
@@ -1916,12 +1987,14 @@ def with_sources(
     found: Mapping[int, lookup.ItemSources],
     questie: lookup.QuestieState,
     race: Race | None = None,
+    side_unknown: str | None = None,
 ) -> TwinkPanel:
     """`panel` with where each worn and listed item comes from: `found` is
     `lookup`'s answer for `item_ids(panel)` and `questie` what became of the
     QuestieDB addon. An item with no known source says why; the panel's note
     on sources says where they were read, or why they were not. A source
-    `race` cannot use is not listed."""
+    `race` cannot use is not listed, and `side_unknown` says why the race or
+    its side is not known. A candidate only quests give needs their level."""
     absent = None
     if questie.state != "read":
         absent = _QUESTIE_ABSENT.get(questie.state, _QUESTIE_ABSENT["unreadable"])
@@ -1935,11 +2008,15 @@ def with_sources(
     for s in panel.slots:
         candidates = []
         for c in s.candidates:
-            candidates.append(c.model_copy(update=_item_source(c.item_id, found, absent, race)))
+            update = _item_source(c.item_id, found, absent, race)
+            if absent is None:
+                update["required_level"] = _level_needed(
+                    c.required_level, found.get(c.item_id), race
+                )
+            candidates.append(c.model_copy(update=update))
         slots.append(s.model_copy(update={"worn": worn(s.worn), "candidates": candidates}))
     if absent is None:
-        sided = race is not None and race.bit is not None and race.side is not None
-        note = SOURCE_SIDE_NOTE if sided else SOURCE_READ_NOTE
+        note = _read_note(race, side_unknown)
     else:
         note = (
             f"Where each item comes from is not known: {absent}. battlehoned reads the quests, drops "
