@@ -404,6 +404,7 @@ export interface TwinkCandidate {
 export const EFFECT_WORDS = "the worn trinket has no stat these weights count, and effects are not scored, so this list cannot say whether another is better";
 export const EFFECTS_TOO = "; effects are not scored";
 export const ONE_HAND_WORDS = "you wear a two-handed weapon; an off hand needs a one-handed weapon in the main hand";
+export const OFF_HAND_UNSCORED_WORDS = "your off hand is not scored, so what a two-handed weapon would add is not known";
 
 /** Said once wherever the site's own lists are shown: they cannot tell the two sides apart. */
 export const OTHER_SIDE_NOTE = "Some items may come from quests or vendors of the other side; the battlehoned app checks this once it is set up.";
@@ -420,6 +421,8 @@ export interface TwinkRow {
   candidates: TwinkCandidate[];
   /** No item is a gain here, whatever is chosen: an effect trinket is worn, or a two-handed weapon. */
   blocked?: boolean;
+  /** No known gain, but a two-handed weapon, listed or not, may be one: the off hand is not scored. */
+  twoHandOpen?: boolean;
 }
 
 export interface TwinkView {
@@ -555,6 +558,10 @@ export function twinkView(report: CharTwinkReport): TwinkView {
         words: why ?? shown(s.gap_words),
         candidates,
         blocked,
+        // The app's sentence, or its figures: not compared though the first item's gain is known.
+        twoHandOpen:
+          s.gap_words === OFF_HAND_UNSCORED_WORDS ||
+          (slot === 16 && s.verdict === "not_scored" && (best?.gain ?? 1) <= 0),
       };
     });
   const upgrades = rows.filter((r) => r.verdict === "upgrade");

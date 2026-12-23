@@ -6,7 +6,7 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, readinessPercent, readinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
@@ -110,6 +110,16 @@ describe("two hands", () => {
     expect(main.candidates[0]?.two_hand).toBe(false);
     for (const c of main.candidates) expect(c.score_gain === null).toBe(c.two_hand);
     expect(main.gap).toBe(2.5);
+  });
+
+  it("claims no best over a two-hander of unknown gain, behind an off hand that is not scored", () => {
+    // Royal Dagger 19.6 is as good as the best one-hander; the off hand's suffix is not named.
+    const items = [item("MAIN_HAND", ROYAL_DAGGER), item("OFF_HAND", 15972)];
+    const main = slot(items, 16);
+    expect([main.verdict, main.gap, main.gap_words]).toEqual(["not_scored", null, OFF_HAND_UNSCORED_WORDS]);
+    const r = report(items);
+    const planned = planTwink(twinkView(r), { ...DEFAULT_CHOICE, now: true }, 29).rows.find((x) => x.slot === 16);
+    expect([planned?.verdict, planned?.gap, planned?.words]).toEqual(["unknown", null, OFF_HAND_UNSCORED_WORDS]);
   });
 
   it("puts no two-hander and off hand in the same next steps", () => {

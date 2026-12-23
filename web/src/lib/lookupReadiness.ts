@@ -11,23 +11,26 @@
  *
  * This module sets the looked-up gear against that table in the shape of a
  * synced `char twink` report and hands it to the same `readinessView` the
- * synced readiness page uses, so both pages count the same way. Its rules
- * are `twink.build_panel`'s, nothing more: a slot's gap is the best item's
- * score less the worn item's; a two-handed weapon is set against the main
- * hand and off hand together, and while one is worn an off hand is not a gain;
- * no trinket is a gain over a worn one with no counted stat; an empty slot, or a worn item that needs a
- * level above the bracket's, counts as nothing; a worn item the table cannot
- * score is listed as not scored, with why, and left out of the percentage.
- * Nothing is guessed: an item the table does not hold, a random-suffix item
- * whose suffix Blizzard did not name, and a class, race or bracket the table
- * has no lists for are all said in words.
+ * synced readiness page uses, so both pages count the same way. It compares a
+ * slot by `twink.build_panel`'s rules: a slot's gap is the best item's score
+ * less the worn item's; a two-handed weapon is set against the main hand and
+ * off hand together, and while one is worn an off hand is not a gain; behind
+ * an off hand that is not scored a two-hander's gain is not known; no trinket
+ * is a gain over a worn one with no counted stat; an empty slot, or a worn
+ * item that needs a level above the bracket's, counts as nothing; a worn item
+ * the table cannot score is listed as not scored, with why, and left out of the
+ * percentage. Unlike `build_panel`, it cannot tell which side a quest or vendor item
+ * belongs to, so it leaves none out for that, and it gives no per-stat
+ * comparison. Nothing is guessed: an item the table does not hold, a
+ * random-suffix item whose suffix Blizzard did not name, and a class, race or
+ * bracket the table has no lists for are all said in words.
  *
  * Server-only: the files hold about 13 MB, so only server components import
  * this module, and only the rendered view reaches a page.
  */
 
 import type { LookupItem, LookupView } from "./blizzard";
-import { EFFECTS_TOO, EFFECT_WORDS, ONE_HAND_WORDS } from "./character";
+import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS } from "./character";
 import { wowheadItem } from "./links";
 import { readinessView, type ReadinessView } from "./readiness";
 import { loadTable, tableBracketList } from "./twinkTable";
@@ -299,6 +302,8 @@ function slotOf(
       stat_changes: null,
     };
   });
+  const mainKnown = against === null || against.score !== null;
+  const twoHandUnknown = pair !== null && pair.score === null && mainKnown && candidates.some((c) => c.two_hand);
   // With the hands compared as a pair, what adds the most comes first (a gain
   // that is not known, last); else by score. The main hand's list holds both
   // one-handed and two-handed weapons, so it is cut only now.
@@ -313,9 +318,14 @@ function slotOf(
   );
   candidates.splice(top);
   const best = candidates[0] ?? null;
-  const gap = best?.score_gain ?? null;
+  let gap = best?.score_gain ?? null;
+  // No known gain is above 0, but a two-hander, listed or cut, may be one: the
+  // worn weapons are not known to be the best.
+  const twoHandOpen = twoHandUnknown && best !== null && (gap === null || gap <= 0);
+  if (twoHandOpen) gap = null;
   let words: string;
-  if (best !== null && needsOneHand) words = ONE_HAND_WORDS;
+  if (twoHandOpen) words = OFF_HAND_UNSCORED_WORDS;
+  else if (best !== null && needsOneHand) words = ONE_HAND_WORDS;
   else if (best !== null && effectOnly) words = EFFECT_WORDS;
   else {
     words = gapWords(best, w, gap, best !== null && best.two_hand ? pair : null);

@@ -5,7 +5,7 @@
  * hand back the same `TwinkView` the gear draws. Pure functions.
  */
 
-import { upgradeTotals, type TwinkCandidate, type TwinkRow, type TwinkView } from "./character";
+import { OFF_HAND_UNSCORED_WORDS, upgradeTotals, type TwinkCandidate, type TwinkRow, type TwinkView } from "./character";
 
 export const AIMS = [
   { id: "score", label: "Best score", unit: "score", stats: null },
@@ -112,6 +112,11 @@ function rowFor(row: TwinkRow, offHand: TwinkRow | null, choice: TwinkChoice, le
   if (row.blocked) return { ...row, candidates, best, gap: null, verdict: "unknown" };
   const gain = best.gain;
   if (gain === null) return { ...row, candidates, best, gap: null, verdict: "unknown", words: "the worn item is not scored, so the gain is not known" };
+  // An off hand that is not scored leaves a two-hander's gain unknown, one the
+  // report cut from the list included.
+  if (gain <= 0 && other === null && (row.twoHandOpen || candidates.some((c) => c.twoHand))) {
+    return { ...row, candidates, best, gap: null, verdict: "unknown", words: OFF_HAND_UNSCORED_WORDS };
+  }
   return gain > 0
     ? { ...row, candidates, best, gap: gain, verdict: "upgrade", words: null }
     : { ...row, candidates, best, gap: null, verdict: "best", words: "nothing listed beats what you wear under these choices" };

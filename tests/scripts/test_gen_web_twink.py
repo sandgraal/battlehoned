@@ -296,7 +296,12 @@ def test_two_handers_are_every_one_of_the_item_table(whole_tables: twink.TwinkTa
 
 def test_the_sites_words_are_the_apps() -> None:
     text = (ROOT / "web" / "src" / "lib" / "character.ts").read_text(encoding="utf-8")
-    for words in (twink._EFFECT_WORDS, twink._EFFECTS_TOO, twink._ONE_HAND_WORDS):
+    for words in (
+        twink._EFFECT_WORDS,
+        twink._EFFECTS_TOO,
+        twink._ONE_HAND_WORDS,
+        twink._OFF_HAND_UNSCORED_WORDS,
+    ):
         assert f'= "{words}";' in text
 
 
