@@ -3670,9 +3670,10 @@ def sync_setup(
     are kept. Unless this computer is already logged in to the site (a line
     given on the command line is always used), it asks for the line, hidden:
     paste it there. It lists your characters, asks once whether to send their
-    gear, talents, reports and match summaries to your account, then shows a
-    short summary of what would be sent (a longer list is one answer away, and `battlehoned
-    sync --dry-run --json` prints everything that would be sent) and asks again
+    gear, talents, reports and match summaries to the account that made the
+    setup line, then shows a short summary of what would be sent (a longer list
+    is one answer away, and `battlehoned sync --dry-run --json` prints
+    everything that would be sent) and asks again
     before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
@@ -3825,8 +3826,8 @@ def _sync_setup_run(
             _say_prose(line)
         listed = True
         if _setup_ask(
-            f"Send these characters' gear, talents, reports and match summaries to your "
-            f"account on {sync.site_label(site)}?",
+            "Send these characters' gear, talents, reports and match summaries to "
+            "the account that made this setup line?",
             default=True,
         ):
             stamp = datetime.now(UTC).isoformat(timespec="seconds")
@@ -4060,7 +4061,6 @@ def _setup_consent_for_later(
     of 2026-12-21, ADR-0050's amendment of that date), and is kept apart from
     `shown`, tied to this login; a no changes nothing. `listed`: what each
     kind of data holds was already printed in this run."""
-    label = sync.site_label(site)
     names = sorted({r.character.split("/", 1)[-1] for r in rows})
     scopes = {s for r in rows for s in r.scopes}
     parts = []
@@ -4080,7 +4080,7 @@ def _setup_consent_for_later(
         f"({', '.join(names)}). That is normal right after the Battlehoned addon was installed: a "
         "character has nothing to send until you have played it with the addon on. Next, play it "
         "for a few minutes, fight something, and log out. Then battlehoned can send "
-        f"{', '.join(parts)} for them to your account on {label}."
+        f"{', '.join(parts)} for them to the account that made this setup line."
     )
     _say_prose(
         "Match summaries go by themselves while the companion runs. Gear, talents and reports "
