@@ -1293,13 +1293,25 @@ if TYPE_CHECKING:
         _today_professions as _today_professions,
     )
     from battlehoned.cli._cmd_char import (
+        _twink_all as _twink_all,
+    )
+    from battlehoned.cli._cmd_char import (
         _twink_config as _twink_config,
+    )
+    from battlehoned.cli._cmd_char import (
+        _twink_from as _twink_from,
     )
     from battlehoned.cli._cmd_char import (
         _twink_icons as _twink_icons,
     )
     from battlehoned.cli._cmd_char import (
         _twink_item as _twink_item,
+    )
+    from battlehoned.cli._cmd_char import (
+        _twink_next as _twink_next,
+    )
+    from battlehoned.cli._cmd_char import (
+        _twink_race as _twink_race,
     )
     from battlehoned.cli._cmd_char import (
         _twink_sources as _twink_sources,
@@ -1312,6 +1324,9 @@ if TYPE_CHECKING:
     )
     from battlehoned.cli._cmd_char import (
         _twink_worn as _twink_worn,
+    )
+    from battlehoned.cli._cmd_char import (
+        _TwinkSources as _TwinkSources,
     )
     from battlehoned.cli._cmd_char import (
         _unseen_words as _unseen_words,

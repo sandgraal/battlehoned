@@ -112,7 +112,7 @@ NOTES = (
     twink.SCORE_NOTE,
     twink.RATING_NOTE,
     twink.SUFFIX_NOTE,
-    twink.TWO_HAND_NOTE,
+    twink.TWO_HAND_TABLE_NOTE,
     twink.LEVEL_NOTE,
 )
 

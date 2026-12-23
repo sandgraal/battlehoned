@@ -2881,7 +2881,7 @@
       "command": "char upgrades",
       "usage": "battlehoned char upgrades [OPTIONS]",
       "help": [
-        "For one character, each equipment slot's worn item beside the best items it could wear in a battleground level bracket, scored with stat weights you can edit, and the gap between them. Without --character, the character whose saved file was written last. The game tables of your game version are downloaded once from wago.tools; nothing else is fetched. Each item links to Wowhead, and the bracket to ForeverTwinking's planner. Reads only."
+        "The best next pieces of gear for one character in a battleground level bracket: at most five, each with where it comes from and what it adds, scored with stat weights you can edit. --all lists every equipment slot's worn item beside the best items it could wear. Without --character, the character whose saved file was written last. The game tables of your game version are downloaded once from wago.tools; nothing else is fetched. Each item links to Wowhead, and the bracket to ForeverTwinking's planner. Reads only."
       ],
       "arguments": [],
       "options": [
@@ -2939,7 +2939,15 @@
           ],
           "type": "integer, 1 to 20",
           "default": "5",
-          "help": "How many candidates to list per slot."
+          "help": "How many candidates to keep per slot (--all and --json list them)."
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "type": "flag",
+          "default": "off",
+          "help": "Every slot with every candidate, not only the best next steps."
         },
         {
           "names": [

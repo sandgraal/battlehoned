@@ -98,7 +98,7 @@ def test_a_worn_item_the_tables_lack_is_scored_from_the_cache_constructed() -> N
     # Every other worn item still comes from the downloaded tables.
     others = [s.worn for s in r.twink.slots if s.worn and s.worn.item_id != SASH]
     assert others and all(w.stats_from in ("game tables", None) for w in others)
-    text = run("--bracket", "29").stdout
+    text = run("--bracket", "29", "--all").stdout
     assert "Aboriginal Sash" in text and "stats from the hotfix cache" in text
 
 

@@ -82,3 +82,17 @@ def test_live_a_lookup_answers_from_the_installed_copy() -> None:
     assert total > 0 and hits[0].item is not None and hits[0].item.in_questiedb
     assert index.questie.state == "read" and index.questie.unreadable_rows == 0
     assert index.questie.info is not None and index.questie.info.toc in index.questie.tocs
+
+
+@pytest.mark.live
+def test_live_quests_say_which_races_they_are_for() -> None:
+    """M30-22: field 6 of a quest is `requiredRaces`, a mask over
+    `ChrRaces.PlayableRaceBit`: bit 0 is the Alliance's first race and bit 1
+    the Horde's."""
+    flavor, version, _ = _flavors_with_questiedb()[0]
+    index = lookup.LookupIndex.for_flavor(flavor, version)
+    hits, _ = index.search("a", kinds=["quest"], limit=2000)
+    masks = [h.quest.quest.required_races for h in hits if h.quest is not None]
+    one_side = [m & 3 for m in masks if m]
+    print(f"\n{len(masks)} quests: {one_side.count(1)} Alliance, {one_side.count(2)} Horde")
+    assert one_side.count(1) and one_side.count(2)

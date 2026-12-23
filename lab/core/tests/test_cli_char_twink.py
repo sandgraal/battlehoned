@@ -47,7 +47,10 @@ runner = CliRunner()
 
 
 def recorded(table: str) -> Path:
-    """The recording of `table` at `BUILD`: the whole table or its subset."""
+    """The recording of `table` at `BUILD`: the whole table or its subset.
+    `ChrRaces` was not recorded at this build; 70058's stands in for it."""
+    if table == twink.RACE_TABLE:
+        return WAGO / f"{table}.1.60.1.70058.csv"
     whole = WAGO / f"{table}.{BUILD}.csv"
     return whole if whole.is_file() else WAGO / f"{table}.{BUILD}.subset.csv"
 
@@ -167,11 +170,13 @@ def test_the_tables_are_downloaded_once_for_the_version(served: Tables, root: Pa
     # with the panel's own, once (`Item` is one of both).
     icon_tables = [t for t in pictures.ITEM_ICON_TABLES if t not in twink.TABLES]
     assert icon_tables == ["ItemModifiedAppearance", "ItemAppearance", "ManifestInterfaceData"]
-    assert sorted(served.asked) == sorted([*twink.TABLES, *icon_tables])
+    assert sorted(served.asked) == sorted([*twink.TABLES, twink.RACE_TABLE, *icon_tables])
+    assert "downloading the game's race table for 1.60.1.70888" in first.stderr
     assert "downloading 8 game tables for 1.60.1.70888 from wago.tools" in first.stderr
     assert "downloading 3 item icon tables for 1.60.1.70888 from wago.tools" in first.stderr
     assert cli.CharTwinkReport.model_validate_json(first.stdout).downloaded == [
         *twink.TABLES,
+        twink.RACE_TABLE,
         *icon_tables,
     ]
     served.asked.clear()
@@ -513,7 +518,7 @@ def test_a_damaged_twink_toml_is_refused_by_name_constructed(
 
 
 def test_the_text_answer(served: Tables, root: Path) -> None:
-    result = run("--bracket", "29")
+    result = run("--bracket", "29", "--all")
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
@@ -563,7 +568,7 @@ def test_the_notes(served: Tables, root: Path) -> None:
     assert "Items only the other side's quests or vendors give are not yet left out" in flat
     assert "Crit, hit and haste weights count per point of rating" in flat
     assert "named as a test, placeholder or retired item were left out" in flat
-    assert "A two-handed weapon also takes the off hand" in flat
+    assert "A two-handed weapon is compared with your main hand and off hand" in flat
     assert "a weight set replaces the whole set" in flat
     assert os.sep + "upgrades.toml" in out or "/upgrades.toml" in out
 
