@@ -2,7 +2,7 @@
 is sent is what it was sent when each had a pool of its own (the same
 items, in the same order); a report that names no character runs once for
 all of them, also while it is still running; the slowest start first; and
-the progress lines count truthfully.
+each character gets one progress line.
 
 Constructed: the child `battlehoned` is replaced by the committed report fixtures
 (`web/fixtures/reports/`; provenance row in `web/fixtures/README.md`), and
@@ -21,7 +21,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_cli_sync import FOREVER, REPORTS, _kind_of
 
-from battlehoned import cli, sync, syncpacket
+from battlehoned import sync, syncpacket
 from battlehoned.cli import _cmd_sync
 
 ROOT = Path("/constructed/install")
@@ -129,11 +129,11 @@ def test_the_slowest_reports_start_first_constructed(monkeypatch: pytest.MonkeyP
     assert ran[:3] == list(_cmd_sync._REPORT_LONGEST_FIRST)
 
 
-def test_progress_counts_per_character_and_ends_at_its_total_constructed(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    lines: list[tuple[Any, ...]] = []
-    monkeypatch.setattr(_cmd_sync, "_note", lambda message, *values: lines.append(values))
+def test_progress_is_one_line_per_character_constructed(monkeypatch: pytest.MonkeyPatch) -> None:
+    lines: list[tuple[str, tuple[Any, ...]]] = []
+    monkeypatch.setattr(
+        _cmd_sync, "_note", lambda message, *values: lines.append((message, values))
+    )
     rows = _rows()[:2]
     refs = _refs(rows)
     with _cmd_sync._ReportPool(_Children(delay=0.01), {}) as pool:
@@ -142,9 +142,4 @@ def test_progress_counts_per_character_and_ends_at_its_total_constructed(
         ]
         for s in started:
             _cmd_sync._finish_reports(s)
-    total = len(cli._REPORT_RUN)
-    for ref in refs:
-        counts = [v[0] for v in lines if len(v) == 4 and v[2] == ref.name]
-        assert counts == list(range(1, total + 1)), ref.name
-        assert {v[3] for v in lines if len(v) == 4 and v[2] == ref.name} == set(cli._REPORT_RUN)
-    assert sum(1 for v in lines if len(v) == 3) == len(rows)  # "Built N reports"
+    assert lines == [("Reports for {} are ready.", (ref.name,)) for ref in refs]

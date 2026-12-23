@@ -231,9 +231,8 @@ def _show(folders: Sequence[move.FolderMove], games: Sequence[move.GameMove], lo
         if _holds_login(f):
             _say_prose(
                 f"The old folder ({f.source}) keeps a copy of your site login, so after this there "
-                "are two. The old copy goes on working until you delete that folder or "
-                "disconnect this computer on the site. Logging out of one copy does not end the "
-                "other.",
+                "are two. The old copy goes on working until you delete that folder. "
+                "Logging out of one copy does not end the other.",
                 keep=[str(f.source)],
             )
 

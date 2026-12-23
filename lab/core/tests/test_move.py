@@ -517,7 +517,8 @@ def test_every_file_that_stops_it_is_named_in_one_run_constructed(world: World) 
 def test_two_logins_and_what_undo_takes_are_said_constructed(world: World) -> None:
     asked = world.run(input="n\n").output
     before = " ".join(asked.partition("Move it?")[0].split())
-    assert "goes on working until you delete that folder or disconnect this computer" in before
+    assert "goes on working until you delete that folder. " in before
+    assert "disconnect" not in before  # the copies share one login (M30-23)
     assert "Logging out of one copy does not end the other" in before
     assert "also removes what the new addon has recorded since" in world.ok()
 

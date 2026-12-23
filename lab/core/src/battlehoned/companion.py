@@ -22,8 +22,12 @@ file in an install:
   with no question asked: the button pressed on the site is the player's
   yes. Pause holds them as it holds sending; the pass itself leaves them
   waiting while the game runs.
+- `full_retry`, when given, is asked while the game is closed whether
+  something the full pass left out can be had now (M30-23: the item data
+  after a failed download); True makes the full pass due again.
 - It never listens on a socket: it makes no network call itself, and the
-  passes' only requests are the site's, made by `battlehoned.sync`.
+  passes' requests are the site's (`battlehoned.sync`) and, after a game
+  update, wago.tools' for the item data (`battlehoned.gamedata`).
 
 Cost bound: a provisional pass starts only when the logs changed since the
 last pass began, and no sooner than the longer of `PROVISIONAL_EVERY` and 2.5
@@ -137,6 +141,8 @@ class Companion:
     changed and settled with the game closed, and once at the start."""
     requests_pass: Callable[[], PassResult] | None = None
     """The site's read requests, answered on the plans' timing."""
+    full_retry: Callable[[], bool] | None = None
+    """True when the full pass is worth running again (M30-23)."""
     status: Callable[[], str] | None = None
     """One line for the tray: what was last sent and when."""
     saved_settle: float = SAVED_SETTLE
@@ -288,6 +294,15 @@ class Companion:
             self._saved_last = current
             self._saved_changed_at = now
             self._saved_dirty = True
+        if running is False and self.full_retry is not None:
+            try:
+                due = self.full_retry()
+            except Exception as exc:  # a long-lived loop: one bad try is not the end
+                self.say("Nothing was downloaded: {}", exc)
+                due = False
+            if due:
+                self._saved_dirty = True
+                self._saved_changed_at = now - self.saved_settle
         if wanted:
             self._saved_dirty = True
             self._saved_changed_at = min(self._saved_changed_at, now - self.saved_settle)

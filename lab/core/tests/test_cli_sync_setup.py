@@ -49,8 +49,8 @@ def test_setup_logs_in_opts_in_summarises_and_sends_constructed(
     done = run("setup", stdin=f"{CODE}\ny\ny\n")
     assert done.exit_code == 0, done.output
     assert "Sandgraal-Rizzen" in done.output
-    assert "Building reports: 1 of " in done.output
-    assert "Built " in done.output
+    assert "Reports for Sandgraal-Rizzen are ready." in done.output
+    assert "Built the reports for 1 character in " in done.output
     assert "Ready to send" in done.output
     assert "reports" in done.output and "gear (" in done.output
     # the whole packet is not dumped unless asked for
@@ -191,7 +191,7 @@ def test_setup_offers_the_missing_game_tables_and_downloads_them_constructed(
     assert done.exit_code == 0, done.output
     assert "Download it now?" in done.output
     assert "wago.tools" in done.output
-    assert {name for name, _ in fake_data.asked} == set(twink.TABLES)
+    assert {name for name, _ in fake_data.asked} == {*twink.TABLES, twink.RACE_TABLE}
     assert len(ingests(site)) == 1
 
 

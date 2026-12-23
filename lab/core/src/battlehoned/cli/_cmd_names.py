@@ -142,7 +142,11 @@ def _fetch_tables(
             tables.append(NamesTable(table=name, status="not_published", detail=str(exc)))
         except gamedata.TableNotPublished as exc:
             tables.append(NamesTable(table=name, status="not_published", detail=str(exc)))
-        except (gamedata.SourceUnavailable, gamedata.CacheLocationError) as exc:
+        except (
+            gamedata.SourceUnavailable,
+            gamedata.DownloadTooSlow,
+            gamedata.CacheLocationError,
+        ) as exc:
             stopped.append(str(exc))
             tables.append(NamesTable(table=name, status="error", detail=str(exc)))
         except (gamedata.GameDataError, OSError) as exc:
