@@ -1,8 +1,10 @@
 # Sandgraal: the story and the voice
 
-> **On hold, 2026-12-22.** The app is named Battlehoned, not Sandgraal (ADR-0050, last
-> amendment), and the owner has not said whether he stays as its voice. The
-> story below is kept as approved. Build nothing from it until they answer.
+> **He is the app's voice (owner, 2026-12-23).** "Sandgraal stays as the app's
+> voice." The app itself is named Battlehoned. One part of the story still waits
+> for the owner: its last paragraph says he stops short of real power, and the
+> app is about getting as powerful as you can. Until they choose the new
+> words, do not publish that paragraph or build on it (M30-21).
 
 The one source for who Sandgraal is. The site, the README, the wiki, and any
 later comic, video or game take him from here. The owner approved the story on
@@ -46,6 +48,8 @@ words.
   plain words that work for somebody who has never met him.
 - He never claims something the app does not do.
 - He never says "twink".
+- He wants the player as strong as they can be. He never suggests holding back
+  at a level.
 
 ## His world is our own
 

@@ -6558,7 +6558,7 @@ The owner gave one week of building, then 3 to 4 weeks of testing only. The meas
 
 ## [ ] M30-15 — Battlehoned on the site, in new words
 **Size:** M · **Depends on:** M30-13, M30-14
-- **What:** the site's name, titles, share cards and setup command change, and the words speak to anyone who wants to be as powerful as they can in Forever: how your character is doing, and what makes it stronger next. No page says "twink". The story page and Sandgraal's voice wait for the owner's answer (ADR-0050, last amendment). The repository and the Vercel project are renamed (`sandgraal/sandgraal` is the owner's GitHub profile and is not touched, so the repository takes another name), the old site address sends visitors to the new one, and sign-in keeps working on it (the owner adds the new address to the Battle.net client). The Supabase project's address does not change.
+- **What:** the site's name, titles, share cards and setup command change, and the words speak to anyone who wants to be as powerful as they can in Forever: how your character is doing, and what makes it stronger next. No page says "twink". Sandgraal's voice and story page are M30-21, not this ticket. The repository and the Vercel project are renamed (`sandgraal/sandgraal` is the owner's GitHub profile and is not touched, so the repository takes another name), the old site address sends visitors to the new one, and sign-in keeps working on it (the owner adds the new address to the Battle.net client). The Supabase project's address does not change.
 - **Acceptance:** a test fails on "twink" and on the old name in anything a page shows; every sentence is true of what the site does; no page calls the app Sandgraal; old links and the owner's sign-in work after the move; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
 
 ## Withdrawn: M30-16 — Your next upgrade
@@ -6572,3 +6572,11 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **Why:** about 650 tests that make a symlink are skipped on Windows, so what `guard`, `snapshot` and the readers do with a link is not proven there. Not needed for the release.
 - **What:** one shared marker in place of the skips spread over about 55 test files. It asks the machine whether it can make a symlink instead of asking for its name, so the tests run wherever they can, and the Windows workflow runs them if the runner allows links.
 - **Acceptance:** the number of skipped tests in `lab (windows)` before and after; no test loses a check; a test that fails on Windows is reported as a finding, not skipped again; reviewed by `code-reviewer`, and `security-reviewer` if `.github/` changes.
+
+## [ ] M30-21 — Sandgraal's voice on the site
+**Size:** S · **Depends on:** M30-06, M30-15
+- **Why:** the owner decided on 2026-12-23 that Sandgraal stays as the app's voice (ADR-0050 amendment of that date). v0.8.0 does not wait for it.
+- **What:** short lines in his voice in the small places `docs/SANDGRAAL.md` names (the front page, empty pages, loading and "all done" lines), and a story page. Buttons, setup, errors, privacy, consent, deleting and anything about a player's files keep plain words.
+- **Owner, first:** approves a short sample of lines before the rest is written, and picks the new words for the story's last paragraph before the story page is built.
+- **Limits:** his lines and the story page do not advertise the owner's games, films or episodes. This is the hub session's cautious reading of Blizzard's API terms 2.8, for the owner to correct.
+- **Acceptance:** the owner approved the sample; every line is true of what the site does; none is in a place `docs/SANDGRAAL.md` rules out, and none says "twink" or calls the app Sandgraal; each page still makes sense with his lines removed; Playwright at phone and desktop widths; reviewed by `code-reviewer`.

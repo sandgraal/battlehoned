@@ -1264,6 +1264,12 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Limits when reading another addon's saved data (conductor's plan):** read only, and each source is opted into before anything from it is sent. No addon's code or shipped data is copied, and other players' names stay private to the uploader.
 - **Unchanged:** the freeze, the two tests, and the setup, Windows and rename work under way. No glue feature is built before the owner picks one.
 
+**Amendment (2026-12-23, 00:11 UTC, the owner's words in the hub project, recorded by the session there): Sandgraal is the app's voice.** The owner wrote: "Sandgraal stays as the app's voice". This settles the "Not decided" point in the amendment of 2026-12-22, 10:27 UTC.
+- **The name does not change:** the app is Battlehoned. Sandgraal speaks in it and never names it.
+- **Where he speaks:** as `docs/SANDGRAAL.md` says. Setup, buttons, errors, privacy and consent stay in plain words.
+- **When (this session's plan, for the owner to correct):** M30-21, after v0.8.0, so the release does not wait. The owner sees a short sample of lines first. The rest of the freeze is unchanged.
+- **Not decided:** the new words for the last paragraph of his story, which says he "prefers to stop just short" of real power. Changing the story is the owner's decision.
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
