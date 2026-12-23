@@ -1265,10 +1265,10 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **Unchanged:** the freeze, the two tests, and the setup, Windows and rename work under way. No glue feature is built before the owner picks one.
 
 **Amendment (2026-12-23, 00:11 UTC, the owner's words in the hub project, recorded by the session there): Sandgraal is the app's voice.** The owner wrote: "Sandgraal stays as the app's voice". This settles the "Not decided" point in the amendment of 2026-12-22, 10:27 UTC.
-- **The name does not change:** the app is Battlehoned. Sandgraal speaks in it and never names it.
+- **The name does not change:** the app is Battlehoned. Sandgraal speaks in it, and "Sandgraal" never names the app.
 - **Where he speaks:** as `docs/SANDGRAAL.md` says. Setup, buttons, errors, privacy and consent stay in plain words.
-- **When (this session's plan, for the owner to correct):** M30-21, after v0.8.0, so the release does not wait. The owner sees a short sample of lines first. The rest of the freeze is unchanged.
-- **Not decided:** the new words for the last paragraph of his story, which says he "prefers to stop just short" of real power. Changing the story is the owner's decision.
+- **When (this session's plan, for the owner to correct):** M30-21, after the friend test, unless the owner asks for it sooner. v0.8.0 does not wait for it, and the freeze is unchanged. The owner sees a short sample of lines first.
+- **The story's last paragraph changes:** it said he "prefers to stop just short" of real power, which contradicted the purpose. The owner picked the new words on a decision card at 00:14 UTC: "He wants all the power there is, and he writes down what each piece cost him. Now he's letting you use the book. He says it isn't kindness."
 
 ---
 

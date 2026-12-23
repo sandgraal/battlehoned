@@ -42,6 +42,8 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 These keep working and get bug fixes only: match recaps, the crew book, 3D, looks, market, practice, the coach's further parts, new addon sources, and macro failure counts (built, parked on PR 998).
 
+Decided and waiting for the tests to end: Sandgraal's voice and story page (M30-21), unless the owner asks for them sooner.
+
 ## Yours
 
 - [ ] Install the new lab-addon with the game closed, once M30-08 has merged.

@@ -6574,9 +6574,9 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **Acceptance:** the number of skipped tests in `lab (windows)` before and after; no test loses a check; a test that fails on Windows is reported as a finding, not skipped again; reviewed by `code-reviewer`, and `security-reviewer` if `.github/` changes.
 
 ## [ ] M30-21 — Sandgraal's voice on the site
-**Size:** S · **Depends on:** M30-06, M30-15
-- **Why:** the owner decided on 2026-12-23 that Sandgraal stays as the app's voice (ADR-0050 amendment of that date). v0.8.0 does not wait for it.
+**Size:** S · **Depends on:** M30-06, and the end of the friend test (ROADMAP, section 2) unless the owner asks for it sooner
+- **Why:** the owner decided on 2026-12-23 that Sandgraal stays as the app's voice (ADR-0050 amendment of that date). v0.8.0 does not wait for it, and it is not an exception to the freeze.
 - **What:** short lines in his voice in the small places `docs/SANDGRAAL.md` names (the front page, empty pages, loading and "all done" lines), and a story page. Buttons, setup, errors, privacy, consent, deleting and anything about a player's files keep plain words.
-- **Owner, first:** approves a short sample of lines before the rest is written, and picks the new words for the story's last paragraph before the story page is built.
+- **Owner, first:** approves a short sample of lines before the rest is written. The story itself is settled.
 - **Limits:** his lines and the story page do not advertise the owner's games, films or episodes. This is the hub session's cautious reading of Blizzard's API terms 2.8, for the owner to correct.
-- **Acceptance:** the owner approved the sample; every line is true of what the site does; none is in a place `docs/SANDGRAAL.md` rules out, and none says "twink" or calls the app Sandgraal; each page still makes sense with his lines removed; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
+- **Acceptance:** the owner approved the sample; every line is true of what the site does; none is in a place `docs/SANDGRAAL.md` rules out, and none says "twink" or calls the app Sandgraal; each page still makes sense with his lines removed; the page-word tests that fail on "Sandgraal" allow his name only on the story page and as the speaker of his lines, never as the app's name; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
