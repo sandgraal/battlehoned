@@ -150,11 +150,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "what a player does until the first release under the new name is out",
     ),
     (
-        ("docs/INSTALL.md", "lab/core/tests/test_doc_examples.py"),
-        CLONE + r"|(?<=v0\.7\.0/)" + WHEEL + r"|(?<=pypi\.org/pypi/)wowlab(?=/0\.7\.0/json)",
-        "the clone's folder and release 0.7.0's own files, by the names they have",
-    ),
-    (
         ("docs/LAB_PLAN.md",),
         r"the distribution became `wowlab`, renamed from `wowlab-core` so that `uvx wowlab doctor`"
         r"|they were `wowlab`, `wowlab_core` and `wowlab`|\(`v0\.1\.0` for `wowlab-core` 0\.1\.0"
@@ -237,15 +232,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
         "the leak check watches the old user folder too: a player's may still hold a login",
     ),
     (
-        (
-            "docs/INSTALL.md",
-            "lab/core/tests/test_doc_examples.py",
-        ),
-        r"sandgraal/wowlab(?=/releases/(?:download|tag)/(?:v0\.7\.0|\"$))",
-        "a published release's own files, at the address it was made under; GitHub sends it on "
-        "to the new name (M30-15)",
-    ),
-    (
         ("docs/INSTALL.md",),
         r"(?<=For v0\.7\.0 it names the repository `)sandgraal/wowlab(?=`)"
         r"|(?<=was still called `)sandgraal/wowlab(?=`)"
@@ -255,7 +241,6 @@ ALLOWED: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (
         (
             "tests/scripts/test_release.py",
-            "tests/scripts/test_readme.py",
             "tests/scripts/test_check_wiki.py",
         ),
         r"sandgraal/wowlab(?:\.wiki)?",

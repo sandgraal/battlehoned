@@ -1270,6 +1270,9 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **When (this session's plan, for the owner to correct):** M30-21, after the friend test, unless the owner asks for it sooner. v0.8.0 does not wait for it, and the freeze is unchanged. The owner sees a short sample of lines first.
 - **The story's last paragraph changes:** it said he "prefers to stop just short" of real power, which contradicted the purpose. The owner picked the new words on a decision card at 00:14 UTC: "He wants all the power there is, and he writes down what each piece cost him. Now he's letting you use the book. He says it isn't kindness."
 
+**Amendment (2026-12-23, owner decision in session; recorded by the conductor): v0.8.1 is an exception to the freeze.** After using v0.8.0 the owner was offered a list of fixes before the friend test and said "start on v0.8.1". It holds M30-22 to M30-24. Two of them add behaviour: `char upgrades` opens with the five best next steps, and the companion downloads the item data by itself after a game update, for a player who downloaded it before. The rest of the freeze stands.
+
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`

@@ -3310,6 +3310,9 @@ _SETUP_CONSENT = (
     "ratings and notes are not sent.",
 )
 
+_ACCOUNT_OF_LOGIN = "the account this computer is logged in to"
+"""Whose account setup names when no setup line was used in this run (M30-24)."""
+
 
 class _SetupCharacter:
     """One character folder `sync setup` found: its place, what its
@@ -3677,10 +3680,11 @@ def sync_setup(
     are kept. Unless this computer is already logged in to the site (a line
     given on the command line is always used), it asks for the line, hidden:
     paste it there. It lists your characters, asks once whether to send their
-    gear, talents, reports and match summaries to your account, then shows a
-    short summary of what would be sent (a longer list is one answer away, and `battlehoned
-    sync --dry-run --json` prints everything that would be sent) and asks again
-    before anything leaves this computer. The crew book is never part of
+    gear, talents, reports and match summaries to the account this computer is
+    logged in to (the one that made the setup line, when you give one), then
+    shows a short summary of what would be sent (a longer list is one answer
+    away, and `battlehoned sync --dry-run --json` prints everything that would
+    be sent) and asks again before anything leaves this computer. The crew book is never part of
     it. Run it again later to add new characters. Nothing is written into
     your game folder.
     """
@@ -3802,6 +3806,9 @@ def _sync_setup_run(
                 "turns them on again."
             )
     assert token is not None
+    # Whose account: a line used in this run is what the player has at hand;
+    # without one there is no "this setup line" to point at (M30-24).
+    whose = "the account that made this setup line" if setup_line is not None else _ACCOUNT_OF_LOGIN
     found = _setup_characters(root, flavor, account)
     state = sync.read_state()
     known = {(r.flavor, r.account, r.character) for r in state.characters}
@@ -3832,8 +3839,7 @@ def _sync_setup_run(
             _say_prose(line)
         listed = True
         if _setup_ask(
-            f"Send these characters' gear, talents, reports and match summaries to your "
-            f"account on {sync.site_label(site)}?",
+            f"Send these characters' gear, talents, reports and match summaries to {whose}?",
             default=True,
         ):
             stamp = datetime.now(UTC).isoformat(timespec="seconds")
@@ -3891,6 +3897,7 @@ def _sync_setup_run(
             flavor,
             setup_flow=include_waiting,
             listed=listed,
+            whose=whose,
             go_on_if_declined=go_on_if_declined,
         )
     except _SendDeclinedError:
@@ -4206,6 +4213,7 @@ def _setup_consent_for_later(
     rows: list[sync.CharacterScopes],
     *,
     listed: bool,
+    whose: str = _ACCOUNT_OF_LOGIN,
 ) -> bool:
     """`battlehoned setup` with nothing to send yet (no character has been played
     with the lab-addon, or no realm is known): say what will go, for whom, to
@@ -4214,7 +4222,6 @@ def _setup_consent_for_later(
     of 2026-12-21, ADR-0050's amendment of that date), and is kept apart from
     `shown`, tied to this login; a no changes nothing. `listed`: what each
     kind of data holds was already printed in this run."""
-    label = sync.site_label(site)
     names = sorted({r.character.split("/", 1)[-1] for r in rows})
     scopes = {s for r in rows for s in r.scopes}
     parts = []
@@ -4234,7 +4241,7 @@ def _setup_consent_for_later(
         f"({', '.join(names)}). That is normal right after the Battlehoned addon was installed: a "
         "character has nothing to send until you have played it with the addon on. Next, play it "
         "for a few minutes, fight something, and log out. Then battlehoned can send "
-        f"{', '.join(parts)} for them to your account on {label}."
+        f"{', '.join(parts)} for them to {whose}."
     )
     _say_prose(
         "Match summaries go by themselves while the companion runs. Gear, talents and reports "
@@ -4265,6 +4272,7 @@ def _setup_first_send(
     *,
     setup_flow: bool = False,
     listed: bool = False,
+    whose: str = _ACCOUNT_OF_LOGIN,
     go_on_if_declined: bool = False,
 ) -> tuple[int, bool]:
     """Build what is new for every opted-in character, summarise it, offer
@@ -4324,7 +4332,7 @@ def _setup_first_send(
         if setup_flow and not state.shown:
             # Nothing to summarise yet, so the consent is asked about what
             # will go once the characters have been played.
-            return no_realm, _setup_consent_for_later(site, token, rows, listed=listed)
+            return no_realm, _setup_consent_for_later(site, token, rows, listed=listed, whose=whose)
         if not setup_flow:
             _say("Nothing new to send.")
         return no_realm, False
