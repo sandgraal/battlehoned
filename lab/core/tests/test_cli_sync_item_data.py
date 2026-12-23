@@ -12,14 +12,18 @@ install and the child report runs are those of `test_cli_sync`, with the
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from test_cli_sync import (  # noqa: F401  (autouse fixtures)
+    CHARACTER,
     FOREVER,
     REPORTS,
     Site,
@@ -46,7 +50,15 @@ class Data:
         self.cache_dir = gamedata.default_cache_dir()
         self.asked: list[tuple[str, str]] = []
         self.unpublished: set[str] = set()
+        self.too_slow = False
+        self.until: list[float] = []  # the bounds asked for (the companion's)
+
         self.down_after: int | None = None  # tables had before the source goes away
+
+    @contextlib.contextmanager
+    def finish_by(self, at: float) -> Iterator[None]:
+        self.until.append(at)
+        yield
 
     def single_attempt(self, **_limits: float) -> contextlib.AbstractContextManager[None]:
         return contextlib.nullcontext()
@@ -55,6 +67,9 @@ class Data:
         return self.cache_dir / "tables" / version / f"{name}.csv"
 
     def table(self, name: str, version: str) -> Path:
+        if self.too_slow:
+            self.asked.append((name, version))
+            raise gamedata.DownloadTooSlow("https://constructed", "passed its deadline")
         if name in self.unpublished:
             self.asked.append((name, version))
             raise gamedata.TableNotPublished(name, version)
@@ -179,28 +194,183 @@ def test_a_missing_wanted_table_is_fetched_where_the_item_tables_are_constructed
     assert data.table_path(twink.TABLES[0], version).read_text(encoding="utf-8") == "old"
 
 
-@pytest.mark.parametrize(
-    "held", ["nothing", "only some", "part of this one", "later", "another game"]
-)
+@pytest.mark.parametrize("held", ["nothing", "only some", "part of this one"])
 def test_a_player_who_never_downloaded_is_not_signed_up_constructed(
     site: Site, data: Data, built: list[list[str]], version: str, held: str
 ) -> None:
-    major = int(version.split(".")[0])
     if held == "only some":  # `lookup --fetch` and the like
         _keep("ItemSparse", _earlier(version), "old")
     elif held == "part of this one":  # setup's download cut short, nothing before
         _keep(twink.TABLES[0], version, "old")
-    elif held == "later":
-        for name in twink.TABLES:
-            _keep(name, f"{major}.999.0.1", "old")
-    elif held == "another game":
-        for name in twink.TABLES:
-            _keep(name, f"{major + 1}.0.0.1", "old")
     done = run("--yes")
     assert done.exit_code == 0, done.output
     assert data.asked == [] and "Downloading" not in done.output
     assert "battlehoned char upgrades" in " ".join(done.output.split())
     assert "char twink" not in sent_kinds(site) and "char show" in sent_kinds(site)
+
+
+@pytest.mark.parametrize("held", ["1.15.0.1", "999.0.0.1", "another major"])
+def test_a_download_for_any_game_version_is_the_choice_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str, held: str
+) -> None:
+    if held == "another major":
+        held = f"{int(version.split('.')[0]) + 10}.0.0.1"
+    for name in twink.TABLES:
+        _keep(name, held, "old")
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    # Only the installed version is fetched.
+    assert data.asked == [(name, version) for name in ALL]
+
+
+def test_nothing_is_fetched_for_a_game_whose_reports_are_not_sent_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    assert run("scopes", "--character", CHARACTER, "--off", "reports").exit_code == 0
+    assert run("--yes").exit_code == 0
+    assert data.asked == []
+
+
+def test_setup_does_not_ask_a_player_who_has_downloaded_before_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    done = run("setup", stdin="y\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "Download it now?" not in said
+    assert said.count("The item data for this game version comes with the next") == 1
+    assert "`battlehoned sync pause` holds it" in said
+    assert data.asked == []
+
+
+def test_setup_says_nothing_of_item_data_when_no_reports_are_sent_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    assert run("scopes", "--character", CHARACTER, "--off", "reports").exit_code == 0
+    done = run("setup", stdin="y\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "Download it now?" not in done.output and "item data" not in done.output
+
+
+def test_setup_asks_a_player_with_only_part_and_their_no_stands_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _keep(twink.TABLES[0], version, "old")
+    done = run("setup", stdin="n\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    assert "Download it now?" in done.output
+    assert run("--yes").exit_code == 0
+    assert data.asked == []
+
+
+@pytest.mark.parametrize("how", ["too slow", "no connection"])
+def test_after_a_deadline_or_a_lost_connection_no_more_tables_are_tried_constructed(
+    site: Site, data: Data, built: list[list[str]], version: str, how: str
+) -> None:
+    _downloaded_before(version)
+    if how == "too slow":
+        data.too_slow = True
+    else:
+        data.down_after = 0
+    failed: dict[str, float] = {}
+    assert _cmd_companion._full_pass(None, None, None, failed).sent
+    assert len(data.asked) == 1 and list(failed) == [version]
+
+
+def test_the_companions_download_is_bounded_and_a_sync_by_hand_is_not_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    start = time.monotonic()
+    _cmd_companion._full_pass(None, None)
+    assert data.until and len(set(data.until)) == 1  # one bound for all of it
+    assert 0 < data.until[0] - start <= _cmd_sync._ITEM_DATA_BUDGET_S + 60
+    assert _cmd_sync._ITEM_DATA_BUDGET_S == 600
+    for name in ALL:
+        data.table_path(name, version).unlink(missing_ok=True)
+    data.until.clear()
+    assert run("--yes").exit_code == 0
+    assert data.until == []
+
+
+def test_the_source_ends_every_download_by_the_bound_constructed() -> None:
+    now = [0.0]
+
+    def body() -> Iterator[bytes]:
+        yield b"ID\n"
+        now[0] += 700.0
+        yield b"1\n"
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={
+                "content-type": "text/csv",
+                "content-disposition": "attachment; filename=Item.1.2.3.4.csv",
+            },
+            content=body(),
+        )
+
+    with gamedata.WagoSource(
+        transport=httpx.MockTransport(answer), monotonic=lambda: now[0]
+    ) as source:
+        with source.finish_by(600.0), pytest.raises(gamedata.DownloadTooSlow):
+            source.fetch_table("Item", "1.2.3.4", io.BytesIO())
+        with source.finish_by(600.0), pytest.raises(gamedata.SourceUnavailable):
+            source.fetch_table("Item", "1.2.3.4", io.BytesIO())  # no time left
+        source.fetch_table("Item", "1.2.3.4", io.BytesIO())  # the bound is gone
+
+
+def test_a_long_download_says_it_is_still_working_constructed(
+    monkeypatch: pytest.MonkeyPatch, data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    heard = threading.Event()
+    real, note = data.table, cli._note
+
+    def slow(name: str, build: str) -> Path:
+        heard.wait(10)
+        return real(name, build)
+
+    def listen(message: str, *values: object) -> None:
+        note(message, *values)
+        if message.startswith("Still downloading"):
+            heard.set()
+
+    monkeypatch.setattr(data, "table", slow)
+    monkeypatch.setattr(cli, "_note", listen)
+    monkeypatch.setattr(_cmd_sync, "_PROGRESS_EVERY_S", 0.05)
+    done = run("--yes")
+    assert done.exit_code == 0, done.output
+    assert "Still downloading the item data: " in done.output
+
+
+def test_a_retry_held_by_a_running_game_looks_again_only_after_a_minute_constructed(
+    monkeypatch: pytest.MonkeyPatch, data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    probes: list[int] = []
+    state: list[bool | None] = [None]
+
+    def probe(*_: object) -> bool | None:
+        probes.append(1)
+        return state[0]
+
+    monkeypatch.setattr(cli, "_client_running", probe)
+    failed = {version: time.monotonic() - _cmd_sync._ITEM_DATA_WAIT_S - 1}
+    before = failed[version]
+    for _ in range(5):
+        assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert len(probes) == 1 and failed[version] == before  # not a new failure
+    state[0] = False
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert len(probes) == 1
+    failed[_cmd_sync._GAME_SEEN] -= _cmd_sync._ITEM_DATA_LOOK_S
+    assert _cmd_sync._item_data_retry(None, None, failed)
+    assert failed == {}
 
 
 @pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
@@ -358,6 +528,7 @@ def test_the_companion_waits_an_hour_after_a_failure_constructed(
     assert len(data.asked) == 1
     assert capsys.readouterr().err == ""  # asked every look, so it says nothing
     game["running"] = False
+    failed[_cmd_sync._GAME_SEEN] -= _cmd_sync._ITEM_DATA_LOOK_S
     assert _cmd_sync._item_data_retry(None, None, failed)
     assert failed == {} and len(data.asked) == 1 + len(ALL)
     assert _cmd_companion._full_pass(None, None, None, failed).sent
@@ -464,19 +635,12 @@ def test_no_printed_sync_or_companion_line_holds_twink_constructed(
     assert "twink" not in "".join(said).lower()
 
 
-def test_cached_up_to_is_a_whole_set_of_this_or_a_lower_version_of_the_game_constructed(
-    tmp_path: Path,
-) -> None:
-    for version, names in (("2.1.0.5", ("A", "B")), ("3.0.0.1", ("A",))):
+def test_cached_any_is_a_whole_set_of_one_version_constructed(tmp_path: Path) -> None:
+    for version, names in (("2.1.0.5", ("A",)), ("3.0.0.1", ("B",))):
         for name in names:
             path = tmp_path / "tables" / version / f"{name}.csv"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("ID", encoding="utf-8")
-    asked = ("A", "B")
-    assert gamedata.cached_up_to(asked, "2.2.0.1", cache_dir=tmp_path)
-    assert gamedata.cached_up_to(asked, "2.1.0.5", cache_dir=tmp_path)  # the same one
-    assert not gamedata.cached_up_to(asked, "2.0.0.1", cache_dir=tmp_path)  # a later one
-    assert not gamedata.cached_up_to(asked, "3.1.0.1", cache_dir=tmp_path)  # not a whole set
-    assert not gamedata.cached_up_to(asked, "4.0.0.1", cache_dir=tmp_path)
-    with pytest.raises(ValueError, match="full build string"):
-        gamedata.cached_up_to(asked, "2.2", cache_dir=tmp_path)
+    assert not gamedata.cached_any(("A", "B"), cache_dir=tmp_path)  # split over two
+    assert gamedata.cached_any(("A",), cache_dir=tmp_path)
+    assert not gamedata.cached_any(("A",), cache_dir=tmp_path / "none")

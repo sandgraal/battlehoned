@@ -41,9 +41,10 @@ is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
 
 The game's item data is kept current before the reports are built (M30-23,
-`_item_data_update`): a player who had downloaded it gets from wago.tools any
-item or icon table missing for the installed version (after a game update, or
-one a newer battlehoned wants). `battlehoned sync` run by hand fetches at once;
+`_item_data_update`): a player who has downloaded it, for any game version,
+gets from wago.tools any item or icon table missing for the installed version
+of a game whose reports are sent (after a game update, or one a newer
+battlehoned wants). `battlehoned sync` run by hand fetches at once;
 the companion waits until the game is closed. Nothing is fetched while sending
 is paused, by a dry run or by a read request.
 
@@ -1248,8 +1249,12 @@ _REPORT_NO_SAVE = frozenset({"char advise", "talents char"})
 _REPORT_TIMEOUT_S = 300.0
 # A line at least this often while reports are being built (M30-23).
 _PROGRESS_EVERY_S = 20.0
-# The companion waits this long after a failed item data download (M30-23).
+# The companion waits this long after a failed item data download (M30-23),
+# gives all of one pass's downloads this long together, so match summaries
+# never wait longer, and looks again this long after finding the game running.
 _ITEM_DATA_WAIT_S = 3600.0
+_ITEM_DATA_BUDGET_S = 600.0
+_ITEM_DATA_LOOK_S = 60.0
 # The reports of one pass share a single pool (M26-47), sized to the CPUs.
 _REPORT_WORKERS_MIN = 2
 _REPORT_WORKERS_MAX = 8
@@ -3946,16 +3951,47 @@ def _setup_missing(root: Path | None, flavor: str | None) -> dict[str, list[str]
     return out
 
 
-def _setup_download(missing: dict[str, list[str]], *, optional: bool = False) -> list[str]:
+@contextlib.contextmanager
+def _still_downloading(missing: dict[str, list[str]]) -> Generator[None, None, None]:
+    """A line every `_PROGRESS_EVERY_S` while the tables of `missing` are
+    being downloaded, so a slow download does not look stuck."""
+    from battlehoned import gamedata
+
+    over = threading.Event()
+
+    def beat() -> None:
+        while not over.wait(_PROGRESS_EVERY_S):
+            left = sum(len(gamedata.missing_tables(n, v)) for v, n in missing.items())
+            total = sum(map(len, missing.values()))
+            _note("Still downloading the item data: {} of {} tables done...", total - left, total)
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        over.set()
+        thread.join()
+
+
+def _setup_download(
+    missing: dict[str, list[str]],
+    *,
+    optional: bool = False,
+    until: float | None = None,
+    stopped: list[str] | None = None,
+) -> list[str]:
     """Download the missing tables with the game-data client's one fetch path
     (wago.tools, each table once, never replacing one); why any failed. With
     `optional` (the icon tables) each gets one attempt, with no backoff, as
-    `char upgrades` gives them."""
+    `char upgrades` gives them. Nothing goes on past `until` (monotonic). Why
+    the source cannot be had (no connection, too slow) is added to `stopped`,
+    and no table is tried after that."""
     from battlehoned.cli._cmd_char import _ICON_CONNECT_S, _ICON_DEADLINE_S
     from battlehoned.cli._cmd_doctor import _open_gamedata
     from battlehoned.cli._cmd_names import _fetch_tables
 
-    stopped: list[str] = []
+    stopped = [] if stopped is None else stopped
     unpublished: dict[str, str] = {}
     failed: list[str] = []
     with (
@@ -3963,6 +3999,8 @@ def _setup_download(missing: dict[str, list[str]], *, optional: bool = False) ->
         data.single_attempt(connect=_ICON_CONNECT_S, deadline=_ICON_DEADLINE_S)
         if optional
         else contextlib.nullcontext(),
+        data.finish_by(until) if until is not None else contextlib.nullcontext(),
+        _still_downloading(missing),
     ):
         for version, names in missing.items():
             rows, _ = _fetch_tables(data, tuple(names), version, stopped, unpublished)
@@ -3978,20 +4016,21 @@ def _item_data_behind(
     root: Path | None, rows: Sequence[sync.CharacterScopes]
 ) -> dict[str, tuple[list[str], list[str]]]:
     """What to fetch by itself, by version: the wanted tables and the item
-    icon tables (`char upgrades`' own list) missing for the version of a game
-    folder a character with reports is in, where that version or an earlier
-    one of the same game has all the item tables (the player chose to download
-    them; a partly filled version counts). A player who never did gets
-    nothing here. No request."""
+    icon tables (`char upgrades`' own list) missing for the installed version
+    of a game folder a character with reports is in, once the player has
+    downloaded the item tables for any version (their choice). A player who
+    never did gets nothing here. No request."""
     from battlehoned import gamedata, pictures, twink
 
+    if not gamedata.cached_any(twink.TABLES):
+        return {}
     wanted = _setup_tables_wanted()
     out: dict[str, tuple[list[str], list[str]]] = {}
     for folder in sorted({r.flavor for r in rows if "reports" in r.scopes}):
         try:
             inst, _ = _discover(root)
             version = _select_flavor(inst, folder).version
-            if version is None or not gamedata.cached_up_to(twink.TABLES, version):
+            if version is None:
                 continue
             tables = gamedata.missing_tables(wanted, version)
             icons = gamedata.missing_tables(
@@ -4007,6 +4046,8 @@ def _item_data_behind(
 # The companion's memory of an icon table that could not be had: it is not asked
 # for again within the wait, and is never a reason to try by itself.
 _ICONS_FAILED = "icons:"
+# And when a later try last found the game running: not a failure.
+_GAME_SEEN = "game:"
 
 
 def _game_closed(root: Path | None) -> bool:
@@ -4055,7 +4096,13 @@ def _item_data_update(
     except Exception:  # not worth a failed sync; the report says what is missing
         return False
     done = False
+    until = None if failed is None else time.monotonic() + _ITEM_DATA_BUDGET_S
+    stopped: list[str] = []  # no connection, or too slow: nothing more this pass
     for version, (tables, icons) in due.items():
+        if stopped:
+            if failed is not None:
+                failed[version] = time.monotonic()
+            continue
         try:
             if sync.read_state().paused:  # paused while an earlier one was fetched
                 break
@@ -4071,7 +4118,9 @@ def _item_data_update(
             if not names:
                 continue
             try:
-                why = _setup_download({version: names}, optional=optional)
+                why = _setup_download(
+                    {version: names}, optional=optional, until=until, stopped=stopped
+                )
             except Exception as exc:  # the other reports must still go
                 why = [type(exc).__name__]
             key = _ICONS_FAILED + version if optional else version
@@ -4097,7 +4146,9 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
     """The companion's later try of an item table download that failed, once
     its wait is over; whether it worked, so the reports are due again."""
     now = time.monotonic()
-    tables = [key for key in failed if not key.startswith(_ICONS_FAILED)]
+    if _GAME_SEEN in failed and now - failed[_GAME_SEEN] < _ITEM_DATA_LOOK_S:
+        return False
+    tables = [key for key in failed if ":" not in key]
     if not any(now - failed[key] >= _ITEM_DATA_WAIT_S for key in tables):
         return False
     rows = [r for r in sync.read_state().characters if flavor is None or r.flavor == flavor]
@@ -4108,16 +4159,33 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
     if not any(key in failed for key in tables):
         return False
     if not _game_closed(root):
-        return False  # asked again every look: nothing is said while it waits
+        failed[_GAME_SEEN] = now  # nothing is said while it waits
+        return False
+    failed.pop(_GAME_SEEN, None)
     return _item_data_update(root, rows, failed)
 
 
 def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
     """Before the first send, offer to download the game tables the reports
     need. Declining sends without the reports that need them; a yes is what
-    lets a later game update fetch them again (`_item_data_update`)."""
+    lets a later game update fetch them again (`_item_data_update`). A player
+    who has downloaded the item tables before is not asked: the sync brings
+    them, and is said so, when it sends reports of a version that lacks them."""
+    from battlehoned import gamedata, twink
+
     missing = _setup_missing(root, flavor)
     if not missing:
+        return
+    if gamedata.cached_any(twink.TABLES):
+        folders = {
+            r.flavor for r in _setup_rows(sync.read_state(), flavor) if "reports" in r.scopes
+        }
+        if any(_setup_missing(root, folder) for folder in sorted(folders)):
+            _say("")
+            _say_prose(
+                "The item data for this game version comes with the next `battlehoned sync` (the "
+                "companion gets it while the game is closed); `battlehoned sync pause` holds it."
+            )
         return
     _say("")
     _say_prose(

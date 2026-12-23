@@ -91,6 +91,7 @@ __all__ = [
     "Build",
     "BuildNotPublished",
     "CacheLocationError",
+    "DownloadTooSlow",
     "GameData",
     "GameDataError",
     "HasVersion",
@@ -214,6 +215,10 @@ class UnexpectedResponse(GameDataError):  # noqa: N818
     def __init__(self, url: str, detail: str) -> None:
         self.url = url
         super().__init__(f"{url}: {detail}")
+
+
+class DownloadTooSlow(UnexpectedResponse):
+    """A body still arriving when the download's time was up."""
 
 
 class MalformedTable(GameDataError):  # noqa: N818
@@ -382,6 +387,7 @@ class WagoSource:
         self._backoff_base = backoff_base
         self._backoff_cap = backoff_cap
         self._download_deadline = download_deadline
+        self._finish_by: float | None = None
         self._max_builds_bytes = max_builds_bytes
         self._max_table_bytes = max_table_bytes
         self._require_disposition = require_content_disposition
@@ -416,6 +422,18 @@ class WagoSource:
             yield
         finally:
             self._max_attempts, self._download_deadline, self._client.timeout = saved
+
+    @contextlib.contextmanager
+    def finish_by(self, at: float) -> Iterator[None]:
+        """Within the block, no download's deadline is later than `at`, on
+        this source's monotonic clock: a bound on several downloads together
+        (M30-23). A read already waiting still waits out its own timeout."""
+        saved = self._finish_by
+        self._finish_by = at
+        try:
+            yield
+        finally:
+            self._finish_by = saved
 
     def __enter__(self) -> WagoSource:
         return self
@@ -463,6 +481,8 @@ class WagoSource:
             full_url = str(httpx.URL(url, params=params))
             # One deadline for the whole download, attempts and backoff included.
             deadline = self._monotonic() + self._download_deadline
+            if self._finish_by is not None:
+                deadline = min(deadline, self._finish_by)
             attempts = 0
             for attempt in range(self._max_attempts):
                 retry_after: float | None = None
@@ -579,7 +599,7 @@ class WagoSource:
 
         for raw in chunks:
             if self._monotonic() > deadline:
-                raise UnexpectedResponse(
+                raise DownloadTooSlow(
                     url, f"download passed its {self._download_deadline:.0f} s deadline"
                 )
             if inflater is None:
@@ -764,6 +784,18 @@ class GameData:
             yield
             return
         with switch(connect=connect, deadline=deadline):
+            yield
+
+    @contextlib.contextmanager
+    def finish_by(self, at: float) -> Iterator[None]:
+        """Within the block, every download ends by `at` on the monotonic
+        clock (`WagoSource.finish_by`); a source without that switch (a test's
+        replay) is used as it is."""
+        switch = getattr(self._source, "finish_by", None)
+        if switch is None:
+            yield
+            return
+        with switch(at):
             yield
 
     # builds ---------------------------------------------------------------
@@ -1039,27 +1071,19 @@ def missing_tables(names: Iterable[str], build: str, *, cache_dir: Path | None =
     return [name for name in names if not _table_path(base, name, build).exists()]
 
 
-def cached_up_to(names: Iterable[str], build: str, *, cache_dir: Path | None = None) -> bool:
-    """Whether every one of ``names`` is cached for ``build`` itself or for an
-    earlier version of the same game: a lower version with the same first
-    part (its major). Never fetches and never writes. Raises ``ValueError`` for a
-    ``build`` that is not a full build string."""
-    if not _BUILD_STRING.fullmatch(build):
-        raise ValueError(f"not a full build string: {build[:64]!r}")
+def cached_any(names: Iterable[str], *, cache_dir: Path | None = None) -> bool:
+    """Whether every one of ``names`` is cached for one version, whichever it
+    is. Never fetches and never writes."""
     wanted = [*names]
     base = cache_dir if cache_dir is not None else default_cache_dir()
-    now = tuple(int(part) for part in build.split("."))
     try:
         held = [p.name for p in (base / "tables").iterdir()]
     except OSError:
         return False
-    for other in held:
-        if not _BUILD_STRING.fullmatch(other):
-            continue
-        then = tuple(int(part) for part in other.split("."))
-        if then[0] == now[0] and then <= now and not missing_tables(wanted, other, cache_dir=base):
-            return True
-    return False
+    return any(
+        _BUILD_STRING.fullmatch(build) and not missing_tables(wanted, build, cache_dir=base)
+        for build in held
+    )
 
 
 # ─── the hotfix cache over the cached tables (M22-23) ────────────────────────
