@@ -49,8 +49,8 @@ Its rules:
   M30-08 is finished because it was under way (ADR-0050, amendments of
   2026-12-22).
 - No new text a player reads says "twink"; M30-14 and M30-15 remove it from
-  what is there. `docs/SANDGRAAL.md` holds a character's story; whether the
-  app uses it is the owner's open decision.
+  what is there. Sandgraal is the app's voice, never its
+  name: `docs/SANDGRAAL.md` says where he speaks and where he does not.
 
 ## Hard invariants
 
