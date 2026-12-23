@@ -24,7 +24,7 @@ sys.path.insert(0, str(TESTS / "parser"))
 from _world_lines import OWNER_NAME, log
 from test_recap import ME, OWNER_GUID, OWNERS, _match_lines, _write, _wsg
 
-from wowlab_core import recap
+from battlehoned import recap
 
 OTHER = "Player-9999-0ABCDEF1"
 

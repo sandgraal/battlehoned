@@ -1,7 +1,7 @@
 /**
  * The one line a player pastes to set up a computer (M30-03). For each system
- * it installs uv when there is none, installs `wowlab[tray]`, and runs
- * `wowlab setup` with the player's setup line (`setupLine`, which holds the
+ * it installs uv when there is none, installs `battlehoned[tray]`, and runs
+ * `battlehoned setup` with the player's setup line (`setupLine`, which holds the
  * login code).
  *
  * The uv installer lines are the official ones from
@@ -14,7 +14,7 @@
  * PATH: a uv installed by these lines is not on the current window's PATH
  * (the installer changes the profile, which only a new window reads). Both
  * forms put uv's own folder, `~/.local/bin` or `%USERPROFILE%\.local\bin`
- * (where `uv tool install` also puts `wowlab`), in front for this window.
+ * (where `uv tool install` also puts `battlehoned`), in front for this window.
  */
 
 import type { Shell } from "./shellquote";
@@ -33,13 +33,13 @@ export const UV_WINDOWS = 'powershell -ExecutionPolicy ByPass -c "irm https://as
 
 /**
  * What `uv tool install` is asked for, in one place: the first release that
- * has `wowlab setup`. An older one fails here, before the login code is used.
+ * has `battlehoned setup`. An older one fails here, before the login code is used.
  * It is single-quoted for both shells, so `[`, `]` and `>` are never read as a
  * glob or a redirect.
  */
-export const WOWLAB_REQUIREMENT = "wowlab[tray]>=0.8.0";
+export const BATTLEHONED_REQUIREMENT = "battlehoned[tray]>=0.8.0";
 
-const INSTALL = `uv tool install --python 3.12 --upgrade '${WOWLAB_REQUIREMENT}'`;
+const INSTALL = `uv tool install --python 3.12 --upgrade '${BATTLEHONED_REQUIREMENT}'`;
 
 /** The command for a shell, or null for anything but a setup line. */
 export function setupCommand(shell: Shell, line: string): string | null {
@@ -48,13 +48,13 @@ export function setupCommand(shell: Shell, line: string): string | null {
     return (
       `command -v uv >/dev/null 2>&1 || ${UV_POSIX}; ` +
       `export PATH="$HOME/.local/bin:$PATH"; ` +
-      `${INSTALL} && wowlab setup '${line}'`
+      `${INSTALL} && battlehoned setup '${line}'`
     );
   }
   return (
     `if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { ${UV_WINDOWS} }; ` +
     `$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; ` +
     `${INSTALL}; ` +
-    `if ($?) { wowlab setup '${line}' }`
+    `if ($?) { battlehoned setup '${line}' }`
   );
 }

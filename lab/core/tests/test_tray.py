@@ -1,6 +1,6 @@
 # ruff: noqa: F811
-"""The companion's tray icon (M26-40, ADR-0053): `wowlab_core.tray` and
-`wowlab companion --tray`, with the tray library faked (CI cannot show a tray)
+"""The companion's tray icon (M26-40, ADR-0053): `battlehoned.tray` and
+`battlehoned companion --tray`, with the tray library faked (CI cannot show a tray)
 and the site a mocked transport.
 
 Constructed: the fake library keeps what was put on the icon and runs the
@@ -34,7 +34,7 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
 )
 from test_companion import run_companion
 
-from wowlab_core import companion, sync, tray
+from battlehoned import companion, sync, tray
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -231,7 +231,7 @@ def test_the_menu_is_the_four_controls_constructed(fake: Mach) -> None:
         icon.click("Quit")
 
     Icon.script = script
-    assert show(loop).title == "wowlab companion"
+    assert show(loop).title == "battlehoned companion"
     assert loop.opened == ["site"]
 
 
@@ -372,7 +372,7 @@ def test_without_the_extra_it_says_how_to_install_it_constructed(
     result = run_companion("--tray")
     assert result.exit_code == 1
     said = " ".join(result.output.split())
-    assert 'uv tool install --python 3.12 "wowlab[tray]"' in said
+    assert 'uv tool install --python 3.12 "battlehoned[tray]"' in said
     assert site.requests == []
 
 
@@ -383,12 +383,38 @@ def test_linux_keeps_the_headless_companion_constructed(monkeypatch: pytest.Monk
     assert "macOS and Windows" in result.output
 
 
-def test_the_first_packet_gate_holds_before_any_icon_constructed(fake: Mach, site: Site) -> None:
+def test_a_login_waiting_for_its_yes_runs_idle_with_an_icon_and_sends_nothing_constructed(
+    fake: Mach, site: Site
+) -> None:
     login()
+
+    def script(icon: Icon) -> None:
+        icon.click("Quit")
+
+    Icon.script = script
     result = run_companion("--tray")
-    assert result.exit_code == 1
-    assert "wowlab sync --show" in " ".join(result.output.split())
-    assert Icon.last is None and ingests(site) == []
+    assert result.exit_code == 0, result.output
+    finished()
+    assert Icon.last is not None and ingests(site) == []
+
+
+def test_the_icon_says_what_was_last_sent_in_its_hover_text_constructed(
+    fake: Mach, site: Site
+) -> None:
+    login()
+    sync.save_state(sync.read_state().model_copy(update={"shown": True, "paused": True}))
+    titles: list[str] = []
+
+    def script(icon: Icon) -> None:
+        until(lambda: "Nothing sent yet" in icon.title)
+        titles.append(icon.title)
+        icon.click("Quit")
+
+    Icon.script = script
+    result = run_companion("--tray")
+    assert result.exit_code == 0, result.output
+    finished()
+    assert titles and titles[0].endswith("Nothing sent yet")
 
 
 def test_the_tray_sends_what_the_loop_sends_and_nothing_while_paused_constructed(
@@ -471,5 +497,5 @@ def test_the_module_imports_no_network_ffi_or_tray_library_up_front() -> None:
         "collections",
         "dataclasses",
         "typing",
-        "wowlab_core",
+        "battlehoned",
     }

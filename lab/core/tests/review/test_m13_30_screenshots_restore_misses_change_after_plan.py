@@ -40,8 +40,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, guard
+from battlehoned.snapshot import Manifest
 
 TOC = "Interface/AddOns/DBM-Brawlers/DBM-Brawlers.toc"
 SHOT = "Screenshots/WoWScrnShot_101626_120000.jpg"

@@ -20,14 +20,14 @@ import pytest
 from _blp_build import blp_file
 from _cpu_clock import cpu_clock
 
-from wowlab_core import blp, compositor
-from wowlab_core.compositor import (
+from battlehoned import blp, compositor
+from battlehoned.compositor import (
     BlendModeError,
     CanvasError,
     LayerSizeError,
     SectionError,
 )
-from wowlab_core.renderplan import (
+from battlehoned.renderplan import (
     BodyModel,
     GeosetPlan,
     ItemTexturePiece,

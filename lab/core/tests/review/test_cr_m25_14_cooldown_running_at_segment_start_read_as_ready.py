@@ -6,7 +6,7 @@ At a training dummy the player pulls, stops, and pulls again: a segment
 ends after `DEFAULT_GAP_SECONDS` (10 s) without activity, so a 60 s
 cooldown used in the first pull is still running when the second pull
 begins. Here it is used at 10 s, the second segment starts at 40 s, and it
-is cast again at 70 s, the first moment the game allowed. wowlab says it
+is cast again at 70 s, the first moment the game allowed. battlehoned says it
 was first used 30 s into the segment and sat ready and unused for 30 s,
 and `compare` marks that against the first pull. `summarize` reads the
 whole log and sees the earlier cast (`_Casts.seen_elsewhere`), so the time
@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import re
 
-from wowlab_core import combatlog, practice
-from wowlab_core.cli import _cmd_log
+from battlehoned import combatlog, practice
+from battlehoned.cli import _cmd_log
 
 # The constructed log's shapes, as test_practice.py writes them.
 _ME = 'Player-1-0000000A,"Me-Realm-",0x511,0x80000000'

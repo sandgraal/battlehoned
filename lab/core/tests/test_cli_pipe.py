@@ -1,6 +1,6 @@
 """A closed pipe on stdout (M16-14, docs/LAB_PLAN.md §18.1 item 4).
 
-`wowlab tree | head -1` used to end with "wowlab: [Errno 32] Broken pipe"
+`battlehoned tree | head -1` used to end with "battlehoned: [Errno 32] Broken pipe"
 and exit 1, and a `snap restore --yes` whose reader went away stopped after
 its plan, before the write. The console script (`cli.app`) now handles it
 once, at the entry point: stdout is a `cli._PipeSafeStream` while the app
@@ -8,7 +8,7 @@ runs, SIGPIPE stays ignored where there is one (Windows has none), and the
 command goes on to the end and exits as it would have.
 
 The end-to-end tests run `cli.app()` in a child Python process, as the
-generated `wowlab` script does, with its stdout a real pipe. The reader
+generated `battlehoned` script does, with its stdout a real pipe. The reader
 reads one line and closes its end. So that the close lands after that first
 line and before the rest, whatever the scheduler does, the child's stdout is
 wrapped first in a shim that waits after the first line until the test says
@@ -34,7 +34,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -50,7 +50,7 @@ from pathlib import Path
 import platformdirs
 import psutil
 
-from wowlab_core import cli
+from battlehoned import cli
 
 userdata, go, broke = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 platformdirs.user_data_path = lambda *args, **kwargs: userdata
@@ -96,7 +96,7 @@ class FirstLineThenWait:
 
 if go != "-":
     sys.stdout = FirstLineThenWait(sys.stdout, go)
-sys.argv = ["wowlab", *sys.argv[4:]]
+sys.argv = ["battlehoned", *sys.argv[4:]]
 sys.exit(cli.app())
 """
 

@@ -1,9 +1,9 @@
-# wowlab advice packet (format 1)
+# battlehoned advice packet (format 1)
 
 Character: Sandgraal-Rizzen (realm folder 1)
 Game version: 1.60.1.70888
 
-This packet describes one World of Warcraft character as wowlab read it from the player's own game folder. Read it, then answer with one proposal in the grammar at the end. wowlab checks the proposal against this character's data, and the player sees the plan and confirms it before anything is written.
+This packet describes one World of Warcraft character as battlehoned read it from the player's own game folder. Read it, then answer with one proposal in the grammar at the end. battlehoned checks the proposal against this character's data, and the player sees the plan and confirms it before anything is written.
 
 ## Gear
 
@@ -346,7 +346,7 @@ Keys: 1 1, 2 1, 3 1, 4 1, A 1, BUTTON4 1, BUTTON5 1, D 1, E 1, F 1, Q 1, R 1, S 
 ## How to answer: a proposal
 
 Answer with one proposal: a small TOML document, and nothing else in it.
-wowlab checks every change against this character's own data before
+battlehoned checks every change against this character's own data before
 anything is planned, refuses the whole proposal with every reason when one
 change fails, and shows the player the plan before anything is written. A
 proposal is data: nothing in it is run.
@@ -367,7 +367,7 @@ op, each a TOML string; no other key is allowed, anywhere.
   op = "macro set"  scope, id, body: replace the body of one existing macro
   op = "macro add"  scope ("account" or "character"), name, body: a new macro
   op = "macro remove"  scope, id: delete one existing macro
-  op = "patch"  addon, file, version, sha256, diff: change one text file of one installed addon (never the wowlab addon)
+  op = "patch"  addon, file, version, sha256, diff: change one text file of one installed addon (never the battlehoned addon)
 
 Macros are addressed by scope and id, never by name. scope is "account" or
 "character"; id is the macro's id exactly as its VER line writes it, which
@@ -428,7 +428,7 @@ What the checker answers, by reason code:
   code: a line that runs code or a console command (see Code lines above)
   escape: a | in a new or changed line
   patch-path: the addon is not one plain folder name, or the file not one plain path to a text file in it, or the diff's --- and +++ lines name another file
-  patch-addon: the wowlab addon, or no installed addon of that name
+  patch-addon: the battlehoned addon, or no installed addon of that name
   patch-version: the version is not one the addon's TOC files give
   patch-hash: sha256 is not the file's current digest (the file changed since)
   patch-apply: a hunk's old lines are not the file's lines exactly where it says

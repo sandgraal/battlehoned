@@ -436,7 +436,7 @@
     ],
     "notes": [
       "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
-      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in wowlab's user config folder replaces any value it sets.",
+      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in battlehoned's user config folder replaces any value it sets.",
       "Item names are each link's bracketed text; nothing is fetched. The link fields past the item id (enchant, gems, suffix, specialization, bonus ids) are named as community documentation names them [verify]; \"upgrade\" (field 10 and the modifier pairs) is the older documentation's name for those fields, and the upgrade track itself is carried in bonus ids.",
       "Item levels and the averages are the client's figures as recorded, never derived from bonus ids. The averages are GetAverageItemLevel's returns, not the mean of the item levels listed, and how the client computes them is not known.",
       "overall: on Retail, the best items owned, bags included (community documentation, [verify] on Forever)."
@@ -481,7 +481,7 @@
     "icons_absent": null,
     "today": {
       "saved_ns": 1796090400000000000,
-      "rested_absent": "no file wowlab reads records rested XP",
+      "rested_absent": "no file battlehoned reads records rested XP",
       "bags": {
         "slots": 36,
         "free": 3,
@@ -783,7 +783,7 @@
     "dressing": {
       "url": "https://www.wowhead.com/forever/dressing-room#fV80s0x89c877JccA8cQz8z4V8cQz8z4M8cQz8mbg8cPg8zwZ87czwK4808MVy808Mco808zinu808zwn808mny87VMmH87c",
       "site": "Wowhead",
-      "note": "Opens Wowhead's forever dressing room in your browser when you click it; wowlab itself sends nothing. The address holds race 5, body type 0, class 9, level 30 (the record's), and the item ids of 12 equipped items, each with its bonus id when it has one. Left out, with no slot in the room: slot 2 Neck, slot 11 Finger 1, slot 12 Finger 2, slot 13 Trinket 1, slot 14 Trinket 2. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
+      "note": "Opens Wowhead's forever dressing room in your browser when you click it; battlehoned itself sends nothing. The address holds race 5, body type 0, class 9, level 30 (the record's), and the item ids of 12 equipped items, each with its bonus id when it has one. Left out, with no slot in the room: slot 2 Neck, slot 11 Finger 1, slot 12 Finger 2, slot 13 Trinket 1, slot 14 Trinket 2. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
     }
   }
 }

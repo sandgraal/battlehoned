@@ -31,8 +31,8 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 T0 = datetime(2026, 9, 28, 12, 0, 0, tzinfo=UTC)
 T1 = T0 + timedelta(minutes=1)
@@ -602,7 +602,7 @@ def test_constructed_set_label_refuses_a_linked_manifests_or_tmp(
 
 @pytest.fixture
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "redirected-userdata" / "wowlab"
+    redirected = tmp_path / "redirected-userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     return redirected
 
@@ -613,7 +613,7 @@ def test_constructed_verify_names_a_linked_objects_dir_instead_of_a_dot(
 ) -> None:
     from typer.testing import CliRunner
 
-    from wowlab_core import cli
+    from battlehoned import cli
 
     store = SnapshotStore(snapshot.default_store_path())
     assert user_data in store.path.parents, "the user data directory is redirected"
@@ -640,7 +640,7 @@ def test_constructed_gc_counts_only_the_bytes_it_removed(
     not both."""
     from typer.testing import CliRunner
 
-    from wowlab_core import cli
+    from battlehoned import cli
 
     store = SnapshotStore(snapshot.default_store_path())
     store.create(source, ["WTF"], now=T0)

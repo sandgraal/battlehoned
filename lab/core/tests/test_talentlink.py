@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import gamedata, labaddon, links, talentlink
+from battlehoned import gamedata, labaddon, links, talentlink
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -198,7 +198,7 @@ def test_groups_that_do_not_split_a_tree_leave_it_unsplit_constructed() -> None:
     # A node no group holds leaves it unsplit too.
     partial = talentlink.layout_of(nodes, groups[:1], overlapping[:2])
     assert 7 in partial.unsplit
-    with pytest.raises(ValueError, match="trees wowlab can read"):
+    with pytest.raises(ValueError, match="trees battlehoned can read"):
         talentlink.code_of({1: 1}, made, build=BUILD)
 
 
@@ -328,7 +328,7 @@ def test_a_client_with_no_room_asks_for_no_download_constructed(cache: Path) -> 
         labaddon.read_char(RECORD), version="11.0.2.56000", cache_dir=cache
     )
     assert isinstance(made.link, links.NoLink)
-    assert "no pages wowlab knows for this game version" in made.link.why
+    assert "no pages battlehoned knows for this game version" in made.link.why
     assert made.download == []
 
 

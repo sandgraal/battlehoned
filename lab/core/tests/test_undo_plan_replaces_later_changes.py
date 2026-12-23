@@ -4,7 +4,7 @@ When a file no longer holds what the change being undone wrote, the plan says
 who probably changed it since, in words that fit the record's state (a change
 that failed and was put back has no edits of its own left; one that did not
 finish may not have written the file), and, whatever the state, that the undo
-replaces those changes, keeps a copy of them first, and that running `wowlab
+replaces those changes, keeps a copy of them first, and that running `battlehoned
 undo` again next, before playing, brings them back. Each test then holds the
 plan to its word: the undo puts the file back as it was before the change,
 and a second undo puts the later changes back.
@@ -40,38 +40,36 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install
+from battlehoned import cli, guard, install
 
 CONFIG = "WTF/Config.wtf"
 USE_TARGET_FPS = (b'SET useTargetFPS "0"', b'SET useTargetFPS "1"')
 LATER = b'SET constructedLater "1"\r\n'
 
-CONSEQUENCE = (
-    "keeps a copy first, and running wowlab undo again next, before you play, brings them back)"
-)
+CONSEQUENCE = "keeps a copy first, and running battlehoned undo again next, before you play, brings them back)"
 CHANGED_SINCE = (
     "      (changed since that transaction, probably by the game at logout or /reload: the "
     "lines below compare what is on disk now with what undo puts back, and include those "
-    "later changes; undo replaces those changes, but keeps a copy first, and running wowlab "
+    "later changes; undo replaces those changes, but keeps a copy first, and running battlehoned "
     "undo again next, before you play, brings them back)"
 )
 CHANGED_UNFINISHED = (
     "      (changed by another program, such as the game at logout or /reload, while that "
     "change ran or since; that change stopped before it finished and may not have written "
     "this file: the lines below compare what is on disk now with what undo puts back; undo "
-    "replaces those changes, but keeps a copy first, and running wowlab undo again next, "
+    "replaces those changes, but keeps a copy first, and running battlehoned undo again next, "
     "before you play, brings them back)"
 )
 CHANGED_AFTER_ROLLBACK = (
     "      (changed since that transaction, probably by the game at logout or /reload; that "
     "change's own edits were already put back when it failed, so every line below is a "
-    "later change, and undo only replaces them; it keeps a copy first, and running wowlab "
+    "later change, and undo only replaces them; it keeps a copy first, and running battlehoned "
     "undo again next, before you play, brings them back)"
 )
 CHANGED_DURING = (
     "      (changed by another program, such as the game at logout or /reload, while that "
     "change ran, or since: the lines below compare what is on disk now with what undo puts "
-    "back; undo replaces that program's changes, but keeps a copy first, and running wowlab "
+    "back; undo replaces that program's changes, but keeps a copy first, and running battlehoned "
     "undo again next, before you play, brings them back)"
 )
 LINE = {
@@ -126,7 +124,7 @@ def _rollback_incomplete(root: Path, flavor: Path) -> guard.HistoryRecord:
     original = (flavor / CONFIG).read_bytes()
     with pytest.raises(_StopError):  # noqa: SIM117 - the exit is what rolls back
         with guard.transaction(_flavor(root), label="constructed: fails") as tx:
-            tx.write(CONFIG, b'SET constructed "by wowlab"\n')
+            tx.write(CONFIG, b'SET constructed "by battlehoned"\n')
             # Another program, mid-change.
             (flavor / CONFIG).write_bytes(_changed(original) + LATER)
             raise _StopError
@@ -148,9 +146,9 @@ def test_every_state_is_pinned() -> None:
 
 
 CHANGED_UNKNOWN_STATE = (
-    "      (changed while that transaction ran or since; this version of wowlab cannot tell "
+    "      (changed while that transaction ran or since; this version of battlehoned cannot tell "
     "what changed it: the lines below compare what is on disk now with what undo puts back; undo "
-    "replaces those changes, but keeps a copy first, and running wowlab undo again next, "
+    "replaces those changes, but keeps a copy first, and running battlehoned undo again next, "
     "before you play, brings them back)"
 )
 

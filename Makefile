@@ -1,4 +1,4 @@
-# wowlab — developer and agent entry points. Every target is safe to run in a
+# battlehoned — developer and agent entry points. Every target is safe to run in a
 # git worktree; nothing here touches another checkout or a game install.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -35,7 +35,7 @@ selene: ## Fetch the pinned selene binary into .tools/ (checksum-verified)
 
 lint-lua: ## Static Lua lint of lab/addon with pinned selene and its API list check (offline; never runs Lua)
 	@[ -x "$(SELENE)" ] || { echo "selene not found at $(SELENE); run 'make selene' first"; exit 1; }
-	cd lab/addon && "$(SELENE)" WowLab
+	cd lab/addon && "$(SELENE)" Battlehoned
 	$(UV) run --frozen python scripts/forever_api.py check
 
 format: ## Apply ruff fixes and formatting

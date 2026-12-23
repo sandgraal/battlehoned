@@ -45,7 +45,7 @@ function OneDeath({ d }: { d: DeathView }) {
             {d.notUsed === null
               ? d.notUsedWhy === "too-many"
                 ? "not known: this fight had more spells than the report keeps"
-                : "not known: sync your spells (wowlab char spells) to see them"
+                : "not known: sync your spells (battlehoned char spells) to see them"
               : d.notUsed.length
                 ? d.notUsed.join(", ")
                 : "none: you cast or tried every spell on your bars"}

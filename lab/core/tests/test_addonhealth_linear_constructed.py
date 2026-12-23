@@ -3,7 +3,7 @@
 CONSTRUCTED INPUT (hostile; ADR-0012 allows constructed input for hostile
 and boundary tests). An addon's Lua is a stranger's text: each shape below
 made a step of the first version quadratic, so one crafted 8 MiB file would
-have stalled `wowlab addons scan` for days. Each is about 1 MiB here and is
+have stalled `battlehoned addons scan` for days. Each is about 1 MiB here and is
 held to a bound a quadratic step would miss by hours; ordinary code of the
 same size takes about half a second.
 
@@ -22,7 +22,7 @@ from collections.abc import Callable
 
 import pytest
 
-from wowlab_core import addonhealth, luatokens
+from battlehoned import addonhealth, luatokens
 
 MIB = 1024 * 1024
 BOUND_S = 10.0  # process CPU seconds for about 1 MiB

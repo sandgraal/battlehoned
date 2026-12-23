@@ -17,7 +17,7 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core.gamedata import GameData
+from battlehoned.gamedata import GameData
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 TABLE = "ChrClasses"

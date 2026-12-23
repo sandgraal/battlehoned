@@ -5,10 +5,10 @@ import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { setupLine } from "@/lib/setupline";
-import { isSetupLine, setupCommand, UV_POSIX, UV_WINDOWS, WOWLAB_REQUIREMENT } from "@/lib/setupcommand";
+import { isSetupLine, setupCommand, UV_POSIX, UV_WINDOWS, BATTLEHONED_REQUIREMENT } from "@/lib/setupcommand";
 
 // The one line a player pastes (M30-03). The POSIX form is run for real in
-// bash, zsh and dash against stand-in `uv`, `curl` and `wowlab` programs, so
+// bash, zsh and dash against stand-in `uv`, `curl` and `battlehoned` programs, so
 // what each program receives is what the shell made of the line. PowerShell is
 // not available here: its form is checked by rules (below), and what only a
 // real Windows PC can prove is said in the PR.
@@ -29,8 +29,8 @@ describe("setupCommand", () => {
       const text = setupCommand(shell, LINE) ?? "";
       expect(text).not.toMatch(/[\r\n]/);
       expect(text.split(LINE)).toHaveLength(2);
-      expect(text).toContain(`wowlab setup '${LINE}'`);
-      expect(text).toContain(`uv tool install --python 3.12 --upgrade '${WOWLAB_REQUIREMENT}'`);
+      expect(text).toContain(`battlehoned setup '${LINE}'`);
+      expect(text).toContain(`uv tool install --python 3.12 --upgrade '${BATTLEHONED_REQUIREMENT}'`);
       expect(text).not.toContain("wli_");
     }
   });
@@ -66,14 +66,14 @@ describe("setupCommand", () => {
     expect(setupCommand("posix", "wls1.EXAMPLE")).toBe(
       "command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh; " +
         'export PATH="$HOME/.local/bin:$PATH"; ' +
-        "uv tool install --python 3.12 --upgrade 'wowlab[tray]>=0.8.0' && wowlab setup 'wls1.EXAMPLE'",
+        "uv tool install --python 3.12 --upgrade 'battlehoned[tray]>=0.8.0' && battlehoned setup 'wls1.EXAMPLE'",
     );
     expect(setupCommand("powershell", "wls1.EXAMPLE")).toBe(
       "if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { " +
         'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex" }; ' +
         '$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"; ' +
-        "uv tool install --python 3.12 --upgrade 'wowlab[tray]>=0.8.0'; " +
-        "if ($?) { wowlab setup 'wls1.EXAMPLE' }",
+        "uv tool install --python 3.12 --upgrade 'battlehoned[tray]>=0.8.0'; " +
+        "if ($?) { battlehoned setup 'wls1.EXAMPLE' }",
     );
   });
 });
@@ -84,7 +84,7 @@ describe("the PowerShell form, by rule (pwsh is not run here)", () => {
   it("holds the setup line only inside single quotes, where PowerShell expands nothing", () => {
     // Everything between single quotes, then what is left outside them.
     const inside = [...text.matchAll(/'([^']*)'/g)].map((m) => m[1]);
-    expect(inside).toEqual([WOWLAB_REQUIREMENT, LINE]);
+    expect(inside).toEqual([BATTLEHONED_REQUIREMENT, LINE]);
     const outside = text.replace(/'[^']*'/g, "''");
     expect(outside).not.toContain(LINE);
     expect(text.split("'").length % 2).toBe(1);
@@ -105,8 +105,8 @@ describe("the PowerShell form, by rule (pwsh is not run here)", () => {
     ]);
   });
 
-  it("goes on to wowlab only when uv's install succeeded, and takes care of the PATH of this window", () => {
-    expect(text).toContain("if ($?) { wowlab setup");
+  it("goes on to battlehoned only when uv's install succeeded, and takes care of the PATH of this window", () => {
+    expect(text).toContain("if ($?) { battlehoned setup");
     expect(text.indexOf('$env:Path = "$env:USERPROFILE\\.local\\bin;$env:Path"')).toBeLessThan(
       text.indexOf("uv tool install"),
     );
@@ -158,7 +158,7 @@ const SHELLS: [string, string[]][] = [
 const recorder = (out: string, name: string, exit = 0) =>
   `#!/bin/sh\nprintf '%s\\n' "$@" > '${out}/${name}.args'\nexit ${exit}\n`;
 
-/** A fresh home and a folder of stand-ins; `withUv` has `uv` and `wowlab` already on the PATH. */
+/** A fresh home and a folder of stand-ins; `withUv` has `uv` and `battlehoned` already on the PATH. */
 function sandbox(withUv: boolean, uvExit = 0) {
   const dir = mkdtempSync(join(scratch, "box-"));
   const home = join(dir, "home");
@@ -171,15 +171,15 @@ function sandbox(withUv: boolean, uvExit = 0) {
   };
   if (withUv) {
     put(stubs, "uv", recorder(out, "uv", uvExit));
-    put(stubs, "wowlab", recorder(out, "wowlab"));
+    put(stubs, "battlehoned", recorder(out, "battlehoned"));
     put(stubs, "curl", `#!/bin/sh\ntouch '${out}/curl-called'\n`);
   } else {
     // No uv: the installer (a script `curl` prints) puts uv in ~/.local/bin,
-    // as the real one does, and `uv tool install` then puts wowlab beside it.
+    // as the real one does, and `uv tool install` then puts battlehoned beside it.
     const uv =
       `#!/bin/sh\nprintf '%s\\n' "$@" > '${out}/uv.args'\n` +
-      `printf '#!/bin/sh\\nprintf "%%s\\\\n" "$@" > "${out}/wowlab.args"\\n' > "$HOME/.local/bin/wowlab"\n` +
-      `chmod +x "$HOME/.local/bin/wowlab"\n`;
+      `printf '#!/bin/sh\\nprintf "%%s\\\\n" "$@" > "${out}/battlehoned.args"\\n' > "$HOME/.local/bin/battlehoned"\n` +
+      `chmod +x "$HOME/.local/bin/battlehoned"\n`;
     const installer = `mkdir -p "$HOME/.local/bin"\ncat > "$HOME/.local/bin/uv" <<'UV'\n${uv}UV\nchmod +x "$HOME/.local/bin/uv"\n`;
     put(stubs, "curl", `#!/bin/sh\ntouch '${out}/curl-called'\ncat <<'EOS'\n${installer}EOS\n`);
   }
@@ -222,28 +222,28 @@ describe("the POSIX form in real shells", () => {
       const result = box.run(shell, flags, command);
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
-      expect(box.args("wowlab")).toEqual(["setup", LINE]);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", BATTLEHONED_REQUIREMENT]);
+      expect(box.args("battlehoned")).toEqual(["setup", LINE]);
       expect(box.called("curl-called")).toBe(false);
     });
 
-    it_(`${name}: with no uv, installs it and finds wowlab in this same window`, () => {
+    it_(`${name}: with no uv, installs it and finds battlehoned in this same window`, () => {
       const box = sandbox(false);
       const result = box.run(shell, flags, command);
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
       expect(box.called("curl-called")).toBe(true);
-      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
-      expect(box.args("wowlab")).toEqual(["setup", LINE]);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", BATTLEHONED_REQUIREMENT]);
+      expect(box.args("battlehoned")).toEqual(["setup", LINE]);
     });
   }
 
-  it("does not run `wowlab setup` when the install failed", () => {
+  it("does not run `battlehoned setup` when the install failed", () => {
     const box = sandbox(true);
     const failing = command.replace("uv tool install", "false tool install");
     const result = box.run("bash", [], failing);
     expect(result.status).not.toBe(0);
-    expect(box.args("wowlab")).toBeNull();
+    expect(box.args("battlehoned")).toBeNull();
   });
 });
 
@@ -260,16 +260,16 @@ describe("the PowerShell form in a real pwsh", () => {
       const result = box.runPwsh(pwsh ?? "", command);
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", WOWLAB_REQUIREMENT]);
-      expect(box.args("wowlab")).toEqual(["setup", LINE]);
+      expect(box.args("uv")).toEqual(["tool", "install", "--python", "3.12", "--upgrade", BATTLEHONED_REQUIREMENT]);
+      expect(box.args("battlehoned")).toEqual(["setup", LINE]);
       expect(box.called("curl-called")).toBe(false);
     },
   );
 
-  it.skipIf(pwsh === null)("does not run `wowlab setup` when the install failed", () => {
+  it.skipIf(pwsh === null)("does not run `battlehoned setup` when the install failed", () => {
     const box = sandbox(true, 1);
     box.runPwsh(pwsh ?? "", command);
     expect(box.args("uv")).not.toBeNull();
-    expect(box.args("wowlab")).toBeNull();
+    expect(box.args("battlehoned")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-# Probe from review of m11/04-labaddon-reader; reproduces `wowlab char show --json` emitting a report its own model refuses when an unknown key holds a table with a negative number key
+# Probe from review of m11/04-labaddon-reader; reproduces `battlehoned char show --json` emitting a report its own model refuses when an unknown key holds a table with a negative number key
 """M11-04 acceptance: "`--json` validates". An unknown key is kept when its
 value holds numbers, booleans and tables of them (§13.1 amendment of
 2026-09-29), and `_check_unknown` accepts any integer key inside such a
@@ -23,7 +23,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -36,7 +36,7 @@ runner = CliRunner()
 @pytest.fixture
 def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     root = tmp_path / "World of Warcraft"
     root.mkdir()

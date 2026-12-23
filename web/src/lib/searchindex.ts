@@ -1,7 +1,7 @@
 /**
  * What the player's own synced data holds, as one list the search page filters
  * in the browser (M28-08): their characters and what they wear, addons,
- * backups and saved profiles, plus the site's pages and wowlab's commands.
+ * backups and saved profiles, plus the site's pages and battlehoned's commands.
  * Read under the player's own session; signed out, only pages and commands.
  */
 
@@ -123,7 +123,7 @@ function pageEntries(roster: ShellCharacter[]): SearchEntry[] {
 function commandEntries(): SearchEntry[] {
   return cli.commands.map((c) => ({
     group: "Commands" as const,
-    title: `wowlab ${c.command}`,
+    title: `battlehoned ${c.command}`,
     sub: c.help[0]?.split(". ")[0] ?? "",
     href: `/commands/${c.command.split(" ").map(encodeURIComponent).join("/")}`,
   }));

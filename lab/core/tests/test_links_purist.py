@@ -23,7 +23,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gear, install, labaddon, links
+from battlehoned import cli, gear, install, labaddon, links
 
 FOREVER = "1.60.1.70888"  # the macos-70888 fixture's client
 SITES = links.load_link_sites()
@@ -118,7 +118,7 @@ def test_the_report_carries_the_example(tmp_path: Path, monkeypatch: pytest.Monk
     root.mkdir()
     shutil.copy2(FIXTURES / "macos-70888" / ".build.info", root / ".build.info")
     shutil.copytree(FIXTURES / "macos-70888" / "forever", root / "_forever_")
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     monkeypatch.setenv(install.ENV_ROOT, str(root))
@@ -345,7 +345,7 @@ def test_build_never_raises_with_an_unusable_file(monkeypatch: pytest.MonkeyPatc
 def _shipped() -> str:
     from importlib import resources
 
-    return resources.files("wowlab_core").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
+    return resources.files("battlehoned").joinpath(links.SITES_FILE).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(

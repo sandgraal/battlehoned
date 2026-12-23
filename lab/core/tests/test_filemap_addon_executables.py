@@ -27,7 +27,7 @@ import pytest
 from _user_dirs import no_wowup_list
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, guard, install
+from battlehoned import cli, filemap, guard, install
 
 ROW = "addon-executable"
 ADDON = "Interface/AddOns/DBM-Brawlers"  # an addon folder in the capture
@@ -209,7 +209,7 @@ runner = CliRunner()
 def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
     no_wowup_list(monkeypatch, tmp_path / "wowup")
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     root = tmp_path / "World of Warcraft"
     root.mkdir()
@@ -242,10 +242,10 @@ def test_explain_says_no_for_an_executable_in_an_addon(flavor: Path, name: str) 
     assert report.result.entry.id == ROW
     assert report.verdict.level == "no"
     assert report.verdict.restorable is False
-    assert report.verdict.words == "no; wowlab never writes it"
+    assert report.verdict.words == "no; battlehoned never writes it"
     text = runner.invoke(cli.app, ["explain", rel])
     assert text.exit_code == 0, text.stdout
-    assert "  edit:         no; wowlab never writes it\n" in text.stdout
+    assert "  edit:         no; battlehoned never writes it\n" in text.stdout
     assert "write gate" not in text.stdout.split("  edit:")[1].splitlines()[0]
 
 

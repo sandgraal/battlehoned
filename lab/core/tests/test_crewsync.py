@@ -25,7 +25,7 @@ from _crew_build import ACCOUNT, FLAVOR, KEY_A, KEY_B, KEY_C, KEY_D, NOTE, book,
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import cli, crewdb, crewsync, redact, sync, syncpacket, syncplan
+from battlehoned import cli, crewdb, crewsync, redact, sync, syncpacket, syncplan
 
 REF = syncpacket.CharacterRef(region="us", realm="Constructedrealm", name="Constructeda")
 

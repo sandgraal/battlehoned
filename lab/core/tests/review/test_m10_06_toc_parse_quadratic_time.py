@@ -37,7 +37,7 @@ if str(PARSER) not in sys.path:
 
 from _cpu_clock import cpu_clock  # noqa: E402
 
-from wowlab_core.toc import MAX_TOC_BYTES, parse_toc  # noqa: E402
+from battlehoned.toc import MAX_TOC_BYTES, parse_toc  # noqa: E402
 
 LIMIT_SECONDS = 1.0
 CLOCK, CLOCK_NAME = cpu_clock()

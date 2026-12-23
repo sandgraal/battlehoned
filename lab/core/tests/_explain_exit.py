@@ -1,4 +1,4 @@
-"""The exit code `wowlab explain` is expected to end with (M16-18).
+"""The exit code `battlehoned explain` is expected to end with (M16-18).
 
 `explain` exits 1 when the path matches nothing: it is outside the install,
 or nothing is on disk under any reading of it, no file-map row matches it,

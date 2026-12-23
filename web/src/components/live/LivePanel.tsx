@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -122,7 +122,7 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
 
 const NO_CASTS: Record<Exclude<CastsView["kind"], "ok">, string> = {
   "not-synced": "What you cast has not synced yet.",
-  unreadable: "The synced list of casts could not be read. Update wowlab on your computer and sync again.",
+  unreadable: "The synced list of casts could not be read. Update battlehoned on your computer and sync again.",
   "other-log": "The synced casts are from another combat log or character than this match.",
   "no-times": "The synced casts cannot be matched to this match's times.",
   none: "The synced list holds no casts of yours in this match's time.",
@@ -242,7 +242,7 @@ function Recap({ recap, character }: { recap: RecapView; character: string | nul
   return (
     <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
       {recap.kind !== "ok" ? (
-        <EmptyReport words={[...WOWLAB, "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
+        <EmptyReport words={[...BATTLEHONED, "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (
         <LogMatch match={recap.match} character={character} />
       ) : (

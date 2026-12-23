@@ -1,5 +1,5 @@
 # Probe from review of m27/27-crew-sync; reproduces crewsync.build raising a
-# ValidationError (and so `wowlab sync` failing) on a crew database that
+# ValidationError (and so `battlehoned sync` failing) on a crew database that
 # crewdb accepts: crewdb keeps keys and texts up to 256 bytes, crewsync caps them
 # at 160 characters.
 """CONSTRUCTED INPUT (AGENTS.md L8, the crew-book exception): invented books
@@ -21,7 +21,7 @@ from _crew_build import ACCOUNT, FLAVOR, KEY_A, book, player
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_crewdb import make  # noqa: F401 - the fixture
 
-from wowlab_core import crewdb, crewsync
+from battlehoned import crewdb, crewsync
 
 LONG_GUILD = "G" * 200  # 200 bytes: within crewdb.TEXT_MAX_BYTES (256)
 LONG_KEY = "K" * 180 + "-Fakerealm"  # 190 bytes: within crewdb.KEY_MAX_BYTES (256)

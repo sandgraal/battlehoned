@@ -34,7 +34,7 @@ def _model() -> ModuleType:
 
 
 def test_the_lua_check_returns_on_an_unknown_place() -> None:
-    source = (ADDON_TESTS.parents[1] / "lab" / "addon" / "WowLab" / "CombatLog.lua").read_text(
+    source = (ADDON_TESTS.parents[1] / "lab" / "addon" / "Battlehoned" / "CombatLog.lua").read_text(
         encoding="utf-8"
     )
     body = source[source.index("local function check(") :]

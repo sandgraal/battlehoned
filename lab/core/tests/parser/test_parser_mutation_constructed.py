@@ -31,7 +31,7 @@ all three and the mutation trace, so
     from test_parser_mutation_constructed import mutant
     data, trace = mutant("<fixture path>", <seed>, <iteration>, "lua")
 
-rebuilds the exact bytes. `WOWLAB_MUTATION_ROUNDS=<n>` multiplies the
+rebuilds the exact bytes. `BATTLEHONED_MUTATION_ROUNDS=<n>` multiplies the
 iteration count for a deeper local run; `make test` and `make test-parser`
 run with the default: about eight seconds of CPU in one process, spread
 across the xdist workers by `make test`.
@@ -46,8 +46,8 @@ from collections.abc import Callable
 import pytest
 from _luadata_oracle import FIXTURES, indexed
 
-from wowlab_core import luadata
-from wowlab_core.wtfconfig import (
+from battlehoned import luadata
+from battlehoned.wtfconfig import (
     BindingsDocument,
     ConfigDocument,
     MacrosDocument,
@@ -63,7 +63,7 @@ pytestmark = pytest.mark.parser
 SEEDS = (20261109, 1639, 0x5EED)
 # Mutants per (fixture, seed). The corpus is ~25 small files (the largest is
 # 44 KB), so the whole module stays near a second of parse time.
-ROUNDS = max(1, int(os.environ.get("WOWLAB_MUTATION_ROUNDS", "1")))
+ROUNDS = max(1, int(os.environ.get("BATTLEHONED_MUTATION_ROUNDS", "1")))
 ITERATIONS = 40 * ROUNDS
 # Mutants per fixture when a parser is fed the other family's files.
 CROSS_ITERATIONS = 10 * ROUNDS

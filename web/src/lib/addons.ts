@@ -7,7 +7,7 @@
  * run on the player's own computer.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import { sourceLinks, type SourceLink } from "./addonlinks";
 import { addonsPlan, type Plan } from "./plans";
 import type {
@@ -129,8 +129,11 @@ export function plainTitle(text: string): string {
 
 /**
  * Names are matched with ASCII letters folded and nothing else touched:
- * wowlab's own rule (`wtfconfig.fold_name`).
+ * battlehoned's own rule (`wtfconfig.fold_name`).
  */
+/** The lab-addon's folder now and before the rename, as `fold` writes them. */
+const LAB_ADDON: ReadonlySet<string> = new Set(["battlehoned", "wowlab"]);
+
 export function fold(name: string): string {
   return name.replace(/[A-Z]/g, (ch) => ch.toLowerCase());
 }
@@ -138,14 +141,14 @@ export function fold(name: string): string {
 // ─── local commands ─────────────────────────────────────────────────────────
 
 /** How the page starts every local command (the repository's own form). */
-export const LOCAL_COMMAND = WOWLAB.join(" ");
+export const LOCAL_COMMAND = BATTLEHONED.join(" ");
 
 /** One word for a POSIX shell: the shared rule (`shellquote.posixWord`). */
 export const shellWord = posixWord;
 
 export interface LocalCommand {
   /**
-   * The command line for a POSIX shell: `wowlab <words…>`, each word
+   * The command line for a POSIX shell: `battlehoned <words…>`, each word
    * quoted for it. When `refused` is set it is for reading only, with every
    * unsafe character written ⟨U+XXXX⟩.
    */
@@ -267,7 +270,7 @@ export function checkChips(addon: CheckedAddon, clientInterface: number | null):
       title: "It has no TOC file named after its folder, so the game does not load it",
     });
   } else if (tocs.some((t) => t.interface_status === "unread")) {
-    chips.push({ kind: "unchecked", text: "Can't be checked", title: "wowlab could not read its TOC file" });
+    chips.push({ kind: "unchecked", text: "Can't be checked", title: "battlehoned could not read its TOC file" });
   }
   const needs = [...texts(addon.missing_dependencies), ...texts(addon.unloadable_dependencies)];
   if (needs.length) {
@@ -293,8 +296,8 @@ export function checkChips(addon: CheckedAddon, clientInterface: number | null):
       text: "Can't be checked",
       title:
         clientInterface === null
-          ? "wowlab cannot work out this game's interface version"
-          : "Its TOC file gives no interface wowlab could compare",
+          ? "battlehoned cannot work out this game's interface version"
+          : "Its TOC file gives no interface battlehoned could compare",
     });
   }
   if (!chips.length) {
@@ -325,7 +328,7 @@ export const FLAG_WORDS: Record<string, string> = {
 const FLAG_USUAL = new Set(["long_line", "encoded_blob"]);
 const FLAG_USUAL_WORDS = " (usual in a data or database addon)";
 const SCAN_PARTIAL =
-  "Part of the folder was not read: a link, which is never followed, a folder wowlab could not open, or more than it reads in one folder.";
+  "Part of the folder was not read: a link, which is never followed, a folder battlehoned could not open, or more than it reads in one folder.";
 
 export function flagWord(kind: string): string {
   return Object.prototype.hasOwnProperty.call(FLAG_WORDS, kind) ? (FLAG_WORDS[kind] ?? kind) : visible(kind);
@@ -419,8 +422,8 @@ export const UPDATE_STATES: Record<string, string> = {
   not_found: "GitHub has no public repository by that name",
   rate_limited: "GitHub refused for now (its limit on requests); try again later",
   key_refused: "GitHub refused the kept token",
-  refused: "wowlab refused GitHub's answer",
-  unavailable: "wowlab could not ask GitHub",
+  refused: "battlehoned refused GitHub's answer",
+  unavailable: "battlehoned could not ask GitHub",
   not_asked: "GitHub was not asked",
   no_source: "No GitHub repository is known for it",
   ambiguous: "Its TOC files name more than one GitHub repository",
@@ -429,7 +432,7 @@ export const UPDATE_STATES: Record<string, string> = {
 export function updateWords(state: string): string {
   return Object.prototype.hasOwnProperty.call(UPDATE_STATES, state)
     ? (UPDATE_STATES[state] ?? state)
-    : `wowlab said: ${visible(state)}`;
+    : `battlehoned said: ${visible(state)}`;
 }
 
 /** A GitHub page address the page may link to: https://github.com/ only. */
@@ -479,12 +482,12 @@ export function updateView(check: UpdateCheck, flavor: string): UpdateView {
     actions.push({
       label: `Update ${folders.join(", ")} to ${releaseName(latest)}`,
       ...localCommand("addons", "update", opt("flavor", flavor), "--", ...rawFolders),
-      note: "Shows the plan first, then asks. The game must be closed; a snapshot is taken first and wowlab undo puts the old files back. Saved settings are never touched.",
+      note: "Shows the plan first, then asks. The game must be closed; a snapshot is taken first and battlehoned undo puts the old files back. Saved settings are never touched.",
     });
     actions.push({
       label: `Pin ${first} at its version instead`,
       ...localCommand("addons", "pin", opt("flavor", flavor), "--", rawFirst),
-      note: "Update all then leaves it alone. Pins are kept in wowlab's data folder; nothing in the game folder changes.",
+      note: "Update all then leaves it alone. Pins are kept in battlehoned's data folder; nothing in the game folder changes.",
     });
   }
   return {
@@ -615,7 +618,7 @@ function characterActions(addon: CheckedAddon, ctx: Context): CommandAction[] {
       {
         label: `${on ? "Turn off" : "Turn on"} for ${visible(who)}`,
         ...localCommand("addons", on ? "disable" : "enable", ...options, "--", name),
-        note: "Changes that character's AddOns.txt, as the character screen's AddOns list does. The game must be closed; wowlab undo puts the old file back.",
+        note: "Changes that character's AddOns.txt, as the character screen's AddOns list does. The game must be closed; battlehoned undo puts the old file back.",
         // A plan names no account: with several, the command (which does) is the way.
         plan: ctx.severalAccounts ? null : addonsPlan(who, name, on ? "disabled" : "enabled"),
       },
@@ -658,12 +661,12 @@ function rowActions(addon: CheckedAddon, lab: boolean, update: UpdateView | null
   actions.push({
     label: "Save a copy",
     ...localCommand("profile", "save", ...[path, ...runnable].map((p) => opt("subtree", p)), opt("flavor", ctx.flavor), "--", `${stem}${ctx.stamp}`),
-    note: `Keeps a copy in wowlab's own store; it reads the game folder only. ${saved} The name ends in this page's time (UTC).`,
+    note: `Keeps a copy in battlehoned's own store; it reads the game folder only. ${saved} The name ends in this page's time (UTC).`,
   });
   actions.push({
     label: "Restore a copy you kept",
     ...localCommand("profile", "list"),
-    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, the game must be closed, a snapshot is taken first and wowlab undo reverses it.`,
+    note: `Lists the copies you kept; this addon's are named ${stem}<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, the game must be closed, a snapshot is taken first and battlehoned undo reverses it.`,
   });
   return actions;
 }
@@ -697,9 +700,9 @@ const REINSTALL =
   "If the addon is installed again it reads this file again, so deleting it loses those settings.";
 const UNREAD_LOSS =
   "If the game cannot load such a file either, whatever saved it (an addon, or the game's own interface) finds no saved settings, and most addons then start from their defaults; the game saves what it then holds over the file at the next logout or /reload (not yet confirmed).";
-const UNREAD_COPY = "wowlab snap create keeps a copy of each listed file, and of its .lua.bak, as it is now.";
+const UNREAD_COPY = "battlehoned snap create keeps a copy of each listed file, and of its .lua.bak, as it is now.";
 const UNREAD_TOO_LARGE =
-  "wowlab did not check a file past its limits; that says nothing about whether the game loads it.";
+  "battlehoned did not check a file past its limits; that says nothing about whether the game loads it.";
 const UNREAD_BACKUP =
   "This is the game's backup copy, which it does not load; it is replaced at a later save (not yet confirmed).";
 
@@ -745,12 +748,12 @@ function uncheckedText(addon: CheckedAddon, clientInterface: number | null): str
   const unread = tocs.find((t) => t.interface_status === "unread");
   if (unread) {
     const why = str(unread.error) ? `: ${visible(String(unread.error))}` : "";
-    return `has a TOC file wowlab could not read${why}.`;
+    return `has a TOC file battlehoned could not read${why}.`;
   }
   const bare = tocs.find((t) => t.interface_status === "none");
   if (bare) {
     return bare.partial === true
-      ? "has no Interface line in the part of its TOC file wowlab read."
+      ? "has no Interface line in the part of its TOC file battlehoned read."
       : "has no Interface line in its TOC file.";
   }
   if (clientInterface === null) return null;
@@ -775,7 +778,7 @@ export function issuesView(r: FlavorReports): IssuesView {
   if (addons === null) {
     view.errors.push("No addons check was synced for this game folder.");
   } else if (clientInterface === null) {
-    view.notes.push("wowlab cannot tell which addons are out of date: it cannot work out this game's interface version.");
+    view.notes.push("battlehoned cannot tell which addons are out of date: it cannot work out this game's interface version.");
   }
   const list = addons ?? [];
   const late = list.filter(isLate);
@@ -796,7 +799,7 @@ export function issuesView(r: FlavorReports): IssuesView {
         {
           label: "Load out of date addons",
           ...localCommand("cvar", "set", opt("flavor", flavor), "--", "checkAddonVersion", "0"),
-          note: "Ticks the game's \"Load out of date AddOns\" box in WTF/Config.wtf. The game must be closed; wowlab undo puts the old file back.",
+          note: "Ticks the game's \"Load out of date AddOns\" box in WTF/Config.wtf. The game must be closed; battlehoned undo puts the old file back.",
         },
       ],
     });
@@ -833,7 +836,7 @@ export function issuesView(r: FlavorReports): IssuesView {
     view.groups.push({
       id: "unchecked",
       heading: "Could not be checked",
-      meaning: "wowlab could not compare these with this game's interface, so it cannot say whether the game loads them.",
+      meaning: "battlehoned could not compare these with this game's interface, so it cannot say whether the game loads them.",
       items: uncheckedItems,
       fixes: [],
     });
@@ -860,16 +863,16 @@ export function issuesView(r: FlavorReports): IssuesView {
       const loss = unread.some((f) => f.backup !== true && (f.kind === "refused" || f.kind === "not_opened"));
       view.groups.push({
         id: "unread",
-        heading: "Saved data wowlab could not read",
+        heading: "Saved data battlehoned could not read",
         meaning:
-          "wowlab reads saved data as data and never runs it, and it is stricter than the game in places, so a file listed here may still load in the game.",
+          "battlehoned reads saved data as data and never runs it, and it is stricter than the game in places, so a file listed here may still load in the game.",
         items: unread.map((f) => ({
           name: visible(String(f.path)),
           text: `${visible(String(f.reason))}.${f.backup === true ? ` ${UNREAD_BACKUP}` : ""}`,
         })),
         after: loss ? `${UNREAD_LOSS} ${UNREAD_COPY}` : unread.some((f) => f.kind === "too_large") ? UNREAD_TOO_LARGE : undefined,
         fixes: loss
-          ? [{ label: "Keep a copy of them first", ...localCommand("snap", "create", opt("flavor", flavor)), note: "Reads the game folder only; the copy goes to wowlab's own store." }]
+          ? [{ label: "Keep a copy of them first", ...localCommand("snap", "create", opt("flavor", flavor)), note: "Reads the game folder only; the copy goes to battlehoned's own store." }]
           : [],
       });
     }
@@ -906,7 +909,7 @@ export function issuesView(r: FlavorReports): IssuesView {
             item.fix = {
               label: `Remove ${visible(name)}'s saved data`,
               ...localCommand("sv", "remove-orphans", opt("addon", name), opt("flavor", flavor)),
-              note: "Shows the plan first. The game must be closed; a snapshot is taken first and wowlab undo puts every file back.",
+              note: "Shows the plan first. The game must be closed; a snapshot is taken first and battlehoned undo puts every file back.",
             };
           }
           return item;
@@ -916,7 +919,7 @@ export function issuesView(r: FlavorReports): IssuesView {
           {
             label: "Remove all of them",
             ...localCommand("sv", "remove-orphans", opt("flavor", flavor)),
-            note: "Shows the plan first. The game must be closed; a snapshot is taken first and wowlab undo puts every file back.",
+            note: "Shows the plan first. The game must be closed; a snapshot is taken first and battlehoned undo puts every file back.",
           },
         ],
       });
@@ -930,8 +933,8 @@ export function issuesView(r: FlavorReports): IssuesView {
 const CRASH_STATES: Record<string, string> = {
   too_large: "too large to read",
   not_read: "not read",
-  not_text: "not text wowlab can read",
-  link: "a link, which wowlab does not follow",
+  not_text: "not text battlehoned can read",
+  link: "a link, which battlehoned does not follow",
   not_a_file: "not a file",
   unreadable: "could not be read",
 };
@@ -962,8 +965,8 @@ export function crashItem(report: CrashFile): CrashItem {
     what =
       (str(text.exception) ? visible(String(text.exception)) : "no Exception line") +
       (pid === null ? "" : `, process ${pid}`) +
-      (odd ? `, ${plural(odd, "line")} wowlab does not recognise` : "") +
-      (past ? `, ${grouped(past)} more ${past === 1 ? "line" : "lines"} past wowlab's limit, not read` : "");
+      (odd ? `, ${plural(odd, "line")} battlehoned does not recognise` : "") +
+      (past ? `, ${grouped(past)} more ${past === 1 ? "line" : "lines"} past battlehoned's limit, not read` : "");
   } else {
     const state = str(report.state) ?? "";
     what = CRASH_STATES[state] ?? "not read";
@@ -983,7 +986,7 @@ export function crashesView(r: FlavorReports): CrashesView {
   if (data.folder_state !== "read") {
     const detail = str(data.folder_detail);
     return {
-      said: `wowlab could not read the Errors folder${detail ? `: ${visible(detail)}` : ""}.`,
+      said: `battlehoned could not read the Errors folder${detail ? `: ${visible(detail)}` : ""}.`,
       error: true,
       items: [],
       more: [],
@@ -996,7 +999,7 @@ export function crashesView(r: FlavorReports): CrashesView {
   const more: string[] = [];
   const notRead = num(data.not_read) ?? 0;
   const leftOut = num(data.left_out) ?? 0;
-  if (notRead) more.push(`${grouped(notRead)} not read: wowlab's limit on what it reads from this folder was reached`);
+  if (notRead) more.push(`${grouped(notRead)} not read: battlehoned's limit on what it reads from this folder was reached`);
   if (leftOut) more.push(`and ${grouped(leftOut)} older, not read`);
   return {
     said: "The reports the game left in Errors/, newest first. They name no addon, so nothing here ties a crash to one.",
@@ -1059,7 +1062,7 @@ function errorItem(error: KeptError): ErrorItem {
     count: num(error.count) ?? 0,
     where,
     message: visible(message.split("\n")[0] ?? ""),
-    seen: `last seen ${fromSeconds(error.last_seen)}${chars.length ? `, on ${chars.join(", ")}` : ""}${error.clipped === true ? "; cut to WowLab's limit" : ""}`,
+    seen: `last seen ${fromSeconds(error.last_seen)}${chars.length ? `, on ${chars.join(", ")}` : ""}${error.clipped === true ? "; cut to Battlehoned's limit" : ""}`,
     stack: str(error.stack) ? String(error.stack).split("\n").map(visible).join("\n") : null,
   };
 }
@@ -1089,7 +1092,7 @@ export function runtimeView(r: FlavorReports): RuntimeView {
   if (errorsOk && !groups.length) {
     errorsSaid = records.some((x) => x.state === "kept")
       ? "No addon errors kept."
-      : "No character's saved data holds addon errors yet. wowlab addon install lab updates the WowLab addon; then play, and log out or type /reload.";
+      : "No character's saved data holds addon errors yet. battlehoned addon install lab updates the Battlehoned addon; then play, and log out or type /reload.";
   }
   const handlerNotes: string[] = [];
   for (const rec of records) {
@@ -1098,8 +1101,8 @@ export function runtimeView(r: FlavorReports): RuntimeView {
       handlerNotes.push(
         `${visible(txt(rec.character))}: ${
           handler === "refused"
-            ? "another addon (BugGrabber, if installed) keeps the error handler; WowLab records no errors this session; that addon still shows them."
-            : `WowLab's error handler was ${HANDLER_WORDS[handler] ?? "not set"}.`
+            ? "another addon (BugGrabber, if installed) keeps the error handler; Battlehoned records no errors this session; that addon still shows them."
+            : `Battlehoned's error handler was ${HANDLER_WORDS[handler] ?? "not set"}.`
         }`,
       );
     }
@@ -1112,7 +1115,7 @@ export function runtimeView(r: FlavorReports): RuntimeView {
   } else if (!rows.length) {
     usageSaid = usage.on
       ? "Sampling is on; the game writes the samples at the next logout or /reload."
-      : "No samples kept. Type /wowlab resources on in the game, play a few minutes out of combat, and log out or type /reload.";
+      : "No samples kept. Type /battlehoned resources on in the game, play a few minutes out of combat, and log out or type /reload.";
   } else {
     const cpu =
       usage.cpu === "on"
@@ -1170,7 +1173,7 @@ function sourceOf(r: FlavorReports, name: string): { source: string; lab: boolea
   if (!isObj(sources)) return { source: "", lab: false };
   const folder = objects(sources.folders).find((f) => f.folder === name);
   if (!folder) return { source: "", lab: false };
-  if (folder.lab_addon === true) return { source: "wowlab", lab: true };
+  if (folder.lab_addon === true) return { source: "battlehoned", lab: true };
   const records = objects(sources.records);
   const claimed = objects(folder.claims)
     .map((c) => records.find((x) => x.manager === c.manager && x.record_id === c.record_id))
@@ -1202,8 +1205,8 @@ function sizeOf(r: FlavorReports, name: string): Pick<AddonRow, "size" | "sizeTi
     size: bytes === null ? "not read" : `${formatSize(bytes)}${size.complete === false ? " or more" : ""}`,
     sizeTitle:
       bytes === null
-        ? "wowlab stopped at its limit of entries before this folder"
-        : `${plural(bytes, "byte")} in ${plural(num(size.files) ?? 0, "file")}${size.complete === false ? "; wowlab could not look at all of it" : ""}`,
+        ? "battlehoned stopped at its limit of entries before this folder"
+        : `${plural(bytes, "byte")} in ${plural(num(size.files) ?? 0, "file")}${size.complete === false ? "; battlehoned could not look at all of it" : ""}`,
     changed: when?.day ?? "",
     changedTitle: when ? `Newest file time on disk: ${when.full}` : "",
   };
@@ -1255,7 +1258,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     addons?.map((addon): AddonRow => {
       const name = String(addon.name);
       const { source, lab: labSource } = sourceOf(r, name);
-      const lab = labSource || fold(name) === "wowlab";
+      const lab = labSource || LAB_ADDON.has(fold(name));
       const chips = checkChips(addon, clientInterface);
       const health = scanned?.find((a) => a.name === name) ?? scanned?.find((a) => fold(String(a.name)) === fold(name));
       const scanned1 = health ? scanView(health, apiRead, notes.limits) : null;
@@ -1299,7 +1302,7 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     {
       label: "Update all",
       ...localCommand("addons", "update", "--all", opt("flavor", flavor)),
-      note: "Asks GitHub, then shows the plan for every addon wowlab installed whose latest release differs. Pinned addons and ones installed by hand or another app are left alone.",
+      note: "Asks GitHub, then shows the plan for every addon battlehoned installed whose latest release differs. Pinned addons and ones installed by hand or another app are left alone.",
     },
     {
       label: "Check for updates",
@@ -1314,12 +1317,12 @@ export function flavorView(r: FlavorReports, now: Date = new Date()): FlavorView
     {
       label: "Save a copy of all addons",
       ...localCommand("profile", "save", "--preset=addons", opt("flavor", flavor), "--", `addons-${flavorSlug(flavor)}-${stamp}`),
-      note: "Keeps every addon, AddOns.txt and the addons' saved settings in wowlab's own store; never the lab-addon. It reads the game folder only.",
+      note: "Keeps every addon, AddOns.txt and the addons' saved settings in battlehoned's own store; never the lab-addon. It reads the game folder only.",
     },
     {
       label: "Restore all addons",
       ...localCommand("profile", "list"),
-      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; wowlab undo reverses it.`,
+      note: `Lists the copies you kept; copies of every addon from this game folder are named addons-${flavorSlug(flavor)}-<date>-<time>. Put one back with the profile apply command, giving that copy's name after --: it shows the plan first, removes addons installed since the copy and undoes updates since. The game must be closed; battlehoned undo reverses it.`,
     },
   ];
 

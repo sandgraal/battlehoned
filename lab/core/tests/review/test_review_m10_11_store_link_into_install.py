@@ -28,7 +28,7 @@ import psutil
 import pytest
 from pydantic import BaseModel
 
-from wowlab_core import guard
+from battlehoned import guard
 
 FLAVOR_FOLDER = "_retail_"  # tests may name a flavor folder (L6)
 
@@ -61,7 +61,7 @@ class _Bystander:
 @pytest.fixture(autouse=True)
 def _isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     bystander = _Bystander(str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([bystander]))

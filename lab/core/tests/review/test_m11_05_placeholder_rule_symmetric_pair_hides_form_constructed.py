@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.looks import REQUIRED_TABLES, Customizations
+from battlehoned.looks import REQUIRED_TABLES, Customizations
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 BUILD = "1.60.1.70009"

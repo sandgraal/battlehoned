@@ -36,9 +36,9 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, combatlog, install, labaddon
+from battlehoned import cli, combatlog, install, labaddon
 
-REINSTALL = "wowlab addon install lab"
+REINSTALL = "battlehoned addon install lab"
 FOLDER = "_classic_beta_"  # test_cli.FLAVOR; tests may name it (L6)
 
 
@@ -124,7 +124,7 @@ def test_text_block_says_what_json_says(flavor: Path) -> None:
     assert block.startswith("Next steps: Lab-addon: not installed.")
     assert (
         "Character folders with a lab-addon record: 2 (each as of that character's last "
-        "logout or /reload with the lab-addon on; `wowlab char list` reads them); they are "
+        "logout or /reload with the lab-addon on; `battlehoned char list` reads them); they are "
         "not updated until the lab-addon above is fixed."
     ) in block
     assert "Combat log: present (1 under Logs/, the newest written " in block
@@ -191,24 +191,24 @@ def test_lab_addon_for_another_client_names_the_reinstall_constructed(
 
 
 def test_lab_addon_with_no_usable_interface_says_so_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir(parents=True)
-    (lab / "WowLab.toc").write_bytes(b"## Title: WowLab\n")
+    (lab / "Battlehoned.toc").write_bytes(b"## Title: Battlehoned\n")
     step = _steps()["lab_addon"]
     assert (step.state, step.detail) == ("stale", "its ## Interface: line is missing or unusable")
     _agrees(_text(), _report())
 
 
 def test_lab_addon_unknown_prints_its_detail_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir(parents=True)
-    (lab / "WowLab_Mainline.toc").write_bytes(b"## Interface: 1\n")
+    (lab / "Battlehoned_Mainline.toc").write_bytes(b"## Interface: 1\n")
     step = _steps()["lab_addon"]
     assert step.state == "unknown" and step.detail and step.fix is None
     text = _text()
     assert _flat(f"cannot tell whether it fits this client; {step.detail}") in _block(text)
     assert _block(text).startswith("Next steps: Lab-addon")  # not "nothing to do"
-    # wowlab cannot tell whether the records are stuck, so it does not say so.
+    # battlehoned cannot tell whether the records are stuck, so it does not say so.
     assert "until the lab-addon" not in _block(text)
     _agrees(text, _report())
 
@@ -273,7 +273,7 @@ def test_unreadable_logs_is_unknown_with_why_constructed(
     monkeypatch.setattr(combatlog, "find_logs", fail)
     step = _steps()["combat_log"]
     assert (step.state, step.fix) == ("unknown", None)
-    assert step.detail == "wowlab could not look in Logs/: Permission denied"
+    assert step.detail == "battlehoned could not look in Logs/: Permission denied"
     _agrees(_text(), _report())
 
 
@@ -289,7 +289,9 @@ def test_unseen_character_folders_are_unknown_not_none_constructed(
     assert (step.state, step.count, step.fix) == ("unknown", 0, None)
     assert step.detail is not None and "1 place" in step.detail
     text = _text()
-    assert "Character folders with a lab-addon record: none found; 1 place wowlab" in _block(text)
+    assert "Character folders with a lab-addon record: none found; 1 place battlehoned" in _block(
+        text
+    )
     assert "last logout" not in _block(text)
     _agrees(text, _report())
 
@@ -297,7 +299,7 @@ def test_unseen_character_folders_are_unknown_not_none_constructed(
 def test_unseen_place_is_said_beside_a_count_constructed(
     flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A character folder wowlab could not look inside is not hidden by the
+    """A character folder battlehoned could not look inside is not hidden by the
     records it did find."""
     real = labaddon.survey
 
@@ -311,7 +313,7 @@ def test_unseen_place_is_said_beside_a_count_constructed(
     assert (step.state, step.count) == ("unknown", 2)
     assert step.detail is not None
     assert step.detail.startswith(
-        "1 place wowlab could not look inside (`wowlab char list` names it)"
+        "1 place battlehoned could not look inside (`battlehoned char list` names it)"
     )
     _agrees(_text(), _report())
 
@@ -323,7 +325,9 @@ def test_commands_carry_the_root_given_constructed(
     report = _report("--root", str(root))
     steps = {s.item: s for s in report.next_steps}
     assert steps["lab_addon"].command == _joined([*REINSTALL.split(), "--root", str(root)])
-    assert steps["characters"].command == _joined(["wowlab", "char", "list", "--root", str(root)])
+    assert steps["characters"].command == _joined(
+        ["battlehoned", "char", "list", "--root", str(root)]
+    )
     text = _text("--root", str(root))
     _agrees(text, report)
 
@@ -358,9 +362,9 @@ def test_no_install_has_one_step_after_the_problem_and_how_to(
     text = _text()
     lines = text.splitlines()
     assert lines[0].startswith("Install: ")  # the problem comes first
-    how_to = next(i for i, ln in enumerate(lines) if "wowlab doctor --root" in ln)
+    how_to = next(i for i, ln in enumerate(lines) if "battlehoned doctor --root" in ln)
     # The how-to is said once, above; the step points to it.
-    assert _flat(text).count("wowlab doctor --root") == 1
+    assert _flat(text).count("battlehoned doctor --root") == 1
     steps_at = next(i for i, ln in enumerate(lines) if ln.startswith("Next steps"))
     assert how_to < steps_at
     # The first run's intro, when there is one, follows the whole report.

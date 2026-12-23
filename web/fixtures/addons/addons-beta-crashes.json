@@ -6,7 +6,7 @@
     "realm": "Labrealmf",
     "region": "us"
   },
-  "schema_version": "8a4380df36dfbba9",
+  "schema_version": "9c6f66283f2139a6",
   "synced_at": "2026-12-14T00:08:00Z",
   "body": {
     "flavor_folder": "_classic_beta_",
@@ -68,8 +68,8 @@
     },
     "notes": [
       "The game writes a report into Errors/ in its game version's folder when it stops abnormally; a crash may not always leave one. The reports seen so far are of the game stopped while it marked itself as hung (an exception of SIGTERM [HANG]). Each line here is one report: the time in its file name, which is your computer's local time, what stopped the game, and the game's process number.",
-      "The reports wowlab has seen so far name no addon, so a crash is not tied to an addon here. A report of another kind may hold more than these lines; wowlab keeps every line of it and shows the ones it knows.",
-      "A report names the folder the game runs from, which can hold your computer's login name; take care where you share one. wowlab only reads these files."
+      "The reports battlehoned has seen so far name no addon, so a crash is not tied to an addon here. A report of another kind may hold more than these lines; battlehoned keeps every line of it and shows the ones it knows.",
+      "A report names the folder the game runs from, which can hold your computer's login name; take care where you share one. battlehoned only reads these files."
     ]
   }
 }

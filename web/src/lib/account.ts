@@ -46,7 +46,7 @@ const INVITE = /^wli_[0-9a-f]{64}$/;
 const TOKEN = /^[A-Za-z0-9._-]{8,4096}$/;
 
 /**
- * A one-time code for `wowlab sync login`, made by `create_invite()` as the
+ * A one-time code for `battlehoned sync login`, made by `create_invite()` as the
  * player (M26-35). The database keeps only its hash and allows five unused,
  * unexpired codes a player (`54000`).
  */

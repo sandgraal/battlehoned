@@ -1,4 +1,4 @@
-"""Graders for the `wowlab_core.luadata` serializer on constructed inputs
+"""Graders for the `battlehoned.luadata` serializer on constructed inputs
 (M10-12T; L3, L4, L6, L8).
 
 Every input here is constructed, which the file name puts in every test id.

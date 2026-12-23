@@ -3,7 +3,7 @@
 Every case runs in `tmp_path`, with the user data directory redirected
 there: the file is written whole beside itself, never inside an install.
 The notes, and the edited and damaged files, are `constructed` (L8: there is
-no external format here; the file is wowlab's own).
+no external format here; the file is battlehoned's own).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from _user_dirs import redirect_user_dirs
 
-from wowlab_core import notestore
+from battlehoned import notestore
 
 KEY = notestore.CharacterKey(
     flavor="_forever_", account="LABACCOUNTA", character="1/Sandgraal-Rizzen"
@@ -95,7 +95,7 @@ def test_windows_line_breaks_are_kept_as_one() -> None:
     ],
     ids=lambda v: f"constructed: {v!r}"[:40],
 )
-def test_a_note_wowlab_does_not_keep_is_refused_constructed(text: str, why: str) -> None:
+def test_a_note_battlehoned_does_not_keep_is_refused_constructed(text: str, why: str) -> None:
     with pytest.raises(notestore.NoteError, match=re.escape(why)):
         notestore.save(notestore.NoteFile(), KEY, text, now=NOW)
 
@@ -146,13 +146,13 @@ def test_the_store_is_never_inside_an_install_constructed(tmp_path: Path) -> Non
     root = tmp_path / "World of Warcraft"
     (root / "_forever_").mkdir(parents=True)
     (root / ".build.info").write_bytes(b"constructed\n")
-    inside = root / "_forever_" / "wowlab" / "notes.json"
+    inside = root / "_forever_" / "battlehoned" / "notes.json"
     file, _, _ = notestore.save(notestore.NoteFile(), KEY, "x", now=NOW)
     with pytest.raises(notestore.NoteStoreError, match="install"):
         notestore.write(file, inside)
     with pytest.raises(notestore.NoteStoreError, match="install"):
         notestore.read(inside)
-    assert not (root / "_forever_" / "wowlab").exists()
+    assert not (root / "_forever_" / "battlehoned").exists()
 
 
 def test_a_write_leaves_no_temp_file(data: Path) -> None:

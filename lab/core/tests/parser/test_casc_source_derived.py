@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc
+from battlehoned import casc
 
 pytestmark = pytest.mark.parser
 

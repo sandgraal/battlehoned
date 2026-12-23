@@ -11,7 +11,7 @@ import { guessShell, parseShell, SHELL_LABEL, SHELLS, type Shell } from "@/lib/s
  * The server, and a page without JavaScript, always renders the POSIX form.
  */
 
-const KEY = "wowlab-shell";
+const KEY = "battlehoned-shell";
 const listeners = new Set<() => void>();
 /** The choice when localStorage cannot keep it (a private window, or blocked). */
 let unkept: Shell | null = null;

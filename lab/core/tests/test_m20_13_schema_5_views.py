@@ -18,7 +18,7 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import combatlog, keymap, labaddon, luadata, macrocheck, wtfconfig
+from battlehoned import combatlog, keymap, labaddon, luadata, macrocheck, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORD_70450 = (

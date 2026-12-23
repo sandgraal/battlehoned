@@ -1,9 +1,9 @@
-"""`wowlab snap rm` of a damaged snapshot, by its full id (M19-12;
+"""`battlehoned snap rm` of a damaged snapshot, by its full id (M19-12;
 docs/LAB_PLAN.md §6.9 as amended 2026-11-19; ADR-0036 term 5; ADR-0037).
 
 A snapshot whose manifest cannot be read is removed only when the id typed
 is its complete id, and only with `--break-undo`; the plan says it is
-damaged and that wowlab cannot tell what it held or whether a change needs
+damaged and that battlehoned cannot tell what it held or whether a change needs
 it. `snap gc` still refuses while a manifest is damaged, in the player's
 words, and runs once the damaged one is gone. Nothing the damaged file holds
 is ever printed: a marker string is planted in it and searched for.
@@ -48,8 +48,8 @@ from test_cli_snap_rm import (
     _three,
 )
 
-from wowlab_core import cli, guard, snapshot
-from wowlab_core.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
+from battlehoned import cli, guard, snapshot
+from battlehoned.snapshot import GcReport, Manifest, SnapshotStore, VerifyReport
 
 MARKER = "PLANTED-M19-12-MARKER-7f3a"
 
@@ -133,7 +133,7 @@ def test_a_damaged_snapshot_is_removed_by_full_id_with_break_undo_and_gc_runs_af
         assert result.exit_code == 1
     text = " ".join(refused.stderr.split())
     assert (
-        f"{a.id} is damaged: its record in the snapshot folder cannot be read, so wowlab "
+        f"{a.id} is damaged: its record in the snapshot folder cannot be read, so battlehoned "
         "cannot tell what it held or whether a change of yours needs it. Nothing was "
         "removed. Add --break-undo to remove it anyway." in text
     )
@@ -144,7 +144,7 @@ def test_a_damaged_snapshot_is_removed_by_full_id_with_break_undo_and_gc_runs_af
         assert result.exit_code == 1, ref
         said = " ".join(result.stderr.split())
         assert "only when you give its full id, with --break-undo" in said, ref
-        assert "`wowlab snap verify` names it." in said
+        assert "`battlehoned snap verify` names it." in said
         _quotes_nothing(_said(result))
     assert path.read_bytes() == bad, "nothing was removed"
 
@@ -161,12 +161,12 @@ def test_a_damaged_snapshot_is_removed_by_full_id_with_break_undo_and_gc_runs_af
     assert dry.stdout.splitlines() == [*report.plan_lines, "Dry run: nothing was removed."]
     plan = " ".join(dry.stdout.split())
     assert (
-        f"{a.id} is damaged: its record in the snapshot folder cannot be read, so wowlab "
+        f"{a.id} is damaged: its record in the snapshot folder cannot be read, so battlehoned "
         "cannot tell what it held or whether a change of yours needs it. It is removed only "
         "with --break-undo." in plan
     )
     assert (
-        "wowlab's change history does not name it, but with its record unreadable wowlab "
+        "battlehoned's change history does not name it, but with its record unreadable battlehoned "
         "cannot tell whether one of your changes needed it." in plan
     )
     (item,) = report.snapshots
@@ -238,8 +238,8 @@ def test_a_link_in_a_manifests_place_is_refused_constructed(
     text = " ".join(result.stderr.split())
     said = (
         "something other than a snapshot record (a link, or not a regular file) stands in "
-        f"the place of the record of {a.id} in wowlab's snapshot folder "
-        f"({user_data / 'store'}). wowlab leaves it alone and never removes it; you can "
+        f"the place of the record of {a.id} in battlehoned's snapshot folder "
+        f"({user_data / 'store'}). battlehoned leaves it alone and never removes it; you can "
         "remove it by hand."
     )
     assert f"{said} Nothing was removed." in text
@@ -249,7 +249,7 @@ def test_a_link_in_a_manifests_place_is_refused_constructed(
     assert gc.exit_code == gc_json.exit_code == 1
     gc_text = " ".join(gc.stderr.split())
     assert (
-        f"{said} snap gc removes nothing while it is there, since wowlab cannot tell which "
+        f"{said} snap gc removes nothing while it is there, since battlehoned cannot tell which "
         "stored files that snapshot needs." in gc_text
     )
     assert "snap rm" not in gc_text
@@ -281,9 +281,9 @@ def test_a_damaged_pre_write_snapshot_names_the_change_and_undo_refuses_after(
     refused = run("snap", "rm", pre, "--yes")
     assert refused.exit_code == 1
     assert (
-        f"{pre} is damaged: its record in the snapshot folder cannot be read, so wowlab "
+        f"{pre} is damaged: its record in the snapshot folder cannot be read, so battlehoned "
         "cannot tell what it held or whether a change of yours needs it; it is the copy "
-        f'wowlab took just before your change "{record.label}" ({record.created_at}). '
+        f'battlehoned took just before your change "{record.label}" ({record.created_at}). '
         "Nothing was removed. Add --break-undo to remove it anyway."
         in " ".join(refused.stderr.split())
     )
@@ -291,8 +291,8 @@ def test_a_damaged_pre_write_snapshot_names_the_change_and_undo_refuses_after(
     plan = " ".join(dry.split())
     assert "cannot tell what it held or whether a change of yours needs it" in plan
     assert (
-        "It is the copy wowlab took just before your most recent change "
-        f'{record.id} ("{record.label}", {record.created_at}): `wowlab undo` will no longer '
+        "It is the copy battlehoned took just before your most recent change "
+        f'{record.id} ("{record.label}", {record.created_at}): `battlehoned undo` will no longer '
         "be able to reverse it." in plan
     )
     assert "change history does not name it" not in plan

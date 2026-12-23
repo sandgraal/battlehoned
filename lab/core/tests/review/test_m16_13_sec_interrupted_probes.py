@@ -3,8 +3,8 @@
 - A journal record whose id is not the strict `\\d{8}-<8 hex>` shape cannot
   reach the `undo --expect` line: an id holding ESC or a space makes the
   journal unreadable, which is a different problem with no undo line.
-- The `wowlab-temp` row matches only the exact lowercase name guard makes
-  (low-1, fixed in 7e5754e by the `<wowlab-temp>` token), and a misspelt
+- The `battlehoned-temp` row matches only the exact lowercase name guard makes
+  (low-1, fixed in 7e5754e by the `<battlehoned-temp>` token), and a misspelt
   token matches only its own literal text.
 """
 
@@ -30,7 +30,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import filemap, guard, snapshot
+from battlehoned import filemap, guard, snapshot
 
 
 def _last_path() -> tuple[Path, dict[str, Any]]:
@@ -66,17 +66,17 @@ def test_a_file_name_with_control_text_never_loads(flavor: Path) -> None:
     assert f"--expect {bad}" not in text.stdout
 
 
-def test_only_the_exact_lowercase_name_classifies_as_wowlab_temp() -> None:
-    """low-1, fixed in 7e5754e: case variants are not wowlab's temp."""
+def test_only_the_exact_lowercase_name_classifies_as_battlehoned_temp() -> None:
+    """low-1, fixed in 7e5754e: case variants are not battlehoned's temp."""
     fm = filemap.load()
     hexes = "0123456789abcdef" * 2
     lower = ("WTF", f".wowlab-{hexes}.tmp")
     found_lower = fm.classify(lower, "flavor", "file")
-    assert found_lower is not None and found_lower.id == "wowlab-temp"
+    assert found_lower is not None and found_lower.id == "battlehoned-temp"
     for name in (
-        f".WOWLAB-{hexes.upper()}.TMP",
+        f".BATTLEHONED-{hexes.upper()}.TMP",
         f".wowlab-{hexes.upper()}.tmp",
-        f".Wowlab-{hexes}.tmp",
+        f".Battlehoned-{hexes}.tmp",
         f".wowlab-{hexes}.TMP",
         f".wowlab-{hexes}.tmp\n",
         f".wowlab-{hexes}.tmp.bak",
@@ -88,13 +88,13 @@ def test_only_the_exact_lowercase_name_classifies_as_wowlab_temp() -> None:
         f".wowlab-{hexes}xtmp",
     ):
         found = fm.classify(("WTF", name), "flavor", "file")
-        assert found is None or found.id != "wowlab-temp", name
+        assert found is None or found.id != "battlehoned-temp", name
         assert not guard._TEMP_NAME.fullmatch(name), name
     d = fm.classify(lower, "flavor", "dir")
-    assert d is None or d.id != "wowlab-temp"
+    assert d is None or d.id != "battlehoned-temp"
     # Outside the three allowlisted roots the row does not apply.
     out = fm.classify(("Logs", lower[1]), "flavor", "file")
-    assert out is None or out.id != "wowlab-temp"
+    assert out is None or out.id != "battlehoned-temp"
 
 
 def test_a_malformed_token_matches_only_its_literal_text() -> None:
@@ -103,14 +103,14 @@ def test_a_malformed_token_matches_only_its_literal_text() -> None:
     hexes = "0123456789abcdef" * 2
     real = (f".wowlab-{hexes}.tmp",)
     for pattern in (
-        "<wowlab-temp",
-        "wowlab-temp>",
-        "<WOWLAB-TEMP>",
-        "<wowlab-temp> ",
-        "<wowlab-temp>x",
-        "<wowlab_temp>",
-        "<wowlab-temp>*",
+        "<battlehoned-temp",
+        "battlehoned-temp>",
+        "<BATTLEHONED-TEMP>",
+        "<battlehoned-temp> ",
+        "<battlehoned-temp>x",
+        "<battlehoned_temp>",
+        "<battlehoned-temp>*",
     ):
         assert not filemap._match((pattern,), real), pattern
-    assert filemap._match(("<wowlab-temp>",), real)
-    assert not filemap._match(("<wowlab-temp>",), ("anything.lua",))
+    assert filemap._match(("<battlehoned-temp>",), real)
+    assert not filemap._match(("<battlehoned-temp>",), ("anything.lua",))

@@ -1,5 +1,5 @@
 # Probe from review of m17/02-char-history; reproduces the text head naming copies it could not read as where the saves came from
-"""`wowlab char history`'s text head says "N saves, from H of S snapshots and
+"""`battlehoned char history`'s text head says "N saves, from H of S snapshots and
 the file in the install". H counts every snapshot that holds the file,
 including one whose copy could not be read, and "the file in the install" is
 printed even when the install's copy could not be read. In the module's
@@ -30,7 +30,7 @@ def test_positive_control_live_copy_read_is_named(history: dict[str, Any]) -> No
 def test_constructed_unread_install_copy_is_not_named_as_a_source(
     history: dict[str, Any],  # noqa: F811
 ) -> None:
-    _put(history["root"], b"WowLabCharDB = {\n", T_LIVE)
+    _put(history["root"], b"BattlehonedCharDB = {\n", T_LIVE)
     result = _run()
     assert result.exit_code == 0, result.stdout
     out = result.stdout

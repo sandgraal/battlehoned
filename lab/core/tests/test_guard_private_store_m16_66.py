@@ -92,7 +92,7 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 
 def _load_m10_11t_graders() -> types.ModuleType:
@@ -302,7 +302,7 @@ def _store(kind: str, tmp_path: Path) -> tuple[Path | None, Path]:
     redirected user data directory, or a store a snapshot already made (its
     root private, by M16-41) that has no `journal/` yet."""
     if kind == FRESH_DEFAULT:
-        path = platformdirs.user_data_path("wowlab") / "store"
+        path = platformdirs.user_data_path("battlehoned") / "store"
         assert str(path).startswith(str(tmp_path)), "the user data directory is not redirected"
         assert not path.exists()
         return None, path

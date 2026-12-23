@@ -1,7 +1,7 @@
 """`labaddon.survey` and `labaddon.read_all` (M12-09, docs/LAB_PLAN.md §14.4):
 every character's `WowLab.lua` that `layout` finds, with its label, shape,
 modification time, and the parsed record or the reason it could not be read,
-and every place above the character folders wowlab could not look inside.
+and every place above the character folders battlehoned could not look inside.
 Also `labaddon.choose_lab_file`, the one rule `char show` shares, and
 `Layout.wtf_walk`, the one walk the reader makes.
 
@@ -38,8 +38,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import labaddon, longpath, luadata, snapshot
-from wowlab_core.layout import Layout, Limits
+from battlehoned import labaddon, longpath, luadata, snapshot
+from battlehoned.layout import Layout, Limits
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -52,11 +52,11 @@ SECOND = "1/Labcharb-Labrealmf"
 NO_ADDON = "1/Labcharb-Labrealmd"  # a captured character folder without the lab-addon's file
 TWIN = "Labrealmb Partb Partc Partd/Labchard"  # the <Realm>/<First>/ twin: only AddOns.txt
 NOT_FOLLOWED = (
-    "a link, not followed; wowlab does not read through links, so it reads this only "
+    "a link, not followed; battlehoned does not read through links, so it reads this only "
     "when the real folder is there"
 )
 LINKED_FILE = (
-    "a link, not followed; wowlab does not read through links, so it reads this only "
+    "a link, not followed; battlehoned does not read through links, so it reads this only "
     "when the real file is there"
 )
 NOT_REGULAR = "not a regular file (a FIFO, socket or device), so it was not opened"
@@ -256,7 +256,10 @@ def test_constructed_unknown_schema_gives_the_readers_reason(flavor: Path) -> No
 def test_constructed_another_variable_gives_the_readers_reason(flavor: Path) -> None:
     _lab_file(flavor, FIRST).write_bytes(b"\r\nSomethingElse = {\r\n}\r\n")
     by = _by(flavor)
-    assert by[FIRST].error == "the file assigns no WowLabCharDB (it assigns 1 names: SomethingElse)"
+    assert (
+        by[FIRST].error
+        == "the file assigns no BattlehonedCharDB (it assigns 1 names: SomethingElse)"
+    )
     assert by[SECOND].record is not None
 
 
@@ -327,7 +330,7 @@ def test_an_unexpected_exception_is_not_swallowed_constructed(
         labaddon.read_all(Layout(flavor))
 
 
-# ─── what wowlab could not look at ───────────────────────────────────────────
+# ─── what battlehoned could not look at ───────────────────────────────────────────
 
 
 def test_constructed_linked_lab_file_is_named_and_not_followed(
@@ -540,15 +543,25 @@ def _on_its_own(who: str, account: str = ACCOUNT) -> str:
     """The advice ending a refused row, its arguments shell-quoted (the
     account folder holds `#`)."""
     command = shlex.join(
-        ["wowlab", "char", "show", "--flavor", FLAVOR, "--account", account, "--character", who]
+        [
+            "battlehoned",
+            "char",
+            "show",
+            "--flavor",
+            FLAVOR,
+            "--account",
+            account,
+            "--character",
+            who,
+        ]
     )
     return f"`{command}` reads this one on its own"
 
 
 def _bound(budget_words: str, who: str, account: str = ACCOUNT) -> str:
     return (
-        "the listing's total size bound was reached (wowlab reads at most "
-        f"{budget_words} of WowLab.lua files in one listing, and the files before this one "
+        "the listing's total size bound was reached (battlehoned reads at most "
+        f"{budget_words} of the addon's saved files in one listing, and the files before this one "
         f"used it up); {_on_its_own(who, account)}"
     )
 
@@ -655,7 +668,7 @@ def test_constructed_a_file_over_the_whole_total_bound_between_two_is_refused_al
             big,
             False,
             f"the file holds {size} bytes, more than the listing's total size bound "
-            f"(wowlab reads at most {budget:,} bytes of WowLab.lua files in one listing); "
+            f"(battlehoned reads at most {budget:,} bytes of the addon's saved files in one listing); "
             f"{_on_its_own(big)}",
         ),
         (FIRST, True, None),
@@ -687,7 +700,7 @@ def test_constructed_a_file_growing_past_what_is_left_names_the_growth(
             False,
             _bound(words, SECOND).replace(
                 "the files before this one used it up",
-                "this file grew past what was left as wowlab read it",
+                "this file grew past what was left as battlehoned read it",
             ),
         ),
         (FIRST, False, _bound(words, FIRST)),

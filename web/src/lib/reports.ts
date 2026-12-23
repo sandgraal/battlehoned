@@ -22,7 +22,7 @@ export type {
 
 /**
  * The kinds the character's pages draw, as the command is typed after
- * `wowlab`: the character page (M26-12), then its Keybinds page (M26-13).
+ * `battlehoned`: the character page (M26-12), then its Keybinds page (M26-13).
  */
 export const PAGE_KINDS = [
   "char gear",

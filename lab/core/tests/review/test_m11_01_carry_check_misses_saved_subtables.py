@@ -53,8 +53,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -75,7 +75,7 @@ GRADER_SELF_TESTS = frozenset(
 
 def _failing_tests(tmp_path: Path, tag: str, insert: str) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
-    target = tmp_path / "lab" / "addon" / "WowLab" / "Customization.lua"
+    target = tmp_path / "lab" / "addon" / "Battlehoned" / "Customization.lua"
     before = target.read_text(encoding="utf-8")
     after = before.replace(CARRY_RETURN, insert + CARRY_RETURN)
     assert after != before, "the edit did not apply; the addon source moved"

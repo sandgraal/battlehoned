@@ -35,8 +35,8 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import cli
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli
+from battlehoned.snapshot import SnapshotStore
 
 
 def test_positive_control_snap_create_records_a_running_client_constructed(

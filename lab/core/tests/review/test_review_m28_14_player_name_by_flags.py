@@ -1,6 +1,6 @@
 # Probe from review of m28/14-deaths-and-bosses; reproduces a player's name kept in a synced killing hit when the unit's flags say pet/guardian/NPC-controlled.
 """Constructed log (labelled: hostile/boundary input, L8). `deaths.find_deaths`
-with `player_names=False` (what `log practice --character`, and so `wowlab
+with `player_names=False` (what `log practice --character`, and so `battlehoned
 sync`, uses) decides whose name to drop from the unit flags alone. A unit
 with a `Player-` GUID whose flags say "pet" or "guardian" controlled by an
 NPC, or "NPC" (as a player mind-controlled by a creature can be flagged), is
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, deaths
+from battlehoned import combatlog, deaths
 
 ME = 'Player-9999-00000001,"Me-Realm",0x511,0x0'
 FOE = "Player-9998-00000034"

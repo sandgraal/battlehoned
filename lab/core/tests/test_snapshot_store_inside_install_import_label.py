@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import guard, snapshot
-from wowlab_core.snapshot import Manifest, SnapshotStore, StoreLocationError
+from battlehoned import guard, snapshot
+from battlehoned.snapshot import Manifest, SnapshotStore, StoreLocationError
 
 MARKERS = [".build.info", ".flavor.info"]
 FLAVOR = "_constructed_"
@@ -69,7 +69,7 @@ def test_add_snapshot_refuses_a_store_inside_an_install_constructed(
 ) -> None:
     source, manifest = _source(tmp_path)
     install = _install(tmp_path, marker)
-    target = SnapshotStore(install / "WTF" / "wowlab" / "store")
+    target = SnapshotStore(install / "WTF" / "battlehoned" / "store")
     with pytest.raises(StoreLocationError, match="inside an install"):
         _import(source, manifest, target)
     assert _tree(install) == [marker], "nothing created inside the install"

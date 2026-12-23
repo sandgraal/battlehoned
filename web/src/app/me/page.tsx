@@ -13,7 +13,7 @@ import { ACCESS_COOKIE, liveSetup } from "@/lib/player";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "My matches" };
+export const metadata: Metadata = { title: "My account" };
 
 interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -38,7 +38,7 @@ export default async function MePage({ searchParams }: Props) {
     return (
       <>
         <div className="page-head" data-testid="signed-out">
-          <h1>My matches</h1>
+          <h1>My account</h1>
           <SignInFailure word={signin} />
           <p>Sign in to see your characters and matches and manage your account.</p>
           <SignInButton />

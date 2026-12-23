@@ -77,7 +77,7 @@ export default async function BackupsPage() {
               {view?.snapshots.length} kept on your computer.
             </>
           ) : (
-            "The backups wowlab keeps on your computer."
+            "The backups battlehoned keeps on your computer."
           )}
         </p>
         <PlanStateNote plan={plans.find((p) => p.kind === "snap_create" || p.kind === "undo")} />

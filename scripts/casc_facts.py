@@ -15,7 +15,7 @@ it (M25-22, `--api-docs`) (ADR-0033).
     uv run python scripts/casc_facts.py --blp --flavor FOLDER --out PATH [--root INSTALL]
     uv run python scripts/casc_facts.py --api-docs --flavor FOLDER --out PATH [--root INSTALL]
 
-Opens one flavor's build in the install's `Data/` through `wowlab_core.casc`
+Opens one flavor's build in the install's `Data/` through `battlehoned.casc`
 (read-only: every file is read into memory and closed; `shmem` and
 `index.lock.0` are never opened) and writes, as JSON, what was read: the
 product, version and build, the build and config keys, the two sizes the
@@ -66,7 +66,7 @@ after the reads. Field names say `hash`, not `key`.
 
 With `--m2` (M15-08) the record is of the models each `--model NAME=FDID`
 names, read by file data id through `casc.open_source` and parsed by
-`wowlab_core.m2`, and of every skin their `SFID` names: per model its
+`battlehoned.m2`, and of every skin their `SFID` names: per model its
 version, chunk tags and sizes, bone, vertex, view, material, texture-combo
 and attachment counts, the textures' types, flags and `TXID` ids, the
 attachment ids, the skin and LOD skin ids and the positions' bounds
@@ -91,7 +91,7 @@ decoded RGBA or the refusal, the decode time) and the first 1024 x 1024
 DXT1 met, timed best of five. Never a byte of a file or of its pixels.
 
 With `--api-docs` (M25-22) the record is of the client's API documentation
-(`wowlab_core.apidocs`, through `casc.open_source` and the root's name
+(`battlehoned.apidocs`, through `casc.open_source` and the root's name
 hashes): for the documentation's TOC and the first and last file it lists,
 the path, its name hash as `casc.name_hash` computes it, the file data ids
 the root names for it, and the decoded size and MD5 (the content hash); the
@@ -102,8 +102,8 @@ functions found, `C_Timer`'s functions and the first five of `C_AddOns`;
 and the time of the read. Names, ids, sizes and hashes only, never a byte
 of a file.
 
-The install is `--root`, else `WOWLAB_WOW_ROOT`, else the platform default
-(`wowlab_core.install.discover`). Never print or commit its path: the JSON
+The install is `--root`, else `BATTLEHONED_WOW_ROOT`, else the platform default
+(`battlehoned.install.discover`). Never print or commit its path: the JSON
 holds none.
 
 Refusals (exit 1): `--out` inside a game install (a folder with
@@ -128,9 +128,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import apidocs, blp, casc, gamedata, luadata, luatokens, m2, toc
-from wowlab_core.gamedata import GameDataError
-from wowlab_core.install import InstallError, discover
+from battlehoned import apidocs, blp, casc, gamedata, luadata, luatokens, m2, toc
+from battlehoned.gamedata import GameDataError
+from battlehoned.install import InstallError, discover
 
 INSTALL_MARKER = ".build.info"
 SCHEMA = 1
@@ -518,7 +518,7 @@ def _file_row(
 def _model_ids(path: Path | None, version: str) -> tuple[list[int], str, str | None]:
     """The `FileDataID` column of `ModelFileData` at `version`: from `path`
     (a CSV), else through `gamedata` (its cache under the data directory,
-    or one fetch from wago.tools, as any `wowlab` table read does); where
+    or one fetch from wago.tools, as any `battlehoned` table read does); where
     it came from; and the build the table is of (gamedata's own record of
     the fetch, else the build asked for; None for a CSV)."""
     table_build: str | None = None

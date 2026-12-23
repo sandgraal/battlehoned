@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import time
 
-from wowlab_core import proposal
+from battlehoned import proposal
 
 CHARACTER = proposal.Character(name="A-B", binding_commands=frozenset(), spells=frozenset({"a"}))
 BODY = "/cast a" + " " * 100_000 + "(x"

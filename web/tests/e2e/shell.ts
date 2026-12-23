@@ -6,5 +6,5 @@ const PORT = Number(process.env.WEB_E2E_PORT ?? 3107);
 
 export const POSIX_KEPT = {
   cookies: [],
-  origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [{ name: "wowlab-shell", value: "posix" }] }],
+  origins: [{ origin: `http://127.0.0.1:${PORT}`, localStorage: [{ name: "battlehoned-shell", value: "posix" }] }],
 };

@@ -18,7 +18,7 @@ Run nightly by `.github/workflows/perf-nightly.yml` on GitHub's
    directories are redirected into the sandbox, and every command is given
    `--root`, so no real install and no real snapshot store is read or
    written. Nothing here calls a network service (ADR-0012).
-3. Runs each command of `COMMANDS` as its own `python -m wowlab_core`
+3. Runs each command of `COMMANDS` as its own `python -m battlehoned`
    process, `RUNS` times, and keeps the least child CPU time (user plus
    system, from `getrusage(RUSAGE_CHILDREN)`): load can only add time, so the
    minimum is the best estimate of the work. The ratio of that to the
@@ -37,10 +37,10 @@ Run nightly by `.github/workflows/perf-nightly.yml` on GitHub's
 The `whole-restore` ratio row is the command (`snap restore ID --dry-run
 --json`): discovery, reading the manifest, the check and the printed plan.
 Its wall-clock time is printed for information and fails nothing; the
-absolute target is the gate's. `sv merge` merges one character's `WowLab.lua` into
+absolute target is the gate's. `sv merge` merges one character's `Battlehoned.lua` into
 another's; the two differ, so it lists conflicts and writes nothing (exit 1).
 
-POSIX only (`resource`). Standard library only, plus the `wowlab_core` the
+POSIX only (`resource`). Standard library only, plus the `battlehoned` the
 interpreter running this script can import. Exit 0 when every row holds, 1
 when one does not, 2 on a usage error or a command that failed.
 """
@@ -74,7 +74,7 @@ RUNS = 5
 RESTORE_RUNS = 3
 CALIBRATION_RUNS = 7
 
-# Command id -> (arguments after `wowlab`, the exit codes that count as a
+# Command id -> (arguments after `battlehoned`, the exit codes that count as a
 # run). `{root}` and `{snapshot}` are filled in per sandbox.
 COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[int]]] = {
     "whole-restore": (
@@ -86,7 +86,7 @@ COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[int]]] = {
         (
             "sv",
             "merge",
-            "WowLab.lua",
+            "Battlehoned.lua",
             "--into",
             "1/Labchard-Labrealmg",
             "--from",
@@ -200,7 +200,7 @@ def build_sandbox(base: Path, files: int) -> tuple[Path, dict[str, str]]:
             "LOCALAPPDATA": str(home / "local"),
             "WIN_PD_OVERRIDE_APPDATA": str(home / "roaming"),
             "WIN_PD_OVERRIDE_LOCAL_APPDATA": str(home / "local"),
-            "WOWLAB_WOW_ROOT": str(root),
+            "BATTLEHONED_WOW_ROOT": str(root),
             "NO_COLOR": "1",
         }
     )
@@ -208,12 +208,12 @@ def build_sandbox(base: Path, files: int) -> tuple[Path, dict[str, str]]:
 
 
 # -P: nothing is imported from the working folder.
-_WOWLAB = (sys.executable, "-P", "-m", "wowlab_core")
+_BATTLEHONED = (sys.executable, "-P", "-m", "battlehoned")
 
 
 def _argv(command: str, fill: dict[str, str]) -> list[str]:
     args, _ = COMMANDS[command]
-    return [*_WOWLAB, *(a.format(**fill) for a in args)]
+    return [*_BATTLEHONED, *(a.format(**fill) for a in args)]
 
 
 def run_once(argv: Sequence[str], env: dict[str, str], cwd: Path) -> tuple[int, float, float, str]:
@@ -246,7 +246,7 @@ class CommandFailedError(Exception):
 # redirected user data directory, where `snap create` put the snapshot.
 GATE_DRIVER = """\
 import sys, time
-from wowlab_core import guard, install
+from battlehoned import guard, install
 (flavor,) = install.discover(sys.argv[1]).flavors
 with guard.transaction(flavor, label="perf-budget", dry_run=True) as tx:
     start = time.perf_counter()
@@ -279,7 +279,7 @@ def measure_gate(fill: dict[str, str], env: dict[str, str], cwd: Path, runs: int
 
 def take_snapshot(root: Path, env: dict[str, str], cwd: Path) -> str:
     done = subprocess.run(
-        [*_WOWLAB, "snap", "create", "-m", "perf", "--json", "--root", str(root)],
+        [*_BATTLEHONED, "snap", "create", "-m", "perf", "--json", "--root", str(root)],
         env=env,
         cwd=cwd,
         stdin=subprocess.DEVNULL,
@@ -330,7 +330,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     rows: list[Row] = []
-    with tempfile.TemporaryDirectory(prefix="wowlab-perf-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-perf-") as tmp:
         base = Path(tmp)
         started = time.perf_counter()
         root, env = build_sandbox(base, args.files)

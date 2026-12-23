@@ -1,4 +1,4 @@
-"""Constructed SavedVariables benchmark for `wowlab_core.luadata` (M10-04).
+"""Constructed SavedVariables benchmark for `battlehoned.luadata` (M10-04).
 
 CONSTRUCTED INPUT, not a capture. The corpus has no file near the
 `docs/LAB_PLAN.md` §6.4 target (50 MB parsed in under 10 s and under
@@ -172,7 +172,7 @@ def generate_items(count: int, shape: str) -> tuple[bytes, int, int]:
 def _count_at_budget(shape: str) -> int:
     """Items of `shape` that fit the budget: parse an over-full document in a
     fresh interpreter and read the offset where the budget refused it."""
-    from wowlab_core.luadata import MAX_FILE_BYTES
+    from battlehoned.luadata import MAX_FILE_BYTES
 
     item_length = len(BUDGET_SHAPES[shape](0))
     probe = min(8_999_999, (MAX_FILE_BYTES - 64) // item_length)  # seven-digit ids
@@ -182,7 +182,7 @@ def _count_at_budget(shape: str) -> int:
     # The input buffer is charged too, so a smaller document holds more items.
     # Solve for the count from the per-item charge the first probe implies,
     # then probe just past it once (or a little further, until refused).
-    from wowlab_core.luadata import MAX_COST
+    from battlehoned.luadata import MAX_COST
 
     data_length = len(generate_items(probe, shape)[0])
     per_item = (MAX_COST - data_length) / first_fit
@@ -223,7 +223,7 @@ def _refused_at(count: int, shape: str) -> int | None:
 
 
 def _offset(path: Path) -> None:
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     try:
         luadata.read(path)
@@ -252,7 +252,7 @@ def _peak_rss_bytes() -> int:
 
 def measure(path: Path) -> None:
     """Parse `path` once with `luadata.read`, in this process, and print."""
-    from wowlab_core import luadata
+    from battlehoned import luadata
 
     size = path.stat().st_size
     rss_before = _peak_rss_bytes()

@@ -1,6 +1,6 @@
 """`--json` errors, and one error base (M16-22).
 
-- wowlab's own errors derive from `WowlabError`, which carries the exit
+- battlehoned's own errors derive from `BattlehonedError`, which carries the exit
   code, and `_handled` catches the base.
 - Under `--json`, an error is also an `ErrorReport {kind, message,
   exit_code}` on stdout. The stderr line and the exit code are the same as
@@ -27,7 +27,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from wowlab_core import (
+from battlehoned import (
     addoninstall,
     cli,
     gamedata,
@@ -38,7 +38,7 @@ from wowlab_core import (
     snapshot,
     wtfconfig,
 )
-from wowlab_core.errors import WowlabError
+from battlehoned.errors import BattlehonedError
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -68,7 +68,7 @@ class _NoClient:
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    user = tmp_path / "userdata" / "wowlab"
+    user = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user)
     process = _NoClient(str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([process]))
@@ -88,7 +88,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def no_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """No `WOWLAB_WOW_ROOT`, and one default that holds no install."""
+    """No `BATTLEHONED_WOW_ROOT`, and one default that holds no install."""
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     empty = tmp_path / "defaults" / "World of Warcraft"
     empty.mkdir(parents=True)
@@ -101,7 +101,7 @@ def run(*args: str) -> Any:
 
 
 def _error_line(stderr: str) -> str:
-    lines = [line for line in stderr.splitlines() if line.startswith("wowlab: ")]
+    lines = [line for line in stderr.splitlines() if line.startswith("battlehoned: ")]
     assert len(lines) == 1, stderr
     return lines[0]
 
@@ -122,7 +122,7 @@ def _check(text: Any, as_json: Any, kind: str, code: int) -> cli.ErrorReport:
     report = cli.ErrorReport.model_validate_json(as_json.stdout)
     assert report.kind == kind
     assert report.exit_code == code
-    assert f"wowlab: {report.message}" == _error_line(as_json.stderr)
+    assert f"battlehoned: {report.message}" == _error_line(as_json.stderr)
     return report
 
 
@@ -146,7 +146,7 @@ def _check(text: Any, as_json: Any, kind: str, code: int) -> cli.ErrorReport:
     ],
 )
 def test_module_errors_derive_from_the_one_base(error: type[Exception]) -> None:
-    assert issubclass(error, WowlabError)
+    assert issubclass(error, BattlehonedError)
     assert issubclass(error, cli._HANDLED_ERRORS)
 
 
@@ -157,7 +157,7 @@ def test_the_two_value_errors_stay_value_errors() -> None:
 
 
 def test_the_base_carries_the_exit_code() -> None:
-    assert WowlabError.exit_code == cli.EXIT_ERROR
+    assert BattlehonedError.exit_code == cli.EXIT_ERROR
     assert install.InstallNotFoundError.exit_code == cli.EXIT_ERROR
     usage = cli.CliError("x", cli.EXIT_USAGE)
     assert usage.exit_code == usage.code == cli.EXIT_USAGE
@@ -170,7 +170,7 @@ def test_a_new_module_error_is_handled_by_its_base_constructed(
     """An error class no list names (constructed) is reported as one line
     with its own exit code, and as an `ErrorReport` under `--json`."""
 
-    class NewModuleError(WowlabError):
+    class NewModuleError(BattlehonedError):
         exit_code = 4
 
     @cli._handled
@@ -181,7 +181,7 @@ def test_a_new_module_error_is_handled_by_its_base_constructed(
         command(json_out=True)
     assert exited.value.exit_code == 4
     out, err = capsys.readouterr()
-    assert err == "wowlab: a new module refused\n"
+    assert err == "battlehoned: a new module refused\n"
     report = cli.ErrorReport.model_validate_json(out)
     assert report == cli.ErrorReport(
         kind="NewModuleError", message="a new module refused", exit_code=4
@@ -204,7 +204,7 @@ def test_an_error_after_the_report_prints_no_second_document_constructed(
     assert exited.value.exit_code == cli.EXIT_ERROR
     out, err = capsys.readouterr()
     assert cli.ErrorReport.model_validate_json(out).kind == "Earlier"
-    assert err == "wowlab: then it failed\n"
+    assert err == "battlehoned: then it failed\n"
 
 
 def test_the_kind_skips_private_classes() -> None:
@@ -220,9 +220,9 @@ def test_the_kind_skips_private_classes() -> None:
 
 def test_no_install_is_an_error_report(no_install: Path) -> None:
     report = _check(*_both(("cvar", "list")), kind="InstallNotFoundError", code=cli.EXIT_ERROR)
-    assert report.message.startswith("no WoW install found in the folders wowlab searches")
+    assert report.message.startswith("no WoW install found in the folders battlehoned searches")
     # M16-112: the locations and the lines that name the install are notes.
-    assert any("WOWLAB_WOW_ROOT" in note for note in report.notes)
+    assert any("BATTLEHONED_WOW_ROOT" in note for note in report.notes)
 
 
 def test_a_file_the_parser_refuses_is_an_error_report_constructed(root: Path) -> None:
@@ -236,9 +236,11 @@ def test_a_file_the_parser_refuses_is_an_error_report_constructed(root: Path) ->
     assert report.exit_code == cli.EXIT_ERROR
     # `--json` keeps the parser's own words on stderr (M16-15), and the
     # report holds that same line.
-    assert f"wowlab: {report.message}" == _error_line(as_json.stderr)
+    assert f"battlehoned: {report.message}" == _error_line(as_json.stderr)
     assert report.message.startswith("not SavedVariables data the parser accepts: ")
-    assert _error_line(text.stderr).startswith("wowlab: not SavedVariables data wowlab can read")
+    assert _error_line(text.stderr).startswith(
+        "battlehoned: not SavedVariables data battlehoned can read"
+    )
 
 
 def test_a_write_gate_refusal_is_an_error_report_with_exit_3_constructed(

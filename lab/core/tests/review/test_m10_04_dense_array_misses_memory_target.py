@@ -95,7 +95,7 @@ ZERO_GROWTH_TRIES = 5 if sys.platform == "darwin" else 1
 
 CHILD = r"""
 import resource, sys
-from wowlab_core import luadata
+from battlehoned import luadata
 item = bytes.fromhex(sys.argv[1])
 size = int(sys.argv[2])
 parser = sys.argv[3]

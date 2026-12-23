@@ -38,8 +38,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import (
+from battlehoned import snapshot
+from battlehoned.snapshot import (
     ManifestIntegrityError,
     ObjectCorruptError,
     SnapshotExistsError,

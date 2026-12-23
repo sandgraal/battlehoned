@@ -14,7 +14,7 @@ import "server-only";
 
 import { cookieValue } from "./bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "./data";
-import { siteOrigin } from "./origin";
+import { ownOrigin } from "./origin";
 import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
 import { playerClient } from "./account";
 import { clientKey, RateLimiter } from "./ratelimit";
@@ -57,7 +57,7 @@ async function session(request: Request, config: SupabaseConfig, deps: RequestRo
 
 export async function handleQueueRequest(request: Request, deps: RequestRouteDeps = {}): Promise<Response> {
   const env = deps.env ?? process.env;
-  const origin = siteOrigin(env, request.headers);
+  const origin = ownOrigin(env, request.headers);
   if (!origin) return json(503, { error: "not-configured" });
   if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
   const config = supabaseConfig(env);

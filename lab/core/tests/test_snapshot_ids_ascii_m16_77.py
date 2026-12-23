@@ -40,7 +40,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import snapshot
+from battlehoned import snapshot
 
 # The zero of each digit set; None spells one digit of an ASCII id in
 # Arabic-Indic and keeps the rest.

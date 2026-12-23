@@ -1,4 +1,4 @@
-# Probe from review of m20/02-crewdb-writes-terms; reproduces a rating set at the desk and then undone surviving a sync by hand in wowlab's crew database.
+# Probe from review of m20/02-crewdb-writes-terms; reproduces a rating set at the desk and then undone surviving a sync by hand in battlehoned's crew database.
 """CONSTRUCTED books and databases (ADR-0036 term 3), built at run time.
 
 §21.3: from a held book a sync by hand "replaces a rating or note only where

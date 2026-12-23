@@ -18,7 +18,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, luadata, svmerge
+from battlehoned import cli, luadata, svmerge
 
 # (id, character). U+2065 is unassigned but sits in the U+2060 block.
 CHARACTERS = [
@@ -37,7 +37,7 @@ CHARACTERS = [
 
 @pytest.fixture(autouse=True)
 def _user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
 
 

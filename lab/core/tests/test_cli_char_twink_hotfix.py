@@ -1,4 +1,4 @@
-"""`wowlab char twink` with the game's hotfix cache (M22-23), through Typer's
+"""`battlehoned char upgrades` with the game's hotfix cache (M22-23), through Typer's
 runner, on the `test_cli_char_twink.py` setup: the `macos-70888` capture
 copied into `tmp_path`, the recorded 70888 tables served by a stand-in
 source, the user folders redirected, and the copy checked unchanged after
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import hotfix, install, twink
+from battlehoned import hotfix, install, twink
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -72,7 +72,7 @@ def cached(
     shutil.copytree(FIXTURES / "macos-70888" / "forever", top / FLAVOR)
     path = _write_cache(top, request.param)
     monkeypatch.setenv(install.ENV_ROOT, str(top))
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     monkeypatch.chdir(tmp_path)
     before = _state(top)
     yield path
@@ -108,12 +108,12 @@ def test_a_cache_of_another_build_is_not_used_and_says_why_constructed() -> None
     r = report("--bracket", "29", "--notes")
     waist = slot(r, 6).worn
     assert waist is not None and waist.score is None
-    assert waist.unscored == "a hotfix the copy of the game tables wowlab downloads lacks"
+    assert waist.unscored == "a hotfix the copy of the game tables battlehoned downloads lacks"
     cache_report = r.twink.hotfix_cache
     assert cache_report is not None and not cache_report.applied
     assert cache_report.cache_build == 71037
     assert cache_report.refused == (
-        "the hotfix cache is of build 71037 and the game tables of 1.60.1.70888; wowlab lays "
+        "the hotfix cache is of build 71037 and the game tables of 1.60.1.70888; battlehoned lays "
         "a hotfix cache only over the game tables of its own build"
     )
     notes = " ".join(" ".join(r.twink.notes).split())

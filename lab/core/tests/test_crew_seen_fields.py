@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, crewbook, crewdb
+from battlehoned import cli, crewbook, crewdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -415,7 +415,7 @@ def test_forget_of_one_name_forgets_that_name_only_and_says_so_constructed(
     assert crewdb.copies(FLAVOR, ACCOUNT)
 
     sentence = (
-        f"wowlab also keeps the same character, by the game's id, as {KEY_A}; forgetting "
+        f"battlehoned also keeps the same character, by the game's id, as {KEY_A}; forgetting "
         "those names too removes the character."
     )
     plan = env.run("crew", "forget", KEY_B, "--json", input="")

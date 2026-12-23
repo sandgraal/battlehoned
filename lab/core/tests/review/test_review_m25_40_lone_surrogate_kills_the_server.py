@@ -1,6 +1,6 @@
 # Probe from review of m25/40-lab-mcp; reproduces one tool call holding a lone surrogate ("\ud800", valid JSON) crashing the whole MCP server unanswered
 """A JSON string may hold an escaped lone surrogate (`"\\ud800"`); `json.loads`
-gives a `str` with it. `wowlab mcp` lets such a value through
+gives a `str` with it. `battlehoned mcp` lets such a value through
 `_text_argument` (it checks only C0 controls and DEL), then:
 
 - a read tool passes it to `subprocess.Popen`, which raises
@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import mcp
+from battlehoned import mcp
 
 
 def _server(tmp_path: Path) -> mcp.Server:

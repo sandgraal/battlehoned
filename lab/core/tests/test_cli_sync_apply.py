@@ -1,4 +1,4 @@
-"""`wowlab sync apply` (M26-16): the plans queued on the site, applied here.
+"""`battlehoned sync apply` (M26-16): the plans queued on the site, applied here.
 
 ADR-0050 decision 9 and its amendment of 2026-12-14 ("Pull plans"), as
 ADR-0054 changes it: a plan applies without a question here (the button
@@ -38,7 +38,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every connection refused)
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, httpsget, install, sync
+from battlehoned import cli, guard, httpsget, install, sync
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -69,7 +69,7 @@ runner = CliRunner()
 
 
 class FakeProcess:
-    """The `psutil.Process` surface `wowlab_core.process` reads."""
+    """The `psutil.Process` surface `battlehoned.process` reads."""
 
     def __init__(self, pid: int, name: str, exe: str) -> None:
         self._pid, self._name, self._exe = pid, name, exe
@@ -216,10 +216,10 @@ def no_listening(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     monkeypatch.delenv(sync.ENV_URL, raising=False)
     monkeypatch.delenv(sync.ENV_KEY, raising=False)
@@ -262,7 +262,7 @@ def run(*args: str, input: str | None = None) -> Any:
 
 def tree(path: Path) -> dict[str, str]:
     return {
-        str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(path).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(path.rglob("*"))
         if p.is_file()
     }
@@ -637,9 +637,9 @@ def _queued_ahead() -> dict[str, Any]:
         (
             "constructed-raw-bytes",
             lambda: make_plan("file", {"path": "WTF/Config.wtf", "bytes": "AAAA"}),
-            "a newer wowlab may",
+            "a newer battlehoned may",
         ),
-        ("constructed-version-2", lambda: proposal_plan(schema_version=2), "update wowlab"),
+        ("constructed-version-2", lambda: proposal_plan(schema_version=2), "update battlehoned"),
         ("constructed-clock-behind", _queued_ahead, "clock may be wrong"),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
@@ -647,7 +647,7 @@ def _queued_ahead() -> dict[str, Any]:
 def test_constructed_refusals_of_this_computer_leave_the_plan_waiting(
     site: Site, flavor: Path, label: str, make: Callable[[], dict[str, Any]], said: str
 ) -> None:
-    """A plan refused for this computer's clock or wowlab version is left
+    """A plan refused for this computer's clock or battlehoned version is left
     waiting, and never applied."""
     before = tree(flavor)
     site.plans = [make()]
@@ -674,7 +674,7 @@ def test_a_plan_that_expires_just_before_its_write_writes_nothing(
     """The plan's end passes after it was fetched and before its write:
     nothing is written and the plan is not marked (the site marks it
     expired itself)."""
-    from wowlab_core import syncplan
+    from battlehoned import syncplan
 
     plan = (
         proposal_plan()
@@ -739,7 +739,7 @@ def test_the_site_hands_the_plan_to_one_claim_only(site: Site, flavor: Path) -> 
     assert site.marks == []
 
 
-def test_a_second_wowlab_on_this_computer_takes_no_plan(site: Site, flavor: Path) -> None:
+def test_a_second_battlehoned_on_this_computer_takes_no_plan(site: Site, flavor: Path) -> None:
     """While another process holds this computer's plans lock (the companion,
     say), `sync apply` fetches nothing."""
     plan = _addons_plan_for_claims()

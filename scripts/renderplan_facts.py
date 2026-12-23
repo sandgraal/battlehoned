@@ -3,12 +3,12 @@
 install (M15-09, ADR-0033).
 
     uv run python scripts/renderplan_facts.py --flavor FOLDER --tables DIR \
-        --char LABEL=WOWLAB_LUA [--char ...] --captured YYYY-MM-DD --out PATH \
+        --char LABEL=BATTLEHONED_LUA [--char ...] --captured YYYY-MM-DD --out PATH \
         [--root INSTALL]
 
-Builds `wowlab_core.renderplan`'s plan for each character's lab-addon
+Builds `battlehoned.renderplan`'s plan for each character's lab-addon
 record (`--char`: a label for the fixture and the per-character
-`WowLab.lua`) from the recorded tables in `--tables` (files named
+`Battlehoned.lua`) from the recorded tables in `--tables` (files named
 `<Table>.<version>.csv` or `<Table>.<version>.subset.csv`, as under
 `lab/core/tests/fixtures/wago/`; the version is the flavor's own, from the
 install), then asks `casc.open_source` (read-only: every file read into
@@ -21,8 +21,8 @@ byte enters the repository), nothing from `.build.info`'s `Tags` cell but
 the locale, and no path of the install. Field names say `hash`, not `key`
 (gitleaks reads `"…key": "<hex>"` as a credential).
 
-The install is `--root`, else `WOWLAB_WOW_ROOT`, else the platform default
-(`wowlab_core.install.discover`).
+The install is `--root`, else `BATTLEHONED_WOW_ROOT`, else the platform default
+(`battlehoned.install.discover`).
 
 Refusals (exit 1): `--out` that is a link (a dangling one included: a link
 is never written through); `--out` inside a game install, every link of
@@ -44,9 +44,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import casc, labaddon, renderplan
-from wowlab_core.errors import WowlabError
-from wowlab_core.install import InstallError, discover
+from battlehoned import casc, labaddon, renderplan
+from battlehoned.errors import BattlehonedError
+from battlehoned.install import InstallError, discover
 
 INSTALL_MARKER = ".build.info"
 SCHEMA = 1
@@ -177,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--flavor", required=True, help="the flavor folder, as on disk")
     parser.add_argument("--tables", required=True, type=Path, help="the recorded tables' folder")
     parser.add_argument(
-        "--char", required=True, action="append", type=_char, help="LABEL=WowLab.lua (repeat)"
+        "--char", required=True, action="append", type=_char, help="LABEL=Battlehoned.lua (repeat)"
     )
     parser.add_argument("--out", required=True, type=Path, help="the JSON file to write")
     parser.add_argument("--root", default=None, help="the install (default: discovery)")
@@ -192,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         text = json.dumps(record, indent=2) + "\n"
         with out.open("x", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
-    except (FactsError, casc.CascError, InstallError, WowlabError, OSError) as exc:
+    except (FactsError, casc.CascError, InstallError, BattlehonedError, OSError) as exc:
         print(f"renderplan_facts: {exc}", file=sys.stderr)
         return 1
     states = {c["label"]: sorted({f["state"] for f in c["files"]}) for c in record["characters"]}

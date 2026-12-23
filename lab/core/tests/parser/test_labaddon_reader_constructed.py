@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` on constructed input (M11-04; L8: boundary and
+"""`battlehoned.labaddon` on constructed input (M11-04; L8: boundary and
 hostile cases, every test id says `constructed`).
 
 Each case starts from the real first-character capture (M11-03, index row in
@@ -8,7 +8,7 @@ it has that the client may leave nil, an absent record at a level the
 capture never showed, the keys M11-22 adds, the skip list (M11-21), a
 customization record, a schema this reader does not know, and text or types
 a tampered file might carry. The shape of each change follows the addon's
-own sources (`lab/addon/WowLab/*.lua`), not an invented format. A few cases
+own sources (`lab/addon/Battlehoned/*.lua`), not an invented format. A few cases
 parse constructed Lua text to reach `parse_char` itself.
 """
 
@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 
@@ -164,7 +164,7 @@ def test_constructed_empty_customization_choices_and_skip() -> None:
 def test_constructed_non_empty_dict_where_a_list_is_expected_is_refused() -> None:
     raw = _base()
     raw["gear"]["slots"] = {"x": 1}
-    _refused(raw, "WowLabCharDB.gear.slots")
+    _refused(raw, "BattlehonedCharDB.gear.slots")
 
 
 # ─── a missing key means the client returned nil ─────────────────────────────
@@ -213,7 +213,7 @@ def test_constructed_probe_lost_is_shown() -> None:
     assert char.probe is not None and char.probe.lost is True
     assert (
         "Probe: loads 1 (each login or /reload with the addon enabled adds 1 to the value "
-        "the file held); lost: WowLabCharDB loaded without a probe count, so the count "
+        "the file held); lost: the saved table loaded without a probe count, so the count "
         "restarted at 1 on this load"
     ) in _text(char).splitlines()
 
@@ -453,7 +453,7 @@ def test_constructed_skip_list_key_the_reader_does_not_know_is_kept_and_ignored(
 def test_constructed_skip_list_entry_must_be_a_section_shaped_key() -> None:
     raw = _base()
     raw["skip"] = ["gear", "Hello there, free text"]
-    _refused(raw, "WowLabCharDB.skip[1]")
+    _refused(raw, "BattlehonedCharDB.skip[1]")
 
 
 # ─── customization carried across sessions ───────────────────────────────────
@@ -588,16 +588,16 @@ def test_constructed_text_fields_accept_only_the_addons_shapes(path: str, value:
 def test_constructed_customization_enums_accept_only_the_addons_literals() -> None:
     raw = _base()
     raw["customization"] = {"recorded_at": "closed", "choices": []}
-    _refused(raw, "WowLabCharDB.customization.recorded_at")
+    _refused(raw, "BattlehonedCharDB.customization.recorded_at")
     raw["customization"] = {"as_of": "CANARY", "choices": []}
-    assert "CANARY" not in _refused(raw, "WowLabCharDB.customization.as_of")
+    assert "CANARY" not in _refused(raw, "BattlehonedCharDB.customization.as_of")
 
 
 @pytest.mark.parametrize("key", [1, True, 2.5, "has space", "x" * 65])
 def test_constructed_key_that_is_not_a_plain_name_is_refused(key: Any) -> None:
     raw = _base()
     raw["gear"][key] = 1
-    message = _refused(raw, "WowLabCharDB.gear")
+    message = _refused(raw, "BattlehonedCharDB.gear")
     if isinstance(key, str):
         assert key not in message
 
@@ -606,8 +606,8 @@ def test_constructed_error_names_where_and_why_without_the_value() -> None:
     raw = _base()
     raw["gear"]["slots"][2]["link"] = "CANARY"
     message = _refused(raw)
-    assert message.startswith("WowLabCharDB does not fit the schema-1 model: ")
-    assert "WowLabCharDB.gear.slots[2].link" in message
+    assert message.startswith("BattlehonedCharDB does not fit the schema-1 model: ")
+    assert "BattlehonedCharDB.gear.slots[2].link" in message
     assert "CANARY" not in message
 
 

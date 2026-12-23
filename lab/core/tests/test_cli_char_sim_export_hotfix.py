@@ -1,7 +1,7 @@
-"""`wowlab char sim-export` with the game's hotfix cache over its talent
+"""`battlehoned char sim-export` with the game's hotfix cache over its talent
 table (M22-23), on the `test_cli_char_sim_export.py` setup: a copy of the
 `macos-70888` capture in `tmp_path`, the recorded `TraitNodeEntry` of
-70888 in a redirected wowlab cache, and no fetch.
+70888 in a redirected battlehoned cache, and no fetch.
 
 The hotfix caches are constructed (L8, labelled): an `XFTH` file in the
 copy's `Cache/ADB/enUS/` holding one `TraitNodeEntry` record for the first
@@ -17,7 +17,7 @@ import csv
 import sys
 from pathlib import Path
 
-from wowlab_core import cli, hotfix, labaddon, simexport
+from battlehoned import cli, hotfix, labaddon, simexport
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -122,6 +122,6 @@ def test_a_cache_of_another_build_leaves_the_talents_alone_constructed(
     said = [line for line in done.stderr.splitlines() if "hotfix" in line]
     assert said == [
         "Your game's hotfix cache was not used: the hotfix cache is of build 1 and the game "
-        f"tables of {BUILD}; wowlab lays a hotfix cache only over the game tables of its own "
+        f"tables of {BUILD}; battlehoned lays a hotfix cache only over the game tables of its own "
         "build."
     ]

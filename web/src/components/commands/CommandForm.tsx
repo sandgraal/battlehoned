@@ -107,7 +107,7 @@ export function CommandForm({ command }: { command: CliCommand }) {
       <div className="local-command" data-testid="command-line">
         <ShellSwitch />
         <CopyCommand
-          label={`wowlab ${command.command}`}
+          label={`battlehoned ${command.command}`}
           command={forms.posix.refused ? forms.posix.shown : forms.posix.text}
           refused={forms.posix.refused}
           powershell={forms.powershell.refused ? forms.powershell.shown : forms.powershell.text}

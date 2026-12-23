@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.wtfconfig import (
+from battlehoned import snapshot
+from battlehoned.wtfconfig import (
     AddonsDocument,
     AddonStateLine,
     Unknown,

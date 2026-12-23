@@ -1,4 +1,4 @@
-# Probe from review of m22/04-tooltip-record; reproduces `crew forget` (one player and --all) refused for good once `crew send` has written WowLabDeskDB
+# Probe from review of m22/04-tooltip-record; reproduces `crew forget` (one player and --all) refused for good once `crew send` has written BattlehonedDeskDB
 """Constructed (L8: the crew book, matches and Spy file of
 `test_crew_send.py`, all invented; the write gate writes into a copy of the
 captured install under `tmp_path` only).
@@ -6,14 +6,14 @@ captured install under `tmp_path` only).
 ADR-0036 term (5) and `docs/LAB_PLAN.md` §20.3: the player can delete what
 is stored, per player and all at once, and after a forget "the bytes of the
 name are in neither file". `crew send` writes each player's stored key into
-the same `WowLab.lua` as `WowLabDeskDB`'s `players` keys, and the addon
+the same `Battlehoned.lua` as `BattlehonedDeskDB`'s `players` keys, and the addon
 never rewrites that table, so it stays until the next send. `crew forget`
 still edits only the book's `players` and `current`, and its own check
 (a forget refuses while the name is still in the file outside the book's
 players) then refuses every forget of a sent player, and `--all` whenever
-the table holds anyone: "The name is also elsewhere in ... WowLab.lua,
+the table holds anyone: "The name is also elsewhere in ... Battlehoned.lua,
 outside the crew book's players ... Nothing was changed." The only way out
-is `wowlab undo` of the send, which the refusal does not name.
+is `battlehoned undo` of the send, which the refusal does not name.
 
 Positive control: the same forget with no send first removes the player
 from the file.

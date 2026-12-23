@@ -6,7 +6,7 @@ holds in its positive control.
 1. A pre-write snapshot that fails (a `SnapshotError`: a full disk, an
    unreadable file) after a committed change T1 now leaves a `rolled_back`
    record with no snapshot. It is not passed over (it has no `undoes`), so it
-   becomes the undo target, `wowlab undo` says it "changed no files", and T1
+   becomes the undo target, `battlehoned undo` says it "changed no files", and T1
    can no longer be undone. On `main` a failed snapshot journaled nothing and
    T1 stayed the target. The record-first path is taken whenever an earlier
    record names a temp, which is every change after one that wrote a file
@@ -42,7 +42,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import snapshot as snapmod
+from battlehoned import snapshot as snapmod
 
 
 def _load(name: str, filename: str) -> types.ModuleType:
@@ -147,7 +147,7 @@ def test_doctor_says_temps_were_removed_only_when_they_were(
     monkeypatch: pytest.MonkeyPatch,
     leftover: bool,
 ) -> None:
-    from wowlab_core import cli
+    from battlehoned import cli
 
     store = snapmod.default_store_path()  # `doctor` reads the default store
     with guard.transaction(flavor, label="t1", store=store) as tx:
@@ -176,6 +176,6 @@ def test_doctor_says_temps_were_removed_only_when_they_were(
     # read from the default store under the redirected user data directory.
     report = cli._doctor(flavor.path.parent, False)
     (words,) = [p for p in report.problems if k.id in p]
-    assert words.endswith(f"wowlab undo --expect {k.id}"), words
+    assert words.endswith(f"battlehoned undo --expect {k.id}"), words
     claims = "removed temporary files" in words
     assert claims == bool(k.temps_removed), words

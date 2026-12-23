@@ -19,7 +19,7 @@ import zlib
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from wowlab_core import casc
+from battlehoned import casc
 
 PRODUCT = "wow_test_product"  # invented; nothing in the library knows it
 FLAVOR = "_test_flavor_"

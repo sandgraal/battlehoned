@@ -16,8 +16,8 @@ from __future__ import annotations
 import pytest
 from _cpu_clock import cpu_clock
 
-from wowlab_core import combatlog
-from wowlab_core.combatlog import (
+from battlehoned import combatlog
+from battlehoned.combatlog import (
     MAX_DEPTH,
     MAX_LINE_BYTES,
     Group,

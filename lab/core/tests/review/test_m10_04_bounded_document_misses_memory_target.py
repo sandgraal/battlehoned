@@ -123,7 +123,7 @@ import warnings
 
 import pytest
 
-from wowlab_core.luadata import MAX_ENTRIES, MAX_FILE_BYTES
+from battlehoned.luadata import MAX_ENTRIES, MAX_FILE_BYTES
 
 pytestmark = [
     pytest.mark.parser,
@@ -158,7 +158,7 @@ ZERO_GROWTH_TRIES = 5 if sys.platform == "darwin" else 1
 
 CHILD = r"""
 import resource, sys
-from wowlab_core import luadata
+from battlehoned import luadata
 shape, count, parser = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 parse = luadata.parse
 if parser == "double":

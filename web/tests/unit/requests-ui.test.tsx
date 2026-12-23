@@ -18,7 +18,7 @@ describe("RequestState", () => {
     const html = renderToStaticMarkup(<RequestState progress={{ phase: "waiting", id: "x" }} />);
     expect(html).toContain('data-testid="request-waiting"');
     expect(html).toContain("Waiting for your PC");
-    expect(html).toContain("wowlab sync requests on");
+    expect(html).toContain("battlehoned sync requests on");
   });
 
   it("shows a retry after the page gave up, and a sign-in notice on 401", () => {
@@ -150,7 +150,7 @@ describe("the game version choice", () => {
       <RequestState progress={{ phase: "done", view: { status: "refused", reason: "not_opted_in" } }} />,
     );
     expect(html).toContain("opted into reports");
-    expect(html).toContain("wowlab sync scopes --character NAME --on reports");
+    expect(html).toContain("battlehoned sync scopes --character NAME --on reports");
     expect(html).not.toContain("requests on");
     expect(html).not.toContain("turned off");
     expect(REASON_WORDS.not_opted_in).not.toMatch(/read requests/i);

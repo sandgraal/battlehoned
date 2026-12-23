@@ -20,7 +20,7 @@ which is extended. Fix: measure `len(full.encode("utf-16-le")) // 2`.
 
 from __future__ import annotations
 
-from wowlab_core import longpath
+from battlehoned import longpath
 
 _NON_BMP = "\U0001f600"  # one code point, a surrogate pair in UTF-16
 

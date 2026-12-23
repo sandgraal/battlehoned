@@ -17,14 +17,14 @@ test("practice: the segments, keeping one, and goals as commands", async ({ page
 
   const keep = page.getByTestId("keep-action");
   await page.getByTestId("keep-label").fill("opener");
-  await expect(keep).toContainText("wowlab log practice-save --segment 1");
+  await expect(keep).toContainText("battlehoned log practice-save --segment 1");
   await expect(keep).toContainText("opener");
   await expect(keep.getByRole("button", { name: "Apply on my PC" })).toHaveCount(0);
 
   await page.getByTestId("goal-metric").selectOption("dps");
   await page.getByTestId("goal-target").fill("12.5");
-  await expect(page.getByTestId("goal-set-action")).toContainText("wowlab log practice-goal set dps 12.5");
-  await expect(page.getByTestId("goal-remove-action")).toContainText("wowlab log practice-goal remove");
+  await expect(page.getByTestId("goal-set-action")).toContainText("battlehoned log practice-goal set dps 12.5");
+  await expect(page.getByTestId("goal-remove-action")).toContainText("battlehoned log practice-goal remove");
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -32,5 +32,5 @@ test("practice: the segments, keeping one, and goals as commands", async ({ page
 
 test("practice: nothing synced says what to run", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen-first-sync/practice");
-  await expect(page.getByTestId("empty-report")).toContainText("wowlab log practice");
+  await expect(page.getByTestId("empty-report")).toContainText("battlehoned log practice");
 });

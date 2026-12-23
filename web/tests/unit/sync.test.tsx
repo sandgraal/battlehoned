@@ -166,7 +166,7 @@ describe("reports and words", () => {
 
   it("names the command when a report was never synced", () => {
     const none = { report: null, synced_at: null, unreadable: false };
-    expect(renderToStaticMarkup(<McpLog loaded={none} />)).toContain("wowlab mcp log");
-    expect(renderToStaticMarkup(<Doctor loaded={none} />)).toContain("wowlab doctor");
+    expect(renderToStaticMarkup(<McpLog loaded={none} />)).toContain("battlehoned mcp log");
+    expect(renderToStaticMarkup(<Doctor loaded={none} />)).toContain("battlehoned doctor");
   });
 });

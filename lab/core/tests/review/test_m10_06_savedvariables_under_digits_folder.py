@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wowlab_core.layout import Classified, Layout
+from battlehoned.layout import Classified, Layout
 
 
 def _layout(tmp_path: Path) -> Layout:

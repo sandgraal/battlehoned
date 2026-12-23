@@ -3,7 +3,7 @@
 The committed `web/src/generated/links.json` must be what the generator
 writes from `link_sites.toml` and `bnet_games.toml` today (the `--check`
 test is the drift gate CI runs). Each example it carries is rebuilt here by
-`wowlab_core.links.build`, and the web's unit tests rebuild the same
+`battlehoned.links.build`, and the web's unit tests rebuild the same
 examples in TypeScript (`web/tests/unit/links.test.ts`), so the two
 builders agree on every recorded address.
 """
@@ -18,7 +18,7 @@ from types import ModuleType
 
 import pytest
 
-from wowlab_core import bnet, links
+from battlehoned import bnet, links
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "gen_web_links.py"

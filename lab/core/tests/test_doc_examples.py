@@ -1,4 +1,4 @@
-"""Every fenced `wowlab` command in README.md and docs/INSTALL.md runs (M16-20).
+"""Every fenced `battlehoned` command in README.md and docs/INSTALL.md runs (M16-20).
 
 docs/LAB_PLAN.md §18.1 item 5: every command shown in the README and
 INSTALL.md runs in CI against the fixture sandbox. The sandbox is
@@ -16,9 +16,9 @@ What the test reads from a document:
 - In a shell block without prompts every non-blank, non-comment line is a
   command (a trailing `\\` continues it). In a block with prompts the `$ `
   lines are commands and the lines under each are its shown output.
-- A command *runs* when it is a `wowlab` command (`uv run wowlab` is the same
-  CLI on the sandbox) and it exits on its own: `wowlab ui` and
-  `wowlab log tail --follow` do not. Every command that runs must exit 0, and
+- A command *runs* when it is a `battlehoned` command (`uv run battlehoned` is the same
+  CLI on the sandbox) and it exits on its own: `battlehoned ui` and
+  `battlehoned log tail --follow` do not. Every command that runs must exit 0, and
   its shown output, when there is any, must match what it prints (stdout and
   stderr as a terminal shows them): a line that is only `…` stands for any
   number of lines the document trims, a `…` inside a line for any text, and
@@ -28,17 +28,17 @@ What the test reads from a document:
 - A block that holds a command that does not run (an install, the network, a
   command of another program, one that does not exit) is preceded by
   `<!-- not-run: <reason> -->`, the nearest non-blank line above its fence.
-  The reason covers those commands only; the block's other `wowlab` commands
+  The reason covers those commands only; the block's other `battlehoned` commands
   still run. Every skipped command is listed in `SKIPS` below. A skip without
   a reason, a marker that no block follows, a marker on a block whose every
-  command runs, a skipped command in a block with no marker, and a `wowlab`
+  command runs, a skipped command in a block with no marker, and a `battlehoned`
   line in a block that is not a command block all fail.
 
 Two placeholders stand for what differs between machines: `<ACCOUNT>` is the
 account folder, and `/path/to/World of Warcraft` is the install folder. Both
 are replaced by the sandbox's own before a command runs or its output is
 compared. The sandbox's install is found as most players' is, at a default
-location: `WOWLAB_WOW_ROOT` is unset and the default locations are the
+location: `BATTLEHONED_WOW_ROOT` is unset and the default locations are the
 sandbox's install folder (as `test_install.py` injects them).
 """
 
@@ -53,7 +53,7 @@ import pytest
 from test_cli_player_copy import ACCOUNT, sandbox
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ("README.md", "docs/INSTALL.md")
@@ -63,72 +63,53 @@ SHELLS = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh
 TEXTS = frozenset({"", "text"})
 MARKER = re.compile(r"^<!--\s*not-run\b(?P<rest>.*?)-->$")
 PROMPT = "$ "
-WOWLAB_LINE = re.compile(r"^(uv run )?wowlab(\s|$)")
+BATTLEHONED_LINE = re.compile(r"^(uv run )?battlehoned(\s|$)")
 
 # Every command that does not run, by document, with the reason its block
 # gives. A new skip is added here on purpose.
 _FROM_SOURCE = "a source checkout, from the network"
-_NO_EXIT = "`wowlab ui` does not exit"
+_NO_EXIT = "`battlehoned ui` does not exit"
 _OWN_SHELL = "sets a variable on your own machine"
 SKIPS: tuple[tuple[str, str, str], ...] = (
-    (  # M16-32: the PyPI lines, after the first upload
-        "README.md",
-        "uvx --python 3.12 wowlab doctor",
-        "from the network",
-    ),
-    ("README.md", "uv tool install --python 3.12 wowlab", "an install, from the network"),
     (
-        "README.md",
+        "docs/INSTALL.md",
         "uv tool install --python 3.12 https://github.com/sandgraal/wowlab/releases/download/"
         "v0.7.0/wowlab-0.7.0-py3-none-any.whl#sha256="
         "f745d2370596de40a49261d765ea9bc244d559df6d9c738d571d8bdddd2fc163",
         "an install, from the network",
     ),
-    ("README.md", "git clone https://github.com/sandgraal/wowlab && cd wowlab", _FROM_SOURCE),
-    ("README.md", "uv sync --frozen", _FROM_SOURCE),
     (
         "docs/INSTALL.md",
-        "gh attestation verify wowlab-<version>-py3-none-any.whl "
-        "--repo sandgraal/wowlab "
-        "--signer-workflow sandgraal/wowlab/.github/workflows/release.yml "
+        "gh attestation verify battlehoned-<version>-py3-none-any.whl "
+        "--repo sandgraal/battlehoned "
+        "--signer-workflow sandgraal/battlehoned/.github/workflows/release.yml "
         "--source-ref refs/tags/v<version>",
         "needs the network",
     ),
     (
         "docs/INSTALL.md",
-        "uv tool install --python 3.12 ./wowlab-<version>-py3-none-any.whl",
+        "uv tool install --python 3.12 ./battlehoned-<version>-py3-none-any.whl",
         "an install, from the network",
     ),
-    ("docs/INSTALL.md", "git clone https://github.com/sandgraal/wowlab", _FROM_SOURCE),
-    ("docs/INSTALL.md", "cd wowlab", _FROM_SOURCE),
+    ("docs/INSTALL.md", "git clone https://github.com/sandgraal/battlehoned", _FROM_SOURCE),
+    ("docs/INSTALL.md", "cd battlehoned", _FROM_SOURCE),
     ("docs/INSTALL.md", "uv sync --frozen", _FROM_SOURCE),
     (
         "docs/INSTALL.md",
         "find ~ -name .build.info -path '*World of Warcraft*' 2>/dev/null",
-        "searches your own folders, not a wowlab command",
+        "searches your own folders, not a battlehoned command",
     ),
-    ("docs/INSTALL.md", 'export WOWLAB_WOW_ROOT="/path/to/World of Warcraft"', _OWN_SHELL),
-    ("docs/INSTALL.md", '$env:WOWLAB_WOW_ROOT = "D:\\Games\\World of Warcraft"', _OWN_SHELL),
-    ("docs/INSTALL.md", 'setx WOWLAB_WOW_ROOT "D:\\Games\\World of Warcraft"', _OWN_SHELL),
+    ("docs/INSTALL.md", 'export BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft"', _OWN_SHELL),
+    ("docs/INSTALL.md", '$env:BATTLEHONED_WOW_ROOT = "D:\\Games\\World of Warcraft"', _OWN_SHELL),
+    ("docs/INSTALL.md", 'setx BATTLEHONED_WOW_ROOT "D:\\Games\\World of Warcraft"', _OWN_SHELL),
 )
 
 # The commands that run, by document, as the document writes them.
 RUNS: dict[str, tuple[str, ...]] = {
-    "README.md": (
-        "wowlab doctor        # finds your install; on a first run, says what wowlab will do "
-        "and offers a first snapshot",
-        "wowlab snap create   # back up your setup before patch day or an addon update",
-        "wowlab char list --summary  # every character you have played, in one table",
-        "wowlab char history     # a character's level and item level over time",
-        "wowlab addons check      # which addons the game may flag as out of date or skip",
-        "wowlab binds coach       # what your combat log says about how you use your keys",
-        "wowlab recap             # your battlegrounds, from the combat log",
-        "uv run wowlab doctor        # finds your install and checks everything",
-        "uv run wowlab --help        # every command",
-    ),
+    "README.md": ("battlehoned doctor",),
     "docs/INSTALL.md": (
-        "uv run wowlab doctor",
-        'wowlab doctor --root "/path/to/World of Warcraft"',
+        "uv run battlehoned doctor",
+        'battlehoned doctor --root "/path/to/World of Warcraft"',
     ),
 }
 
@@ -239,10 +220,10 @@ def read_blocks(text: str) -> Read:
                 problems.append(f"line {above + 1}: a not-run marker without a reason")
             skip = rest[1:].strip() if rest.startswith(":") else ""
         if not commands and lang in TEXTS:
-            strays = [n for n, line in enumerate(body) if WOWLAB_LINE.match(line.strip())]
+            strays = [n for n, line in enumerate(body) if BATTLEHONED_LINE.match(line.strip())]
             if strays:
                 problems.append(
-                    f"line {i + 2 + strays[0]}: a wowlab command in a block that is not read "
+                    f"line {i + 2 + strays[0]}: a battlehoned command in a block that is not read "
                     "as commands; fence it as bash, or prompt it with `$ `"
                 )
         runs = [c for c in commands if _runs(c.text)]
@@ -297,24 +278,24 @@ def _uncomment(command: str) -> str:
 
 
 def _argv(command: str) -> list[str]:
-    """A command's words, without its comment; `uv run wowlab` is `wowlab`."""
+    """A command's words, without its comment; `uv run battlehoned` is `battlehoned`."""
     words = shlex.split(_uncomment(command))
     if words[:2] == ["uv", "run"]:
         words = words[2:]
     return words
 
 
-def _is_wowlab(command: str) -> bool:
+def _is_battlehoned(command: str) -> bool:
     try:
         words = _argv(command)
     except ValueError:
         return False
-    return bool(words) and words[0] == "wowlab"
+    return bool(words) and words[0] == "battlehoned"
 
 
 def _runs(command: str) -> bool:
-    """Whether a command runs on the sandbox: a wowlab command that exits."""
-    if not _is_wowlab(command):
+    """Whether a command runs on the sandbox: a battlehoned command that exits."""
+    if not _is_battlehoned(command):
         return False
     words = _argv(command)[1:]
     never_exits = words[:1] == ["ui"] or (
@@ -443,7 +424,7 @@ def test_every_example_runs_on_the_fixture_sandbox(
 
 def test_a_skip_without_a_reason_fails_constructed() -> None:
     for marker in ("<!-- not-run -->", "<!-- not-run: -->", "<!-- not-run:   -->"):
-        doc = f"{marker}\n```bash\nwowlab ui\n```\n"
+        doc = f"{marker}\n```bash\nbattlehoned ui\n```\n"
         assert read_blocks(doc).problems == ["line 1: a not-run marker without a reason"]
 
 
@@ -451,7 +432,7 @@ def test_a_marker_must_sit_on_a_block_with_a_skip_constructed() -> None:
     doc = (
         "<!-- not-run: stray -->\n\ntext\n\n"
         "<!-- not-run: no command -->\n```mermaid\nA --> B\n```\n"
-        "<!-- not-run: all run -->\n```bash\nwowlab doctor\n```\n"
+        "<!-- not-run: all run -->\n```bash\nbattlehoned doctor\n```\n"
     )
     assert read_blocks(doc).problems == [
         "line 5: a not-run marker above a block with no command",
@@ -462,41 +443,41 @@ def test_a_marker_must_sit_on_a_block_with_a_skip_constructed() -> None:
 
 def test_an_unmarked_skip_fails_constructed() -> None:
     for line in (
-        "uv tool install wowlab",
-        "wowlab ui",
-        "wowlab log tail --follow",
-        "wowlab log tail -f",
-        "uv run wowlab log tail --json -f",
+        "uv tool install battlehoned",
+        "battlehoned ui",
+        "battlehoned log tail --follow",
+        "battlehoned log tail -f",
+        "uv run battlehoned log tail --json -f",
     ):
-        doc = f"```bash\nwowlab doctor\n{line}\n```\n"
+        doc = f"```bash\nbattlehoned doctor\n{line}\n```\n"
         (problem,) = read_blocks(doc).problems
         assert problem.startswith(f"line 3: {line!r} does not run here"), problem
 
 
-def test_a_marked_block_still_runs_its_wowlab_commands_constructed() -> None:
+def test_a_marked_block_still_runs_its_battlehoned_commands_constructed() -> None:
     doc = (
         "<!-- not-run: a source checkout -->\n```bash\n"
-        "git clone x\nuv run wowlab doctor\nwowlab ui\nwowlab snap creat\n```\n"
+        "git clone x\nuv run battlehoned doctor\nbattlehoned ui\nbattlehoned snap creat\n```\n"
     )
     read = read_blocks(doc)
     assert read.problems == []
     runs, skipped = read.blocks
     assert (runs.skip, [c.text for c in runs.commands]) == (
         None,
-        ["uv run wowlab doctor", "wowlab snap creat"],  # a typo runs, and fails there
+        ["uv run battlehoned doctor", "battlehoned snap creat"],  # a typo runs, and fails there
     )
     assert (skipped.skip, [c.text for c in skipped.commands]) == (
         "a source checkout",
-        ["git clone x", "wowlab ui"],
+        ["git clone x", "battlehoned ui"],
     )
 
 
-def test_a_wowlab_line_outside_a_command_block_fails_constructed() -> None:
+def test_a_battlehoned_line_outside_a_command_block_fails_constructed() -> None:
     for fence in ("```", "```text"):
-        for line in ("wowlab doctor", "uv run wowlab --help"):
+        for line in ("battlehoned doctor", "uv run battlehoned --help"):
             doc = f"{fence}\nsome words\n{line}\n```\n"
             (problem,) = read_blocks(doc).problems
-            assert problem.startswith("line 3: a wowlab command in a block that is not read")
+            assert problem.startswith("line 3: a battlehoned command in a block that is not read")
     assert read_blocks("```\nlab/core/   wowlab-core: the library\n```\n").problems == []
 
 
@@ -504,16 +485,16 @@ def test_commands_and_shown_output_are_read_constructed() -> None:
     doc = (
         "  <!-- not-run: a reason -->\n"
         "  ```bash\n"
-        "  wowlab ui   # a comment\n"
+        "  battlehoned ui   # a comment\n"
         "  gh x \\\n"
         "    --flag\n"
         "  ```\n"
         "```text\n"
-        "$ wowlab explain 'a b#1'\n"
+        "$ battlehoned explain 'a b#1'\n"
         "first\n"
         "…\n"
         "\n"
-        "$ uv run wowlab doctor\n"
+        "$ uv run battlehoned doctor\n"
         "```\n"
         "```\n"
         "lab/   no prompt, not a command\n"
@@ -523,25 +504,25 @@ def test_commands_and_shown_output_are_read_constructed() -> None:
     assert read.problems == []
     marked, shown = read.blocks
     assert marked.skip == "a reason"
-    assert [c.text for c in marked.commands] == ["wowlab ui   # a comment", "gh x --flag"]
+    assert [c.text for c in marked.commands] == ["battlehoned ui   # a comment", "gh x --flag"]
     assert [(c.line, c.text, c.shown) for c in shown.commands] == [
-        (8, "wowlab explain 'a b#1'", ["first", TRIM]),
-        (12, "uv run wowlab doctor", []),
+        (8, "battlehoned explain 'a b#1'", ["first", TRIM]),
+        (12, "uv run battlehoned doctor", []),
     ]
-    assert _argv("uv run wowlab doctor") == ["wowlab", "doctor"]
+    assert _argv("uv run battlehoned doctor") == ["battlehoned", "doctor"]
 
 
 @pytest.mark.parametrize(
     ("command", "argv"),
     [
-        ("wowlab explain 'a b#1'  # note", ["wowlab", "explain", "a b#1"]),
-        ('wowlab explain "#weird"', ["wowlab", "explain", "#weird"]),
+        ("battlehoned explain 'a b#1'  # note", ["battlehoned", "explain", "a b#1"]),
+        ('battlehoned explain "#weird"', ["battlehoned", "explain", "#weird"]),
         (
-            "wowlab explain WTF/Account/90000001#6/x.lua",
-            ["wowlab", "explain", "WTF/Account/90000001#6/x.lua"],
+            "battlehoned explain WTF/Account/90000001#6/x.lua",
+            ["battlehoned", "explain", "WTF/Account/90000001#6/x.lua"],
         ),
-        ("wowlab doctor   # it's the first run", ["wowlab", "doctor"]),
-        ("wowlab explain a\\ #b", ["wowlab", "explain", "a #b"]),
+        ("battlehoned doctor   # it's the first run", ["battlehoned", "doctor"]),
+        ("battlehoned explain a\\ #b", ["battlehoned", "explain", "a #b"]),
         ("# only a comment", []),
     ],
 )

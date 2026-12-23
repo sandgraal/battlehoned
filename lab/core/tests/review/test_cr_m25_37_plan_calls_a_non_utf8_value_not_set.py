@@ -11,7 +11,7 @@ Nothing reads or writes a real install.
 
 from __future__ import annotations
 
-from wowlab_core import desiredstate, wtfconfig
+from battlehoned import desiredstate, wtfconfig
 
 
 def _have(config: bytes) -> desiredstate.Capture:

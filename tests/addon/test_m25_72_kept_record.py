@@ -81,7 +81,7 @@ def kept_problems(path: Path) -> list[str]:
         problems.append("loadKept stores into the session's state or marks a section gathered")
     if "keptRecords [ section . key ]" not in g._body(flow, "gatherAtLogout"):
         problems.append("the logout pass does not leave a kept section unread")
-    if "loadKept ( WowLabCharDB )" not in g._body(flow, 'ns.On("ADDON_LOADED")'):
+    if "loadKept ( BattlehonedCharDB )" not in g._body(flow, 'ns.On("ADDON_LOADED")'):
         problems.append("loadKept is not run at ADDON_LOADED")
     return problems
 

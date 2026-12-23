@@ -2,7 +2,7 @@
 """Round 2 of the M12-09 review.
 
 The conductor's ruling for this ticket, written into the branch's §14.4
-amendment: "Whatever wowlab could not look at is named and makes `char
+amendment: "Whatever battlehoned could not look at is named and makes `char
 list` exit 1", with a link worded "not followed". Without `--account` the
 branch does this (positive control): a linked account folder is named on
 stderr as "a link, not followed" and the command exits 1, and so is an
@@ -16,7 +16,7 @@ that account folder a link, prints "no account folder '90000002#1'
 (accounts: 90000001#6)" and exits 2; with `WTF/Account/` unreadable,
 `--account 90000001#6` prints "no account folder '90000001#6' (accounts:
 none)" and exits 2. Both say the folder does not exist; neither names the
-link or the folder wowlab could not list, which is what the owner needs to
+link or the folder battlehoned could not list, which is what the owner needs to
 act on.
 
 These tests ask only what the ruling asks: the place is named on stderr
@@ -39,7 +39,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -53,8 +53,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

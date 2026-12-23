@@ -1,8 +1,8 @@
 """Errors in words (M16-19, docs/handoffs/outside-evaluation-2026-10.md EV-18).
 
 - A file that is not there is said in words that name the command listing
-  what is there (`sv dump` names `wowlab sv list`), never as `[Errno 2]`.
-- Every "no install" error names `--root` and `WOWLAB_WOW_ROOT`.
+  what is there (`sv dump` names `battlehoned sv list`), never as `[Errno 2]`.
+- Every "no install" error names `--root` and `BATTLEHONED_WOW_ROOT`.
 - A full disk under the snapshot store is reported as the store being full,
   not as "cannot read" a healthy install file; a real read error still is.
 
@@ -29,8 +29,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install, snapshot
-from wowlab_core.gamedata import GameData
+from battlehoned import cli, guard, install, snapshot
+from battlehoned.gamedata import GameData
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -38,12 +38,12 @@ ACCOUNT_SV = "WTF/Account/90000001#6/SavedVariables"
 SYNDICATOR = f"{ACCOUNT_SV}/DBM-StatusBarTimers.lua"
 NAMES_THE_INSTALL = (
     "name the install folder (the one that holds .build.info) with --root, "
-    "or set WOWLAB_WOW_ROOT to it"
+    "or set BATTLEHONED_WOW_ROOT to it"
 )
 
 # The variable's line in the notes that end a no-install error (M16-112):
 # `export` or, on Windows, `set` and `$env:`; each names the variable.
-ENV_LINE = "WOWLAB_WOW_ROOT"
+ENV_LINE = "BATTLEHONED_WOW_ROOT"
 
 runner = CliRunner()
 
@@ -69,7 +69,7 @@ class _NoClient:
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    user = tmp_path / "userdata" / "wowlab"
+    user = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user)
     process = _NoClient(str(tmp_path / "elsewhere" / "python3"))
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([process]))
@@ -89,7 +89,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def no_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """No `WOWLAB_WOW_ROOT`, and one default that holds no install."""
+    """No `BATTLEHONED_WOW_ROOT`, and one default that holds no install."""
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     empty = tmp_path / "defaults" / "World of Warcraft"
     empty.mkdir(parents=True)
@@ -102,7 +102,7 @@ def run(*args: str) -> Any:
 
 
 def _one_line(text: str) -> str:
-    lines = [line for line in text.splitlines() if line.startswith("wowlab: ")]
+    lines = [line for line in text.splitlines() if line.startswith("battlehoned: ")]
     assert len(lines) == 1, text
     return lines[0]
 
@@ -125,7 +125,7 @@ def test_sv_dump_of_a_missing_relative_name_names_sv_list(
     result = run(*args)
     assert result.exit_code == cli.EXIT_ERROR
     line = _one_line(result.stderr)
-    assert "`wowlab sv list`" in line, line
+    assert "`battlehoned sv list`" in line, line
     assert "Errno" not in result.stderr
 
 
@@ -134,7 +134,7 @@ def test_sv_dump_of_a_missing_absolute_path_names_sv_list(root: Path, tmp_path: 
     result = run("sv", "dump", str(gone))
     assert result.exit_code == cli.EXIT_ERROR
     assert _one_line(result.stderr) == (
-        f"wowlab: no SavedVariables file at {gone}; wowlab sv list lists them, each with "
+        f"battlehoned: no SavedVariables file at {gone}; battlehoned sv list lists them, each with "
         "the path to give sv dump (relative to the flavor folder)"
     )
     assert "Errno" not in result.stderr
@@ -152,7 +152,7 @@ def test_a_missing_file_elsewhere_names_the_lister_of_its_group_constructed(
     result = run("snap", "show", "20260101")
     assert result.exit_code == cli.EXIT_ERROR
     assert _one_line(result.stderr) == (
-        f"wowlab: no file or folder at {gone}; wowlab snap list lists what there is"
+        f"battlehoned: no file or folder at {gone}; battlehoned snap list lists what there is"
     )
 
 
@@ -167,16 +167,16 @@ def test_other_system_errors_lose_their_errno_constructed() -> None:
     assert cli._os_error_words(OSError("no errno")) == "no errno"
 
 
-# ─── no install: --root and WOWLAB_WOW_ROOT ──────────────────────────────────
+# ─── no install: --root and BATTLEHONED_WOW_ROOT ──────────────────────────────────
 
 
 def test_no_install_found_names_root_and_the_variable(no_install: Path) -> None:
     result = run("cvar", "list")
     assert result.exit_code == cli.EXIT_ERROR
     assert _one_line(result.stderr) == (
-        "wowlab: no WoW install found in the folders wowlab searches "
+        "battlehoned: no WoW install found in the folders battlehoned searches "
         "(1 checked, listed below); name the install as shown at the end "
-        "(wowlab doctor says more)"
+        "(battlehoned doctor says more)"
     )
     assert '  --root "<path>"' in result.stderr.splitlines()
     assert any(ENV_LINE in line for line in result.stderr.splitlines())
@@ -191,8 +191,8 @@ def test_no_default_location_names_root_and_the_variable(
     monkeypatch.setattr(install, "default_roots", lambda **k: ())
     stderr = run("sv", "list").stderr
     line = _one_line(stderr)
-    assert "wowlab knows no default install location on this system" in line
-    assert line.endswith("; name the install as shown at the end (wowlab doctor says more)")
+    assert "battlehoned knows no default install location on this system" in line
+    assert line.endswith("; name the install as shown at the end (battlehoned doctor says more)")
     assert '  --root "<path>"' in stderr.splitlines()
     assert any(ENV_LINE in out for out in stderr.splitlines())
 
@@ -229,8 +229,8 @@ def test_a_named_root_that_is_no_install_names_root_and_the_variable(
         result = run("cvar", "list")
     assert result.exit_code == cli.EXIT_ERROR
     line = _one_line(result.stderr)
-    assert line.startswith(f"wowlab: {named} ")
-    assert line.endswith(f"; {NAMES_THE_INSTALL}; wowlab doctor says how")
+    assert line.startswith(f"battlehoned: {named} ")
+    assert line.endswith(f"; {NAMES_THE_INSTALL}; battlehoned doctor says how")
 
 
 def test_sv_dump_install_only_with_no_install_names_root_and_the_variable(
@@ -239,13 +239,13 @@ def test_sv_dump_install_only_with_no_install_names_root_and_the_variable(
     result = run("sv", "dump", "--install-only", "x.lua")
     assert result.exit_code == cli.EXIT_REFUSED
     line = _one_line(result.stderr)
-    assert line.startswith("wowlab: refused: no WoW install found")
+    assert line.startswith("battlehoned: refused: no WoW install found")
     # --root cannot choose the install here, so it is named but not offered.
     assert NAMES_THE_INSTALL not in line
     assert line.endswith(
-        "; set WOWLAB_WOW_ROOT to the install folder (the one that holds .build.info); "
+        "; set BATTLEHONED_WOW_ROOT to the install folder (the one that holds .build.info); "
         "with --install-only, --root does not choose the install, it is only checked "
-        "against the one wowlab finds by itself"
+        "against the one battlehoned finds by itself"
     )
 
 
@@ -300,7 +300,7 @@ def test_a_full_store_is_reported_as_a_full_store_constructed(
     assert result.exit_code == cli.EXIT_ERROR
     line = _one_line(result.stderr)
     assert line == (
-        f"wowlab: the snapshot store at {user_data / 'store'} is full (12,345 bytes free): "
+        f"battlehoned: the snapshot store at {user_data / 'store'} is full (12,345 bytes free): "
         "No space left on device; free some space on that disk and try again"
     )
     assert "cannot read" not in line
@@ -334,7 +334,7 @@ def test_the_pre_write_snapshot_on_a_full_store_says_so_constructed(
     result = run("snap", "restore", manifest.id, "--yes")
     assert result.exit_code == cli.EXIT_REFUSED
     line = _one_line(result.stderr)
-    assert line.startswith("wowlab: refused by the write gate: ")
+    assert line.startswith("battlehoned: refused by the write gate: ")
     assert f"the snapshot store at {user_data / 'store'} is full (12,345 bytes free)" in line
     assert "cannot read" not in line
     assert guard.history() == ()

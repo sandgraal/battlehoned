@@ -7,13 +7,13 @@ CharDBV3 | None`. M15-01 added `CharDBV4` to `CharDB`, `CHAR_SCHEMAS` and
 `CharShowReport.record`, but not here, and `read_all` puts a schema-4 record
 there. Dumping `CharListReport` then falls outside the union: pydantic
 emits `PydanticSerializationUnexpectedValue` UserWarnings (a multi-line
-`UserWarning` on stderr when `wowlab char list --json` runs from a shell),
+`UserWarning` on stderr when `battlehoned char list --json` runs from a shell),
 and the printed JSON is refused by `CharListReport.model_validate`.
 
 The schema-4 file is constructed (labelled): the real M13-05 record
 (`macos-70425/`, schema 3, index row in `fixtures/README.md`) with its
 `schema` line set to 4 and an `identity` table in the shape
-`lab/addon/WowLab/Identity.lua` writes. The schema-3 case is the positive
+`lab/addon/Battlehoned/Identity.lua` writes. The schema-3 case is the positive
 control: the same real file, unchanged, warns nothing and re-validates.
 Nothing here reads or writes a real install.
 """
@@ -29,7 +29,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -45,10 +45,10 @@ def test_char_list_json_is_quiet_and_revalidates(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, schema_4: bool
 ) -> None:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.setattr(
-        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "wowlab"
+        platformdirs, "user_config_path", lambda *a, **k: tmp_path / "userconfig" / "battlehoned"
     )
     root = tmp_path / "World of Warcraft"
     root.mkdir()

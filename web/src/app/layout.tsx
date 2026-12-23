@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SectionTabs, ShellProvider, SiteNav } from "@/components/SiteNav";
 import { demoRoster } from "@/lib/characters";
 import { dataSource } from "@/lib/data";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 import "./fonts.css";
 import "./globals.css";
@@ -16,7 +16,9 @@ import "./globals.css";
 // robots.ts disallows every path, and next.config.ts sends X-Robots-Tag too.
 export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
-  description: "Every battleground you play, recapped automatically.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION, type: "website" },
   robots: {
     index: false,
     follow: false,

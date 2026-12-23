@@ -15,38 +15,38 @@ which rows.
    `macos-71037/forever/Logs` under its `Logs/`. `HOME` and the user data and
    config folders were redirected into the scratch folder, and every proxy
    variable named a dead proxy, so nothing went online.
-2. `log-practice-trends`: `wowlab log practice-save` kept four segments of the
+2. `log-practice-trends`: `battlehoned log practice-save` kept four segments of the
    captured logs (labels `dummy warm-up`, `open world`, `opener only` with
-   `--gap 3`, `duel finish` with `--gap 3`), and `wowlab log practice-goal set`
+   `--gap 3`, `duel finish` with `--gap 3`), and `battlehoned log practice-goal set`
    set three goals (`gcd-busy 60`, `dps 12`, `longest-pause 5`); then
-   `wowlab log practice-trends --json`.
-3. `snap-list` and `state-plan`: `wowlab snap create -m "before the keybind
-   layout"`, then `wowlab state import --character Sandgraal-Rizzen`. Five
+   `battlehoned log practice-trends --json`.
+3. `snap-list` and `state-plan`: `battlehoned snap create -m "before the keybind
+   layout"`, then `battlehoned state import --character Sandgraal-Rizzen`. Five
    settings of the sandbox copy were then edited by hand (**constructed
    drift**: the CVar `giQuality` 3 → 1, the character keys `Q` and `E`, the
    addon `Offhand` turned on, and one line of a character macro), then two
    more snapshots (one labelled `after the arena layout`), then
-   `wowlab state plan --json` and `wowlab snap list --json`.
-4. `market-history`: `wowlab market sync` and `wowlab market history --json`
+   `battlehoned state plan --json` and `battlehoned snap list --json`.
+4. `market-history`: `battlehoned market sync` and `battlehoned market history --json`
    on a **constructed** account `Auctionator.lua`, built with
    `lab/core/tests/_auctionator_build.py` (owner decision 2026-12-08: no real
    Auctionator bytes enter the repository). Five keys over 15 days, invented
    prices; three move suddenly on the newest day (two up, one down).
 5. Each body was wrapped in a row as M26-11's fixtures are, with the
    `schema_version` of `src/generated/reports.ts` for its kind, and scrubbed
-   as the sync would send it: the install folder as `<install>`, wowlab's
+   as the sync would send it: the install folder as `<install>`, battlehoned's
    data paths as `<path>`, the account folder as `<ACCOUNT>`.
 
 ## `deaths/`: real CLI output (2026-12-16, M28-14)
 
-`log-practice.json`: `wowlab log practice --character 1/Sandgraal-Rizzen
+`log-practice.json`: `battlehoned log practice --character 1/Sandgraal-Rizzen
 --json` on a scratch install of `macos-71139/.build.info`,
 `macos-71139/forever` as `_forever_` (its `Sandgraal-Rizzen` lab-addon record,
 whose game id the log names) and the one captured log
 `macos-71139/forever/Logs/WoWCombatLog-080227_122158.txt` (open-world fighting
 in which a hostile rogue kills the owner twice), with `HOME` and the user data
 folders in the scratch folder. The body was wrapped by
-`syncpacket.make_report_item` as `wowlab sync` sends it (GUIDs as `<GUID>`,
+`syncpacket.make_report_item` as `battlehoned sync` sends it (GUIDs as `<GUID>`,
 the install as `<install>`). `lab/core/tests/test_deaths.py` rebuilds it and
 checks it is unchanged.
 

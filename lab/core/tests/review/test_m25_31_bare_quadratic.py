@@ -5,7 +5,7 @@ with a long run of spaces inside costs time quadratic in its length. The
 name reaches `_bare` from a `SPELL <name>` binding command in a bindings
 file and from macro bodies. Measured on the branch: a 60,000-byte
 `bind F1 SPELL a<spaces>b` line in a constructed bindings-cache.wtf made
-`wowlab char spells` take 11.3 s where `char binds` on the same tree took
+`battlehoned char spells` take 11.3 s where `char binds` on the same tree took
 1.8 s; 200,000 spaces take over a minute in `_bare` alone.
 
 Constructed, hostile input (L8). Run in a child process with a timeout so
@@ -17,10 +17,10 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from wowlab_core.cli._cmd_charspells import _bare
+from battlehoned.cli._cmd_charspells import _bare
 
 _CHILD = (
-    "from wowlab_core.cli._cmd_charspells import _bare\n"
+    "from battlehoned.cli._cmd_charspells import _bare\n"
     "name = 'a' + ' ' * 200_000 + 'b'\n"
     "assert _bare(name) == name\n"
 )

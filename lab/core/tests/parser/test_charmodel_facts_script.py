@@ -20,7 +20,7 @@ import pytest
 from _casc_build import FLAVOR, make_source_install, tree_state
 from test_renderplan_facts_script import SANGRAAL, _tables
 
-from wowlab_core import m2
+from battlehoned import m2
 
 pytestmark = pytest.mark.parser
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import gltf, png
+from battlehoned import gltf, png
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

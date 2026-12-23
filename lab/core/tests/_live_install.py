@@ -5,7 +5,7 @@ A live test compares what the owner's install holds with a derived fixture
 recorded from one product and build (`FACTS["product"]`, `["flavor"]`,
 `["version"]`). It is skipped, never failed, when:
 
-- `$WOWLAB_WOW_ROOT` is not set (`live_root`);
+- `$BATTLEHONED_WOW_ROOT` is not set (`live_root`);
 - the install's `.build.info` has no row for the fixture's product
   (`live_install`): the fixture's flavor folder is then left over from a
   version no longer installed, and opening it would refuse, as the 70450
@@ -25,12 +25,12 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc
-from wowlab_core.install import ENV_ROOT, Install, discover
+from battlehoned import casc
+from battlehoned.install import ENV_ROOT, Install, discover
 
 
 def live_root(what: str) -> Path:
-    """`$WOWLAB_WOW_ROOT`, or a skip naming the tests (`what`) it runs."""
+    """`$BATTLEHONED_WOW_ROOT`, or a skip naming the tests (`what`) it runs."""
     value = os.environ.get(ENV_ROOT, "")
     if not value.strip():
         pytest.skip(f"set {ENV_ROOT} to the install to run the live {what} tests")

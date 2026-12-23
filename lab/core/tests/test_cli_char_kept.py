@@ -1,5 +1,5 @@
 """Characters kept only in a backup (M18-06): `char list --summary`'s
-`kept_in_backups` and `wowlab char kept`, in JSON and text.
+`kept_in_backups` and `battlehoned char kept`, in JSON and text.
 
 The install is `test_cli_char_summary.py`'s two captures side by side
 (`fixtures/macos/` as `_classic_beta_`, `fixtures/macos-70888/` as
@@ -27,7 +27,7 @@ import pytest
 import test_cli_char_summary as hub_cli
 from typer.testing import CliRunner
 
-from wowlab_core import charkept, cli, snapshot
+from battlehoned import charkept, cli, snapshot
 
 user_data = hub_cli.user_data
 
@@ -330,7 +330,7 @@ def test_history_leaves_out_an_imported_snapshot_of_the_same_path_constructed(
 
 
 def test_a_backup_time_out_of_the_local_clocks_range_is_its_utc_date() -> None:
-    from wowlab_core.cli import _cmd_char
+    from battlehoned.cli import _cmd_char
 
     assert _cmd_char._backup_day("0001-01-01T00:00:00Z") in ("0001-01-01", "0000-12-31")
     assert _cmd_char._backup_day("not a time") == "not a time"
@@ -352,7 +352,7 @@ def test_names_prefer_an_installed_version_on_the_same_patch_line_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Constructed: which versions have every name table cached."""
-    from wowlab_core.cli import _cmd_char
+    from battlehoned.cli import _cmd_char
 
     cached = {"1.61.0.80000", "1.60.1.70888"}
     monkeypatch.setattr(_cmd_char, "_names_missing", lambda v: [] if v in cached else ["x"])
@@ -368,7 +368,7 @@ def test_names_prefer_an_installed_version_on_the_same_patch_line_constructed(
 def test_the_text_says_when_names_are_another_versions_constructed(
     kept: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core.cli import _cmd_char
+    from battlehoned.cli import _cmd_char
 
     launch = hub_cli.LAUNCH_VERSION
     monkeypatch.setattr(_cmd_char, "_names_missing", lambda v: [] if v == launch else ["x"])

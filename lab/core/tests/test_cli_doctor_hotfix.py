@@ -1,6 +1,6 @@
 # ruff: noqa: F811  (fixtures imported from test_cli are requested by name)
 """`doctor`'s hotfix-cache line (M22-23): the cache's build and the rows it
-adds and replaces, or why it is not used, from wowlab's cached tables only.
+adds and replaces, or why it is not used, from battlehoned's cached tables only.
 
 Every input is `constructed` (L8): the captured `.build.info` and
 `.flavor.info` (`fixtures/macos/`, README row) in an install under
@@ -31,7 +31,7 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import hotfix, install
+from battlehoned import hotfix, install
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 
@@ -128,7 +128,7 @@ def test_tables_not_cached_and_another_build_say_why_constructed(
     _install(tmp_path, monkeypatch, NUMBER)
     assert (
         f"Hotfix cache: build {NUMBER}; not used: the game table Item of {VERSION} is not in "
-        "wowlab's cache"
+        "battlehoned's cache"
     ) in _text()
     _tables(user_data)
     shutil.rmtree(tmp_path / "World of Warcraft" / FLAVOR / "Cache")

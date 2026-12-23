@@ -32,7 +32,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.install import InstallNotFoundError, NotAnInstallError, discover
+from battlehoned.install import InstallNotFoundError, NotAnInstallError, discover
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 BUILD_INFO = (FIXTURES / ".build.info").read_bytes()

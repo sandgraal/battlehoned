@@ -96,7 +96,7 @@ describe("the page's actions as plans", () => {
   it("offers no plan for a per-addon copy or an install that needs a repository", () => {
     for (const a of allActions()) {
       if (
-        /^wowlab (addons install|profile save .*--subtree)/.test(
+        /^battlehoned (addons install|profile save .*--subtree)/.test(
           a.command,
         )
       ) {
@@ -152,7 +152,7 @@ describe("builders refuse what syncplan refuses", () => {
   it("splits a quoted command back into its words", () => {
     const c = localCommand("addons", "pin", "--", "it's here");
     expect(splitCommand(c.command)).toEqual([
-      "wowlab",
+      "battlehoned",
       "addons",
       "pin",
       "--",
@@ -163,7 +163,7 @@ describe("builders refuse what syncplan refuses", () => {
       pinned: true,
     });
     expect(
-      planForCommand("wowlab addons update --all -- Foo"),
+      planForCommand("battlehoned addons update --all -- Foo"),
     ).toBeNull();
     expect(planForCommand("rm -rf /")).toBeNull();
   });
@@ -244,7 +244,7 @@ describe("more than one flavor on the page", () => {
     expect(html(false)).toContain("addons update --all --flavor=_classic_");
   });
   it("a folder named like the flavor option stays in the plan", () => {
-    expect(planForCommand("wowlab addons update --flavor=_x_ -- Keep --flavor=y")?.body).toEqual({
+    expect(planForCommand("battlehoned addons update --flavor=_x_ -- Keep --flavor=y")?.body).toEqual({
       addons: ["Keep", "--flavor=y"],
       all: false,
     });

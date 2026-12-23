@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, crewdb, labaddon, worldpvp
+from battlehoned import cli, crewdb, labaddon, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -328,7 +328,7 @@ def test_scan_log_refuses_without_the_owners_game_id_constructed(
     result = _scan(env)
     assert result.exit_code == 1
     flat = " ".join(result.output.split())
-    assert "wowlab does not know which characters are yours" in flat
+    assert "battlehoned does not know which characters are yours" in flat
     assert "Log in once on each character with the lab-addon on" in flat
     assert not os.path.lexists(env.db())
 

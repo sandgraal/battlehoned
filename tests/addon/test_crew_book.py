@@ -1,4 +1,4 @@
-"""Static checks on the crew book's source, `lab/addon/WowLab/Crew.lua` (M19-10).
+"""Static checks on the crew book's source, `lab/addon/Battlehoned/Crew.lua` (M19-10).
 
 Source scans, labelled as such: nothing here runs Lua (L3, ADR-0026), so each
 test grades the text of `Crew.lua`, not its behaviour. They add to the rules
@@ -492,7 +492,7 @@ def test_crew_book_source_scan_the_instance_is_secret_tested_first() -> None:
 
 def test_crew_book_source_scan_a_word_without_a_dash_is_refused_not_the_target() -> None:
     """Labelled source scan: `good`, `bad` and `clear` given a first word
-    with no `-` are refused before the target is read (so `/wowlab crew bad
+    with no `-` are refused before the target is read (so `/battlehoned crew bad
     Bob` never rates whoever is targeted); a note given to the target names
     the target in its reply."""
     flow = _flow()

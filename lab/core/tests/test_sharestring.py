@@ -1,4 +1,4 @@
-"""The share-string reader (M22-19): `wowlab_core.sharestring`.
+"""The share-string reader (M22-19): `battlehoned.sharestring`.
 
 Every string here is CONSTRUCTED by `_share_build.py`, the way each addon
 builds its own (`docs/LAB_FORMATS.md` §18); none is copied from an addon, a
@@ -34,8 +34,8 @@ from _share_build import (
     print_encode,
 )
 
-from wowlab_core import clientlists, sharestring, wtfconfig
-from wowlab_core.sharestring import ShareError
+from battlehoned import clientlists, sharestring, wtfconfig
+from battlehoned.sharestring import ShareError
 
 # A format parser's tests: `make test-parser` runs this file too (M25-52).
 pytestmark = pytest.mark.parser
@@ -94,7 +94,7 @@ def test_elvui_other_exports_name_what_they_hold_constructed(kind: str) -> None:
 def test_elvui_split_follows_elvuis_own_rule_constructed() -> None:
     # ElvUI's GetExportInfo takes the rightmost `::<type>::`: a profile name
     # with `::` in it does not name a type there, so ElvUI itself cannot
-    # read it, and neither does wowlab.
+    # read it, and neither does battlehoned.
     with pytest.raises(ShareError, match="does not end by naming what it holds"):
         sharestring.read(elvui({"a": 1}, "profile", "a::b"))
     # A trailer that names no ElvUI type is refused; so is none at all.
@@ -304,7 +304,7 @@ def test_recognised_prefixes_are_named_and_not_read_constructed(
 def test_unknown_prefixes_are_unknown_constructed(text: str) -> None:
     report = sharestring.read(text)
     assert (report.kind, report.state, report.rows) == (None, "unknown", [])
-    assert report.what == "not a share string wowlab recognises"
+    assert report.what == "not a share string battlehoned recognises"
 
 
 def test_whitespace_a_paste_carries_is_taken_out_constructed() -> None:
@@ -444,9 +444,9 @@ def test_huge_cbor_is_refused_before_it_is_built_constructed() -> None:
         sharestring.read("!GSE3!" + b64(deflate(b"\x9a\xff\xff\xff\xff")))
     # Empty tables, one byte each: past the value cap, refused, at the real cap too.
     many = b"\x9a" + (sharestring.MAX_VALUES).to_bytes(4, "big") + b"\x80" * sharestring.MAX_VALUES
-    with pytest.raises(ShareError, match="more values than wowlab reads"):
+    with pytest.raises(ShareError, match="more values than battlehoned reads"):
         sharestring.read("!GSE3!" + b64(deflate(many)))
-    with pytest.raises(ShareError, match="more values than wowlab reads"):
+    with pytest.raises(ShareError, match="more values than battlehoned reads"):
         sharestring.read(eui_raw(b"{" + b"{}" * 200 + b"}"), caps=SMALL)
 
 
@@ -473,7 +473,7 @@ def test_cbor_outside_the_subset_and_oversized_data_constructed() -> None:
         (b"n12", "a number with no end"),
         (b"n\x01;", "a number that is not one"),
         (b"{n1;", "never closed"),
-        (b"Q", "a value of a kind wowlab does not read"),
+        (b"Q", "a value of a kind battlehoned does not read"),
         (b"{Ks1:aTKs1:aF}", "a key given twice"),
         (b"{TKn1;F}", "a key given twice"),
         (b"{KTF}", "a key that is not a whole number or text"),
@@ -559,7 +559,7 @@ def test_a_big_text_value_is_read_a_chunk_at_a_time_constructed() -> None:
         # ASCII: the inflated data and the str, one byte a character.
         ("a", 2.6),
         # 3-byte UTF-8: CPython's own decoder builds a 2-byte-a-character str
-        # and over-allocates while it does; nothing of wowlab's adds to it.
+        # and over-allocates while it does; nothing of battlehoned's adds to it.
         ("€", 4.4),
     ],
 )
@@ -650,7 +650,7 @@ def test_compare_with_a_string_not_read_says_why_constructed() -> None:
     assert not out.comparable and out.changes == []
     assert out.why == "the second is protected content, not shown"
     assert sharestring.compare("hello", elvui({"a": 1})).why == (
-        "the first is not a share string wowlab recognises"
+        "the first is not a share string battlehoned recognises"
     )
 
 
@@ -701,7 +701,7 @@ def test_save_keeps_a_dated_copy_once_constructed(tmp_path: Path) -> None:
 
 
 def test_save_refuses_what_it_cannot_read_constructed(tmp_path: Path) -> None:
-    with pytest.raises(ShareError, match="not a share string wowlab recognises"):
+    with pytest.raises(ShareError, match="not a share string battlehoned recognises"):
         sharestring.save("hello", folder=tmp_path / "s")
     with pytest.raises(ShareError, match="not base64"):
         sharestring.save("!E2!@@@@", folder=tmp_path / "s")
@@ -722,12 +722,12 @@ def test_save_defaults_to_the_user_data_folder(
 ) -> None:
     import platformdirs
 
-    user = tmp_path / "userdata" / "wowlab"
+    user = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user)
     saved = sharestring.save(elvui({"a": 1}))
     assert Path(saved.path).parent == user / "shares"
     if os.name == "posix":
-        # Every folder wowlab makes under its data folder is 0700.
+        # Every folder battlehoned makes under its data folder is 0700.
         assert stat.S_IMODE((user / "shares").stat().st_mode) == 0o700
 
 
@@ -787,7 +787,7 @@ def test_the_reader_imports_no_interpreter_and_no_cipher() -> None:
         "stat",
         "typing",
         "uuid",
-        "wowlab_core",
+        "battlehoned",
         "zlib",
     }
     assert imported <= allowed, imported - allowed

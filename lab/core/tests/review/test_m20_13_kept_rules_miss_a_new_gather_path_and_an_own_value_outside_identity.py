@@ -8,7 +8,7 @@ on a path its pins do not name:
    Core.lua gathers today (`PLAYER_LOGOUT`, `ns.Refresh`, `schedule`'s timer,
    `startFirstPass`) and the places that set `inCombat`. It does not ask
    where else `gatherDirty()` is called, so `gatherDirty()` added to the
-   slash handler's `debug` branch (`/wowlab debug` typed in combat gathers
+   slash handler's `debug` branch (`/battlehoned debug` typed in combat gathers
    every dirty section) passes. Control: the logout gather with its combat
    test removed is rejected.
 2. Secret test. `_m20_13_identity_problems` checks `UnitGUID`, `UnitName`,
@@ -47,7 +47,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[4]
 GRADER = REPO / "tests" / "addon" / "test_lab_addon.py"
 
-# Each case: (file under WowLab/, text found exactly once, its replacement).
+# Each case: (file under Battlehoned/, text found exactly once, its replacement).
 Edits = list[tuple[str, str, str]]
 
 GEAR_AT = "                local level, source = itemLevel(slot, raw)\n"
@@ -103,11 +103,11 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
     module.ACTIONS = module.ADDON / "Actions.lua"
     module.IDENTITY = module.ADDON / "Identity.lua"
     module.TALENTS = module.ADDON / "Talents.lua"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -129,7 +129,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edits: Edits) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     for name, found, replacement in edits:
-        target = tmp_path / "lab" / "addon" / "WowLab" / name
+        target = tmp_path / "lab" / "addon" / "Battlehoned" / name
         text = target.read_text(encoding="utf-8")
         assert text.count(found) == 1, "the edit did not apply; the addon source moved"
         target.write_text(text.replace(found, replacement), encoding="utf-8")

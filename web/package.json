@@ -1,5 +1,5 @@
 {
-  "name": "wowlab-web",
+  "name": "battlehoned-web",
   "private": true,
   "description": "The battleground companion's site (ADR-0050, ADR-0051). Next.js App Router, strict TypeScript.",
   "license": "Apache-2.0",

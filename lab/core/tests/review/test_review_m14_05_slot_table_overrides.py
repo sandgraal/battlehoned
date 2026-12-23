@@ -1,5 +1,5 @@
 # Probe from review of m14/05-char-gear; reproduces a user gear_slots.toml with a slot key past CPython's 4300-digit limit escaping as a bare ValueError (traceback, not exit 1), and a case-variant colour key in the user file not replacing the shipped value it folds to.
-"""M14-05: the user slot table, `gear.parse_slot_table` and `wowlab char gear`.
+"""M14-05: the user slot table, `gear.parse_slot_table` and `battlehoned char gear`.
 
 1. `parse_slot_table` checks a `[slots]` key with `isascii()` and
    `isdigit()`, then calls `int(key)`. A key of more than 4300 digits makes
@@ -34,7 +34,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gear, install
+from battlehoned import cli, gear, install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FLAVOR = "_classic_beta_"  # the provenance rows' flavor folder; tests may name it (L6)
@@ -44,8 +44,8 @@ runner = CliRunner()
 
 @pytest.fixture
 def user_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data = tmp_path / "userdata" / "wowlab"
-    config = tmp_path / "userconfig" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
+    config = tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     config.mkdir(parents=True)

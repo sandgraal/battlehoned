@@ -1,4 +1,4 @@
-"""`wowlab addons scan` (M25-22): the static scan as a command.
+"""`battlehoned addons scan` (M25-22): the static scan as a command.
 
 Each install is built in `tmp_path` from the captured `.build.info` and
 `.flavor.info` of `fixtures/macos-70888/` (rows in `fixtures/README.md`) and
@@ -20,7 +20,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import apidocs, casc, cli, install
+from battlehoned import apidocs, casc, cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos-70888"
@@ -37,7 +37,7 @@ C_Lab.Gone()
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
 

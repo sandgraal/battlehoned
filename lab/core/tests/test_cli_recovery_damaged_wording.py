@@ -40,9 +40,9 @@ from test_cli import (
 )
 from test_cli_snap_rm import _player_copy_problems, _restore_a_change, _three
 
-import wowlab_core
-from wowlab_core import cli, guard, snapshot
-from wowlab_core.cli import _cmd_doctor, _cmd_restore
+import battlehoned
+from battlehoned import cli, guard, snapshot
+from battlehoned.cli import _cmd_doctor, _cmd_restore
 
 KEY_A = "Inventeda-Fakerealm"  # constructed name-realm-shaped keys
 KEY_B = "Inventedb-Fakerealm"
@@ -118,8 +118,8 @@ def _quotes_nothing(result: Any) -> None:
 
 def _unreadable(sid: str) -> str:
     return (
-        f"snapshot {sid} is damaged: its record in wowlab's snapshot folder cannot be read. "
-        f"`wowlab snap rm {sid} --break-undo` removes it."
+        f"snapshot {sid} is damaged: its record in battlehoned's snapshot folder cannot be read. "
+        f"`battlehoned snap rm {sid} --break-undo` removes it."
     )
 
 
@@ -255,8 +255,8 @@ def test_the_first_run_check_names_a_damaged_snapshot_in_json(
 def test_the_sentence_is_still_written_once() -> None:
     assert _cmd_doctor._damaged_words is _cmd_restore._damaged_words is cli._damaged_words
     assert _cmd_doctor._damaged_records is cli._damaged_records
-    src = Path(wowlab_core.__file__).parent
-    phrase = "is damaged: its record in wowlab's snapshot folder cannot be read."
+    src = Path(battlehoned.__file__).parent
+    phrase = "is damaged: its record in battlehoned's snapshot folder cannot be read."
     holders = [
         p.relative_to(src).as_posix()
         for p in sorted(src.rglob("*.py"))
@@ -267,5 +267,5 @@ def test_the_sentence_is_still_written_once() -> None:
 
 def test_the_write_gate_holds_no_copy_of_the_sentence() -> None:
     # The undo's words are changed in the command, not in the write gate.
-    gate = (Path(wowlab_core.__file__).parent / "guard.py").read_text(encoding="utf-8")
+    gate = (Path(battlehoned.__file__).parent / "guard.py").read_text(encoding="utf-8")
     assert "_damaged_words" not in gate

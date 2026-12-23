@@ -4,7 +4,7 @@
 log's lines, an invented Warsong Gulch zone line). No map table is cached.
 
 The player plays one battleground, logs out (the lab-addon's book now holds
-the match), and runs `wowlab crew scan-log`. `scan-log` takes `pvp_maps`
+the match), and runs `battlehoned crew scan-log`. `scan-log` takes `pvp_maps`
 from the database's kept matches only (`crewdb.world_maps`) and does not
 sync the book first, so with no map table the battleground is read as the
 open world (its zone line says difficulty 0) and no killing blow is kept.

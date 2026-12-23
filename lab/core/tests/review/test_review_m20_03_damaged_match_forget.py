@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import crewbook, crewedit
+from battlehoned import crewbook, crewedit
 
 A = "Inventeda" + "-Fakerealm"
 B = "Inventedb" + "-Fakerealm"

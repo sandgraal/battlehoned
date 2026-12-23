@@ -1,9 +1,9 @@
 /**
- * The two public values `wowlab sync config` takes (M26-35): `--url` is the
+ * The two public values `battlehoned sync config` takes (M26-35): `--url` is the
  * Supabase project's address, not this site's, because the program calls
  * `<url>/rest/v1/rpc/...` itself; `--key` is the publishable key.
  *
- * The rules mirror `check_url` and `check_key` in `wowlab_core/sync.py`, so
+ * The rules mirror `check_url` and `check_key` in `battlehoned/sync.py`, so
  * the page never offers a command the program refuses, and never prints a
  * secret key set where the publishable one belongs.
  */

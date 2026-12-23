@@ -6,14 +6,14 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "9984ec128fdd3158",
+  "schema_version": "efcb91b9468321eb",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "install_root": "<install>",
     "found_by": "--root",
     "install_error": null,
     "locations": null,
-    "wowlab": {
+    "battlehoned": {
       "version": "0.6.0",
       "package": "<path>",
       "install": "editable",
@@ -86,7 +86,7 @@
           "ChrSpecialization",
           "SkillLine"
         ],
-        "names_command": "wowlab names fetch --root '<install>'",
+        "names_command": "battlehoned names fetch --root '<install>'",
         "crew_books": [],
         "crew_databases": [],
         "hotfix_cache": null
@@ -131,9 +131,9 @@
         "state": "missing",
         "count": null,
         "newest_mtime_ns": null,
-        "command": "wowlab addon install lab --root '<install>'",
+        "command": "battlehoned addon install lab --root '<install>'",
         "detail": null,
-        "fix": "Close the game, then run `wowlab addon install lab --root '<install>'`."
+        "fix": "Close the game, then run `battlehoned addon install lab --root '<install>'`."
       },
       {
         "item": "characters",
@@ -141,7 +141,7 @@
         "state": "ok",
         "count": 1,
         "newest_mtime_ns": null,
-        "command": "wowlab char list --root '<install>'",
+        "command": "battlehoned char list --root '<install>'",
         "detail": "they are not updated until the lab-addon above is fixed",
         "fix": null
       },

@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { useMemo, useState } from "react";
 
 import { PlanAction } from "@/components/ui/PlanAction";
@@ -32,7 +32,7 @@ export function TakeBackup() {
   const [screenshots, setScreenshots] = useState(false);
   const plan = snapCreatePlan(message.trim(), screenshots);
   const words = [
-    ...WOWLAB,
+    ...BATTLEHONED,
     "snap",
     "create",
     ...(message.trim() ? [`--message=${message.trim()}`] : []),
@@ -87,7 +87,7 @@ export function TakeBackup() {
   );
 }
 
-/** Undo the last change wowlab made, when the doctor report names it. */
+/** Undo the last change battlehoned made, when the doctor report names it. */
 export function UndoLast({
   last,
 }: {
@@ -112,7 +112,7 @@ export function UndoLast({
           <PlanAction
             kind="undo"
             body={plan.body}
-            words={[...WOWLAB, "undo", `--expect=${last.id}`]}
+            words={[...BATTLEHONED, "undo", `--expect=${last.id}`]}
             label="Undo the last change"
             setup={setup}
           />
@@ -120,13 +120,13 @@ export function UndoLast({
       ) : (
         <>
           <p className="small muted">
-            No change wowlab made is recorded in the last sync, so there is
+            No change battlehoned made is recorded in the last sync, so there is
             nothing to name. On your computer:
           </p>
           <PlanAction
             kind="undo"
             body={null}
-            words={[...WOWLAB, "undo"]}
+            words={[...BATTLEHONED, "undo"]}
             label="Undo the last change"
             setup={setup}
           />
@@ -155,7 +155,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
   const plan = id ? restorePlan(id, listing, picked) : null;
   const words = id
     ? [
-        ...WOWLAB,
+        ...BATTLEHONED,
         "snap",
         "restore",
         ...picked.map((p) => `--paths=${p}`),
@@ -211,7 +211,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
               <div data-testid="restore-paths">
                 <p className="small muted">
                   The site does not hold a snapshot&apos;s file list. Run{" "}
-                  <code>wowlab snap show --json -- {id}</code> on your
+                  <code>battlehoned snap show --json -- {id}</code> on your
                   computer and paste what it prints; only the paths in that
                   listing can be picked.
                 </p>

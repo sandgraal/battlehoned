@@ -33,7 +33,7 @@ pytestmark = [
 
 CHILD = r"""
 import random, resource, struct, sys
-from wowlab_core import blp
+from battlehoned import blp
 side = 4096
 offsets = [blp.HEADER_SIZE + blp.PALETTE_SIZE] + [0] * 15
 sizes = [side * side] + [0] * 15

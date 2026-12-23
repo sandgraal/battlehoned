@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import types
 
-from wowlab_core import live
-from wowlab_core.cli import _cmd_live
+from battlehoned import live
+from battlehoned.cli import _cmd_live
 
 SYNDICATOR = b"""
 SYNDICATOR_DATA = {

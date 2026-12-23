@@ -1,4 +1,4 @@
-"""`wowlab_core.redact`: the two M16-72 leftovers from the M16-04 to M16-26
+"""`battlehoned.redact`: the two M16-72 leftovers from the M16-04 to M16-26
 reviews.
 
 - A long run of path separators is redacted in linear time; before M16-72 the
@@ -17,8 +17,8 @@ import time
 
 import pytest
 
-from wowlab_core import redact
-from wowlab_core.redact import HOME
+from battlehoned import redact
+from battlehoned.redact import HOME
 
 # Long enough that the quadratic walk misses the limit (about 5 s at 20 000
 # before M16-72), short enough that it fails in seconds rather than running

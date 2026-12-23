@@ -145,7 +145,7 @@ export function fullKey(layer: LayerId, base: string): string {
 
 /**
  * Whether a key name is one a proposal may name (the `key` rule of
- * `wowlab_core.proposal`, checked again there): modifiers, then one
+ * `battlehoned.proposal`, checked again there): modifiers, then one
  * printable non-space ASCII character that is not lower case, `"` or `|`,
  * or an upper-case name such as `F12`. A key outside this (the report's
  * text, shown as codes) is drawn but never offered for a change.

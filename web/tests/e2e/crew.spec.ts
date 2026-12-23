@@ -63,7 +63,7 @@ test("a player's page shows fights and matches and offers the plans as commands"
   await page.getByTestId("crew-note-text").fill("bad | note");
   await expect(page.getByTestId("crew-note-problem")).toBeVisible();
   await page.getByTestId("crew-note-text").fill("a fine note");
-  await expect(page.getByTestId("crew-player-actions")).toContainText("wowlab crew note -- Demoplayer00-DemoRealm");
+  await expect(page.getByTestId("crew-player-actions")).toContainText("battlehoned crew note -- Demoplayer00-DemoRealm");
   expect((await page.goto("/crew/player/Nobody-Nowhere"))?.status()).toBe(404);
 });
 

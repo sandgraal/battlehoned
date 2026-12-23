@@ -5,7 +5,7 @@
 # (seen with 8.30.1, 2026-10-19). If scrubbed fixture output trips a rule for
 # a benign reason, add a narrow per-line regex here with the reason beside it
 # (ticket M10-02), never a per-file exemption.
-title = "wowlab"
+title = "battlehoned"
 
 [extend]
 useDefault = true

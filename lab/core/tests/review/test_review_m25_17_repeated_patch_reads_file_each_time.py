@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import longpath, proposal
+from battlehoned import longpath, proposal
 
 DATA = b"one\ntwo\nthree\n"
 DIFF = "--- a/main.lua\n+++ b/main.lua\n@@ -2 +2 @@\n-two\n+TWO\n"

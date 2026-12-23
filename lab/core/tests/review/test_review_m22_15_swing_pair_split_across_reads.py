@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parser"))
 
 from _world_lines import FOE_A, OWNER_GUID, hits_you, landed_on_you, log
 
-from wowlab_core import worldpvp
+from battlehoned import worldpvp
 
 OWNERS: dict[str, str | None] = {OWNER_GUID: None}
 

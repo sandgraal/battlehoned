@@ -28,14 +28,18 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, layout
+from battlehoned import cli, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
 COMBAT_LOG = "Logs/WoWCombatLog-040126_021630.txt"  # the captured tree's own combat log
-FILE_END = "wowlab does not read through links, so it reads this only when the real file is there"
-ONE_END = "wowlab does not read through links, so it reads this only when the real one is there"
+FILE_END = (
+    "battlehoned does not read through links, so it reads this only when the real file is there"
+)
+ONE_END = (
+    "battlehoned does not read through links, so it reads this only when the real one is there"
+)
 
 
 @pytest.fixture
@@ -86,7 +90,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     install = tmp_path / "wow"
     install.mkdir()

@@ -30,7 +30,7 @@ from test_cli import (
     user_data,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import firstrun, longpath
+from battlehoned import firstrun, longpath
 
 windows = sys.platform == "win32"
 only_windows = pytest.mark.skipif(not windows, reason="extended-length paths are Windows only")

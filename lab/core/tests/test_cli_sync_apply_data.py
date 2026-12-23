@@ -1,4 +1,4 @@
-"""`wowlab sync apply` for the plan kinds that write only wowlab's data folder (M27-10).
+"""`battlehoned sync apply` for the plan kinds that write only battlehoned's data folder (M27-10).
 
 The install, the site and the redirected folders are
 `test_cli_sync_apply.py`'s (its fixtures, imported): the captured
@@ -8,7 +8,7 @@ The plans are constructed.
 
 Each kind is run through its own command with no question asked here (the
 button pressed on the site is the yes, ADR-0054), and these tests prove of
-every kind that it writes wowlab's own data folder and leaves the game
+every kind that it writes battlehoned's own data folder and leaves the game
 folder byte for byte as it was (and the write gate's journal empty), with
 no snapshot told to the site, and that a paused computer writes nothing.
 `talents save`, `looks save` and `log practice-save` need game tables or a
@@ -37,7 +37,7 @@ from test_cli_sync_apply import no_listening as no_listening
 from test_cli_sync_apply import site as site
 from test_cli_sync_apply import user_data as user_data
 
-from wowlab_core import cli, guard, practicestore, sharestring, snapshot, syncplan
+from battlehoned import cli, guard, practicestore, sharestring, snapshot, syncplan
 
 
 def _ok(done: Any) -> None:
@@ -45,7 +45,7 @@ def _ok(done: Any) -> None:
 
 
 def _data_files(user_data: Path) -> dict[str, bytes]:
-    """wowlab's data folder, but the sync state the run itself keeps."""
+    """battlehoned's data folder, but the sync state the run itself keeps."""
     return {
         str(p.relative_to(user_data)): p.read_bytes()
         for p in sorted(user_data.rglob("*"))
@@ -68,7 +68,7 @@ REAL: list[tuple[str, dict[str, Any]]] = [
 
 
 @pytest.mark.parametrize(("kind", "body"), REAL, ids=[k for k, _ in REAL])
-def test_it_writes_only_wowlabs_data_folder_unasked_and_marks_it_applied(
+def test_it_writes_only_battlehoneds_data_folder_unasked_and_marks_it_applied(
     site: Site, flavor: Path, user_data: Path, kind: str, body: dict[str, Any]
 ) -> None:
     before = tree(flavor)
@@ -78,7 +78,7 @@ def test_it_writes_only_wowlabs_data_folder_unasked_and_marks_it_applied(
     _ok(done)
     assert "[y/N]" not in done.stderr
     assert site.marks == [(plan["id"], "applied")]
-    assert site.snapshots == {}  # no snapshot and no undo for wowlab's own folder
+    assert site.snapshots == {}  # no snapshot and no undo for battlehoned's own folder
     assert "Plans: 1 applied, 0 refused, 0 left waiting." in done.stdout
     assert tree(flavor) == before
     assert guard.history() == ()
@@ -185,7 +185,7 @@ def test_a_snapshot_label_the_profiles_keep_is_refused_unasked(site: Site, flavo
     site.plans = [plan]
     done = run("sync", "apply")
     _ok(done)
-    assert "refused, because its snap_create change is not one wowlab takes" in done.stdout
+    assert "refused, because its snap_create change is not one battlehoned takes" in done.stdout
     assert "profile:keys" not in done.stdout
     assert site.marks == [(plan["id"], "refused")]
     assert snapshot.SnapshotStore().list() == ()

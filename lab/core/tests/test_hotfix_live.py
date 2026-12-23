@@ -1,7 +1,7 @@
 """`hotfix` on the owner's real hotfix cache, by hand (M22-23; ADR-0033 note
 of 2026-11-23, layer c). Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_hotfix_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_hotfix_live.py -s
 
 The cache is the derived fixture's (`fixtures/macos-71037/derived/
 hotfix-items.json`): the flavor folder's newest `Cache/ADB/<locale>/
@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import hotfix
+from battlehoned import hotfix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

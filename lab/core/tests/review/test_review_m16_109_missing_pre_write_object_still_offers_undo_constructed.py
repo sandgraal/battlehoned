@@ -5,7 +5,7 @@ refuses. `_snapshot_unreadable` says it judges the snapshot "as `undo` reads
 it", but it only loads the manifest (`SnapshotStore.show`). `undo` also reads
 every object the journal's `before` names (`guard._object`) before it writes,
 and refuses when one is missing. So with the manifest present and its object
-gone, `doctor` still prints `wowlab undo --expect <id>` and that undo is
+gone, `doctor` still prints `battlehoned undo --expect <id>` and that undo is
 refused by the write gate ("... object ... is missing").
 
 Constructed (L8, boundary): a real `snap restore --paths` through the gate
@@ -38,7 +38,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, snapshot
+from battlehoned import guard, snapshot
 
 
 def _set_open(record_id: str) -> None:

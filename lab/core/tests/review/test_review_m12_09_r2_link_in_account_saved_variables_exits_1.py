@@ -16,7 +16,7 @@ depth (`len(below) == 2`). One level down, a path such as
 `WTF/Account/<A>/SavedVariables/WeakAuras.lua` has three parts below
 `Account/`, so it is taken for a character folder in a realm folder named
 `SavedVariables`; no such realm is in the layout's typed lists, so `survey`
-puts it in `not_looked_at`. `char list` then exits 1 and prints "wowlab
+puts it in `not_looked_at`. `char list` then exits 1 and prints "battlehoned
 could not look inside 1 folder under WTF/ (named on stderr): a character
 folder behind one is not listed". Neither is true: the entry is another
 addon's file, and no character folder can be behind it.
@@ -44,8 +44,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
-from wowlab_core.layout import Layout
+from battlehoned import cli, install, labaddon
+from battlehoned.layout import Layout
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -60,8 +60,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

@@ -19,7 +19,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from types import ModuleType
 
-from wowlab_core import casc, labaddon, renderplan
+from battlehoned import casc, labaddon, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 

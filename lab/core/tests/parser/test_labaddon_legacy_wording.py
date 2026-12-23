@@ -1,5 +1,5 @@
-"""`wowlab_core.labaddon`, M11-32: the line under the Legacy candidates
-headline in `wowlab char show`.
+"""`battlehoned.labaddon`, M11-32: the line under the Legacy candidates
+headline in `battlehoned char show`.
 
 (1) With several configs listed, the line says how the addon found them: by
 type (except the types on the next line) or by a client system id (not
@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

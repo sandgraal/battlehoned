@@ -1,5 +1,5 @@
 """Matches at the desk (M20-09, docs/LAB_PLAN.md §21.3): the sync copies a
-schema 2 book's `matches` into wowlab's crew database once each and adds
+schema 2 book's `matches` into battlehoned's crew database once each and adds
 up the four match counters by rule 2 within the stated bound; `crew
 matches`, the match filters and sorts of `crew list`, the record in `crew
 show`; and `crew forget` clearing a player from every match the database
@@ -30,7 +30,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crewbook, crewdb, guard, install, snapshot
+from battlehoned import cli, crewbook, crewdb, guard, install, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -154,8 +154,8 @@ class Env:
 def make(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[Callable[[bytes | None], Env]]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -386,7 +386,7 @@ def test_a_held_sync_copies_no_match_and_a_sync_by_hand_never_lowers_a_count_con
     env = make(_four(allied=5, faced=3, allied_won=2, faced_won=1))
     env.sync()
     before = env.db().read_bytes()
-    # wowlab puts an older book back (as `snap restore` does): lower counts
+    # battlehoned puts an older book back (as `snap restore` does): lower counts
     # and a match the database has not seen.
     older = _four(
         [match([KEY_A], [KEY_C], at=T2 - 3600)], allied=1, faced=1, allied_won=0, faced_won=0
@@ -533,7 +533,7 @@ def test_crew_matches_with_the_book_never_turned_on_says_so_constructed(make: An
     assert result.exit_code == 0, result.output
     assert result.stdout.splitlines() == [
         f"The crew book is not turned on for game account {ACCOUNT} in {FLAVOR} (as of your "
-        "last logout or /reload). Turn it on in game with /wowlab crew on."
+        "last logout or /reload). Turn it on in game with /battlehoned crew on."
     ]
     assert env.json("crew", "matches")["matches"] == []
     named = env.run("crew", "matches", KEY_A)

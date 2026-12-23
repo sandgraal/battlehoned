@@ -1,8 +1,8 @@
-# Probe from review of m26/30-background-companion; reproduces a running companion sending the whole first packet unshown after `wowlab sync login` resets `shown`.
+# Probe from review of m26/30-background-companion; reproduces a running companion sending the whole first packet unshown after `battlehoned sync login` resets `shown`.
 # ruff: noqa: F811
 """Constructed: the matches are `test_cli_sync`'s constructed summaries.
 
-`wowlab sync login` sets `shown` back to False so the next send to the new
+`battlehoned sync login` sets `shown` back to False so the next send to the new
 login shows the whole packet and asks (the invite may be another account's).
 The companion checks `shown` only when it starts; its passes call
 `_sync_send(yes=True, json_out=True)`, which answers that question itself.
@@ -30,7 +30,7 @@ from test_cli_sync import (  # noqa: F401  (the autouse fixtures and helpers)
     user_data,
 )
 
-from wowlab_core import cli, companion, sync
+from battlehoned import cli, companion, sync
 
 
 def _companion() -> companion.Companion:

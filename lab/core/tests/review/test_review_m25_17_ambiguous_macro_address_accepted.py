@@ -12,7 +12,7 @@ id is unique, which is accepted.
 
 from __future__ import annotations
 
-from wowlab_core import macrocheck, proposal, wtfconfig
+from battlehoned import macrocheck, proposal, wtfconfig
 
 FILE = "WTF/Account/X/1/A-B/macros-cache.txt"
 ID = "0000000000000005"

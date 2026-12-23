@@ -6,7 +6,7 @@ and its note of 2026-11-23).
         --captured YYYY-MM-DD --out PATH [--root INSTALL] [--tables-dir DIR]
 
 Reads the flavor folder's newest `Cache/ADB/<locale>/DBCache.bin` through
-`wowlab_core.hotfix` (read-only, from the install root one component at a
+`battlehoned.hotfix` (read-only, from the install root one component at a
 time) and writes, as JSON: the product, version and build of the flavor
 (from `.build.info`), the cache's path relative to the flavor folder, its
 header (format version, build), how many records it holds, per table the
@@ -15,7 +15,7 @@ records by status, and, per item asked for, every record the cache holds
 for it in `Item` and `ItemSparse`, in file order (push id, status, data
 size and the row it holds, decoded), and the row that ends up applied
 (file order: a later record wins), decoded as the table's export holds it. With
-`--tables-dir` (wowlab's game-data cache, holding `tables/<version>/`), the
+`--tables-dir` (battlehoned's game-data cache, holding `tables/<version>/`), the
 overlay's counts against those tables as well. No byte of the file, no
 record of any other table, no install path.
 
@@ -35,9 +35,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from wowlab_core import gamedata, hotfix
-from wowlab_core.errors import WowlabError
-from wowlab_core.install import InstallError, discover
+from battlehoned import gamedata, hotfix
+from battlehoned.errors import BattlehonedError
+from battlehoned.install import InstallError, discover
 
 SCHEMA = 1
 TABLES = ("Item", "ItemSparse")  # the item tables; the record is about items
@@ -149,7 +149,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", default=None, help="the install (default: discovery)")
     parser.add_argument("--captured", required=True, help="the capture date, YYYY-MM-DD")
     parser.add_argument(
-        "--tables-dir", default=None, type=Path, help="wowlab's game-data cache folder"
+        "--tables-dir", default=None, type=Path, help="battlehoned's game-data cache folder"
     )
     args = parser.parse_args(argv)
     out: Path = args.out
@@ -161,7 +161,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         text = json.dumps(record, indent=2, ensure_ascii=False) + "\n"
         with out.open("x", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
-    except (FactsError, InstallError, WowlabError, ValueError, OSError) as exc:
+    except (FactsError, InstallError, BattlehonedError, ValueError, OSError) as exc:
         print(f"hotfix_facts: {exc}", file=sys.stderr)
         return 1
     print(

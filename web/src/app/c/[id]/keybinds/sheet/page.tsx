@@ -97,7 +97,7 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
         )}
         <p className="codex-foot">
           {binds ? `As the game's files had them when synced on ${formatDate(binds.synced_at)}. ` : ""}Changes you make on the
-          Keybinds page are not on it until you apply them with wowlab.
+          Keybinds page are not on it until you apply them with battlehoned.
         </p>
       </article>
     </div>

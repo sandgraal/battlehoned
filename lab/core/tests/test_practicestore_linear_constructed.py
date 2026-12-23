@@ -17,8 +17,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, practice, practicestore
-from wowlab_core.practicestore import Goal, Named, PracticeNumbers, SavedSession, StoreFile
+from battlehoned import cli, practice, practicestore
+from battlehoned.practicestore import Goal, Named, PracticeNumbers, SavedSession, StoreFile
 
 _BOUND = 10.0
 
@@ -67,7 +67,7 @@ def _full_store() -> StoreFile:
 def test_trends_of_a_store_at_every_bound_are_quick_constructed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     practicestore.write(_full_store())
     size = (data / "practice.json").stat().st_size

@@ -2,7 +2,7 @@
 """With neither `--out` nor `--check`, `scripts/gen_command_reference.py`
 prints the page with `sys.stdout.write(rendered)`, so the bytes depend on
 the process's stdout encoding and newline translation, not on the page. The
-page's own intro holds a non-ASCII character (U+2026 in "uv run wowlab …"),
+page's own intro holds a non-ASCII character (U+2026 in "uv run battlehoned …"),
 so under a non-UTF-8 stdout (PYTHONIOENCODING=ascii here; a C/POSIX locale
 on older Pythons, a legacy console code page) the script dies with
 UnicodeEncodeError, and on Windows text-mode stdout turns every LF into

@@ -1,4 +1,4 @@
-"""`wowlab_core.keymap` (M14-06, docs/LAB_PLAN.md §16.2): key to slot to spell.
+"""`battlehoned.keymap` (M14-06, docs/LAB_PLAN.md §16.2): key to slot to spell.
 
 The real inputs are the first schema-3 record (`fixtures/macos-70425/`,
 M13-05: 124 commands with a key out of 299, 26 filled slots, 28 spellbook
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import bindscoach, clientlists, keymap, labaddon, wtfconfig
+from battlehoned import bindscoach, clientlists, keymap, labaddon, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SCHEMA_3 = (

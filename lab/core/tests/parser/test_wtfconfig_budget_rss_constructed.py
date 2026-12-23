@@ -32,7 +32,7 @@ pytestmark = [
 
 CHILD = r"""
 import resource, sys
-from wowlab_core import wtfconfig
+from battlehoned import wtfconfig
 kind, over = sys.argv[1], sys.argv[2] == "over"
 budget = {"config": wtfconfig.CONFIG_BUDGET, "bindings": wtfconfig.BINDINGS_BUDGET,
           "macros": wtfconfig.MACROS_BUDGET,
@@ -127,7 +127,7 @@ def test_constructed_document_at_the_budget_stays_under_the_memory_limit(kind: s
     outcome, _, views, grown = _probe(kind, over=False)
     assert outcome == "parsed"
     if kind == "macro-records":
-        from wowlab_core import wtfconfig
+        from battlehoned import wtfconfig
 
         assert int(views) == wtfconfig.MACROS_BUDGET.max_lines // 2, "one record per two lines"
     assert grown > 0, "the child read no growth: it is not measuring the parse"

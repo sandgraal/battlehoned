@@ -3,7 +3,7 @@
 in a copy passed every test" (docs/BACKLOG.md). The section scan
 (tests/addon/test_lab_addon.py) counts a section's `carry` as section code, as
 it does its `gather`. Core.lua runs every carry at ADDON_LOADED, before the
-world is visible and before any `/wowlab skip` can be typed; only a skip saved
+world is visible and before any `/battlehoned skip` can be typed; only a skip saved
 in an earlier session keeps it from running. The 15 s window
 (docs/LAB_PLAN.md §13.1, amended 2026-09-29) exists so the owner can switch a
 section off before it runs, and it does not cover the carry. A client call
@@ -88,8 +88,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -111,7 +111,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edit: Edit) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     name, found, replacement = edit
-    target = tmp_path / "lab" / "addon" / "WowLab" / name
+    target = tmp_path / "lab" / "addon" / "Battlehoned" / name
     before = target.read_text(encoding="utf-8")
     assert before.count(found) == 1, "the edit did not apply; the addon source moved"
     target.write_text(before.replace(found, replacement), encoding="utf-8")

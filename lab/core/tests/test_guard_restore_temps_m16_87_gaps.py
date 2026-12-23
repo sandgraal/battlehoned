@@ -10,7 +10,7 @@ that behaviour; they change nothing in `guard.py` (load-bearing, ADR-0013).
    it raises nothing, holds nothing back, writes nothing into the install
    or the journal, and the commit it plans is refused on enter, before
    anything is written.
-2. `wowlab snap restore <id> --into-flavor <renamed folder>` whose target
+2. `battlehoned snap restore <id> --into-flavor <renamed folder>` whose target
    holds the account folder under another name, with a journaled temp in
    the snapshot and a changed `RareScanner.lua.bak` (an Edit "no" file the
    command skips, so it restores the rest by name): the dry run and the
@@ -56,8 +56,8 @@ from test_guard_restore_temps_m16_87_round2 import (
     _snapshot_of,
 )
 
-from wowlab_core import cli, guard
-from wowlab_core.snapshot import Manifest, default_store_path
+from battlehoned import cli, guard
+from battlehoned.snapshot import Manifest, default_store_path
 
 LAUNCH = "_classic_"  # constructed: the name the launch rename gives the folder (L6: test data)
 NEW_ACCOUNT = "90000002#1"  # constructed: the target's renamed account folder

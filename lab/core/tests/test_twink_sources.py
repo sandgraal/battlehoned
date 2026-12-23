@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from _questie_build import FLAVOR, SLICE, VERSION, place, toc_text
 
-from wowlab_core import gear, lookup, twink
+from battlehoned import gear, lookup, twink
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 BUILD = "1.60.1.70888"

@@ -31,8 +31,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, guard, install
+from battlehoned.snapshot import Manifest
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -46,7 +46,7 @@ runner = CliRunner()
 @pytest.fixture
 def flavor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     root = tmp_path / "World of Warcraft"
     root.mkdir()

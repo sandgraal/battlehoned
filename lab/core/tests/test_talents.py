@@ -19,10 +19,10 @@ from typing import BinaryIO
 import pytest
 from pydantic import ValidationError
 
-from wowlab_core import labaddon, talents
-from wowlab_core.db2lake import Lake
-from wowlab_core.gamedata import GameData
-from wowlab_core.talents import Plan, PlanNode, TalentData, check, plan_from_config
+from battlehoned import labaddon, talents
+from battlehoned.db2lake import Lake
+from battlehoned.gamedata import GameData
+from battlehoned.talents import Plan, PlanNode, TalentData, check, plan_from_config
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"

@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "b0c880557b675893",
+  "schema_version": "496d960af6cb4389",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -353,9 +353,9 @@
       }
     ],
     "notes": [
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time.",
-      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in wowlab's user config folder replaces any value it sets.",
+      "Slot names and quality words: the shipped default gear_slots.toml, community documentation for Retail, [verify] on Forever; a gear_slots.toml in battlehoned's user config folder replaces any value it sets.",
       "Item names are each link's bracketed text; nothing is fetched. The link fields past the item id (enchant, gems, suffix, specialization, bonus ids) are named as community documentation names them [verify]; \"upgrade\" (field 10 and the modifier pairs) is the older documentation's name for those fields, and the upgrade track itself is carried in bonus ids.",
       "Item levels and the averages are the client's figures as recorded, never derived from bonus ids. The averages are GetAverageItemLevel's returns, not the mean of the item levels listed, and how the client computes them is not known.",
       "overall: on Retail, the best items owned, bags included (community documentation, [verify] on Forever)."
@@ -416,7 +416,7 @@
     "icons_absent": null,
     "today": {
       "saved_ns": 1797228189540090051,
-      "rested_absent": "no file wowlab reads records rested XP",
+      "rested_absent": "no file battlehoned reads records rested XP",
       "bags": null,
       "bags_absent": "the Syndicator addon saves no bags in this account",
       "professions": [
@@ -516,7 +516,7 @@
         }
       ],
       "guild": null,
-      "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)",
+      "guild_absent": "this record does not hold the guild; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)",
       "guild_link": null
     },
     "item_links": [
@@ -643,7 +643,7 @@
     "dressing": {
       "url": "https://www.wowhead.com/forever/dressing-room#fV80s0d89c877QOn808OT808zwZ87cz2S8cPh8z2P8cPK8mqu8cPK8zwi808z2H8cPh8PN8cUH808mKG8cPh808cGE87c",
       "site": "Wowhead",
-      "note": "Opens Wowhead's forever dressing room in your browser when you click it; wowlab itself sends nothing. The address holds race 5, body type 0, class 9, level 13 (the record's), and the item ids of 11 equipped items, each with its bonus id when it has one. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
+      "note": "Opens Wowhead's forever dressing room in your browser when you click it; battlehoned itself sends nothing. The address holds race 5, body type 0, class 9, level 13 (the record's), and the item ids of 11 equipped items, each with its bonus id when it has one. The look is the room's default for the race (the record's customization is not passed). Whether the room draws this client's items is [verify]."
     }
   }
 }

@@ -43,7 +43,7 @@ SECRET = object()
 KEYS_BY_GUID = (
     "function keysByGuid ( ) if not crewOn ( ) then return end "
     "if crewBlocked ( ) then return end local byGuid = { } "
-    "for key , entry in pairs ( WowLabCrewDB . players ) do "
+    "for key , entry in pairs ( BattlehonedCrewDB . players ) do "
     'if type ( key ) == "string" and type ( entry ) == "table" and '
     'type ( entry . guid ) == "string" then '
     "if byGuid [ entry . guid ] == nil then byGuid [ entry . guid ] = ns . String ( key ) "
@@ -137,7 +137,7 @@ def pin_problems(crew: Path = CREW) -> list[str]:
         problems.append("Crew.lua: guidKeys is not declared once")
     if len(re.findall(r"(?<![\w.])guidKeys(?: \[ [^]]* \])? = (?!=)", text)) != 4:
         problems.append("Crew.lua: guidKeys is written other than where pinned")
-    if "WowLabCrewDB . guidKeys" in text or "WowLabCrewDB . byGuid" in text:
+    if "BattlehonedCrewDB . guidKeys" in text or "BattlehonedCrewDB . byGuid" in text:
         problems.append("Crew.lua: the GUID index is stored in the book")
     # GetPlayerInfoByGUID: resolveNames' ask, the row's and the owner's own.
     if (

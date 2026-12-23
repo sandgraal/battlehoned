@@ -11,7 +11,7 @@ import { shellWord, snapCommand } from "@/lib/practice";
 
 /** What `shell` passes as the one argument after `--` for the copied text. */
 function argAfterDashes(shell: string, id: string): string {
-  const cmd = snapCommand("show", id).replace(/^wowlab snap show -- /, "");
+  const cmd = snapCommand("show", id).replace(/^battlehoned snap show -- /, "");
   return execFileSync(shell, ["-f", "-c", `printf '%s' ${cmd}`], { encoding: "utf8" });
 }
 

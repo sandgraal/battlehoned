@@ -1,13 +1,13 @@
-"""`doctor`'s one answer for a failure wowlab cannot work out (M16-109, ADR-0037).
+"""`doctor`'s one answer for a failure battlehoned cannot work out (M16-109, ADR-0037).
 
 - A journal that does not load, or a change `undo` would act on whose
   pre-write snapshot cannot be read as undo reads it (its manifest is
   missing, or an object a replaced file needs is missing or corrupt), is
-  one `doctor` problem, exit 1. It says wowlab cannot work out safely what
+  one `doctor` problem, exit 1. It says battlehoned cannot work out safely what
   the change did, that undo changes nothing and the snapshots are kept,
   names the newest snapshot `snap verify` finds whole of the install doctor
   checked (of the change's flavor first), and ends with
-  `wowlab snap restore <id> --dry-run`, plus the `--root` doctor was given;
+  `battlehoned snap restore <id> --dry-run`, plus the `--root` doctor was given;
   the command runs as printed.
 - With no whole snapshot left, it says so and offers no command.
 - `--json` carries it as `cannot_work_out` (`cause`, `record_id`,
@@ -48,9 +48,9 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, doctorredact, guard, install, snapshot
+from battlehoned import cli, doctorredact, guard, install, snapshot
 
-RESTORE = "wowlab snap restore"
+RESTORE = "battlehoned snap restore"
 
 
 def _store() -> snapshot.SnapshotStore:
@@ -147,7 +147,7 @@ def test_a_damaged_journal_record_is_one_problem_naming_the_newest_whole_snapsho
     assert problem.endswith(f"run: {command}"), "the command is last"
     assert "undo --expect" not in problem
     argv = shlex.split(problem.rsplit("run: ", 1)[1])
-    assert argv == ["wowlab", "snap", "restore", newest, "--dry-run"]
+    assert argv == ["battlehoned", "snap", "restore", newest, "--dry-run"]
 
     text = run("doctor")
     assert text.exit_code == 1, text.output
@@ -374,7 +374,7 @@ def test_a_newer_snapshot_of_another_install_is_not_offered_constructed(
     assert result.exit_code == 1, result.output
     assert report["cannot_work_out"]["snapshot_id"] == own
     argv = shlex.split(report["cannot_work_out"]["command"])
-    assert argv == ["wowlab", "snap", "restore", own, "--dry-run"]
+    assert argv == ["battlehoned", "snap", "restore", own, "--dry-run"]
     assert ok(*argv[1:]).exit_code == 0
     # Positive control: the other install's snapshot is refused here.
     assert run("snap", "restore", foreign, "--dry-run").exit_code != 0
@@ -413,7 +413,7 @@ def test_the_command_carries_the_root_doctor_was_given_constructed(
     assert result.exit_code == 1, result.output
     command = report["cannot_work_out"]["command"]
     assert command == shlex.join(
-        ["wowlab", "snap", "restore", own, "--dry-run", "--root", str(spaced)]
+        ["battlehoned", "snap", "restore", own, "--dry-run", "--root", str(spaced)]
     )
     assert report["problems"][-1].endswith(f"run: {command}")
     assert ok(*shlex.split(command)[1:]).exit_code == 0
@@ -441,7 +441,7 @@ def test_the_change_flavor_is_preferred_and_named_constructed(root: Path, flavor
     assert result.exit_code == 1, result.output
     assert report["cannot_work_out"]["snapshot_id"] == own
     argv = shlex.split(report["cannot_work_out"]["command"])
-    assert argv == ["wowlab", "snap", "restore", own, "--dry-run"]
+    assert argv == ["battlehoned", "snap", "restore", own, "--dry-run"]
     assert ok(*argv[1:]).exit_code == 0
 
 

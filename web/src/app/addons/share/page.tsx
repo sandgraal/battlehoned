@@ -25,7 +25,7 @@ export default async function ShareStringsPage() {
       {setup.kind === "off" ? (
         <p data-testid="signed-out">
           Decoding happens on your computer, so it needs your account. <Link href="/me">Sign in</Link>, or run{" "}
-          <code>wowlab share show</code> there. A string is still checked here first.
+          <code>battlehoned share show</code> there. A string is still checked here first.
         </p>
       ) : null}
       <ShareStrings setup={setup} flavors={flavors} />

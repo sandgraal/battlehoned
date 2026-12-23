@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import bnet, gamedata, pictures
+from battlehoned import bnet, gamedata, pictures
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 ITEMS_BUILD = "1.60.1.70888"

@@ -13,7 +13,7 @@ the grader (and selene):
   then `after(20, later)`.
 
 The client function then runs from the event frame or the timer. switchOff
-(Core.lua) removes only the section's own listener, so `/wowlab skip
+(Core.lua) removes only the section's own listener, so `/battlehoned skip
 professions` does not stop it. Control: the same call inside a function
 literal handed to ns.On from the gather is rejected. Each case checks that at
 least one test in the grader fails. Constructed inputs (boundary cases for
@@ -80,8 +80,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -103,7 +103,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edit: Edit) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     name, found, replacement = edit
-    target = tmp_path / "lab" / "addon" / "WowLab" / name
+    target = tmp_path / "lab" / "addon" / "Battlehoned" / name
     before = target.read_text(encoding="utf-8")
     assert before.count(found) == 1, "the edit did not apply; the addon source moved"
     target.write_text(before.replace(found, replacement), encoding="utf-8")

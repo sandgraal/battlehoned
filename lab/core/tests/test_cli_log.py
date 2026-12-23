@@ -1,4 +1,4 @@
-"""`wowlab log tail [--follow]` through Typer's runner (M10-13, §6.11).
+"""`battlehoned log tail [--follow]` through Typer's runner (M10-13, §6.11).
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 as in `test_cli.py`, so its `Logs/` holds the real Forever combat log. The
@@ -20,8 +20,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, combatlog, install
-from wowlab_core.cli import LogFollowing, LogTailLine, LogTailReport
+from battlehoned import cli, combatlog, install
+from battlehoned.cli import LogFollowing, LogTailLine, LogTailReport
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -38,8 +38,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

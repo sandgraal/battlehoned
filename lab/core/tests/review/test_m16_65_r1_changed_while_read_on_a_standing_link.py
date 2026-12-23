@@ -1,4 +1,4 @@
-# Probe from review of m16/65-readers-from-root fix round 1 (f7006a8); shows the CLI telling the player a file "changed while wowlab read it; run the command again" when a folder of the install is a link that stays one (no race), so running again gives the same refusal
+# Probe from review of m16/65-readers-from-root fix round 1 (f7006a8); shows the CLI telling the player a file "changed while battlehoned read it; run the command again" when a folder of the install is a link that stays one (no race), so running again gives the same refusal
 """Constructed links and outside folders (hostile input); the install is the
 captured tree `fixtures/macos/` copied into `tmp_path` (provenance row in
 `fixtures/README.md`). Nothing reads or writes a real install.
@@ -19,7 +19,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -71,5 +71,5 @@ def test_constructed_standing_link_is_not_called_a_change(
     again = CliRunner().invoke(cli.app, command)
     said = again.stderr + again.stdout
     # f8665aa reworded the race sentence to "<folder> became a link while
-    # wowlab read it"; match the part both wordings share.
-    assert "while wowlab read it" not in said, (again.exit_code, said)
+    # battlehoned read it"; match the part both wordings share.
+    assert "while battlehoned read it" not in said, (again.exit_code, said)

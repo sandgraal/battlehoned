@@ -26,7 +26,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, snapshot
+from battlehoned import cli, install, labaddon, snapshot
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 CAPTURE = FIXTURES / "macos"

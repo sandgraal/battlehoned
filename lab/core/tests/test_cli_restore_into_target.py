@@ -34,8 +34,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import guard, install
-from wowlab_core.snapshot import Manifest
+from battlehoned import guard, install
+from battlehoned.snapshot import Manifest
 
 LAUNCH_FOLDER = "_classic_"  # constructed: the name the rename gives the folder
 

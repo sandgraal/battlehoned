@@ -27,7 +27,7 @@ sys.path.insert(0, str(TESTS / "parser"))
 from _world_lines import log
 from test_recap import ME, OWNER_GUID, OWNERS, _match_lines, _write, _wsg
 
-from wowlab_core import recap, sync
+from battlehoned import recap, sync
 
 DEST = "https://example.invalid"
 AT = "2026-12-15T00:00:00Z"

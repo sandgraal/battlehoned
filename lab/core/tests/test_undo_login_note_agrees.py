@@ -45,7 +45,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 CONFIG_CACHE = f"WTF/Account/{ACCOUNT}/config-cache.wtf"
 

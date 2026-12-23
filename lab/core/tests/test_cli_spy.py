@@ -1,4 +1,4 @@
-"""`wowlab spy list` and `spy show` (M22-01).
+"""`battlehoned spy list` and `spy show` (M22-01).
 
 The real Spy capture (the three `Spy.lua` files under
 `fixtures/macos-71037/forever/WTF/Account/`) dropped into a copy of the
@@ -24,7 +24,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -68,8 +68,8 @@ class Env:
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Env]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -420,7 +420,7 @@ def test_constructed_a_character_that_takes_shared_rows_gets_the_caveat(env: Env
         ),
         (
             ['["PurgeData"] = "Weekly",'],
-            "drops players by a purge setting wowlab does not know (Weekly; Spy treats it as 90 "
+            "drops players by a purge setting battlehoned does not know (Weekly; Spy treats it as 90 "
             "days)",
         ),
     ],

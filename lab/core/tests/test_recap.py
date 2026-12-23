@@ -1,4 +1,4 @@
-"""`recap` and `wowlab recap` (M26-06): battleground matches cut from the
+"""`recap` and `battlehoned recap` (M26-06): battleground matches cut from the
 combat log, and the local recap.
 
 Real fixtures: `macos-71139/forever/Logs/WoWCombatLog-060727_055330.txt`,
@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, crewbook, recap, syncpacket, worldpvp
+from battlehoned import cli, crewbook, recap, syncpacket, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

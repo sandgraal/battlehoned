@@ -1,10 +1,10 @@
 """The reader side of M20-19: the lab-addon's combat-log switch writes
-`WowLabCharDB.combatlog` (schema 5); `char show` prints what it last did and
+`BattlehonedCharDB.combatlog` (schema 5); `char show` prints what it last did and
 nothing the log holds.
 
 CONSTRUCTED INPUT: each record is the M20-16 test's constructed schema-5
 record (the real 70450 schema-4 record with the schema-5 keys added the way
-`lab/addon/WowLab/` writes them), with a `combatlog` record shaped as
+`lab/addon/Battlehoned/` writes them), with a `combatlog` record shaped as
 CombatLog.lua's `record()` writes it. Every name, realm and GUID is invented.
 """
 
@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 import test_m20_16_schema_5_first_run as m16
 
-from wowlab_core import labaddon
+from battlehoned import labaddon
 
 # 2026-11-22 18:03:00 UTC.
 AT = 1795370580
@@ -57,7 +57,7 @@ def test_constructed_its_own_log_and_the_setting_off() -> None:
     raw = _raw(last_to="on", last_why="open world", mine=True, log_on=True, advanced=False)
     lines = labaddon.describe(m16._char(raw))
     assert (
-        "  the log was on at its last check; turned on by WowLab; Advanced Combat Logging was off"
+        "  the log was on at its last check; turned on by Battlehoned; Advanced Combat Logging was off"
         in lines
     )
 
@@ -65,11 +65,14 @@ def test_constructed_its_own_log_and_the_setting_off() -> None:
 def test_constructed_a_log_not_its_own_and_hands_off() -> None:
     lines = labaddon.describe(m16._char(_raw(log_on=True, mine=False)))
     assert (
-        "  the log was on at its last check; not turned on by WowLab, so WowLab leaves it on"
+        "  the log was on at its last check; not turned on by Battlehoned, so Battlehoned leaves it on"
         in lines
     )
     lines = labaddon.describe(m16._char(_raw(hands_off=True)))
-    assert any("turned off outside WowLab, so WowLab left it off that session" in x for x in lines)
+    assert any(
+        "turned off outside Battlehoned, so Battlehoned left it off that session" in x
+        for x in lines
+    )
     # The log is the game's, for every character: no claim about who did it.
     assert not any("you turned" in x or "by you" in x for x in lines)
 
@@ -88,7 +91,8 @@ def test_constructed_dormant_paused_and_refused_in_combat() -> None:
     assert any(x.startswith("Combat-log switch: 3 switches made") for x in lines)
     lines = labaddon.describe(m16._char(_raw(paused=True)))
     assert any(
-        x.startswith("Combat-log switch: off (/wowlab combatlog off); 3 switches") for x in lines
+        x.startswith("Combat-log switch: off (/battlehoned combatlog off); 3 switches")
+        for x in lines
     )
     lines = labaddon.describe(m16._char(_raw(refused_in_combat=2)))
     assert any(

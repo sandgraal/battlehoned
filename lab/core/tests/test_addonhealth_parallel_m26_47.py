@@ -4,6 +4,7 @@ addon folders (third-party Lua is never a fixture here), built in `tmp_path`."""
 
 from __future__ import annotations
 
+import multiprocessing
 import threading
 from pathlib import Path
 from typing import Any
@@ -11,7 +12,15 @@ from typing import Any
 import pytest
 from test_addonhealth import DOCS, _install
 
-from wowlab_core import addonhealth
+from battlehoned import addonhealth
+
+# The product forks its scan workers and runs the scan in this process where
+# there is no fork (Windows, `_scan_workers` gives 1). So the tests of the
+# forked split have nothing to run there (M30-11).
+_FORK = "fork" in multiprocessing.get_all_start_methods()
+needs_fork = pytest.mark.skipif(
+    not _FORK, reason="the scan is split only where a worker can be forked"
+)
 
 LUA = b"""local x = loadstring("return 1")
 function Frame_OnUpdate(self, elapsed)
@@ -41,6 +50,7 @@ API = addonhealth.ApiCheck(
 )
 
 
+@needs_fork
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")  # pytest runs threads of its own
 def test_split_over_processes_it_is_the_same_scan_in_the_same_order_constructed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -71,7 +81,7 @@ def test_few_addons_or_a_threaded_process_scan_in_this_process_constructed(
     assert addonhealth._scan_workers(addonhealth._PARALLEL_MIN_ADDONS - 1) == 1
     monkeypatch.setattr(addonhealth.os, "cpu_count", lambda: 16)
     monkeypatch.setattr(addonhealth.threading, "active_count", lambda: 1)
-    assert addonhealth._scan_workers(1000) == addonhealth._PARALLEL_MAX_WORKERS
+    assert addonhealth._scan_workers(1000) == (addonhealth._PARALLEL_MAX_WORKERS if _FORK else 1)
     monkeypatch.undo()
     monkeypatch.setattr(addonhealth.os, "cpu_count", lambda: 16)
     stop = threading.Event()
@@ -91,7 +101,7 @@ import os, sys, threading, time
 sys.path.insert(0, {tests!r})
 import psutil
 from test_addonhealth import _install
-from wowlab_core import addonhealth
+from battlehoned import addonhealth
 from pathlib import Path
 
 lay = _install(Path({tmp!r}), {{
@@ -109,6 +119,7 @@ addonhealth.scan_addons(lay, lay.addons(), None, api)
 """
 
 
+@needs_fork
 def test_workers_end_when_the_parent_is_killed_constructed(tmp_path: Path) -> None:
     import os
     import signal

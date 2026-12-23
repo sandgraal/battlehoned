@@ -1,5 +1,5 @@
 # Probe from review of m26/13-web-keybinds; reproduces the Keybinds page's check command checking another character
-"""The web Keybinds page (M26-13) shows `wowlab char proposal --file F` to
+"""The web Keybinds page (M26-13) shows `battlehoned char proposal --file F` to
 check its downloaded proposal. Without `--character`, `char proposal` checks
 the character whose WowLab.lua was written last, not the one the proposal
 names, so for a player with two characters the shown check refuses a good
@@ -23,7 +23,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 REPO = Path(__file__).resolve().parents[4]
 CAPTURE = REPO / "lab/core/tests/fixtures/macos-70888"
@@ -66,7 +66,7 @@ def _check_words() -> list[str]:
     """The check command's words, as `applyCommands` in proposal.ts lists them.
 
     Changed in M26-19: the page's commands are no longer one template literal
-    (``check: `wowlab char proposal ...` ``) but a word list that the shared
+    (``check: `battlehoned char proposal ...` ``) but a word list that the shared
     quoting module (`web/src/lib/shellquote.ts`) turns into a POSIX and a
     PowerShell command, so both forms carry exactly these words. The probe
     reads that list and runs it through the CLI, testing what the page's
@@ -85,9 +85,9 @@ def _check_words() -> list[str]:
 
 def test_the_pages_check_command_names_the_character(two_characters: Path) -> None:
     words = _check_words()
-    # M28-11: every copied command starts with the shared prefix `...WOWLAB`
-    # (`uv run wowlab`, web/src/lib/command.ts), where it had the bare word.
-    assert words[:1] in (["wowlab"], ["<...WOWLAB>"]), words
+    # M28-11: every copied command starts with the shared prefix `...BATTLEHONED`
+    # (`uv run battlehoned`, web/src/lib/command.ts), where it had the bare word.
+    assert words[:1] in (["battlehoned"], ["<...BATTLEHONED>"]), words
     assert words[1:3] == ["char", "proposal"], words
     assert "--character" in words, words
     assert words[words.index("--character") + 1] == "<characterSpec>", words

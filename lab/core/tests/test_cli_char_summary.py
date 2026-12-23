@@ -1,4 +1,4 @@
-"""`wowlab char list --summary` (M17-01, docs/LAB_PLAN.md §19 CW-1, §14.4):
+"""`battlehoned char list --summary` (M17-01, docs/LAB_PLAN.md §19 CW-1, §14.4):
 the account hub's table, in text and as JSON.
 
 The install is two committed captures side by side, each copied into
@@ -12,7 +12,7 @@ that combination is `constructed` (L8, a boundary input: an install with
 two flavors), and so is every test labelled so (a file that cannot be read,
 game tables placed in the cache). `fixtures/macos-70058/` (professions
 switched off in the game) gives a record that leaves a section out.
-`WOWLAB_WOW_ROOT` points at the copy and the user data directory is
+`BATTLEHONED_WOW_ROOT` points at the copy and the user data directory is
 redirected into `tmp_path`; nothing reads or writes a real install.
 """
 
@@ -27,7 +27,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install
+from battlehoned import cli, gamedata, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CLASSIC = FIXTURES / "macos"
@@ -46,14 +46,14 @@ TWIN = "Labrealmb Partb Partc Partd/Labchard"
 WARLOCK = "1/Sandgraal-Rizzen"
 BETA_VERSION = "1.60.1.69913"
 LAUNCH_VERSION = "1.60.1.70888"
-FIX = "wowlab addon install lab"
+FIX = "battlehoned addon install lab"
 
 runner = CliRunner()
 
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.delenv(install.ENV_FLAVOR, raising=False)
     return redirected
@@ -338,7 +338,7 @@ def test_an_empty_result_says_how_to_get_a_record_constructed(both: Path) -> Non
     assert done.exit_code == 0, done.output
     assert done.stdout.splitlines()[0] == (
         "No character folder was found in any account (install the lab-addon with "
-        "`wowlab addon install lab`, log in on the character, then log out or /reload)."
+        "`battlehoned addon install lab`, log in on the character, then log out or /reload)."
     )
 
 

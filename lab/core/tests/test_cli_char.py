@@ -1,10 +1,10 @@
-"""`wowlab char show` (M11-04, docs/LAB_PLAN.md §13.1) through Typer's runner.
+"""`battlehoned char show` (M11-04, docs/LAB_PLAN.md §13.1) through Typer's runner.
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 with its flavor folder named as its provenance row says (`_classic_beta_`),
 as `test_cli.py` does; it holds the M11-03 lab-addon capture (the account
 `WowLab.lua` and two characters'). Nothing here reads or writes a real
-install: `WOWLAB_WOW_ROOT` points at the copy and the user data directory is
+install: `BATTLEHONED_WOW_ROOT` points at the copy and the user data directory is
 redirected into `tmp_path`. Inputs labelled `constructed` are boundary cases
 (L8): a schema-2 file, a character with no `WowLab.lua`, a missing account
 file.
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon
+from battlehoned import addoninstall, cli, install, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -39,8 +39,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture
@@ -121,13 +121,44 @@ def test_char_show_json_validates(flavor: Path, character: str) -> None:
     assert report.record == original
 
 
+@pytest.mark.parametrize(
+    "command", [("char", "show"), ("char", "show", "--json"), ("char", "list")]
+)
+def test_a_newer_file_of_before_the_rename_is_said_and_not_read_constructed(
+    flavor: Path, command: tuple[str, ...]
+) -> None:
+    """Both files are in the folder, and the old addon saved its own later:
+    the new one is read, and one note on stderr names both (M30-14). Once the
+    old addon is gone the note is too: nobody could act on it."""
+    toc = flavor / addoninstall.OLD_ADDON_FOLDER / "constructed.toc"
+    toc.parent.mkdir(parents=True)
+    toc.write_bytes(b"")
+    old = _lab_file(flavor, FIRST)
+    new = old.with_name("Battlehoned.lua")
+    new.write_bytes(old.read_bytes().replace(b"WowLab", b"Battlehoned"))
+    said = "/SavedVariables/Battlehoned.lua, and not WowLab.lua beside it, which was saved later"
+    now = 3_000_000_000_000_000_000
+    os.utime(new, ns=(now, now))
+    os.utime(old, ns=(now + 10**9, now + 10**9))
+    result = ok(*command)
+    assert result.stderr.count(said) == 1, result.stderr
+    assert said not in result.stdout
+    if command[1] == "show":
+        assert f"{FIRST}/SavedVariables/Battlehoned.lua" in result.stdout
+    toc.unlink()
+    assert "saved later" not in ok(*command).stderr
+    toc.write_bytes(b"")
+    os.utime(old, ns=(now, now))  # not newer: nothing to say
+    assert "saved later" not in ok(*command).stderr
+
+
 def test_char_show_without_character_picks_the_latest_capture(flavor: Path) -> None:
     os.utime(_lab_file(flavor, FIRST), ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
     os.utime(_lab_file(flavor, SECOND), ns=(2_000_000_000_000_000_000, 2_000_000_000_000_000_000))
     out = ok("char", "show").stdout
     assert (
         f"Character: {SECOND} in account {ACCOUNT} (the WowLab.lua with the newest modification "
-        "time; a wowlab restore also sets it; choose another with --character)\n"
+        "time; a battlehoned restore also sets it; choose another with --character)\n"
     ) in out
     report = cli.CharShowReport.model_validate_json(ok("char", "show", "--json").stdout)
     assert report.character == SECOND and report.chosen_by == "latest"
@@ -147,15 +178,15 @@ def test_constructed_character_without_lab_file_exits_1(flavor: Path) -> None:
     result = run("char", "show", "--character", NO_ADDON)
     assert result.exit_code == 1
     assert (
-        f"no WowLab.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
+        f"no saved file of the addon in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have one: "
         f"{SECOND}, {FIRST}."
         in " ".join(result.stderr.split())
-        or f"no WowLab.lua in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
+        or f"no saved file of the addon in 1/{NO_ADDON}. Character folders in account {ACCOUNT} that have "
         f"one: {FIRST}, {SECOND}."
         in " ".join(result.stderr.split())
     )
     assert (
-        "If none is listed: install the lab-addon (wowlab addon install lab), log in on the "
+        "If none is listed: install the lab-addon (battlehoned addon install lab), log in on the "
         "character, then log out or /reload." in " ".join(result.stderr.split())
     )
 
@@ -166,7 +197,7 @@ def test_constructed_first_name_alone_matches_the_realm_name_twin(flavor: Path) 
     result = run("char", "show", "--character", "Labchard")
     assert result.exit_code == 1
     message = " ".join(result.stderr.split())
-    assert "no WowLab.lua in Labrealmb Partb Partc Partd/Labchard." in message
+    assert "no saved file of the addon in Labrealmb Partb Partc Partd/Labchard." in message
     assert FIRST in message and SECOND in message
     assert "has not written" not in message
 
@@ -324,7 +355,7 @@ def test_constructed_tampered_text_is_refused_without_echo(flavor: Path) -> None
 def test_constructed_no_account_file_is_reported(flavor: Path) -> None:
     (flavor / ACCOUNT_DIR / "SavedVariables" / "WowLab.lua").unlink()
     out = ok("char", "show", "--character", FIRST).stdout
-    assert "Account WowLabDB: no account WowLab.lua" in out
+    assert "Account data: no saved file of the addon for the whole account" in out
     report = cli.CharShowReport.model_validate_json(
         ok("char", "show", "--character", FIRST, "--json").stdout
     )

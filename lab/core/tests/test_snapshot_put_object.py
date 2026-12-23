@@ -34,8 +34,8 @@ from test_cli import (
 )
 from test_svmerge import CHAR_A, CHAR_B, LAB, LAB_A, REAL_A, _out
 
-from wowlab_core import cli, guard, snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore
+from battlehoned import cli, guard, snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore
 
 DATA = b"constructed: the bytes put_object is asked to store\n"
 DIGEST = hashlib.sha256(DATA).hexdigest()
@@ -110,7 +110,7 @@ def _merge_gear() -> object:
     )
 
 
-def test_sv_merge_of_wowlab_lua_onto_a_planted_object_directory_exits_with_a_clear_error_constructed(
+def test_sv_merge_of_battlehoned_lua_onto_a_planted_object_directory_exits_with_a_clear_error_constructed(
     flavor: Path,
 ) -> None:
     # A merge learns the bytes the next identical merge will keep; `undo`

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.wtfconfig import (
+from battlehoned.wtfconfig import (
     AddonsDocument,
     BindingsDocument,
     BindLine,

@@ -2,7 +2,7 @@
 (M22-21). Never run in CI (ADR-0012); the owner runs it with QuestieDB
 installed (its Forever TOC was 18,902,713 bytes on 2026-11-23):
 
-    WOWLAB_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_toc_oversized_live.py -s -p no:cacheprovider
+    BATTLEHONED_WOW_ROOT="/path/to/World of Warcraft" uv run pytest -m live lab/core/tests/test_toc_oversized_live.py -s -p no:cacheprovider
 
 For every flavor folder it walks the addons with `layout` and checks them
 with `addoncheck`, read-only: nothing is written anywhere. Every TOC over the
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import addoncheck, install, layout
-from wowlab_core.toc import MAX_TOC_BYTES
+from battlehoned import addoncheck, install, layout
+from battlehoned.toc import MAX_TOC_BYTES
 
 QUESTIE = "questiedb"
 

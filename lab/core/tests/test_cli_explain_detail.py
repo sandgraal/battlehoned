@@ -1,9 +1,9 @@
-"""`wowlab explain`'s per-path detail (M13-23, docs/LAB_PLAN.md §15.6):
+"""`battlehoned explain`'s per-path detail (M13-23, docs/LAB_PLAN.md §15.6):
 `stat`, `snapshot`, `views` and `hints`.
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`
 with its flavor folder named as its provenance row says (`_classic_beta_`),
-as `test_cli.py` does. `WOWLAB_WOW_ROOT` points at the copy, the user data
+as `test_cli.py` does. `BATTLEHONED_WOW_ROOT` points at the copy, the user data
 directory (the snapshot store) is redirected into `tmp_path`, and
 `psutil.process_iter` is replaced by an empty table. Nothing reads or
 writes a real install.
@@ -34,7 +34,7 @@ from _explain_exit import expected_exit
 from _user_dirs import no_wowup_list
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, install, pathfacts, snapshot
+from battlehoned import cli, filemap, install, pathfacts, snapshot
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -51,8 +51,8 @@ runner = CliRunner()
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
     no_wowup_list(monkeypatch, tmp_path / "wowup")
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -120,9 +120,17 @@ SAMPLES: dict[str, tuple[str, str, filemap.Kind]] = {
         "file",
     ),
     "account-savedvariables": ("flavor", SYNDICATOR, "file"),
-    "character-savedvariables": (
+    # The addon's files of before its rename have rows of their own (M30-14).
+    "lab-addon-old-savedvariables": (
         "flavor",
         f"WTF/Account/{ACCOUNT}/{CHARACTER}/SavedVariables/WowLab.lua",
+        "file",
+    ),
+    "lab-addon-old-savedvariables-backup": ("flavor", f"{SV_DIR}/WowLab.lua.bak", "file"),
+    # Constructed: the capture's characters have the lab-addon's file only.
+    "character-savedvariables": (
+        "flavor",
+        f"WTF/Account/{ACCOUNT}/{CHARACTER}/SavedVariables/Syndicator.lua",
         "file",
     ),
     "savedvariables-backup": ("flavor", f"{SV_DIR}/RareScanner.lua.bak", "file"),
@@ -288,6 +296,8 @@ def test_each_view_decodes_the_captured_file(root: Path, flavor: Path) -> None:
             out = ok(*view.argv, "--json").stdout
             assert out.strip(), (path, view.argv)
     assert seen == set(SAMPLES) - {
+        "character-savedvariables",
+        "lab-addon-old-savedvariables-backup",
         "account-blizzard-savedvariables",
         "blizzard-addon-export",
         "addon-executable",
@@ -323,7 +333,7 @@ def test_stat_is_the_paths_own(root: Path, flavor: Path) -> None:
 
 
 def _restore_hints(report: cli.ExplainReport) -> list[cli.ExplainHint]:
-    return [h for h in report.hints if h.command.startswith("wowlab snap restore ")]
+    return [h for h in report.hints if h.command.startswith("battlehoned snap restore ")]
 
 
 def test_snapshot_facts_follow_the_file_on_disk(
@@ -339,7 +349,7 @@ def test_snapshot_facts_follow_the_file_on_disk(
     )
     assert before.snapshot.captured is True
     assert not _restore_hints(before)
-    assert any(h.command == f"wowlab snap create --flavor {FLAVOR}" for h in before.hints)
+    assert any(h.command == f"battlehoned snap create --flavor {FLAVOR}" for h in before.hints)
     assert (
         "  In the latest snapshot: none; no snapshot of this flavor folder has been taken "
         "in this install\n" in ok("explain", SYNDICATOR).stdout
@@ -362,7 +372,7 @@ def test_snapshot_facts_follow_the_file_on_disk(
     assert (same.snapshot.holds, same.snapshot.path) == (True, SYNDICATOR)
     assert (same.snapshot.live, same.snapshot.differs) == ("same", False)
     assert not _restore_hints(same)
-    assert not any(h.command.startswith("wowlab snap create") for h in same.hints)
+    assert not any(h.command.startswith("battlehoned snap create") for h in same.hints)
 
     # Same size, other bytes: the hash, not the size, tells.
     data = bytearray((flavor / SYNDICATOR).read_bytes())
@@ -373,7 +383,7 @@ def test_snapshot_facts_follow_the_file_on_disk(
     assert (differs.snapshot.live, differs.snapshot.differs) == ("differs", True)
     [hint] = _restore_hints(differs)
     assert hint.argv == ["snap", "restore", latest.id, "--paths", SYNDICATOR]
-    assert hint.command == f"wowlab snap restore {latest.id} --paths {shlex.quote(SYNDICATOR)}"
+    assert hint.command == f"battlehoned snap restore {latest.id} --paths {shlex.quote(SYNDICATOR)}"
     assert hint.shell == "posix"
     text = ok("explain", SYNDICATOR).stdout
     assert (
@@ -408,7 +418,7 @@ def test_a_file_the_latest_snapshot_lacks_gets_no_restore_hint(root: Path, flavo
     assert report.snapshot.last_held is not None
     assert report.snapshot.last_held.id == held.id
     assert not _restore_hints(report)
-    assert not any(h.command.startswith("wowlab snap ") for h in report.hints)
+    assert not any(h.command.startswith("battlehoned snap ") for h in report.hints)
     text = ok("explain", SYNDICATOR).stdout
     assert "not held, the file was not there when it was taken" in text
     assert f"the latest snapshot that holds it is {held.id}" in text
@@ -441,7 +451,7 @@ def test_a_damaged_manifest_is_said_not_skipped(root: Path, flavor: Path) -> Non
     report = explained(rel)
     assert report.snapshot is not None
     assert (report.snapshot.holds, report.snapshot.damaged) == (False, 1)
-    assert not any(h.command.startswith("wowlab snap ") for h in report.hints)
+    assert not any(h.command.startswith("battlehoned snap ") for h in report.hints)
     text = ok("explain", rel).stdout
     assert "no snapshot of this flavor folder in this install holds it" not in text
     assert "no readable snapshot holds it; 1 snapshot manifest(s) could not be read" in text
@@ -469,7 +479,7 @@ def test_restore_hints_carry_the_caveats_of_the_row(root: Path, flavor: Path) ->
         (flavor / rel).write_bytes((flavor / rel).read_bytes() + b"\n")
     [hint] = _restore_hints(explained(server))
     assert hint.does.endswith(
-        "; the server may replace it at the next login (sync settings: wowlab doctor)"
+        "; the server may replace it at the next login (sync settings: battlehoned doctor)"
     )
     assert "again" not in hint.does
     [hint] = _restore_hints(explained(bak))
@@ -485,7 +495,7 @@ def test_restore_hints_carry_the_caveats_of_the_row(root: Path, flavor: Path) ->
     )
     assert report.verdict.sync_may_restore is True
     assert report.verdict.words.endswith(sync)
-    assert hint.does.endswith("`wowlab undo` reverses it" + sync)
+    assert hint.does.endswith("`battlehoned undo` reverses it" + sync)
     for rel in (server, bak):
         other = explained(rel)
         assert other.verdict.sync_may_restore is False
@@ -504,7 +514,7 @@ def test_a_combat_log_gets_log_tail_only_when_it_is_the_newest(root: Path, flavo
     report = explained(old)
     assert report.views == []
     assert report.views_note == (
-        "`wowlab log tail` reads only the newest combat log (WoWCombatLog-050126_010101.txt), "
+        "`battlehoned log tail` reads only the newest combat log (WoWCombatLog-050126_010101.txt), "
         "not this one"
     )
     assert f"  views:        {report.views_note}\n" in ok("explain", old).stdout
@@ -527,7 +537,7 @@ def test_a_file_no_command_reads_says_so(root: Path) -> None:
     lua = explained(lua_rel)
     assert lua.views == []
     assert lua.views_note is not None
-    assert lua.views_note.startswith("no wowlab command shows this file's contents")
+    assert lua.views_note.startswith("no battlehoned command shows this file's contents")
     assert explained("Interface/AddOns/DBM-Brawlers/").views_note is None
 
 
@@ -610,7 +620,7 @@ def test_hints_are_quoted_for_the_shell_of_the_machine(
     assert posix.hints
     for hint in posix.hints:
         assert hint.shell == "posix"
-        assert shlex.split(hint.command) == ["wowlab", *hint.argv]
+        assert shlex.split(hint.command) == ["battlehoned", *hint.argv]
         # M13-27: which shells take it, in words, never PowerShell's.
         assert hint.shell_label == "for sh, bash or zsh"
     monkeypatch.setattr(cli, "_shell", lambda: "powershell")
@@ -618,7 +628,7 @@ def test_hints_are_quoted_for_the_shell_of_the_machine(
     assert report.hints
     for hint in report.hints:
         assert hint.shell == "powershell"
-        assert _powershell_split(hint.command) == ["wowlab", *hint.argv]
+        assert _powershell_split(hint.command) == ["battlehoned", *hint.argv]
         assert hint.shell_label == "for PowerShell (not Command Prompt)"
 
 
@@ -677,7 +687,7 @@ def test_a_folder_gets_no_snapshot_facts_and_no_restore_hint(root: Path) -> None
         assert report.verdict.restorable is None
         assert report.snapshot is None
         assert not _restore_hints(report)
-        assert not any(h.command.startswith("wowlab snap create") for h in report.hints)
+        assert not any(h.command.startswith("battlehoned snap create") for h in report.hints)
     assert explained("Interface/AddOns/").views[0].command == ["addons", "list"]
 
 
@@ -755,13 +765,13 @@ def test_an_unreadable_store_is_said_not_guessed(
             "(constructed: the store is a link)"
         ),
     )
-    assert not any(h.command.startswith("wowlab snap ") for h in report.hints)
+    assert not any(h.command.startswith("battlehoned snap ") for h in report.hints)
     assert "the snapshot store could not be read" in ok("explain", SYNDICATOR).stdout
 
 
 def test_snapshot_words_are_the_line_the_text_prints(root: Path, flavor: Path) -> None:
     """M13-27: `snapshot.words` in the JSON is the "In the latest snapshot"
-    line the text output prints, for every case the text has, so `wowlab ui`
+    line the text output prints, for every case the text has, so `battlehoned ui`
     can show Python's words verbatim."""
     log = "Logs/WoWCombatLog-040126_021630.txt"
 
@@ -793,7 +803,7 @@ def _inside(path: Path, root: Path) -> bool:
 
 def _paths_in(hint: cli.ExplainHint, flavor: Path) -> list[Path]:
     argv = hint.argv
-    assert shlex.split(hint.command) == ["wowlab", *argv]
+    assert shlex.split(hint.command) == ["battlehoned", *argv]
     found = [Path(a) for a in argv if Path(a).is_absolute()]
     found += [flavor / argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--paths"]
     return found
@@ -809,7 +819,7 @@ def test_hints_name_only_paths_inside_the_install(root: Path, flavor: Path) -> N
         rel = str(p.relative_to(root))
         report = explained(rel)
         for hint in report.hints:
-            assert hint.command.startswith("wowlab ")
+            assert hint.command.startswith("battlehoned ")
             for named in _paths_in(hint, flavor):
                 assert _inside(named, root), (rel, hint.command)
                 checked += 1
@@ -1292,7 +1302,7 @@ def test_a_file_under_a_onedrive_placeholder_promises_no_write(
     assert report.verdict.level == "gate"
     assert report.verdict.restorable is False
     assert report.verdict.words == (
-        "no, not here: the file map says it goes through wowlab's write gate, but that gate "
+        "no, not here: the file map says it goes through battlehoned's write gate, but that gate "
         "does not write through a Windows reparse point that is not a link (for example a "
         "cloud placeholder, a deduplicated file or a file compressed with compact /EXE), "
         "or inside one"

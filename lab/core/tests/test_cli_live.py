@@ -1,4 +1,4 @@
-"""`wowlab live recap` (M22-05) through Typer's runner.
+"""`battlehoned live recap` (M22-05) through Typer's runner.
 
 The install is the `macos-70888/` capture copied into `tmp_path`
 (`parser/_crew_build.install`), its account `WowLab.lua` holding a
@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, snapshot, worldpvp
+from battlehoned import cli, snapshot, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -212,7 +212,7 @@ def test_with_no_game_id_and_no_earlier_save_it_says_so_constructed(make: Any) -
     assert "which characters are yours" in data["match_words"]
     s = data["session"]
     assert s is not None and s["since_ns"] is None
-    assert s["not_compared"] == "wowlab has no earlier save of this character to compare with"
+    assert s["not_compared"] == "battlehoned has no earlier save of this character to compare with"
 
 
 def test_a_match_under_way_waits_for_its_result_constructed(make: Any, owner: Any) -> None:
@@ -272,7 +272,7 @@ def test_the_recap_says_when_the_map_table_is_not_downloaded_constructed(
 def test_with_the_map_table_the_recap_says_nothing_of_it_constructed(make: Any, owner: Any) -> None:
     import shutil
 
-    from wowlab_core import gamedata, install
+    from battlehoned import gamedata, install
 
     env = make(_book())
     _session(env)

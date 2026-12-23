@@ -2,9 +2,9 @@
 """Constructed (L8: hostile and boundary cases; small documents, no fixture).
 
 docs/LAB_PLAN.md §13.4, owner ruling for M11-24, "`probe` stays ours": when
-`WowLab.lua` itself is merged, the `probe` table of the `--into` file is kept
+`Battlehoned.lua` itself is merged, the `probe` table of the `--into` file is kept
 whatever `--take` or `--key` says; M11-24T conductor ruling 2: its paths are
-in neither `conflicts` nor `taken`. `wowlab sv merge` does this through
+in neither `conflicts` nor `taken`. `battlehoned sv merge` does this through
 `svmerge.keep_probe(ours, result)`; the M11-24T graders cover it on the real
 M11-03 pair, whose probe is spelled `["probe"]` once. These cover what that
 pair cannot show:
@@ -14,10 +14,10 @@ pair cannot show:
 - ours holds `probe` twice (Lua loads the last);
 - ours has no probe (none is added from theirs);
 - theirs' `probe` is a scalar;
-- theirs' `WowLabCharDB` is a scalar: ours' probe has nowhere to go, so
+- theirs' `BattlehonedCharDB` is a scalar: ours' probe has nowhere to go, so
   `MergeError` (the CLI's exit 2), never a write that drops it.
 
-Each runs with `take="theirs"` and with `keys=["WowLabCharDB"]` (the whole
+Each runs with `take="theirs"` and with `keys=["BattlehonedCharDB"]` (the whole
 variable, copied whole in the two-way merge). All pass at 6281e9e; they pin
 the behaviour for later changes. The merged document always serializes to
 text the parser reads back to the same values.
@@ -29,12 +29,12 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import luadata, svmerge
+from battlehoned import luadata, svmerge
 
 TAKE_THEIRS: dict[str, Any] = {"take": "theirs"}
 # `replace`: the whole-variable copy is `--key X --replace` since M16-12 (owner
 # decision of 2026-10-21, Q8); `--key X` alone now merges inside X.
-WHOLE_KEY: dict[str, Any] = {"keys": ["WowLabCharDB"], "replace": True}
+WHOLE_KEY: dict[str, Any] = {"keys": ["BattlehonedCharDB"], "replace": True}
 MODES = pytest.mark.parametrize(
     "mode", [TAKE_THEIRS, WHOLE_KEY], ids=["take-theirs", "key-whole-variable"]
 )
@@ -47,7 +47,7 @@ def _doc(text: str) -> luadata.LuaDocument:
 def _under_probe(path: str) -> bool:
     parsed = svmerge.parse_path(path)
     return (
-        parsed.head == "WowLabCharDB"
+        parsed.head == "BattlehonedCharDB"
         and bool(parsed.steps)
         and parsed.steps[0].kind == "string"
         and parsed.steps[0].data == b"probe"
@@ -67,29 +67,29 @@ def _kept(ours: str, theirs: str, mode: dict[str, Any]) -> svmerge.MergeResult:
 
 CASES = {
     "escaped-key-in-theirs": (
-        'WowLabCharDB = {\n["probe"] = {["loads"] = 4},\n["x"] = 1,\n}\n',
-        'WowLabCharDB = {\n["pro\\98e"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
+        'BattlehonedCharDB = {\n["probe"] = {["loads"] = 4},\n["x"] = 1,\n}\n',
+        'BattlehonedCharDB = {\n["pro\\98e"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
         {"probe": {"loads": 4}, "x": 2},
     ),
     "bare-name-key": (
-        "WowLabCharDB = {\nprobe = {loads = 4},\nx = 1,\n}\n",
-        "WowLabCharDB = {\nprobe = {loads = 2},\nx = 2,\n}\n",
+        "BattlehonedCharDB = {\nprobe = {loads = 4},\nx = 1,\n}\n",
+        "BattlehonedCharDB = {\nprobe = {loads = 2},\nx = 2,\n}\n",
         {"probe": {"loads": 4}, "x": 2},
     ),
     "duplicate-probe-in-ours": (
-        'WowLabCharDB = {\n["probe"] = {["loads"] = 9},\n["probe"] = {["loads"] = 4},\n'
+        'BattlehonedCharDB = {\n["probe"] = {["loads"] = 9},\n["probe"] = {["loads"] = 4},\n'
         '["x"] = 1,\n}\n',
-        'WowLabCharDB = {\n["probe"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
+        'BattlehonedCharDB = {\n["probe"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
         {"probe": {"loads": 4}, "x": 2},
     ),
     "no-probe-in-the-target": (
-        'WowLabCharDB = {\n["x"] = 1,\n}\n',
-        'WowLabCharDB = {\n["probe"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
+        'BattlehonedCharDB = {\n["x"] = 1,\n}\n',
+        'BattlehonedCharDB = {\n["probe"] = {["loads"] = 2},\n["x"] = 2,\n}\n',
         {"x": 2},
     ),
     "scalar-probe-in-theirs": (
-        'WowLabCharDB = {\n["probe"] = {["loads"] = 4},\n["x"] = 1,\n}\n',
-        'WowLabCharDB = {\n["probe"] = 7,\n["x"] = 2,\n}\n',
+        'BattlehonedCharDB = {\n["probe"] = {["loads"] = 4},\n["x"] = 1,\n}\n',
+        'BattlehonedCharDB = {\n["probe"] = 7,\n["x"] = 2,\n}\n',
         {"probe": {"loads": 4}, "x": 2},
     ),
 }
@@ -100,7 +100,7 @@ CASES = {
 def test_the_targets_probe_is_kept_constructed(case: str, mode: dict[str, Any]) -> None:
     ours, theirs, expected = CASES[case]
     result = _kept(ours, theirs, mode)
-    assert result.document.to_python() == {"WowLabCharDB": expected}
+    assert result.document.to_python() == {"BattlehonedCharDB": expected}
 
 
 @MODES
@@ -114,7 +114,7 @@ def test_the_last_of_duplicate_probes_is_the_one_kept_constructed(mode: dict[str
 def test_a_scalar_variable_from_theirs_is_refused_not_written_constructed(
     mode: dict[str, Any],
 ) -> None:
-    ours = _doc('WowLabCharDB = {\n["probe"] = {["loads"] = 4},\n}\n')
-    result = svmerge.merge(ours, _doc("WowLabCharDB = 1\n"), **mode)
+    ours = _doc('BattlehonedCharDB = {\n["probe"] = {["loads"] = 4},\n}\n')
+    result = svmerge.merge(ours, _doc("BattlehonedCharDB = 1\n"), **mode)
     with pytest.raises(svmerge.MergeError, match="probe cannot be kept"):
         svmerge.keep_probe(ours, result)

@@ -1,4 +1,4 @@
-"""Graders for `wowlab_core.luadata` on constructed inputs (M10-04T; L3, L4).
+"""Graders for `battlehoned.luadata` on constructed inputs (M10-04T; L3, L4).
 
 Every input in this file is constructed, which the file name puts in every
 test id: hostile and boundary cases (`docs/LAB_FORMATS.md` §4.3 and the
@@ -1079,12 +1079,12 @@ FORBIDDEN |= {"code", "codeop", "runpy", "cffi", "lupa", "lunatic", "slpp", "lua
 
 def _imported_modules(node: ast.AST) -> list[str]:
     """Every module an import statement names, relative imports resolved
-    against `wowlab_core` (so `from .guard import x` is `wowlab_core.guard`)."""
+    against `battlehoned` (so `from .guard import x` is `battlehoned.guard`)."""
     if isinstance(node, ast.Import):
         return [alias.name for alias in node.names]
     if isinstance(node, ast.ImportFrom):
         if node.level:
-            base = "wowlab_core" + (f".{node.module}" if node.module else "")
+            base = "battlehoned" + (f".{node.module}" if node.module else "")
         else:
             base = node.module or ""
         return [base] + [f"{base}.{alias.name}" for alias in node.names]
@@ -1093,15 +1093,15 @@ def _imported_modules(node: ast.AST) -> list[str]:
 
 def test_module_imports_no_interpreter_and_evaluates_nothing(luadata: Any) -> None:
     """L3 and M10-04's "no third-party parser": only the standard library,
-    Pydantic and `wowlab_core` (never `guard`: a reader does not write);
+    Pydantic and `battlehoned` (never `guard`: a reader does not write);
     no `eval`, `exec`, `compile` or `__import__`."""
     tree = ast.parse(Path(luadata.__file__).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         for module in _imported_modules(node):
             top = module.split(".")[0]
-            assert top in sys.stdlib_module_names | ALLOWED_THIRD_PARTY | {"wowlab_core"}, module
+            assert top in sys.stdlib_module_names | ALLOWED_THIRD_PARTY | {"battlehoned"}, module
             assert top not in FORBIDDEN, module
-            assert not (module == "wowlab_core.guard" or module.startswith("wowlab_core.guard.")), (
+            assert not (module == "battlehoned.guard" or module.startswith("battlehoned.guard.")), (
                 module
             )
         if isinstance(node, ast.Call):

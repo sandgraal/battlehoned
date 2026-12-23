@@ -3,7 +3,7 @@
 A segment's timeline (each cast and each idle stretch of a global cooldown
 or more), cooldown drift, two segments compared side by side with the
 differences marked, and a window (`--since`, `--until`) that reads a match
-from the Live card as one segment; through the library and `wowlab log
+from the Live card as one segment; through the library and `battlehoned log
 practice`.
 
 Graded on the constructed training-dummy log of `test_practice.py`
@@ -40,8 +40,8 @@ from test_practice import (
 )
 from typer.testing import CliRunner
 
-from wowlab_core import cli, combatlog, gamedata, install, practice, worldpvp
-from wowlab_core.cli import PracticeReport
+from battlehoned import cli, combatlog, gamedata, install, practice, worldpvp
+from battlehoned.cli import PracticeReport
 
 PVP = FIXTURES / "macos-71139" / "forever" / "Logs" / "WoWCombatLog-080227_122158.txt"
 WARRIOR = "Player-9998-00000004"  # the launch slice's warrior, as test_practice reads it
@@ -421,14 +421,14 @@ def test_a_window_on_the_constructed_log_constructed() -> None:
     assert CONSTRUCTED.count("COMBAT_LOG_VERSION") == 2
 
 
-# ─── wowlab log practice ─────────────────────────────────────────────────────
+# ─── battlehoned log practice ─────────────────────────────────────────────────────
 
 
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

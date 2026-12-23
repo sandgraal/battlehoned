@@ -20,9 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import layout as layout_module
-from wowlab_core.install import read_install
-from wowlab_core.layout import (
+from battlehoned import layout as layout_module
+from battlehoned.install import read_install
+from battlehoned.layout import (
     Character,
     Classified,
     Inventory,
@@ -33,7 +33,7 @@ from wowlab_core.layout import (
     classify,
     layouts,
 )
-from wowlab_core.toc import PartialTocError
+from battlehoned.toc import PartialTocError
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REAL_TOC = (

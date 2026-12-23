@@ -7,11 +7,11 @@ Combat log: Logs/WoWCombatLog-040126_021630.txt (the newest, whichever character
     its casts are by Labchard-LabrealmbPartbPartcPartd-: the findings below may
     be about another character.
   Your casts: 6 of 7 SPELL_CAST_SUCCESS record(s) (picked by the source flags: yours, and a player); 1 by other units
-Action bars and bindings: no lab-addon record (no WowLab.lua in
+Action bars and bindings: no lab-addon record (no saved file of the addon in
   1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one:
   1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the
-  lab-addon (wowlab addon install lab), log in on the character, then log out or
-  /reload.)
+  lab-addon (battlehoned addon install lab), log in on the character, then log
+  out or /reload.)
 Key costs: the shipped default table, an opinion that assumes a QWERTY keyboard,
   the left hand on W A S D and a mouse with two side buttons
   High-cost: 4 or more. Frequent: at least 5% of your casts and at least 5 casts.
@@ -23,11 +23,11 @@ Your casts by spell (matched to slots by spell id):
 Frequent spells on high-cost keys: cannot judge (no lab-addon record)
 Spells cast with no bind: cannot judge (no lab-addon record)
 Binds to spells not cast in this log: cannot judge (no lab-addon record)
-Cannot judge because: no lab-addon record: no WowLab.lua in
+Cannot judge because: no lab-addon record: no saved file of the addon in
   1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one:
   1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the
-  lab-addon (wowlab addon install lab), log in on the character, then log out or
-  /reload.
+  lab-addon (battlehoned addon install lab), log in on the character, then log
+  out or /reload.
 No spellbook record: casts match slots by spell id only, so a spell cast at
   another rank's id than the one on the bar reads as cast with no bind.
 8 notes: --notes shows them

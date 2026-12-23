@@ -186,7 +186,7 @@ describe("readiness for the constructed Undead warlock (level 30)", () => {
     if (r.status !== "missing") return;
     expect(r.bracket).toBe(39);
     expect(r.brackets).toEqual([19, 29]);
-    expect(r.reason).toContain("no level 39 bracket");
+    expect(r.reason).toContain("no gear for level 39");
   });
 
   const r = ready(onSubsetReadiness(view(), 29));

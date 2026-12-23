@@ -1,4 +1,4 @@
-"""`wowlab sv merge` loader check across a Lab write to `WowLab.lua` (M11-24T2).
+"""`battlehoned sv merge` loader check across a Lab write to `WowLab.lua` (M11-24T2).
 
 Graders for M11-24, written before it (ADR-0013; `svmerge.py` and the loader
 check in `cli.py` are load-bearing, owner, 2026-09-29). Every grader of new
@@ -91,12 +91,12 @@ from test_svmerge import (
 from test_svmerge_loader import (
     LAB_NOTE,
     _frozen,
-    _merge_gear_into_wowlab_lua,
+    _merge_gear_into_battlehoned_lua,
     _probe,
     _restore_lab,
 )
 
-from wowlab_core import guard, snapshot
+from battlehoned import guard, snapshot
 
 FUTURE = "2099-01-01T00:00:00.000000Z"  # a clock that ran ahead
 FUTURE_ID_PREFIX = "20990101T000000.000000Z"
@@ -229,7 +229,7 @@ def _persisting_snapshot_each_session(flavor: Path) -> None:
     [_failed_once_no_snapshot, _persisting_one_snapshot, _persisting_snapshot_each_session],
     ids=["failed-once-no-snapshot", "persisting-one-snapshot", "persisting-snapshot-each-session"],
 )
-def test_failed_load_after_a_merge_of_wowlab_lua_is_refused_constructed(
+def test_failed_load_after_a_merge_of_battlehoned_lua_is_refused_constructed(
     root: Path, flavor: Path, user_data: Path, failure: Any
 ) -> None:
     # Snapshot at 4, a login raises it to 5, snapshot, then `sv merge` of the
@@ -266,7 +266,7 @@ def _merge_of_the_file(flavor: Path) -> None:
     """Snapshot at 4, then `sv merge` of the file itself (another gear block,
     `loads` still 4; guard's pre-write snapshot holds the real file)."""
     _snap("loads 4")
-    _merge_gear_into_wowlab_lua()
+    _merge_gear_into_battlehoned_lua()
     assert _disk(flavor).read_bytes() != REAL_A
 
 
@@ -476,7 +476,7 @@ def test_rule1_wins_over_rule3_when_no_session_ran_since_the_lab_write(
     [("--take", "theirs"), ("--key", "WowLabCharDB.gear", "--replace")],  # --replace: M16-12
     ids=["take-theirs", "key-copy"],
 )
-def test_sv_merge_of_wowlab_lua_keeps_the_written_bytes_as_a_store_object(
+def test_sv_merge_of_battlehoned_lua_keeps_the_written_bytes_as_a_store_object(
     flavor: Path, args: tuple[str, ...]
 ) -> None:
     ok("sv", "merge", LAB, "--from", CHAR_B, "--into", CHAR_A, *args, "--yes")
@@ -487,7 +487,7 @@ def test_sv_merge_of_wowlab_lua_keeps_the_written_bytes_as_a_store_object(
     assert _store().read_object(_after(record), size=len(written)) == written
 
 
-def test_snap_restore_of_wowlab_lua_leaves_the_written_bytes_in_the_store_constructed(
+def test_snap_restore_of_battlehoned_lua_leaves_the_written_bytes_in_the_store_constructed(
     flavor: Path,
 ) -> None:
     # Control, green today: a restore writes a snapshot's bytes, which the
@@ -498,7 +498,7 @@ def test_snap_restore_of_wowlab_lua_leaves_the_written_bytes_in_the_store_constr
     assert _store().read_object(_after(record), size=len(REAL_A)) == REAL_A
 
 
-def test_profile_apply_never_writes_wowlab_lua_constructed(flavor: Path) -> None:
+def test_profile_apply_never_writes_battlehoned_lua_constructed(flavor: Path) -> None:
     # Control, green today: §13.3 has every profile leave the lab-addon's
     # WowLab.lua alone, so an apply has no bytes of it to keep, and the loader
     # check sees no Lab write of it. The apply below does write (the account

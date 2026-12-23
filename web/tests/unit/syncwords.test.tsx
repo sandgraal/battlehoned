@@ -16,11 +16,11 @@ function text(html: string): string {
 describe("syncwords", () => {
   it("builds the scopes command for each scope, with the character or NAME", () => {
     expect(scopeWords("reports", "Sandgraal-Rizzen")).toEqual([
-      "wowlab", "sync", "scopes", "--character", "Sandgraal-Rizzen", "--on", "reports",
+      "battlehoned", "sync", "scopes", "--character", "Sandgraal-Rizzen", "--on", "reports",
     ]);
     expect(scopeWords("matches", null).slice(-4)).toEqual(["--character", "NAME", "--on", "matches"]);
     expect(scopeWords("gear_talents", "  ").at(-1)).toBe("gear_talents");
-    expect(sendWords()).toEqual(["wowlab", "sync", "--show"]);
+    expect(sendWords()).toEqual(["battlehoned", "sync", "--show"]);
     expect(needsTables("char twink")).toBe(true);
     expect(needsTables("char gear")).toBe(false);
     expect(characterArg(undefined)).toBe("NAME");
@@ -30,15 +30,15 @@ describe("syncwords", () => {
 describe("SyncSteps", () => {
   it("names the scope, gives both commands and says the first send asks", () => {
     for (const [scope, phrase] of [
-      ["reports", "wowlab sync scopes --character NAME --on reports"],
-      ["matches", "wowlab sync scopes --character NAME --on matches"],
-      ["gear_talents", "wowlab sync scopes --character NAME --on gear_talents"],
+      ["reports", "battlehoned sync scopes --character NAME --on reports"],
+      ["matches", "battlehoned sync scopes --character NAME --on matches"],
+      ["gear_talents", "battlehoned sync scopes --character NAME --on gear_talents"],
     ] as const) {
       const html = renderToStaticMarkup(<SyncSteps scope={scope} />);
       const t = text(html);
       expect(t).toContain(`the ${scope} scope`);
       expect(html).toContain(phrase);
-      expect(html).toContain(">wowlab sync --show<");
+      expect(html).toContain(">battlehoned sync --show<");
       expect(html).not.toContain("char twink");
       expect(t).toContain("asks for a yes");
     }
@@ -56,7 +56,7 @@ describe("pages' empty states", () => {
 
   it("a table-built report adds the one download before the send; others do not", () => {
     const twink = renderToStaticMarkup(<NotSynced kind="char twink" unreadable={false} character="A-B" />);
-    expect(twink).toContain("wowlab char twink --character A-B");
+    expect(twink).toContain("battlehoned char upgrades --character A-B");
     expect(twink.indexOf("char twink")).toBeLessThan(twink.indexOf("sync --show"));
     expect(twink).not.toContain("names fetch");
     expect(text(twink)).toContain("no personal data is sent");
@@ -92,7 +92,7 @@ describe("pages' empty states", () => {
   });
 
   it("a read-only report that is not a synced one shows no steps; an unreadable one neither", () => {
-    expect(renderToStaticMarkup(<EmptyReport words={["wowlab", "x"]} label="x" scope={null} />)).not.toContain("--on");
-    expect(renderToStaticMarkup(<EmptyReport words={["wowlab", "x"]} label="x" unreadable />)).not.toContain("--on");
+    expect(renderToStaticMarkup(<EmptyReport words={["battlehoned", "x"]} label="x" scope={null} />)).not.toContain("--on");
+    expect(renderToStaticMarkup(<EmptyReport words={["battlehoned", "x"]} label="x" unreadable />)).not.toContain("--on");
   });
 });

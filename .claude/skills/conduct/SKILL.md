@@ -1,6 +1,6 @@
 ---
 name: conduct
-description: Conduct wowlab work — compute the eligible ticket frontier, dispatch implementer/test-writer/reviewer/pr-shepherd agents in parallel worktrees, route their reports, drive every PR to merged, and stop at the wave review. The main session orchestrates only.
+description: Conduct battlehoned work — compute the eligible ticket frontier, dispatch implementer/test-writer/reviewer/pr-shepherd agents in parallel worktrees, route their reports, drive every PR to merged, and stop at the wave review. The main session orchestrates only.
 argument-hint: milestone M10 | next | M10-08 | M10-08 M10-09
 disable-model-invocation: true
 ---
@@ -27,13 +27,13 @@ branch; `code-reviewer` still grades it before merge. Otherwise the only files y
   restricted to M10; explicit ids = those that are on the frontier. An id
   that is not on the frontier is not dispatched — name the open predecessor
   and ask, since the owner may know something the backlog does not.
-- Check macOS. `lab (macos)` (`macos.yml`) runs nightly and on demand, never
-  on pull requests (ADR-0014 amendments of 2026-10-15 and 2026-11-17). It is
-  not required, so nothing blocks on it and the conductor owns noticing it:
-  `gh run list --workflow macos.yml --branch main -L 3 --json conclusion,headSha,url`.
-  The Windows suite (`windows.yml`) is paused (owner decision, ADR-0031
-  amendment of 2026-11-24, M22-24): do not read or start its runs until the
-  owner resumes it.
+- Check macOS and Windows. `lab (macos)` (`macos.yml`) and `lab (windows)`
+  (`windows.yml`, back since 2026-12-22, M30-11) run nightly and on demand,
+  never on pull requests (ADR-0014 amendments of 2026-10-15 and 2026-11-17).
+  They are not required, so nothing blocks on them and the conductor owns
+  noticing them:
+  `gh run list --workflow macos.yml --branch main -L 3 --json conclusion,headSha,url`,
+  and the same with `windows.yml`.
   A red finished run on `main` is a bug: file a ticket in the next docs PR
   (or name the open one), put it first on the frontier, and tell the owner.
   Check again before writing a wave review; a wave does not close red.
@@ -62,7 +62,7 @@ needs a stated collision ("M10-14 imports the `Install` model M10-05 is
 still defining"), not "might conflict".
 
 - Load-bearing files (`luadata.py` and `guard.py` under
-  `lab/core/src/wowlab_core/`; the set was wider from 2026-09-29 to
+  `lab/core/src/battlehoned/`; the set was wider from 2026-09-29 to
   2026-10-17, see `AGENTS.md`): dispatch
   `test-writer` on the `[TEST]` ticket first; the `implementer` starts only
   after the `[TEST]` PR is **merged**. A ticket that changes the behaviour of

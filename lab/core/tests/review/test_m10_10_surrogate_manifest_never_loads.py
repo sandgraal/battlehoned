@@ -20,7 +20,7 @@ import contextlib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from wowlab_core.snapshot import Entry, Manifest, SnapshotError, SnapshotStore, manifest_bytes
+from battlehoned.snapshot import Entry, Manifest, SnapshotError, SnapshotStore, manifest_bytes
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 LATER = datetime(2026, 1, 2, tzinfo=UTC)

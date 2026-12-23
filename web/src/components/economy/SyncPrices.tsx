@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { Panel } from "@/components/ui/Panel";
 import { PlanAction } from "@/components/ui/PlanAction";
 
@@ -16,7 +16,7 @@ export function SyncPrices() {
       <PlanAction
         kind="market_sync"
         body={{}}
-        words={[...WOWLAB, "market", "sync"]}
+        words={[...BATTLEHONED, "market", "sync"]}
         label="Sync from Auctionator"
       />
     </Panel>

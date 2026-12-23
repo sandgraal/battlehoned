@@ -1,5 +1,5 @@
 """The record against each opponent at the desk (M22-03, docs/LAB_PLAN.md
-§21.3): from the matches and open-world encounters wowlab's crew database
+§21.3): from the matches and open-world encounters battlehoned's crew database
 keeps, each player's fights, first and latest fight, and two parts kept
 apart (owner ruling, 2026-11-23): killing blows each way and the nemesis
 mark, and team results and the rival-team mark; in `crew list`, `crew list
@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import cli, crewdb, nemesis, worldpvp
+from battlehoned import cli, crewdb, nemesis, worldpvp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

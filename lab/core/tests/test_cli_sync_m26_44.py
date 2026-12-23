@@ -1,4 +1,4 @@
-"""M26-44: `--flavor` in any case, and two wowlab processes changing the sync
+"""M26-44: `--flavor` in any case, and two battlehoned processes changing the sync
 state without losing each other's writes. The install and the site are
 `test_cli_sync`'s; everything here is constructed."""
 
@@ -30,14 +30,14 @@ from test_cli_sync import (
     user_data,  # noqa: F401  (autouse)
 )
 
-from wowlab_core import cli, companion, sync
+from battlehoned import cli, companion, sync
 
 _CHILD = """
 import sys
 from pathlib import Path
 import platformdirs
 platformdirs.user_data_path = lambda *a, **k: Path(sys.argv[1])
-from wowlab_core import sync
+from battlehoned import sync
 
 for number in range(int(sys.argv[3])):
     entry = sync.LogEntry(at=f"{sys.argv[2]}-{number}", host="constructed", outcome="sent")
@@ -121,7 +121,7 @@ def test_a_pause_waits_for_a_change_in_progress_and_neither_is_lost_constructed(
 
 
 def test_two_processes_changing_the_state_keep_every_change_constructed() -> None:
-    where = str(platformdirs.user_data_path("wowlab"))
+    where = str(platformdirs.user_data_path("battlehoned"))
     children = [
         subprocess.Popen([sys.executable, "-c", _CHILD, where, who, "40"]) for who in ("a", "b")
     ]

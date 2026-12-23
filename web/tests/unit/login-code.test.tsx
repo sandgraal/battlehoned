@@ -124,7 +124,7 @@ describe("companionSite", () => {
     expect(companionSite({ url: `${CONFIG.url}/`, publishableKey: KEY })).toEqual({ url: CONFIG.url, key: KEY });
   });
 
-  it("never offers a secret key, or an address wowlab refuses", () => {
+  it("never offers a secret key, or an address battlehoned refuses", () => {
     const service = `x${"y".repeat(12)}.${Buffer.from('{"role":"service_role"}').toString("base64url")}.${"z".repeat(12)}`;
     for (const publishableKey of [`sb_secret_${"c".repeat(12)}`, service]) {
       expect(companionSite({ url: CONFIG.url, publishableKey })).toBeNull();
@@ -142,7 +142,7 @@ describe("setupLine", () => {
     "3bGlfYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJ" +
     "hYg";
 
-  it("packs the address, public key and code into shell-safe text wowlab reads", () => {
+  it("packs the address, public key and code into shell-safe text battlehoned reads", () => {
     const line = setupLine(
       { url: "https://abcdefgh.supabase.co", key: ["sb_publishable", "constructed_key_1"].join("_") },
       `wli_${"ab".repeat(32)}`,
@@ -152,7 +152,7 @@ describe("setupLine", () => {
     expect(line).toMatch(/^wls1\.[A-Za-z0-9_-]+$/);
   });
 
-  it("adds this web app's https origin, and leaves out one wowlab would refuse", () => {
+  it("adds this web app's https origin, and leaves out one battlehoned would refuse", () => {
     const site = { url: CONFIG.url, key: KEY };
     const fields = (web: string | null) =>
       Buffer.from((setupLine(site, CODE, web) ?? "").slice(5), "base64url").toString("utf-8").split("\n");
@@ -182,17 +182,24 @@ describe("the steps", () => {
     expect(html).not.toContain("wls1.");
   });
 
-  it("writes one line that sets up everything and names the host wowlab will ask about", () => {
+  it("writes one line that sets up everything and names the host battlehoned will ask about", () => {
     const html = renderToStaticMarkup(<SetupSteps site={site} code={CODE} web={null} />);
     const line = setupLine(site, CODE, null) ?? "";
-    expect(html).toContain(`wowlab setup &#x27;${line}&#x27;`);
-    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;wowlab[tray]&gt;=0.8.0&#x27;");
+    expect(html).toContain(`battlehoned setup &#x27;${line}&#x27;`);
+    expect(html).toContain("uv tool install --python 3.12 --upgrade &#x27;battlehoned[tray]&gt;=0.8.0&#x27;");
     expect(html).toContain(">abcdefgh.supabase.co<");
     expect(html).toContain("Open the site");
     expect(html).toContain("Copy the setup line alone");
     expect(html).toContain("If you see red text or an error");
     expect(html).toContain("quit it from its icon first");
     expect(html).toContain("You are done when your prompt is back");
+    // M30-20: what Enter does, said once, and the line is not to be shared.
+    expect(html).toContain("Each question shows what Enter does");
+    expect(html).toContain("(y or n; Enter for yes)");
+    expect(html).toContain("When it asks whether to send, Enter means no: type <code>y</code>.");
+    expect(html).not.toContain("for yes <code>");
+    expect(html).toContain("Make this line yourself and don’t share it.");
+    expect(html).toContain("Someone who gives you theirs would connect your computer to their account.");
     expect(html).not.toContain("When it says it is done");
     expect(html).toContain("Copy the line");
     expect(html).not.toContain("sync setup");
@@ -214,7 +221,7 @@ describe("the steps", () => {
     expect(html).not.toMatch(/twink/i);
   });
 
-  it("says so when the deployment has nothing wowlab accepts", () => {
+  it("says so when the deployment has nothing battlehoned accepts", () => {
     expect(renderToStaticMarkup(<LoginCode site={null} />)).toContain("connect-unavailable");
   });
 });

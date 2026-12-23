@@ -24,7 +24,7 @@ They were made on 2026-12-14, in two steps.
    - `addons errors` and `addons usage` came from PR #866's branch
      (`m25/23-addon-errors`), whose models M26-11's kinds now follow.
 2. **Each body was wrapped by M26-11's own `syncpacket.make_report_item`**
-   (branch `m26/11-reports`, 81fe53ad), as `wowlab sync` wraps one:
+   (branch `m26/11-reports`, 81fe53ad), as `battlehoned sync` wraps one:
    - ADR-0032's redactor ran on the sandbox install, so the account folder
      reads `<ACCOUNT>`.
    - Its `PathSanitizer` rewrote every path.

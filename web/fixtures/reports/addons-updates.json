@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "0b12c6a6bd7f9b33",
+  "schema_version": "50feb4d1fd75b188",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "flavor_folder": "_forever_",
@@ -368,8 +368,8 @@
     ],
     "notes": [
       "A folder's repository is the one you named with --repo, else the one an addon app recorded for it, else a GitHub address in its TOC file. Folders that name the same repository are asked about once.",
-      "The latest release is the newest one that is not a pre-release. It is compared with the versions the folders' TOC files give; a version that differs may be newer or older, which wowlab cannot tell from the names alone.",
-      "Each request names only the repository asked about, and wowlab and its version; your GitHub token goes with it when you keep one (`wowlab addons key set github`). Nothing is downloaded or installed."
+      "The latest release is the newest one that is not a pre-release. It is compared with the versions the folders' TOC files give; a version that differs may be newer or older, which battlehoned cannot tell from the names alone.",
+      "Each request names only the repository asked about, and battlehoned and its version; your GitHub token goes with it when you keep one (`battlehoned addons key set github`). Nothing is downloaded or installed."
     ]
   }
 }

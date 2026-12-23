@@ -1,5 +1,5 @@
 """CONSTRUCTED hostile inputs (L8): top-level assignments count against the
-`wowlab_core.luadata` cost budget (`docs/LAB_PLAN.md` §6.4, amendment of
+`battlehoned.luadata` cost budget (`docs/LAB_PLAN.md` §6.4, amendment of
 2026-09-23; M10-04 fix round 2, security finding 1).
 
 Before the budget counted them, `a=1\\n` repeated to `MAX_FILE_BYTES` was 67
@@ -15,7 +15,7 @@ import warnings
 
 import pytest
 
-from wowlab_core import luadata
+from battlehoned import luadata
 
 pytestmark = pytest.mark.parser
 
@@ -141,7 +141,7 @@ def test_constructed_error_keeps_at_most_forty_bytes_of_its_token(data: bytes) -
 # were in `before` and that the parse could reuse unseen), and `body` is kept.
 POSITION_CHILD = r"""
 import resource, sys
-from wowlab_core import luadata
+from battlehoned import luadata
 size, parser = int(sys.argv[1]), sys.argv[2]
 parse = luadata.parse
 if parser == "line-starts":

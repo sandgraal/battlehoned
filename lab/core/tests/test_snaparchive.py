@@ -1,6 +1,6 @@
 """`snaparchive`: one snapshot as one file, and hostile archives (M16-04).
 
-The archive is wowlab's own format, so its hostile cases are constructed
+The archive is battlehoned's own format, so its hostile cases are constructed
 (L8: hostile and boundary inputs, labelled `constructed` in every test id):
 an archive is first written by `export_snapshot` from a small constructed
 tree, then rewritten entry by entry into what an attacker could hand a
@@ -28,9 +28,9 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import guard, pathfacts, snaparchive, snapshot
-from wowlab_core.snaparchive import ARCHIVE_COMMENT, ArchiveError
-from wowlab_core.snapshot import (
+from battlehoned import guard, pathfacts, snaparchive, snapshot
+from battlehoned.snaparchive import ARCHIVE_COMMENT, ArchiveError
+from battlehoned.snapshot import (
     ManifestIntegrityError,
     ObjectCorruptError,
     SnapshotError,

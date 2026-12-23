@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog
-from wowlab_core.combatlog import (
+from battlehoned import combatlog
+from battlehoned.combatlog import (
     CAST_COUNT_EVENTS,
     MAX_LINE_BYTES,
     Entry,

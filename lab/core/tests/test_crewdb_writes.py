@@ -1,4 +1,4 @@
-"""The write commands, `doctor` and `snap export` keep the terms for wowlab's
+"""The write commands, `doctor` and `snap export` keep the terms for battlehoned's
 crew database (M20-02, docs/LAB_PLAN.md §21.3 "Writing" and "It is the only
 copy", §21.4 terms 4 and 5, ADR-0036 terms 3 to 5, ADR-0039).
 
@@ -40,8 +40,8 @@ import psutil
 import pytest
 import typer
 
-from wowlab_core import cli, crewdb, guard, snapshot
-from wowlab_core.cli import leaftree
+from battlehoned import cli, crewdb, guard, snapshot
+from battlehoned.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -66,7 +66,7 @@ from _crew_build import install as build_install
 from _user_dirs import redirect_user_dirs
 from test_crewdb import Env, _Proc
 
-# An invented login: the home folder (and so wowlab's data folder) is named
+# An invented login: the home folder (and so battlehoned's data folder) is named
 # after it, as on a real machine.
 LOGIN = "inventedlogin"
 NOTE_B = "invented note: only in the database"
@@ -90,8 +90,8 @@ FORBIDDEN = (
 
 @pytest.fixture
 def make(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., Env]]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "Users" / LOGIN
     home.mkdir(parents=True)
     redirect_user_dirs(monkeypatch, home)
@@ -199,7 +199,10 @@ def test_a_rate_waits_for_the_database_lock_before_it_writes_constructed(
         other.close()
     assert result.exit_code == 1
     flat = " ".join(result.stderr.split())
-    assert "Another wowlab is using the crew database" in flat and "the rate did not start" in flat
+    assert (
+        "Another battlehoned is using the crew database" in flat
+        and "the rate did not start" in flat
+    )
     assert env.data() == before and guard.history() == records  # nothing written
     assert env.rows()[KEY_C].rating is None
 
@@ -219,7 +222,7 @@ def test_a_note_that_fails_in_the_database_says_so_honestly_constructed(
     assert result.exit_code == 1
     flat = " ".join(result.stderr.split())
     assert "was changed and journaled as" in flat and "still holds the old note" in flat
-    assert "`wowlab crew sync` brings the new one in." in flat
+    assert "`battlehoned crew sync` brings the new one in." in flat
     report = _report(result)
     assert report.written is True and report.database_updated is False
     assert b"invented: steady" in env.data()
@@ -239,14 +242,14 @@ def test_a_write_to_the_database_alone_touches_nothing_in_the_install_constructe
     declined = env.run("crew", "rate", KEY_B, "bad", input="")
     assert declined.exit_code == 1
     flat = " ".join(declined.stdout.split())
-    assert f"Change {KEY_B}'s rating in wowlab's crew database" in flat
+    assert f"Change {KEY_B}'s rating in battlehoned's crew database" in flat
     assert "good -> bad" in flat
     assert "no game file is written, and this cannot be undone" in flat
     assert "The game will not warn you about a player it no longer lists." in flat
     assert env.rows()[KEY_B].rating == "good"  # declined: nothing changed
     done = env.run("crew", "rate", KEY_B, "bad", input="y\n")
     assert done.exit_code == 0, done.output
-    assert "in wowlab's crew database. This cannot be undone." in " ".join(done.stdout.split())
+    assert "in battlehoned's crew database. This cannot be undone." in " ".join(done.stdout.split())
     assert env.rows()[KEY_B].rating == "bad"
     assert tree_state(env.root) == tree  # nothing in the install
     assert guard.history() == records  # no journal record
@@ -333,7 +336,7 @@ def test_a_held_sync_keeps_a_database_only_rating_constructed(make: Any) -> None
     env = make(_three())
     _dropped(env)
     assert env.run("crew", "rate", KEY_B, "bad", "--yes").exit_code == 0
-    # An older book put back by wowlab, holding B rated good again.
+    # An older book put back by battlehoned, holding B rated good again.
     env.gate(
         "restore 20261119-000000-abcd (WTF)",
         account_file(book({KEY_A: player(met=1), KEY_B: player(rating="good", met=9)})),
@@ -522,7 +525,7 @@ def test_a_kept_desk_rating_can_be_cleared_at_the_desk_constructed(make: Any) ->
     plan = env.run("crew", "rate", KEY_B, "none", input="")
     assert plan.exit_code == 1
     flat = " ".join(plan.stdout.split())
-    assert "bad -> none" in flat and "kept only in wowlab's crew database" in flat
+    assert "bad -> none" in flat and "kept only in battlehoned's crew database" in flat
     report = _report(env.run("crew", "rate", KEY_B, "none", "--json", input=""))
     assert report.database_only and report.row_sha256 not in (None, "absent")
     done = env.run("crew", "rate", KEY_B, "none", "--yes", f"--expect={_pin(report, 'rate')}")
@@ -560,7 +563,7 @@ def test_doctor_gives_the_database_s_path_size_and_counts_constructed(make: Any)
         f"Crew database (game account {ACCOUNT}): 3 players, 2 of them no longer in the "
         "game's list, 0 matches;" in text
     ), text
-    assert f"at {path}, with 1 copy wowlab keeps beside it." in text
+    assert f"at {path}, with 1 copy battlehoned keeps beside it." in text
     assert "It is the only copy of what the game's list has dropped." in text
     (summary,) = _summaries(_doctor(env, "--json"))
     assert summary.path == path and summary.size == env.db().stat().st_size > 0
@@ -631,7 +634,7 @@ def test_doctor_without_a_database_says_nothing_of_one_constructed(make: Any) ->
 # ─── snap export ─────────────────────────────────────────────────────────────
 
 EXPORT_SENTENCE = (
-    "It does not include wowlab's crew database for this game account, which stays on this "
+    "It does not include battlehoned's crew database for this game account, which stays on this "
     "computer only."
 )
 
@@ -732,7 +735,7 @@ def _as_schema_1(env: Env) -> None:
     table without the per-field columns, user_version 1."""
     conn = sqlite3.connect(env.db(), isolation_level=None)
     try:
-        # As every wowlab opens it: the rewrite leaves no row's bytes in a
+        # As every battlehoned opens it: the rewrite leaves no row's bytes in a
         # free page (the dropped table's pages are zeroed).
         conn.execute("PRAGMA secure_delete = ON")
         cols = (
@@ -783,7 +786,7 @@ def test_a_schema_1_database_is_migrated_and_its_own_marks_survive_constructed(
     make: Any,
 ) -> None:
     """A database made by M20-01 (schema 1): B, dropped, rated and noted at
-    the desk (the row its own, row-wide); A agrees. Opened by this wowlab:
+    the desk (the row its own, row-wide); A agrees. Opened by this battlehoned:
     a copy is kept, the columns are added, B's two fields start as its own
     and A's as not. At the next sync B returns with the same note given in
     game and no rating: the note agrees again (no longer its own) and the

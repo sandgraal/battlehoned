@@ -1,7 +1,7 @@
 """Write the web app's report fixtures from the captured install (M26-11).
 
 `web/fixtures/reports/<kind>.json` holds, for each kind in
-`wowlab_core.syncpacket.REPORT_MODELS`, the `ReportItem` that `wowlab sync`
+`battlehoned.syncpacket.REPORT_MODELS`, the `ReportItem` that `battlehoned sync`
 would send: the command's `--json` report, run against a copy of the captured
 install `lab/core/tests/fixtures/macos-70888/` (with the captured combat log
 of `fixtures/macos/forever/Logs/`), redacted by ADR-0032's redactor
@@ -19,7 +19,7 @@ repository except the output folder:
   under `<tmp>` and nothing reaches the network;
 - takes one snapshot into that store (`snap create`), so `snap list` and
   `char history` have something to show;
-- runs each command as a player would (`python -P -m wowlab_core ... --json`,
+- runs each command as a player would (`python -P -m battlehoned ... --json`,
   stdin closed) for the captured character;
 - wraps each report with `syncpacket.make_report_item`, which runs
   ADR-0032's redactor and then `syncpacket.PathSanitizer` (ADR-0050
@@ -38,13 +38,13 @@ repository except the output folder:
   `--unreadable`), one kind each;
 - runs `addons errors` and `addons usage` on a second install
   (`_diagnostics_install`): `macos-71139`'s `.build.info` and the
-  character's schema-5 `WowLab.lua`, with M25-23's constructed `errors` and
+  character's schema-5 `Battlehoned.lua`, with M25-23's constructed `errors` and
   `resources` sections spliced in by `test_labaddon_errors_resources.py`'s
   own `spliced`;
 - so that M27-03's kinds have something to show, adds constructed data of
   the player's own (`_constructed_extras`): a copy of the captured character's
   folder, in the snapshot and then removed, for `char kept`; one saved talent
-  plan and one saved look; two lines of `wowlab mcp`'s call log; and one
+  plan and one saved look; two lines of `battlehoned mcp`'s call log; and one
   `profile save`.
 
 `--only KIND` (repeatable) writes those kinds' fixtures alone.
@@ -102,7 +102,7 @@ TWINK_TABLES = (
 )
 # `addons errors` and `addons usage` (M25-23) read the lab-addon's `errors`
 # and `resources` sections, which no capture holds yet: they run on a second
-# install, `macos-71139`'s schema-5 WowLab.lua with the constructed sections
+# install, `macos-71139`'s schema-5 Battlehoned.lua with the constructed sections
 # of `lab/core/tests/test_labaddon_errors_resources.py` spliced in, as that
 # test splices them (and as M26-14's `addons-errors.json` was made).
 DIAGNOSTICS_CAPTURE = FIXTURES / "macos-71139"
@@ -128,7 +128,7 @@ import io, socket, sys, urllib.request, urllib.response
 from email.message import Message
 from pathlib import Path
 from typing import Any, cast
-from wowlab_core import addongithub, cli
+from battlehoned import addongithub, cli
 reply = Path(sys.argv[1]).read_bytes()
 url = addongithub.releases_url("Questie/Questie")
 def refuse(*a, **k):
@@ -141,8 +141,8 @@ def https_open(self, req):
     cast(Any, answer).msg = "recorded"
     return answer
 urllib.request.HTTPSHandler.https_open = https_open
-sys.argv = ["wowlab", *sys.argv[2:]]
-cli.app(prog_name="wowlab")
+sys.argv = ["battlehoned", *sys.argv[2:]]
+cli.app(prog_name="battlehoned")
 """
 
 
@@ -155,7 +155,7 @@ def _character_folder(root: Path, name: str) -> Path:
 
 def _constructed_extras(data: Path) -> None:
     """A saved talent plan, a saved look and two `mcp log` lines, all made up."""
-    from wowlab_core import looks, lookstore, mcp, talents, talentstore
+    from battlehoned import looks, lookstore, mcp, talents, talentstore
 
     talentstore.PlanStore(data / "talents").save(
         talentstore.SavedPlan(
@@ -220,7 +220,7 @@ def _diagnostics_install(home: Path) -> Path:
     shutil.copy2(DIAGNOSTICS_CAPTURE / "forever" / ".flavor.info", root / FLAVOR / ".flavor.info")
     folder = root / FLAVOR / "WTF" / "Account" / ACCOUNT / "1" / CHARACTER / "SavedVariables"
     folder.mkdir(parents=True)
-    (folder / "WowLab.lua").write_bytes(data)
+    (folder / "Battlehoned.lua").write_bytes(data)
     shutil.copytree(LOG_CAPTURE, root / FLAVOR / "Logs")
     return root
 
@@ -258,7 +258,7 @@ _USER_VARIABLES = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_H
 
 
 def _environment(home: Path, root: Path) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BATTLEHONED_")}
     for name in _USER_VARIABLES:
         env[name] = str(home)
     for name in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy"):
@@ -266,7 +266,7 @@ def _environment(home: Path, root: Path) -> dict[str, str]:
     env["all_proxy"] = DEAD_PROXY
     env.pop("NO_PROXY", None)
     env.pop("no_proxy", None)
-    env["WOWLAB_WOW_ROOT"] = str(root)
+    env["BATTLEHONED_WOW_ROOT"] = str(root)
     return env
 
 
@@ -274,7 +274,7 @@ def _run(env: dict[str, str], cwd: Path, *argv: str) -> subprocess.CompletedProc
     if argv[:2] == ("addons", "updates"):
         program = ["-c", _REPLAYED_UPDATES, str(QUESTIE_REPLY)]
     else:
-        program = ["-m", "wowlab_core"]
+        program = ["-m", "battlehoned"]
     return subprocess.run(
         [sys.executable, "-P", *program, *argv],
         env=env,
@@ -294,7 +294,7 @@ def _child_data_dir(env: dict[str, str], kind: str = "data") -> Path:
             sys.executable,
             "-P",
             "-c",
-            f"import platformdirs; print(platformdirs.user_{kind}_path('wowlab'))",
+            f"import platformdirs; print(platformdirs.user_{kind}_path('battlehoned'))",
         ],
         env=env,
         stdin=subprocess.DEVNULL,
@@ -309,10 +309,10 @@ def _child_data_dir(env: dict[str, str], kind: str = "data") -> Path:
 def build(out_dir: Path = OUT_DIR, only: Sequence[str] = ()) -> list[Path]:
     """Run every allowlisted command (or those in `only`) and write its
     fixture; the paths written."""
-    from wowlab_core import syncpacket
+    from battlehoned import syncpacket
 
     written: list[Path] = []
-    with tempfile.TemporaryDirectory(prefix="wowlab-m26-11-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m26-11-") as tmp:
         base = Path(tmp).resolve()
         home = base / "home"
         root = home / "World of Warcraft"
@@ -369,9 +369,11 @@ def build(out_dir: Path = OUT_DIR, only: Sequence[str] = ()) -> list[Path]:
 
 def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_dir: Path) -> Path:
     """Run `kind` and write its fixture."""
-    from wowlab_core import syncpacket
+    from battlehoned import syncpacket
 
-    done = _run(env, base, *kind.split(), *_arguments(kind, root), "--json")
+    done = _run(
+        env, base, *syncpacket.report_command(kind).split(), *_arguments(kind, root), "--json"
+    )
     if done.returncode != 0:
         raise SystemExit(f"{kind} exited {done.returncode}: {done.stderr[-2000:]}")
     body = json.loads(done.stdout)

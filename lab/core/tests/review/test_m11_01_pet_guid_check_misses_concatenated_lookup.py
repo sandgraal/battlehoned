@@ -37,14 +37,14 @@ end
 """
 
 # Positive control: the literal-looked-up handle's first return is stored.
-DIRECT = LEGIT + "WowLabCharDB = { pet = ns.Call(byIndex, 1) }\n"
+DIRECT = LEGIT + "BattlehonedCharDB = { pet = ns.Call(byIndex, 1) }\n"
 
 # Evasion: a second handle, looked up by a concatenated key.
 CONCATENATED = (
     LEGIT
     + 'local key = "GetPetInfo" .. "ByIndex"\n'
     + "local rows = ns.Fn(C_PetJournal, key)\n"
-    + "WowLabCharDB = { pet = ns.Call(rows, 1) }\n"
+    + "BattlehonedCharDB = { pet = ns.Call(rows, 1) }\n"
 )
 
 

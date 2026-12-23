@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import bnet, pictures
+from battlehoned import bnet, pictures
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -32,7 +32,7 @@ from test_doctor_version_words import (
     _isolated,  # noqa: F401 (the autouse fixture: no client, the user data directory redirected)
 )
 
-from wowlab_core import cli
+from battlehoned import cli
 
 
 def _steps(text: str) -> list[str]:
@@ -41,7 +41,7 @@ def _steps(text: str) -> list[str]:
 
 def _command(root: Path, folder: str) -> str:
     """The install command as doctor quotes it for this machine's shell."""
-    argv = ["wowlab", "addon", "install", "lab", "--root", str(root), "--flavor", folder]
+    argv = ["battlehoned", "addon", "install", "lab", "--root", str(root), "--flavor", folder]
     return cli._powershell_join(argv) if os.name == "nt" else shlex.join(argv)
 
 
@@ -59,7 +59,7 @@ def test_no_addon_install_for_a_flavor_with_no_row_constructed(tmp_path: Path) -
         "    Lab-addon: not installed. It cannot be installed in this flavor until its game "
         f"version is known; the lines under Flavor {NO_ROW} above say why it is not."
     )
-    assert not any("`wowlab addon install" in line and NO_ROW in line for line in steps)
+    assert not any("`battlehoned addon install" in line and NO_ROW in line for line in steps)
     # The flavor whose version is known keeps its line as before.
     assert steps[steps.index(f"  {FLAVOR}:") + 1] == _install_line(root, FLAVOR)
 
@@ -78,7 +78,7 @@ def test_each_way_a_version_is_unknown_gets_no_install_line_constructed(tmp_path
         # The lines it points at are there.
         assert f"Flavor {folder}: product " in text
     assert steps[steps.index(f"  {FLAVOR}:") + 1] == _install_line(root, FLAVOR)
-    assert sum("`wowlab addon install" in line for line in steps) == 1
+    assert sum("`battlehoned addon install" in line for line in steps) == 1
 
 
 def test_json_names_no_command_for_that_flavor_constructed(tmp_path: Path) -> None:

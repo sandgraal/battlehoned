@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _questie_build import place, toc_text
 
-from wowlab_core import questiedb
+from battlehoned import questiedb
 
 
 def _store(tmp_path: Path, ids_cbor: bytes) -> questiedb.QuestieStore:

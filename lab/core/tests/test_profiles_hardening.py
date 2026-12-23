@@ -38,8 +38,8 @@ from test_cli import (
 )
 from test_profiles import SV, _json_of, forever_pair  # noqa: F401  (autouse)
 
-from wowlab_core import cli, profiles
-from wowlab_core.snapshot import Entry, SnapshotStore
+from battlehoned import cli, profiles
+from battlehoned.snapshot import Entry, SnapshotStore
 
 ON_WINDOWS = sys.platform == "win32"
 windows_only = pytest.mark.skipif(

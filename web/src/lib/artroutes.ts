@@ -31,7 +31,7 @@ import { playerClient } from "./account";
 import { kindOfType, pictureIds, reencode, signedPicture, sniff, type ArtClient, type Encoded } from "./art";
 import { cookieValue } from "./bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "./data";
-import { siteOrigin } from "./origin";
+import { ownOrigin } from "./origin";
 import { ACCESS_COOKIE, playerSession } from "./player";
 import { artStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
@@ -98,7 +98,7 @@ async function ownPost(
   beforeSession?: () => Response | null,
 ): Promise<Response | Ready> {
   const env = deps.env ?? process.env;
-  const origin = siteOrigin(env, request.headers);
+  const origin = ownOrigin(env, request.headers);
   if (!origin) return refuse("not-configured");
   if (request.headers.get("origin") !== origin) return refuse("forbidden");
   const config = supabaseConfig(env);

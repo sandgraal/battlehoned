@@ -1,13 +1,13 @@
 """The twink planner's link goes through the one link builder (M22-28).
 
 "Plan on ForeverTwinking" (M22-06) was formatted in `twink.py` from
-`twink.toml`'s origin and path; it is now `link_sites.toml`'s
+`upgrades.toml`'s origin and path; it is now `link_sites.toml`'s
 `twink_planner` template, built by `links.build`, so the address has a
 recorded example and the same final check as every outside link, and a
-player's own `twink.toml` changes only the class and race words.
+player's own `upgrades.toml` changes only the class and race words.
 
 Graded on the template's example (rebuilt byte for byte; it is marked
-[verify]: the owner's browser history gave the shape, and wowlab never
+[verify]: the owner's browser history gave the shape, and battlehoned never
 opens forevertwinking.com, whose terms bar automated agents) and on
 constructed hostile words and levels (labelled `constructed`, L8). No
 network.
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import links, twink
+from battlehoned import links, twink
 
 FOREVER = "1.60.1.70888"  # a launch client's version (the macos-70888 fixture's)
 SITES = links.load_link_sites()
@@ -243,7 +243,7 @@ def test_a_file_without_the_old_keys_ignores_nothing(
     mine.write_text('[planner.races]\n5 = "forsaken"\n', encoding="utf-8")
     monkeypatch.setattr(twink, "user_config_path", lambda: mine)
     assert twink.load_config().ignored == []
-    monkeypatch.setattr(twink, "user_config_path", lambda: tmp_path / "none" / "twink.toml")
+    monkeypatch.setattr(twink, "user_config_path", lambda: tmp_path / "none" / "upgrades.toml")
     assert twink.load_config().ignored == []
 
 

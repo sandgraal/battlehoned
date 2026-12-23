@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import crewbook, crewchat, crewdb, crewedit
+from battlehoned import crewbook, crewchat, crewdb, crewedit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -351,7 +351,7 @@ def test_crew_prices_lists_what_each_line_asked_constructed(make: Any) -> None:
     assert {r["item_name"] for r in by_number["rows"]} == {DUST}
     text = env.run("crew", "prices")
     assert text.exit_code == 0, text.output
-    assert "Trade-channel prices: 3 in 2 Trade lines wowlab keeps" in text.stdout
+    assert "Trade-channel prices: 3 in 2 Trade lines battlehoned keeps" in text.stdout
     assert f"  {DUST} (item 2091): 4g offered, buying, {KEY_B}" in text.stdout
     assert f"  {DUST} (item 2091): 5g asked, selling, {KEY_A}" in text.stdout
     # Always said, not only with --notes (domain review).
@@ -467,7 +467,7 @@ def test_crew_prices_gives_each_line_once_and_its_items_by_place_constructed(mak
 def test_crew_prices_shows_the_newest_lines_up_to_its_limit_constructed(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core.cli import _cmd_crew
+    from battlehoned.cli import _cmd_crew
 
     monkeypatch.setattr(_cmd_crew, "PRICES_SHOWN", 1)
     env = make(_chat_book())

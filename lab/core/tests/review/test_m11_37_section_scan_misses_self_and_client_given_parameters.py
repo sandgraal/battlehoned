@@ -6,7 +6,7 @@ without being a client global, a handle or `ns`, and the scan follows neither:
 - `self` inside `function ns:Name()` is the namespace when the method is
   called as `ns:Name()`. Rule 3 says the namespace "is reached under no other
   name", but `self` is one: a Gear.lua method `function ns:Later() self.Spec()
-  end`, called from Core.lua's ns.Refresh (the `/wowlab save` path), runs
+  end`, called from Core.lua's ns.Refresh (the `/battlehoned save` path), runs
   Talents.lua's ns.Spec (C_SpecializationInfo) with `spec` and
   `talents.class` switched off, and ns.Spec is still classed as section code.
   Control: `ns.Spec()` written in ns.Refresh is rejected.
@@ -14,7 +14,7 @@ without being a client global, a handle or `ns`, and the scan follows neither:
   OnEvent dispatcher's first parameter (`_` today) is the event frame, and the
   slash handler's second parameter is the chat edit box. Naming them and
   calling a method (`f:UnregisterAllEvents()` on every event,
-  `box:SetText("")` on every `/wowlab`) is a client API call outside every
+  `box:SetText("")` on every `/battlehoned`) is a client API call outside every
   section that SECTIONLESS_API does not pin, and every test still passes.
   Control: the same call through the `frame` handle is rejected.
 
@@ -39,7 +39,7 @@ GRADER = REPO / "tests" / "addon" / "test_lab_addon.py"
 REFRESH = "function ns.Refresh()\n"
 GEAR_TOP = "local _, ns = ...\n"
 DISPATCH = 'frame:SetScript("OnEvent", function(_, event, ...)\n'
-SLASH = "SlashCmdList.WOWLAB = function(message)\n"
+SLASH = "SlashCmdList.BATTLEHONED = function(message)\n"
 
 # (file, text found exactly once, its replacement)
 Edit = tuple[str, str, str]
@@ -60,7 +60,7 @@ CASES: dict[str, list[Edit]] = {
         (
             "Core.lua",
             SLASH,
-            "SlashCmdList.WOWLAB = function(message, box)\n"
+            "SlashCmdList.BATTLEHONED = function(message, box)\n"
             '    if box then\n        box:SetText("")\n    end\n',
         ),
     ],
@@ -87,8 +87,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -110,7 +110,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edits: list[Edit]) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     for name, found, replacement in edits:
-        target = tmp_path / "lab" / "addon" / "WowLab" / name
+        target = tmp_path / "lab" / "addon" / "Battlehoned" / name
         before = target.read_text(encoding="utf-8")
         assert before.count(found) == 1, "the edit did not apply; the addon source moved"
         target.write_text(before.replace(found, replacement), encoding="utf-8")

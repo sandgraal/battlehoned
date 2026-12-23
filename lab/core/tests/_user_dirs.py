@@ -8,7 +8,7 @@ the system for the known folder and ignores `HOME`, `USERPROFILE`, `APPDATA`
 and `LOCALAPPDATA` alike. Only its own override variables,
 `WIN_PD_OVERRIDE_APPDATA` and `WIN_PD_OVERRIDE_LOCAL_APPDATA`, move it. A
 fixture that set only the plain variables sent every snapshot into the
-runner's real `%LOCALAPPDATA%\\wowlab`, where parallel tests taking
+runner's real `%LOCALAPPDATA%\\battlehoned`, where parallel tests taking
 different snapshots at the same fixed `now` collided
 (`SnapshotExistsError`, `lab (windows)` on #583).
 
@@ -25,6 +25,7 @@ import contextlib
 import functools
 import inspect
 import os
+import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -65,11 +66,11 @@ def redirect_user_dirs(
 def no_wowup_list(monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
     """Make `folder` (inside the test's `tmp_path`, and empty) WowUp's
     user-data folder, and `folder / "CurseForge"` the CurseForge app's, so
-    `wowlab addons list` never reads the machine's own WowUp or CurseForge
+    `battlehoned addons list` never reads the machine's own WowUp or CurseForge
     list (M22-16, M22-25). A test that moves the home folder with
     `redirect_user_dirs` needs no more; one that leaves the home as it is
     calls this."""
-    from wowlab_core import addonsource
+    from battlehoned import addonsource
 
     monkeypatch.setattr(addonsource, "wowup_folder", lambda platform=None: folder)
     monkeypatch.setattr(
@@ -197,7 +198,7 @@ def leftover() -> list[str]:
 
 # ─── the addon managers' own folders (M22-25) ────────────────────────────────
 
-# `wowlab addons list` reads WowUp's and the CurseForge app's records from
+# `battlehoned addons list` reads WowUp's and the CurseForge app's records from
 # their user-data folders. The root `conftest.py` keeps every test out of the
 # real ones, whatever the test itself does: `keep_manager_folders_out`
 # (autouse) answers each folder rule with a folder that does not exist
@@ -213,10 +214,10 @@ _MANAGER_RULES = ("wowup_folder", "curseforge_folder")
 def note_real_manager_folders() -> tuple[str, ...]:
     """The real WowUp and CurseForge folders, as this process found them
     before any test ran (the root `conftest.py` calls this at start). Empty
-    where `wowlab_core` is not installed (the hook tests' Python 3.9)."""
+    where `battlehoned` is not installed (the hook tests' Python 3.9)."""
     if not _REAL_MANAGER_FOLDERS:
         try:
-            from wowlab_core import addonsource
+            from battlehoned import addonsource
         except ImportError:
             return ()
         for name in _MANAGER_RULES:
@@ -240,7 +241,7 @@ def keep_manager_folders_out(monkeypatch: pytest.MonkeyPatch, blocked: Path) -> 
     exist: the list is "missing"). A test that moved the home folder still
     gets its own folder, as the rule gives it."""
     try:
-        from wowlab_core import addonsource
+        from battlehoned import addonsource
     except ImportError:
         return
     real = set(_REAL_MANAGER_FOLDERS)
@@ -271,7 +272,7 @@ def early_opens(seen: list[str]) -> str | None:
     )
 
 
-# ─── wowlab's own folders: never the real ones (M30-12) ──────────────────────
+# ─── battlehoned's own folders: never the real ones (M30-12) ──────────────────────
 
 # On 2026-12-21 a test whose login fixture was set up before the fixture that
 # redirects the user folders replaced the owner's real site login. So the
@@ -292,12 +293,30 @@ def set_stand_in(folder: Path | None) -> None:
     _stand_in = folder
 
 
+def _in_temp(path: Path) -> bool:
+    """`path` is in the machine's temporary folder, or in pytest's base
+    folder: a folder a test made, never a real user folder. On Windows the
+    temporary folder is inside the base of the local data folder
+    (`%LOCALAPPDATA%\\Temp`), so a test's own redirected answer would otherwise
+    count as a real one and be moved (M30-11). Both sides are resolved: the
+    runner's temporary folder is spelled with a short name
+    (`C:\\Users\\RUNNER~1`) where its tests' paths use the long one."""
+    roots = [Path(tempfile.gettempdir())]
+    if _stand_in is not None:
+        roots.append(_stand_in.parent.parent)  # pytest's base folder
+    try:
+        here = path.resolve()
+        return any(here == r.resolve() or r.resolve() in here.parents for r in roots)
+    except (OSError, RuntimeError):
+        return False
+
+
 def _moved(
     kind: str, bases: Sequence[Path], answer: Callable[..., str | Path]
 ) -> Callable[..., str | Path]:
     """`answer`, moved into the stand-in when it lies in one of `bases`: every
     kind's base, not only its own, because an app's folder need not lie under
-    its own kind's (on Linux wowlab's logs are in `state/wowlab/log`, and the
+    its own kind's (on Linux battlehoned's logs are in `state/battlehoned/log`, and the
     logs' base is `state/log`)."""
     signature = inspect.signature(answer)
 
@@ -310,7 +329,7 @@ def _moved(
         found = answer(**asked.arguments)
         path = Path(found)
         inside = [base for base in bases if path == base or base in path.parents]
-        if _stand_in is None or not inside:
+        if _stand_in is None or not inside or _in_temp(path):
             return answer(*args, **kwargs) if make else found
         nearest = max(inside, key=lambda base: len(base.parts))
         moved = _stand_in / kind / path.relative_to(nearest)
@@ -327,10 +346,10 @@ def wrap_user_folders() -> None:
         import platformdirs
     except ImportError:  # the hook tests' Python 3.9 has no workspace packages
         return
-    if getattr(platformdirs, "_wowlab_wrapped", False):
+    if getattr(platformdirs, "_battlehoned_wrapped", False):
         return
     bases = [Path(getattr(platformdirs, f"user_{kind}_path")()) for kind in _USER_FOLDERS]
     for kind in _USER_FOLDERS:
         for name in (f"user_{kind}_path", f"user_{kind}_dir"):
             setattr(platformdirs, name, _moved(kind, bases, getattr(platformdirs, name)))
-    platformdirs._wowlab_wrapped = True  # type: ignore[attr-defined]
+    platformdirs._battlehoned_wrapped = True  # type: ignore[attr-defined]

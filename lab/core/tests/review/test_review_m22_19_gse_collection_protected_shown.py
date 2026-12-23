@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _share_build import cbor_string
 
-from wowlab_core import sharestring
+from battlehoned import sharestring
 
 SECRET = "/cast SecretOpener"
 

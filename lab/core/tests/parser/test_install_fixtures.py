@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.install import BuildInfoRow, Flavor, Install, discover, read_install
+from battlehoned.install import BuildInfoRow, Flavor, Install, discover, read_install
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 INDEX = FIXTURES / "README.md"

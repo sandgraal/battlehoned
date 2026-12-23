@@ -74,7 +74,7 @@ export default async function SyncAndSetupPage() {
       </header>
       <Devices devices={data.devices} canRemove={!data.demo} />
       <section className="panel" id="setup" data-testid="sync-setup">
-        <h2>Set up a computer</h2>
+        <h2>Set up your computer</h2>
         <LoginCode site={site} />
       </section>
       <SyncLog log={data.log} devices={data.devices} />

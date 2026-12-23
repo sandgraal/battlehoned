@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core.toc import (
+from battlehoned.toc import (
     MAX_TOC_BYTES,
     Directive,
     FileLine,

@@ -1,4 +1,4 @@
-"""Test-side oracle for the `wowlab_core.luadata` graders (M10-04T).
+"""Test-side oracle for the `battlehoned.luadata` graders (M10-04T).
 
 Not a parser and not a serializer: nothing here is on the library's path.
 It reads a parsed document through the seam pinned in
@@ -27,7 +27,7 @@ POSITIONAL, STRING, NUMBER, NAME, BOOLEAN = "positional", "string", "number", "n
 def load() -> Any:
     """The module under test, imported per test so a missing module fails
     each grader rather than collection."""
-    return importlib.import_module("wowlab_core.luadata")
+    return importlib.import_module("battlehoned.luadata")
 
 
 def indexed(kind: str) -> list[str]:

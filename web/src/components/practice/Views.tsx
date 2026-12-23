@@ -20,14 +20,14 @@ export function PracticeNotSynced({ kind, unreadable }: { kind: PracticeKind; un
     <div className="not-synced" data-testid={`not-synced-${practiceSlug(kind)}`}>
       {unreadable ? (
         <p>
-          <strong>This report could not be read.</strong> The companion sent a <code>wowlab {kind}</code> report
+          <strong>This report could not be read.</strong> The companion sent a <code>battlehoned {kind}</code> report
           in a shape this page does not know. It shows again after the next sync with a current companion.
         </p>
       ) : (
         <>
           <p>
             <strong>Nothing here yet.</strong> This fills in after the companion on your computer sends your
-            reports. <span className="muted small">(It shows the <code>wowlab {kind}</code> report, for the curious.)</span>
+            reports. <span className="muted small">(It shows the <code>battlehoned {kind}</code> report, for the curious.)</span>
           </p>
           <SyncSteps scope="reports" subject="The report" />
         </>
@@ -95,7 +95,7 @@ export function Trends({ view }: { view: TrendsView }) {
         <details className="backup-fold">
           <summary>Advanced: from a terminal</summary>
           <p className="small">
-            <code>wowlab log practice-save --segment N</code>
+            <code>battlehoned log practice-save --segment N</code>
           </p>
         </details>
         <Notes notes={view.notes} testId="trends-notes" />
@@ -182,7 +182,7 @@ export function Goals({ view }: { view: TrendsView }) {
         <details className="backup-fold">
           <summary>Advanced: set one from a terminal</summary>
           <p className="small">
-            <code>wowlab log practice-goal set</code>
+            <code>battlehoned log practice-goal set</code>
           </p>
         </details>
       </div>
@@ -280,7 +280,7 @@ export function Market({ view }: { view: MarketView }) {
         <details className="backup-fold">
           <summary>Advanced: from a terminal</summary>
           <p className="small">
-            <code>wowlab market sync</code>
+            <code>battlehoned market sync</code>
           </p>
         </details>
         <Notes notes={view.notes} testId="market-notes" />
@@ -436,7 +436,7 @@ export function DesiredState({ view }: { view: StateView }) {
         </section>
       ))}
       <p className="small muted">
-        Read only: this page changes nothing. <code>wowlab state plan</code> on your computer lists the same
+        Read only: this page changes nothing. <code>battlehoned state plan</code> on your computer lists the same
         settings, read from the game&apos;s files as they are now.
       </p>
       <Notes notes={view.notes} testId="state-notes" />
@@ -458,7 +458,7 @@ export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanR
         <details className="backup-fold">
           <summary>Advanced: take one by hand</summary>
           <p className="small">
-            <code>wowlab snap create</code>
+            <code>battlehoned snap create</code>
           </p>
         </details>
         </>
@@ -479,7 +479,7 @@ export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanR
       ) : null}
       <p className="small muted">
         Restore puts a backup back once the companion is running and the game is closed; it takes a snapshot first,
-        and <code>wowlab undo</code> takes the restore back. The command does the same from a terminal, and shows its
+        and <code>battlehoned undo</code> takes the restore back. The command does the same from a terminal, and shows its
         plan first.
       </p>
     </div>
@@ -491,7 +491,7 @@ export function Store({ store }: { store: NonNullable<BackupsView["store"]> }) {
     <dl className="facts" data-testid="store">
       {store.transactions !== null ? (
         <>
-          <dt>Changes wowlab made</dt>
+          <dt>Changes battlehoned made</dt>
           <dd>{store.transactions}</dd>
         </>
       ) : null}

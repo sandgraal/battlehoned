@@ -24,7 +24,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, gamedata, install, pictures, twink
+from battlehoned import cli, gamedata, install, pictures, twink
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -41,7 +41,7 @@ def _recorded(table: str) -> Path:
 
 @pytest.fixture
 def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    data = tmp_path / "userdata" / "wowlab"
+    data = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: tmp_path / "cfg")
     root = tmp_path / "World of Warcraft"
@@ -49,7 +49,7 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[float]:
     shutil.copy2(FIXTURES / "macos-70888" / ".build.info", root / ".build.info")
     shutil.copytree(FIXTURES / "macos-70888" / "forever", root / FLAVOR)
     monkeypatch.setenv(install.ENV_ROOT, str(root))
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     folder = data / "gamedata" / "tables" / BUILD
     folder.mkdir(parents=True)
     for table in twink.TABLES:  # the panel's own tables, from an earlier run
@@ -72,13 +72,13 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 def _run() -> object:
-    return runner.invoke(cli.app, ["char", "twink", "--character", CHARACTER, "--json"])
+    return runner.invoke(cli.app, ["char", "upgrades", "--character", CHARACTER, "--json"])
 
 
 def test_positive_control_all_tables_cached_waits_for_nothing(
     offline: list[float], tmp_path: Path
 ) -> None:
-    folder = tmp_path / "userdata" / "wowlab" / "gamedata" / "tables" / BUILD
+    folder = tmp_path / "userdata" / "battlehoned" / "gamedata" / "tables" / BUILD
     for table in pictures.ITEM_ICON_TABLES:
         if not (folder / f"{table}.csv").exists():
             shutil.copyfile(_recorded(table), folder / f"{table}.csv")

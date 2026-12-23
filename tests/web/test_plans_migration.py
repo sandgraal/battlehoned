@@ -4,13 +4,13 @@
 the same container and Supabase stand-in as `test_sync_migration.py` (its
 `pg` fixture; skipped with its reason when Docker or the pinned image is
 missing). The tests act as signed-in players, as an anonymous caller, and as
-a device with its token, through what the site and `wowlab sync apply` call:
+a device with its token, through what the site and `battlehoned sync apply` call:
 an insert under row-level security, `plans_pending`, `plans_claim` (M28-04)
 and `plan_mark`.
 
 They prove that a plan is private to its owner (another player can neither
 read, list, mark nor delete it), that a player sets only a plan's kind and
-body, that the body is held to `wowlab_core.syncplan`'s shapes (the site's
+body, that the body is held to `battlehoned.syncplan`'s shapes (the site's
 examples in `web/fixtures/plans/` are taken; raw bytes, unknown fields and
 control or bidi characters are refused), that a plan expires after 24 hours
 and is then neither listed nor marked, that the RPCs refuse a bad token,

@@ -24,7 +24,7 @@ from typing import Any, cast
 
 import pytest
 
-from wowlab_core import httpsget
+from battlehoned import httpsget
 
 API = "www.steamgriddb.com"
 CDN = "cdn2.steamgriddb.com"
@@ -210,14 +210,14 @@ def test_authorization_is_never_sent_to_a_second_host(
         f"https://{CDN}/grid/a.png",
         hosts=HOSTS,
         max_bytes=100,
-        headers={"User-Agent": "wowlab"},
+        headers={"User-Agent": "battlehoned"},
         private=_key(),
     )
     assert got.body == b"png"
     ((url, sent),) = server.seen
     assert url == f"https://{CDN}/grid/a.png"
     assert "authorization" not in sent and KEY not in repr(sent)
-    assert sent["user-agent"] == "wowlab"
+    assert sent["user-agent"] == "battlehoned"
 
 
 def test_a_cross_host_redirect_is_refused_and_nothing_is_fetched_from_it(
@@ -282,7 +282,7 @@ def test_a_same_host_redirect_is_followed_without_the_private_header(
         f"https://{API}/a",
         hosts=HOSTS,
         max_bytes=100,
-        headers={"User-Agent": "wowlab"},
+        headers={"User-Agent": "battlehoned"},
         private=_key(),
     )
     assert got == httpsget.Reply(200, b"moved")
@@ -290,7 +290,7 @@ def test_a_same_host_redirect_is_followed_without_the_private_header(
     assert (first, second) == (f"https://{API}/a", f"https://{API}/b")
     assert first_sent["authorization"] == f"Bearer {KEY}"
     assert "authorization" not in second_sent and KEY not in repr(second_sent)
-    assert second_sent["user-agent"] == "wowlab"
+    assert second_sent["user-agent"] == "battlehoned"
 
 
 def test_the_redirect_handler_strips_a_dropped_header_from_what_it_copies() -> None:

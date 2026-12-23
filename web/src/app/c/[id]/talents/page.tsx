@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -124,7 +124,7 @@ export default async function TalentsPage({ params }: Props) {
         <PlanSetupProvider setup={await planSetup()}>
           <TalentPlanner tree={tree} recorded={mapped.value.recorded} plans={savedPlans(list.report)} />
           {list.report === null ? (
-            <EmptyReport words={[...WOWLAB, "talents", "list"]} label="Saved plans" unreadable={list.unreadable} />
+            <EmptyReport words={[...BATTLEHONED, "talents", "list"]} label="Saved plans" unreadable={list.unreadable} />
           ) : null}
         </PlanSetupProvider>
       ) : (
@@ -136,7 +136,7 @@ export default async function TalentsPage({ params }: Props) {
             </p>
           ) : null}
           <EmptyReport
-            words={[...WOWLAB, "talents", "char", "--fetch"]}
+            words={[...BATTLEHONED, "talents", "char", "--fetch"]}
             label="Talent tree"
             scope={character.report && !unreadable ? null : "reports"}
             unreadable={unreadable}

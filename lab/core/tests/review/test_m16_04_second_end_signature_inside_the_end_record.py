@@ -25,9 +25,9 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import snaparchive
-from wowlab_core.snaparchive import ARCHIVE_COMMENT, ArchiveError
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import snaparchive
+from battlehoned.snaparchive import ARCHIVE_COMMENT, ArchiveError
+from battlehoned.snapshot import SnapshotStore
 
 _N = 200
 _EOCD = struct.Struct("<4s4H2LH")

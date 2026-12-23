@@ -150,7 +150,7 @@ export function demoCharacterIds(): string[] {
 /** The demo character the site's nav links to. */
 export const DEMO_CHARACTER = "sandgraal-rizzen";
 
-/** A demo character's report rows as `wowlab sync` sends them; null for no such character. */
+/** A demo character's report rows as `battlehoned sync` sends them; null for no such character. */
 export function demoRows(id: string): unknown[] | null {
   return demoList().find((c) => c.id === id)?.rows.map((key) => DEMO_ROWS[key]) ?? null;
 }

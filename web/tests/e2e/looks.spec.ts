@@ -23,7 +23,7 @@ test("a look is listed, edited, compared and turned into a command", async ({ pa
   await page.getByTestId("look-value-1").fill("9");
   await expect(page.getByTestId("looks-summary")).toHaveText("Same choice on 1 option(s), different on 1.");
   await page.getByTestId("look-name").fill("my-look");
-  await expect(page.getByTestId("local-command-text")).toContainText("wowlab looks save --race=1 --sex=0");
+  await expect(page.getByTestId("local-command-text")).toContainText("battlehoned looks save --race=1 --sex=0");
   await expect(page.getByTestId("apply-on-pc")).toHaveCount(0);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -3,7 +3,7 @@
 `web/supabase/migrations/*_plan_kinds_install.sql` widens the plan queue's
 kind check, replaces `_valid_plan`, and refuses an addon plan naming a folder
 the player's own synced `addons list` report does not list;
-`wowlab_core.syncplan` holds the same shapes on the player's machine. Every
+`battlehoned.syncplan` holds the same shapes on the player's machine. Every
 body here is checked both ways: each good body is taken by the database and
 by `syncplan.parse_plan`, and each malformed one, a path outside the game
 folder among them, is refused by both. The database tests run every
@@ -28,8 +28,8 @@ import pytest
 from test_sync_migration import MIGRATIONS, Postgres, _ingest_reports, _login, _q, reports_packet
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import snapshot, syncplan
-from wowlab_core.syncpacket import CharacterRef, ReportItem
+from battlehoned import snapshot, syncplan
+from battlehoned.syncpacket import CharacterRef, ReportItem
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_plan_kinds_install.sql"))
@@ -200,7 +200,7 @@ def test_every_install_kind_has_a_good_and_a_bad_body() -> None:
 
 
 @pytest.mark.parametrize(("kind", "body"), GOOD, ids=[f"{k}-{i}" for i, (k, _) in enumerate(GOOD)])
-def test_constructed_good_bodies_are_taken_by_wowlab(kind: str, body: Any) -> None:
+def test_constructed_good_bodies_are_taken_by_battlehoned(kind: str, body: Any) -> None:
     plan = syncplan.parse_plan(_raw(kind, body))
     assert plan.kind == kind
     assert syncplan.summary(plan)
@@ -210,11 +210,11 @@ def test_constructed_good_bodies_are_taken_by_wowlab(kind: str, body: Any) -> No
 @pytest.mark.parametrize(
     ("kind", "body"), [(k, b) for _, k, b in BAD], ids=[f"constructed-{n}" for n, _, _ in BAD]
 )
-def test_constructed_bad_bodies_are_refused_by_wowlab(kind: str, body: Any) -> None:
+def test_constructed_bad_bodies_are_refused_by_battlehoned(kind: str, body: Any) -> None:
     with pytest.raises(syncplan.PlanError) as refused:
         syncplan.parse_plan(_raw(kind, body))
     assert not refused.value.waiting
-    assert f"its {kind} change is not one wowlab takes" in str(refused.value)
+    assert f"its {kind} change is not one battlehoned takes" in str(refused.value)
     for raw in ("passwd", "Windows", "evil", "\x1b", chr(0x202E)):
         assert raw not in str(refused.value)
 
@@ -300,7 +300,7 @@ def test_constructed_good_bodies_are_queued(
 ) -> None:
     plan = pg.value(_insert(kind, body), role="authenticated", uid=player)
     stored = pg.value(f"select body from public.plans where id = '{plan}';")
-    # What the device reads back is still a body wowlab takes.
+    # What the device reads back is still a body battlehoned takes.
     assert syncplan.parse_plan(_raw(kind, json.loads(stored))).kind == kind
     pg.run(f"delete from public.plans where id = '{plan}';")
 
@@ -372,7 +372,7 @@ FOLD_PAIRS: list[tuple[str, list[str], bool]] = [
 @pytest.mark.parametrize(
     ("names", "distinct"), [(n, d) for _, n, d in FOLD_PAIRS], ids=[i for i, _, _ in FOLD_PAIRS]
 )
-def test_constructed_case_pairs_are_judged_alike_by_wowlab(
+def test_constructed_case_pairs_are_judged_alike_by_battlehoned(
     names: list[str], distinct: bool
 ) -> None:
     body = {"addons": names, "all": False}

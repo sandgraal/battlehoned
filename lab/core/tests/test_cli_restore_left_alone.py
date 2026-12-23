@@ -1,4 +1,4 @@
-"""`wowlab snap restore`: a whole restore says what it leaves alone (M16-11).
+"""`battlehoned snap restore`: a whole restore says what it leaves alone (M16-11).
 
 A whole restore puts back every file the snapshot holds and never deletes
 the files added under its folders since it was taken. The text plan lists
@@ -39,8 +39,8 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
-from wowlab_core.snapshot import Manifest
+from battlehoned import cli, guard
+from battlehoned.snapshot import Manifest
 
 ADDON = "Interface/AddOns/DBM-Brawlers"
 TOC = f"{ADDON}/DBM-Brawlers.toc"

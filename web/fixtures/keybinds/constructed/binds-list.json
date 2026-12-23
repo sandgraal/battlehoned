@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "a38fc490fc1274cc",
+  "schema_version": "7612d523a17dd30e",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "file": "WTF/Account/<ACCOUNT>/1/Sandgraal-Rizzen/bindings-cache.wtf",
@@ -192,7 +192,7 @@
     ],
     "unknown_lines": 0,
     "notes": [
-      "(the server can replace this file at login when binding sync is on; see wowlab doctor)"
+      "(the server can replace this file at login when binding sync is on; see battlehoned doctor)"
     ]
   }
 }

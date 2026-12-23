@@ -1,4 +1,4 @@
-"""`wowlab_core.bnet` replayed on the recorded Blizzard answers (M26-23).
+"""`battlehoned.bnet` replayed on the recorded Blizzard answers (M26-23).
 
 `scripts/blizzard_capture.py` writes them under `web/fixtures/blizzard/recorded/`
 from the owner's own run. Until that run is committed there is nothing to
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import bnet
+from battlehoned import bnet
 
 RECORDED = Path(__file__).resolve().parents[3] / "web" / "fixtures" / "blizzard" / "recorded"
 needs_recording = pytest.mark.skipif(

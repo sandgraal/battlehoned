@@ -1,4 +1,4 @@
-"""`wowlab sync apply` for the plan kinds that change the install (M27-18).
+"""`battlehoned sync apply` for the plan kinds that change the install (M27-18).
 
 The install, the site and the redirected folders are
 `test_cli_sync_apply.py`'s (its fixtures, imported): the captured
@@ -13,11 +13,11 @@ folder in `tmp_path`.
 
 The L2 graders, with no question asked here (ADR-0054): for every kind that
 writes into the game folder, the plan writes through the write gate, one
-committed journal record with a snapshot taken first, `wowlab undo` puts
+committed journal record with a snapshot taken first, `battlehoned undo` puts
 the files back, and the plan is marked applied with that snapshot; paused,
 nothing is fetched or written; and with the game running nothing is fetched
 (`test_cli_sync_apply.py` holds that for every kind, as the check comes
-before the fetch). `addons_pin` writes only wowlab's data folder, so its
+before the fetch). `addons_pin` writes only battlehoned's data folder, so its
 grader is the data kinds' one. A plan naming an addon folder the game
 folder does not have, or a path outside it, writes nothing and is refused.
 """
@@ -49,7 +49,7 @@ from test_cli_sync_apply import no_listening as no_listening
 from test_cli_sync_apply import site as site
 from test_cli_sync_apply import user_data as user_data
 
-from wowlab_core import addonmanager, guard, install
+from battlehoned import addonmanager, guard, install
 
 CONFIG = "WTF/Config.wtf"
 PURIST = f"{CHAR_DIR}/SavedVariables/Purist.lua"
@@ -98,7 +98,7 @@ def _committed() -> guard.HistoryRecord:
 
 def _grade_applied(site: Site, flavor: Path, plan: dict[str, Any]) -> Any:
     """No question: one committed journal record with its snapshot, the plan
-    marked applied with that snapshot, and `wowlab undo` puts the game
+    marked applied with that snapshot, and `battlehoned undo` puts the game
     folder back."""
     before = tree(flavor)
     site.plans = [plan]
@@ -173,13 +173,13 @@ def test_sv_remove_orphans_removes_only_the_named_file(site: Site, flavor: Path)
 def test_addon_lab_installs_then_removes_the_lab_addon(site: Site, flavor: Path) -> None:
     site.plans = [make_plan("addon_lab", {"action": "install"})]
     _ok(run("sync", "apply"))
-    folder = flavor / "Interface/AddOns/WowLab"
-    assert (folder / "WowLab.toc").is_file()
+    folder = flavor / "Interface/AddOns/Battlehoned"
+    assert (folder / "Battlehoned.toc").is_file()
     site.plans = [remove := make_plan("addon_lab", {"action": "remove"})]
     done = run("sync", "apply")
     _ok(done)
     assert "remove the lab-addon's files from the game" in done.stdout
-    assert not (folder / "WowLab.toc").exists()
+    assert not (folder / "Battlehoned.toc").exists()
     assert [r.state for r in guard.history()] == ["committed", "committed"]
     assert site.marks[-1] == (remove["id"], "applied")
 
@@ -277,7 +277,7 @@ def test_sv_merge_from_a_snapshot_through_the_gate(site: Site, flavor: Path) -> 
 # ─── addons: pin, install, update ────────────────────────────────────────────
 
 
-def test_addons_pin_writes_only_wowlabs_data_folder(site: Site, flavor: Path) -> None:
+def test_addons_pin_writes_only_battlehoneds_data_folder(site: Site, flavor: Path) -> None:
     before = tree(flavor)
     plan = make_plan("addons_pin", {"addon": "Auctionator", "pinned": True})
     site.plans = [plan]
@@ -391,11 +391,11 @@ def test_install_kinds_are_not_fetched_while_the_game_runs(
 
 def _crew_writes(monkeypatch: pytest.MonkeyPatch, *, then_fail: bool) -> None:
     """`crew send` (and `crew rate|note|forget`) write the lab-addon's
-    SavedVariables through the write gate, then wowlab's crew database. Here
+    SavedVariables through the write gate, then battlehoned's crew database. Here
     the crew command is a constructed stand-in that makes one real gated
     write (a `cvar set` through its command) and then, with `then_fail`,
     fails as a crew database error would."""
-    from wowlab_core import cli
+    from battlehoned import cli
 
     def crew_command(body: Any, **kwargs: Any) -> None:
         cli.cvar_set(
@@ -447,7 +447,7 @@ def test_a_crew_database_failure_after_a_committed_write_counts_as_applied(
 def test_a_crew_plan_that_fails_before_any_write_is_refused(
     site: Site, flavor: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from wowlab_core import cli
+    from battlehoned import cli
 
     def fails(body: Any, **kwargs: Any) -> None:
         raise cli.CliError("no crew book (constructed)")

@@ -1,4 +1,4 @@
-"""`wowlab blizzard` (M22-11): login, logout, status, fetch and show.
+"""`battlehoned blizzard` (M22-11): login, logout, status, fetch and show.
 
 The install is the `macos-70888` capture (`.build.info` and its flavor
 folder, whose `Config.wtf` names the region `US`), copied into `tmp_path`.
@@ -22,7 +22,7 @@ import test_bnet as recorded
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from typer.testing import CliRunner
 
-from wowlab_core import bnet, cli, install
+from battlehoned import bnet, cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCH = FIXTURES / "macos-70888"
@@ -41,9 +41,9 @@ def user_data(
 ) -> Path:
     """The user data and config directories, both under `tmp_path`: apart
     (Linux) and, as on macOS and Windows, one folder (`same`)."""
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
-    config = redirected if request.param == "same" else tmp_path / "userconfig" / "wowlab"
+    config = redirected if request.param == "same" else tmp_path / "userconfig" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_config_path", lambda *a, **k: config)
     return redirected
 
@@ -100,7 +100,7 @@ def test_status_without_a_client_says_how_to_add_one(blizzard: recorded.Recorded
     done = run("status")
     assert done.exit_code == 0
     said = " ".join(done.stdout.split())
-    assert "develop.battle.net" in said and "wowlab blizzard login" in said
+    assert "develop.battle.net" in said and "battlehoned blizzard login" in said
     assert "asks Blizzard for nothing" in said
     report = json.loads(run("status", "--json").stdout)
     assert report["configured"] is False and report["setup"] == bnet.SETUP_WORDS
@@ -297,7 +297,7 @@ def test_refused_credentials_are_one_line_with_no_secret_constructed(
     ["../etc", "Sand/graal-Rizzen", "-Rizzen", "Sandgraal" + chr(0x202E) + "Rizzen", "Sandgraal"],
     ids=lambda n: f"constructed: {n!r}",
 )
-def test_a_name_wowlab_cannot_send_is_refused_before_asking(
+def test_a_name_battlehoned_cannot_send_is_refused_before_asking(
     blizzard: recorded.Recorded, name: str
 ) -> None:
     login()
@@ -341,7 +341,7 @@ def test_no_region_in_the_settings_asks_for_one_constructed(
 def test_a_saved_profile_gives_the_raider_io_link_constructed(
     blizzard: recorded.Recorded, user_data: Path
 ) -> None:
-    """The ruleset of a saved profile (`ruleset.slug`, read from wowlab's
+    """The ruleset of a saved profile (`ruleset.slug`, read from battlehoned's
     data folder, never asked) fills Raider.IO's link on `char gear`."""
     before = json.loads(runner.invoke(cli.app, ["char", "gear", "--json"]).stdout)
     assert "raiderio" not in [p["link"] for p in before["links"]["profiles"]]

@@ -2,7 +2,7 @@
  * Where the addons page's reports come from (M26-14).
  *
  * - demo: M26-11's `ReportItem` rows (`{type, kind, character,
- *   schema_version, synced_at, body}`), as `wowlab sync` sends them: its
+ *   schema_version, synced_at, body}`), as `battlehoned sync` sends them: its
  *   `web/fixtures/reports/` for `_forever_`, and this page's own
  *   `web/fixtures/addons/` for a second game folder, `_classic_beta_`
  *   (`web/fixtures/addons/README.md`).

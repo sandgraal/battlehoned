@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import crashreport
+from battlehoned import crashreport
 
 NAME = "2026-11-20_11.17.07_Crash_25640.txt"
 SHAPE = (

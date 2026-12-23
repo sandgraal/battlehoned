@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -38,7 +38,7 @@ export default async function ExplorerPage() {
           </p>
           <details className="backup-fold">
             <summary>Advanced: run it from a terminal</summary>
-            <LocalCommand words={[...WOWLAB, "tree", "--explain"]} label="Explorer" />
+            <LocalCommand words={[...BATTLEHONED, "tree", "--explain"]} label="Explorer" />
           </details>
         </div>
       ) : (
@@ -67,7 +67,7 @@ export default async function ExplorerPage() {
               </ul>
             </>
           ) : (
-            <EmptyReport words={[...WOWLAB, "sync"]} label="filemap gaps" unreadable={gaps.kind === "unreadable"} />
+            <EmptyReport words={[...BATTLEHONED, "sync"]} label="filemap gaps" unreadable={gaps.kind === "unreadable"} />
           )}
         </Panel>
       ) : null}

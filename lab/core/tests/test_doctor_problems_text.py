@@ -29,8 +29,8 @@ from test_not_taken import (
     userdata,  # noqa: F401  (autouse: the store lives in tmp_path)
 )
 
-from wowlab_core import firstrun, install, longpath
-from wowlab_core.install import NotTaken
+from battlehoned import firstrun, install, longpath
+from battlehoned.install import NotTaken
 
 
 def _no_readable(root: Path, target: Path, *, empty: bool) -> str:
@@ -186,22 +186,22 @@ def _under_the_flavor_list(text: str, line: str) -> None:
             "not_checked",
             "not taken as a flavor folder (it could not be checked: refused)",
             f"{EMPTY} could not be read as a flavor (it could not be checked: refused), so "
-            "nothing in it is snapshotted; check that you can open it, run wowlab doctor "
-            f"again, and once it is listed as a flavor: wowlab snap create --flavor {EMPTY}",
+            "nothing in it is snapshotted; check that you can open it, run battlehoned doctor "
+            f"again, and once it is listed as a flavor: battlehoned snap create --flavor {EMPTY}",
         ),
         (
             "flavor_info_changed",
             install.NOT_A_FLAVOR_CHANGED,
             f"{EMPTY} could not be read as a flavor (its .flavor.info changed as it was "
-            "read), so nothing in it is snapshotted; run wowlab doctor again, and once it "
-            f"is listed as a flavor: wowlab snap create --flavor {EMPTY}",
+            "read), so nothing in it is snapshotted; run battlehoned doctor again, and once it "
+            f"is listed as a flavor: battlehoned snap create --flavor {EMPTY}",
         ),
         (  # M13-54
             "folder_changed",
             install.NOT_A_FLAVOR_FOLDER_CHANGED,
             f"{EMPTY} could not be read as a flavor (it changed as it was read), so "
-            "nothing in it is snapshotted; run wowlab doctor again, and once it is listed "
-            f"as a flavor: wowlab snap create --flavor {EMPTY}",
+            "nothing in it is snapshotted; run battlehoned doctor again, and once it is listed "
+            f"as a flavor: battlehoned snap create --flavor {EMPTY}",
         ),
     ],
     ids=[

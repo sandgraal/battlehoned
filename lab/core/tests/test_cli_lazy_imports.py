@@ -1,6 +1,6 @@
 """A command's module is imported when the command is looked up (M15-22).
 
-`import wowlab_core.cli` imports `_common` and nothing else of the package;
+`import battlehoned.cli` imports `_common` and nothing else of the package;
 looking a command up imports the modules `_COMMAND_MODULES` names for it;
 the tree is the same whatever was imported first; and a name set on the
 package reaches a module that was not imported yet. Each case runs in a
@@ -19,15 +19,15 @@ from typing import Any
 
 import typer
 
-from wowlab_core import cli
-from wowlab_core.cli import _common
+from battlehoned import cli
+from battlehoned.cli import _common
 
-_LOADED = "[n for n in _common._PART_NAMES if f'wowlab_core.cli.{n}' in sys.modules]"
+_LOADED = "[n for n in _common._PART_NAMES if f'battlehoned.cli.{n}' in sys.modules]"
 
 
 def _child(code: str) -> Any:
     """Run `code` in a fresh `python -P`; it prints one JSON value last."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BATTLEHONED_")}
     done = subprocess.run(
         [sys.executable, "-P", "-c", textwrap.dedent(code)],
         capture_output=True,
@@ -49,11 +49,11 @@ def _loaded_after(*argv: str) -> list[str]:
         f"""
         import json, sys
         import typer
-        from wowlab_core import cli
-        from wowlab_core.cli import _common
+        from battlehoned import cli
+        from battlehoned.cli import _common
         root = typer.main.get_command(cli.app)
         try:
-            root.main({list(argv)!r}, prog_name="wowlab", standalone_mode=False)
+            root.main({list(argv)!r}, prog_name="battlehoned", standalone_mode=False)
         except SystemExit:
             pass
         print(json.dumps({_LOADED}))
@@ -67,8 +67,8 @@ def test_importing_the_package_imports_no_command_module() -> None:
     assert _child(
         f"""
         import json, sys
-        from wowlab_core import cli
-        from wowlab_core.cli import _common
+        from battlehoned import cli
+        from battlehoned.cli import _common
         assert cli.app is _common.app and cli._say_err is _common._say_err
         print(json.dumps({_LOADED}))
         """
@@ -113,23 +113,23 @@ def test_the_tree_is_the_same_whatever_was_imported_first() -> None:
     walk = """
         import json, sys
         import typer
-        from wowlab_core import cli
+        from battlehoned import cli
         def walk(cmd):
             subs = getattr(cmd, "commands", None)
             return None if subs is None else {n: walk(c) for n, c in subs.items()}
         root = typer.main.get_command(cli.app)
         print(json.dumps(list(walk(root).items())))
     """
-    canonical = _child("from wowlab_core import cli; cli._load_all()\n" + textwrap.dedent(walk))
+    canonical = _child("from battlehoned import cli; cli._load_all()\n" + textwrap.dedent(walk))
     backwards = _child(
         "import importlib\n"
-        "from wowlab_core.cli import _common\n"
+        "from battlehoned.cli import _common\n"
         "for n in reversed(_common._PART_NAMES):\n"
-        "    importlib.import_module(f'wowlab_core.cli.{n}')\n" + textwrap.dedent(walk)
+        "    importlib.import_module(f'battlehoned.cli.{n}')\n" + textwrap.dedent(walk)
     )
     looked_up = _child(
         "import typer\n"
-        "from wowlab_core import cli\n"
+        "from battlehoned import cli\n"
         "r = typer.main.get_command(cli.app)\n"
         "for n in ('recap', 'char', 'undo', 'snap', 'doctor'):\n"
         "    r.get_command(None, n)\n" + textwrap.dedent(walk)
@@ -145,15 +145,15 @@ def test_a_name_set_on_the_package_reaches_a_module_not_imported_yet() -> None:
     assert _child(
         f"""
         import json, sys
-        from wowlab_core import cli
-        from wowlab_core.cli import _common
+        from battlehoned import cli
+        from battlehoned.cli import _common
         def fake(message):
             pass
         stub = type(sys)("contextlib")
         before = {_LOADED}
         cli._say_err = fake
         cli.contextlib = stub  # a library module, which a later import would bind afresh
-        from wowlab_core.cli import _cmd_mcp, _cmd_restore, _cmd_sv
+        from battlehoned.cli import _cmd_mcp, _cmd_restore, _cmd_sv
         print(json.dumps([
             before,
             _cmd_mcp._say_err is fake,
@@ -165,9 +165,9 @@ def test_a_name_set_on_the_package_reaches_a_module_not_imported_yet() -> None:
 
 
 def test_an_unknown_command_still_names_the_close_one() -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("WOWLAB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BATTLEHONED_")}
     done = subprocess.run(
-        [sys.executable, "-P", "-m", "wowlab_core", "instal"],
+        [sys.executable, "-P", "-m", "battlehoned", "instal"],
         capture_output=True,
         text=True,
         env=env,

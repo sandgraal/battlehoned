@@ -25,7 +25,7 @@ function nextGoals(view: TrendsView, metrics: GoalMetric[]) {
 /**
  * The numbers to work on next (M28-06): goals the newest session missed, and
  * for a number with no goal yet, the player's own best kept session as one to
- * set. Nothing is a figure wowlab chose.
+ * set. Nothing is a figure battlehoned chose.
  */
 export function NextGoals({ view, metrics }: { view: TrendsView; metrics: GoalMetric[] }) {
   const { missed, offers } = nextGoals(view, metrics);

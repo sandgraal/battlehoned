@@ -22,7 +22,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 CAPTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder (L6: tests may name it)
@@ -34,7 +34,9 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import platformdirs
 
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "wowlab")
+    monkeypatch.setattr(
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "ud" / "battlehoned"
+    )
     monkeypatch.delenv(install.ENV_ROOT, raising=False)
     monkeypatch.chdir(tmp_path)
 

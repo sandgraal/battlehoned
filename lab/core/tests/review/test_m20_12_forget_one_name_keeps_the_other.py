@@ -29,10 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _crew_build import KEY_A, KEY_B, KEY_C, player
 from test_crew_matches import _book, _every_file, make, runner  # noqa: F401  (the fixture)
 
-from wowlab_core import crewdb
+from battlehoned import crewdb
 
 GUID = "Player-0000-0000000A"
-SENTENCE = "wowlab also keeps the same character, by the game's id, as"
+SENTENCE = "battlehoned also keeps the same character, by the game's id, as"
 
 
 def _entry(data: bytes, key: str) -> bytes:

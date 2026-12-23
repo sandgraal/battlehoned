@@ -1,7 +1,7 @@
 """No SQLite file is tracked in the repository (M20-02).
 
-`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3, ADR-0039: wowlab's crew
-database (`<user data>/wowlab/crew/<flavor folder>/<account folder>.sqlite`)
+`docs/LAB_PLAN.md` §21.4 term 3, ADR-0036 term 3, ADR-0039: battlehoned's crew
+database (`<user data>/battlehoned/crew/<flavor folder>/<account folder>.sqlite`)
 keeps other players' names, realms, guilds and the player's notes, and never
 enters the repository; ADR-0036's note of 2026-11-23 lifted term 3 for the
 crew book but kept SQLite files out, as binary files no parser needs as a
@@ -239,7 +239,7 @@ def test_the_db2lake_paths_are_tests() -> None:
 
 
 def test_the_id_is_crewdbs() -> None:
-    from wowlab_core import crewdb
+    from battlehoned import crewdb
 
     assert crewdb.APPLICATION_ID.to_bytes(4, "big") == CREW_APP_ID
     assert SIGNATURE == b"SQLite format 3\x00"
@@ -298,7 +298,7 @@ def test_constructed_a_planted_rollback_journal_fails(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["docs/notes.txt", "lab/core/tests/fixtures/README.md", "a/b/WowLab.lua"]
+    "name", ["docs/notes.txt", "lab/core/tests/fixtures/README.md", "a/b/Battlehoned.lua"]
 )
 def test_constructed_a_renamed_copy_fails(tmp_path: Path, name: str) -> None:
     data = _database(tmp_path).read_bytes()

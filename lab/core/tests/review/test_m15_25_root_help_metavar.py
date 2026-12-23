@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 

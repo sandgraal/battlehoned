@@ -11,7 +11,7 @@ bound, is not read (nothing is: its `lstat` size is over what is left),
 and marks the run full: every character after it in the order is "not
 read: the listing's total size bound was reached (... and the files before
 this one used it up)". No file before it used anything; the run read 0
-bytes. `wowlab char show` reads the same file on its own (its bound is the
+bytes. `battlehoned char show` reads the same file on its own (its bound is the
 per-file one).
 
 Positive controls: the same file last in the order leaves the two captured
@@ -34,8 +34,8 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, labaddon, luadata
-from wowlab_core.layout import Layout
+from battlehoned import cli, install, labaddon, luadata
+from battlehoned.layout import Layout
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -52,8 +52,8 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture

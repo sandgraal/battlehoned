@@ -1,5 +1,5 @@
 # Probe from review of m22/06-twink-gap-view; reproduces a level-29 hunter offered mail it cannot wear before level 40
-"""`twink.toml` says its class gear is "from Classic-era class rules", under
+"""`upgrades.toml` says its class gear is "from Classic-era class rules", under
 which hunters and shamans learn Mail at level 40 and warriors and paladins
 learn Plate at level 40. `[classes]` lists mail (and plate) with no level,
 so for the 19, 29 and 39 brackets the panel ranks armour the character
@@ -17,7 +17,7 @@ import csv
 from collections.abc import Iterator
 from pathlib import Path
 
-from wowlab_core import twink
+from battlehoned import twink
 
 WAGO = Path(__file__).resolve().parents[1] / "fixtures" / "wago"
 BUILD = "1.60.1.70888"

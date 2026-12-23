@@ -11,7 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
-import { WOWLAB } from "./command";
+import { BATTLEHONED } from "./command";
 import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
 import { formatDate, formatNumber } from "./format";
@@ -76,7 +76,7 @@ function named(list: unknown, spell: string): number | null {
 
 /**
  * The number a goal on `metric` (and `spell`) reads in a session's numbers,
- * as `wowlab log practice-trends` grades it (page.js's `keptValue`).
+ * as `battlehoned log practice-trends` grades it (page.js's `keptValue`).
  */
 export function sessionValue(numbers: unknown, metric: string, spell: string | null): number | null {
   const n = rec(numbers);
@@ -495,7 +495,7 @@ export function stateView(report: StatePlanReport): StateView {
     title = "No desired state kept yet";
     tone = "wait";
     detail.push(
-      "wowlab state import --character <name> keeps a character's key bindings, macros and addons, and the CVars " +
+      "battlehoned state import --character <name> keeps a character's key bindings, macros and addons, and the CVars " +
         "this computer's Config.wtf holds for every character of this flavor, as a file. This page then shows where " +
         "the game's files differ from it.",
     );
@@ -510,14 +510,14 @@ export function stateView(report: StatePlanReport): StateView {
           ? "Your settings match your desired state"
           : `Your settings match your desired state for all ${formatNumber(compared.length)} characters`;
     } else {
-      title = "wowlab could not compare your desired state";
+      title = "battlehoned could not compare your desired state";
     }
     if (compared.length) {
       detail.push("As the game last saved them, when it last exited; only the settings each file lists are compared.");
     }
     if (failed) detail.push(`${plural(failed, "desired-state file")} could not be compared.`);
     if (unread) detail.push("Some of the game's settings could not be read, so they were not compared.");
-    if (report.more) detail.push("The report was cut short: wowlab state plan lists everything.");
+    if (report.more) detail.push("The report was cut short: battlehoned state plan lists everything.");
     tone = items || failed || unread || !compared.length ? "warn" : "ok";
   }
   return { title, tone, detail, files, notes: texts(report.notes) };
@@ -538,7 +538,7 @@ export const shellWord = posixWord;
  * the snapshot's id.
  */
 export function snapCommand(verb: "restore" | "show", id: string): string {
-  return quoteCommand("posix", [...WOWLAB, "snap", verb, "--", id]);
+  return quoteCommand("posix", [...BATTLEHONED, "snap", verb, "--", id]);
 }
 
 /**
@@ -550,14 +550,14 @@ export function snapForms(verb: "restore" | "show", id: string): ShellForms {
   const posix = snapCommand(verb, id);
   return {
     posix: { text: posix, shown: visible(posix) },
-    powershell: commandForms([...WOWLAB, "snap", verb, "--", id]).powershell,
+    powershell: commandForms([...BATTLEHONED, "snap", verb, "--", id]).powershell,
   };
 }
 
 /** The profile a snapshot is, and its `profile apply` command (M26-16). */
 function profileFields(label: string): { profile: string | null; profileApply: string | null } {
   const profile = profileOfLabel(label);
-  return { profile, profileApply: profile === null ? null : `${WOWLAB.join(" ")} profile apply -- ${shellWord(profile)}` };
+  return { profile, profileApply: profile === null ? null : `${BATTLEHONED.join(" ")} profile apply -- ${shellWord(profile)}` };
 }
 
 /** 177611 → "173 KB". */
@@ -594,7 +594,7 @@ export interface SnapshotView {
   clientRunning: boolean;
   /** The saved profile this snapshot is (`profile:<name>`), or null (M26-16). */
   profile: string | null;
-  /** `wowlab profile apply` for it, when it is a profile. */
+  /** `battlehoned profile apply` for it, when it is a profile. */
   profileApply: string | null;
 }
 

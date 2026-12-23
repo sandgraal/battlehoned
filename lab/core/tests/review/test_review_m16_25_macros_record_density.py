@@ -29,7 +29,7 @@ CLAIMED_BOUND = 100 * 1024 * 1024  # wtfconfig.py: "stays under 100 MiB"
 
 CHILD = r"""
 import sys
-from wowlab_core import wtfconfig
+from battlehoned import wtfconfig
 shape = sys.argv[1]
 budget = wtfconfig.MACROS_BUDGET
 if shape == "records":
@@ -83,6 +83,6 @@ def test_constructed_two_line_records_at_the_budget_stay_under_the_claimed_bound
 
 
 def wtfconfig_max_records() -> int:
-    from wowlab_core import wtfconfig
+    from battlehoned import wtfconfig
 
     return wtfconfig.MACROS_BUDGET.max_lines // 2

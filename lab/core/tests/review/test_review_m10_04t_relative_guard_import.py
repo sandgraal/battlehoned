@@ -3,9 +3,9 @@
 """One defect found by running the M10-04T import check at fae43f0 on sample sources.
 
 `test_module_imports_no_interpreter_and_evaluates_nothing` maps a relative
-`ImportFrom` to the base `wowlab_core` and drops `node.module`, so
-`from .guard import write_file` yields `["wowlab_core", "wowlab_core.write_file"]`
-and never matches `"wowlab_core.guard"`. The absolute form and `from . import
+`ImportFrom` to the base `battlehoned` and drops `node.module`, so
+`from .guard import write_file` yields `["battlehoned", "battlehoned.write_file"]`
+and never matches `"battlehoned.guard"`. The absolute form and `from . import
 guard` are refused (positive controls, passing today).
 
 The grader only reads `luadata.__file__`, so a stand-in object pointing at a
@@ -42,7 +42,7 @@ def test_positive_control_plain_source_passes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["from wowlab_core.guard import write_file\n", "from . import guard\n"],
+    ["from battlehoned.guard import write_file\n", "from . import guard\n"],
     ids=["absolute", "relative-package"],
 )
 def test_positive_control_guard_import_is_refused(source: str, tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 # Probe from review of m16/49-readers-from-root; reproduces `sv dump` of an
 # in-install path spelled with `..` dropping the from-root walk, following a
-# linked folder and saying the file "is not in an install wowlab found".
+# linked folder and saying the file "is not in an install battlehoned found".
 """Constructed hostile input (L8): the account folder of the captured install
 (`fixtures/macos/`, README rows) is moved out and a link left in its place;
 the file behind the link is a constructed marker. The same file asked for by
@@ -18,7 +18,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder (tests may name it, L6)

@@ -5,7 +5,7 @@ Nothing here runs Lua (L3). Two halves:
 
 1. Source pins: the colour table and the marker are the pinned ones, every
    `AddLine` in `tipShow` takes its colour from that table, and a colour is
-   picked only by the book's own rating or wowlab's own marks (a saved
+   picked only by the book's own rating or battlehoned's own marks (a saved
    table), never by a value the client gave.
 2. A model of `tipText` and `tipShow` over a stub client, with the exact
    lines and colours for a player met once, rated good with a note, rated
@@ -58,7 +58,7 @@ def test_m30_08_every_colour_comes_from_the_table_by_the_books_own_values() -> N
     choices are made on the rating and the marks answered by tipText and
     recordText, which read a saved table."""
     flow = _flow()
-    shown = rec._text(flow, "tipShow")
+    shown = rec._text(flow, "tipDraw")
     assert shown.count("GameTooltip : AddLine (") == 4
     for local in ("head", "color"):
         assert f", {local} [ 1 ] , {local} [ 2 ] , {local} [ 3 ] , true )" in shown
@@ -187,19 +187,19 @@ def test_m30_08_a_nemesis_record_is_red_and_a_plain_record_orange() -> None:
         ("Crew book: You rated bad.", RED),
         (
             f"Fought 7{rec.TIP_TIMES} · your kills 1, theirs 3 · matches won 1 of 4 · Nemesis "
-            "(wowlab, 2026-11-24)",
+            "(battlehoned, 2026-11-24)",
             RED,
         ),
     ]
     row = {"fights": 2, "rival": True}
     c.desk = rec._desk({KEY: row})
     assert tip_show(c, KEY)[-1] == (
-        f"Fought 2{rec.TIP_TIMES} · Rival team (wowlab, 2026-11-24)",
+        f"Fought 2{rec.TIP_TIMES} · Rival team (battlehoned, 2026-11-24)",
         ORANGE,
     )
     # A kill-on-sight mark is red too.
     c.desk = rec._desk({KEY: {"kos": True}})
-    assert tip_show(c, KEY)[-1] == ("on a Spy KOS list (wowlab, 2026-11-24)", RED)
+    assert tip_show(c, KEY)[-1] == ("on a Spy KOS list (battlehoned, 2026-11-24)", RED)
 
 
 def test_m30_08_nothing_with_the_book_off_or_in_combat() -> None:

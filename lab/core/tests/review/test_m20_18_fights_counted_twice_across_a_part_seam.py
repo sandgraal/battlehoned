@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import worldpvp
+from battlehoned import worldpvp
 
 FIXTURE = (
     Path(__file__).resolve().parents[1]

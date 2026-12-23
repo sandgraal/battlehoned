@@ -26,7 +26,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, crashreport, install
+from battlehoned import cli, crashreport, install
 
 # The 16 MiB a run's output was held to by the local server that ADR-0055
 # removed; kept here as the bound this probe measures the command against.

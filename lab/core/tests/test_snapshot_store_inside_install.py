@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import guard, snapshot
-from wowlab_core.snapshot import SnapshotStore, StoreLocationError
+from battlehoned import guard, snapshot
+from battlehoned.snapshot import SnapshotStore, StoreLocationError
 
 DATA = b"constructed: bytes put_object is asked to store\n"
 MARKERS = [".build.info", ".flavor.info"]
@@ -42,7 +42,7 @@ def test_put_object_refuses_a_store_inside_an_install_constructed(
     tmp_path: Path, marker: str
 ) -> None:
     install = _install(tmp_path, marker)
-    store = SnapshotStore(install / "WTF" / "wowlab" / "store")
+    store = SnapshotStore(install / "WTF" / "battlehoned" / "store")
     with pytest.raises(StoreLocationError, match="inside an install"):
         store.put_object(DATA)
     assert _tree(install) == [marker], "nothing created inside the install"

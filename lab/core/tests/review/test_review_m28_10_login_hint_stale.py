@@ -1,4 +1,4 @@
-# Probe from review of m28/10-setup-paste-line; reproduces `wowlab sync login` with no site telling the player "the site shows both" (url and key), which the site no longer shows after M28-10.
+# Probe from review of m28/10-setup-paste-line; reproduces `battlehoned sync login` with no site telling the player "the site shows both" (url and key), which the site no longer shows after M28-10.
 """Constructed: an empty user data folder, no network."""
 
 from __future__ import annotations
@@ -6,8 +6,8 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import sync
-from wowlab_core.cli import app
+from battlehoned import sync
+from battlehoned.cli import app
 
 
 @pytest.fixture

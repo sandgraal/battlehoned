@@ -70,10 +70,10 @@ export default async function EconomyPage({
         <header className="page-head">
           <p className="private-note" data-testid="private-note">
             <span aria-hidden="true">🔒</span> Only you see this page.
-            {isDemo() ? " In this preview the prices are constructed, read by wowlab from a made-up Auctionator file." : null}
+            {isDemo() ? " In this preview the prices are constructed, read by battlehoned from a made-up Auctionator file." : null}
           </p>
           <h1>Economy</h1>
-          <p className="muted">Prices Auctionator saw on your auction house, as wowlab kept them.</p>
+          <p className="muted">Prices Auctionator saw on your auction house, as battlehoned kept them.</p>
         </header>
         <SyncPrices />
         {report && view ? <ItemHistory items={reportItems(report, view)} asked={asked} /> : null}

@@ -2,7 +2,7 @@
 """LAB_PLAN §16 CLI conventions, amendment of 2026-11-11: with several
 flavors and none named, the error lists "each flavor with the exact
 command line to copy". `_with_flavor_lines` appends `--flavor <folder>` to
-the arguments as typed; after a `--` (which `wowlab ui` puts before every
+the arguments as typed; after a `--` (which `battlehoned ui` puts before every
 positional argument, `ui._build`) that is read as an argument, and the
 offered line exits 2 with "Got unexpected extra argument(s)".
 
@@ -25,7 +25,7 @@ from test_cli_flavors import run, two_flavors  # noqa: F401
 
 
 def _offered(stderr: str) -> list[list[str]]:
-    return [shlex.split(line)[1:] for line in re.findall(r"`(wowlab [^`]*)`", stderr)]
+    return [shlex.split(line)[1:] for line in re.findall(r"`(battlehoned [^`]*)`", stderr)]
 
 
 def test_positive_control_lines_without_double_dash_run() -> None:

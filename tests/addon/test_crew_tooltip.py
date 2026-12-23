@@ -1,4 +1,4 @@
-"""Static checks on the crew book's tooltip line (M20-14), `lab/addon/WowLab/Crew.lua`.
+"""Static checks on the crew book's tooltip line (M20-14), `lab/addon/Battlehoned/Crew.lua`.
 
 Owner decision, 2026-11-20 (ADR-0036's second note of that date; §20.8
 decisions 2 and 8 overturned): out of combat, a player's tooltip gains one
@@ -57,16 +57,31 @@ HOOK = ("onTooltip", "tipShow", "hoverKey", "tipText", "recordText")
 # from a saved table, and the desk's table and day, each looked up once.
 HOOK_HELPERS = ("homeRealm", "wholeCount", "deskPlayers", "deskDay")
 HOOK_CALLS = frozenset(
-    {"crewOn", "crewBlocked", "secret", "noteStart", "shown", *HOOK, *HOOK_HELPERS}
+    {
+        "crewOn",
+        "crewBlocked",
+        "secret",
+        "noteStart",
+        "shown",
+        "tipDraw",
+        "tipExample",
+        *HOOK,
+        *HOOK_HELPERS,
+    }
 )
 # Lua's own functions the hook may call (no `pairs`, `ipairs` or `next`).
 HOOK_BUILTINS = frozenset(
     {"type", "pcall", "string", "UnitIsPlayer", "UnitName", "GetNormalizedRealmName"}
     | {"UnitFullName"}
 )
+# M30-19: the handler also draws the example (tipExample) when the book drew
+# no line and the example is on; its gate is the pinned one of
+# g.EXAMPLE_GATES, and the real lines win.
 HOOK_HANDLER = (
-    "function onTooltip ( tooltip ) " + g.CREW_GATE + " "
-    "if tooltip ~= GameTooltip then return end pcall ( tipShow ) end"
+    "function onTooltip ( tooltip ) " + g.EXAMPLE_GATES["onTooltip"] + " "
+    "if tooltip ~= GameTooltip then return end "
+    "tipDrawn = false if crewOn ( ) then pcall ( tipShow ) end "
+    "if not tipDrawn and exampleOn then pcall ( tipExample ) end end"
 )
 HOOK_INSTALL = "pcall ( TooltipDataProcessor . AddTooltipPostCall , unitType , onTooltip )"
 # Fix round 1 (code review of #673): the hook is for unit tooltips. Its type
@@ -82,7 +97,7 @@ HOOK_TESTS = (
 # the book's line, the note on its own line, and, since M22-04, the record
 # line); the colours themselves are pinned in test_m30_08_tooltip_colours.py.
 TIP_ADDS = (
-    "GameTooltip : AddLine ( TIP_MARKER , head [ 1 ] , head [ 2 ] , head [ 3 ] , true )",
+    "GameTooltip : AddLine ( marker , head [ 1 ] , head [ 2 ] , head [ 3 ] , true )",
     "GameTooltip : AddLine ( text , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
     "GameTooltip : AddLine ( note , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
     "GameTooltip : AddLine ( record , color [ 1 ] , color [ 2 ] , color [ 3 ] , true )",
@@ -135,7 +150,15 @@ def tooltip_problems(text: str) -> list[str]:
     rendered = g._render(t)
     problems: list[str] = []
     heads: dict[str, int] = {}
-    for label in (*HOOK, *HOOK_HELPERS, "hookTooltip", "noteStart", "readMember"):
+    for label in (
+        *HOOK,
+        *HOOK_HELPERS,
+        "hookTooltip",
+        "tipHook",
+        "tipDraw",
+        "noteStart",
+        "readMember",
+    ):
         found = _functions(flow, label)
         if len(found) != 1:
             problems.append(f"{label} is defined {len(found)} times, not once")
@@ -145,7 +168,7 @@ def tooltip_problems(text: str) -> list[str]:
         return problems
     # Off means off, and nothing in combat: every function of the hook, and
     # the installer, starts with the on and combat tests.
-    for label in (*HOOK, "hookTooltip"):
+    for label in (*HOOK, "hookTooltip", "tipHook"):
         if not g._crew_gated(flow, heads[label]):
             problems.append(f"{label} is not behind the on and combat tests")
     # The handler, pinned whole: only the game's tooltip, the work in pcall.
@@ -153,9 +176,9 @@ def tooltip_problems(text: str) -> list[str]:
         problems.append("onTooltip is not the pinned handler (gate, the game's tooltip, pcall)")
     # Installed once, the modern way, tested for first, through pcall, by
     # the gated installer only; a session flag set before the call.
-    install = _text(flow, heads["hookTooltip"])
+    install = _text(flow, heads["tipHook"])
     if rendered.count("AddTooltipPostCall") != 3 or HOOK_INSTALL not in install:
-        problems.append("the hook is installed other than once, through pcall, in hookTooltip")
+        problems.append("the hook is installed other than once, through pcall, in tipHook")
     elif any(test not in install for test in HOOK_TESTS) or not all(
         install.index(test) < install.index(HOOK_INSTALL) for test in HOOK_TESTS
     ):
@@ -201,8 +224,8 @@ def tooltip_problems(text: str) -> list[str]:
     for line in TIP_ADDS:
         found = [k for k in uses if g._render(t[k : k + len(line.split(" "))]) == line]
         adds += len(found)
-        if len(found) != 1 or flow.function_at(found[0]) is not flow.functions[heads["tipShow"]]:
-            problems.append(f"the line `{line}` is not added once, by tipShow")
+        if len(found) != 1 or flow.function_at(found[0]) is not flow.functions[heads["tipDraw"]]:
+            problems.append(f"the line `{line}` is not added once, by tipDraw")
     if len(uses) != adds + len(compared):
         problems.append("the game's tooltip is used other than for AddLine")
     # Cheap: the hook reaches only its own helpers and walks nothing.
@@ -271,7 +294,7 @@ _GATE_TIP = (
 )
 _HOVER_READ = '    local isPlayer = UnitIsPlayer("mouseover")\n'
 _TIP_LOOKUP = f"    local entry = {BOOK}.players[key]\n"
-_ADD = "    GameTooltip:AddLine(TIP_MARKER, head[1], head[2], head[3], true)\n"
+_ADD = "    GameTooltip:AddLine(marker, head[1], head[2], head[3], true)\n"
 
 # Each kept rule: (its edits of the real Crew.lua, the check, a word the
 # check's report must hold, so the edit fails for that rule's own reason).
@@ -309,7 +332,7 @@ _KEPT: dict[str, tuple[list[tuple[str, str]], Callable[[str], list[str]], str]] 
     "off: the handler without the on test": (
         [
             (
-                "local function onTooltip(tooltip)\n    if not crewOn() then\n        return\n    end\n",
+                "local function onTooltip(tooltip)\n    if not crewOn() and not exampleOn then\n        return\n    end\n",
                 "local function onTooltip(tooltip)\n",
             )
         ],
@@ -415,8 +438,8 @@ _KEPT: dict[str, tuple[list[tuple[str, str]], Callable[[str], list[str]], str]] 
     "the tooltip: a line added to any tooltip": (
         [
             (
-                "    if tooltip ~= GameTooltip then\n        return\n    end\n    pcall(tipShow)\n",
-                "    pcall(tipShow)\n",
+                "    if tooltip ~= GameTooltip then\n        return\n    end\n",
+                "",
             )
         ],
         tooltip_problems,

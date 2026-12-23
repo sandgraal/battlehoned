@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "sandgraal/wowlab"
+REPO = "sandgraal/battlehoned"
 SUITE = "Lint, typecheck, tests"
 OK = {"success", "skipped", "neutral"}
 

@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import blp
+from battlehoned import blp
 
 pytestmark = pytest.mark.parser
 

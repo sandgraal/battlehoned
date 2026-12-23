@@ -1,4 +1,4 @@
-"""`wowlab sv list --unreadable` (M16-131, docs/LAB_PLAN.md §19 CW-4
+"""`battlehoned sv list --unreadable` (M16-131, docs/LAB_PLAN.md §19 CW-4
 amendment): every SavedVariables file read as data by `luadata`, never run,
 and the ones that do not read listed with where and why.
 
@@ -21,7 +21,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, luadata
+from battlehoned import cli, install, luadata
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -36,7 +36,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
 
@@ -94,7 +94,7 @@ def test_every_real_file_reads(root: Path) -> None:
     assert every.unreadable is False and every.read_failures == []
     out = ok("sv", "list", "--unreadable")
     assert out.splitlines() == [
-        "wowlab read all 10 SavedVariables files as saved data.",
+        "battlehoned read all 10 SavedVariables files as saved data.",
         "2 notes: --notes shows them",
     ]
 
@@ -121,7 +121,7 @@ def test_text_answers_first_with_one_caveat_constructed(root: Path, flavor: Path
     _broken(flavor)
     out = ok("sv", "list", "--unreadable")
     lines = out.splitlines()
-    assert lines[0] == "2 of 12 SavedVariables files are not saved data wowlab can read:"
+    assert lines[0] == "2 of 12 SavedVariables files are not saved data battlehoned can read:"
     assert lines[1].startswith("account ") and lines[1].endswith(CUT)
     reason = " ".join(ln.strip() for ln in lines[2:4])
     assert reason == (
@@ -155,7 +155,7 @@ def test_a_file_past_the_size_bound_is_not_checked_constructed(
     [failure] = [f for f in report.read_failures if f.path.endswith("Huge.lua")]
     assert failure.kind == "too_large" and failure.line is None
     assert failure.reason == (
-        "it is larger than wowlab reads (over 32 bytes), so wowlab did not check it"
+        "it is larger than battlehoned reads (over 32 bytes), so battlehoned did not check it"
     )
     assert failure.detail.startswith("file is 72 bytes, over the 32-byte bound")
     # Every listed file was only past a bound: that caveat, not the loss.
@@ -167,13 +167,13 @@ def test_a_file_past_the_size_bound_is_not_checked_constructed(
 def test_the_size_bound_in_player_words() -> None:
     mib = 1024 * 1024
     assert cli._limit_words(f"file is {300 * mib} bytes, over the {256 * mib}-byte bound") == (
-        "it is larger than wowlab reads (over 256 MiB)"
+        "it is larger than battlehoned reads (over 256 MiB)"
     )
     assert cli._limit_words(f"tables nested deeper than {luadata.MAX_DEPTH}") == (
         "it holds tables nested more than 200 deep"
     )
     assert cli._limit_words("document over the parse budget of 1150000000 (MAX_COST)") == (
-        "it holds too much data for wowlab to hold in memory"
+        "it holds too much data for battlehoned to hold in memory"
     )
 
 
@@ -183,7 +183,10 @@ def test_tables_nested_too_deep_are_not_checked_constructed(root: Path, flavor: 
     report = _unreadable()
     [failure] = report.read_failures
     assert failure.kind == "too_large"
-    assert failure.reason == "it holds tables nested more than 200 deep, so wowlab did not check it"
+    assert (
+        failure.reason
+        == "it holds tables nested more than 200 deep, so battlehoned did not check it"
+    )
     assert "MAX_" not in failure.reason
     assert report.notes[0] == cli._UNREADABLE_TOO_LARGE
 
@@ -295,7 +298,7 @@ def test_a_file_that_cannot_be_opened_is_listed_constructed(
     [failure] = _unreadable().read_failures
     assert failure.path == f"{SV_DIR}/Syndicator.lua"
     assert failure.kind == "not_opened"
-    assert failure.reason == "wowlab could not open it: Permission denied"
+    assert failure.reason == "battlehoned could not open it: Permission denied"
 
 
 def test_a_file_gone_since_the_listing_is_not_a_failure_constructed(

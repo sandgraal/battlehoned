@@ -1,7 +1,7 @@
 """`compositor` on the owner's install, by hand (M15-10; ADR-0033 layer c).
 Never run in CI (ADR-0012):
 
-    WOWLAB_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_compositor_live.py -s
+    BATTLEHONED_WOW_ROOT=<the install> uv run pytest -m live lab/core/tests/test_compositor_live.py -s
 
 Builds the plan of each character the derived fixture
 (`fixtures/macos-70959/derived/compositor.json`) records, from the recorded
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import casc, compositor, labaddon, renderplan
+from battlehoned import casc, compositor, labaddon, renderplan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

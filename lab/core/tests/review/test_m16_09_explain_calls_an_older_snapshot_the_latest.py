@@ -34,7 +34,7 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli
+from battlehoned import cli
 
 CONFIG = "WTF/Config.wtf"
 

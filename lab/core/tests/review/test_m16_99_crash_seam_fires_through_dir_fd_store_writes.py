@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from test_guard_cleanup_crash_m16_93 import CRASH_SCRIPT, DIED_AT_SNAPSHOT
 
-from wowlab_core import snapshot
+from battlehoned import snapshot
 
 METHOD_PATCH = (
     'for name in ("create", "add_snapshot", "put_object"):\n'

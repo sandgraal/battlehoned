@@ -24,8 +24,8 @@ import platformdirs
 import pytest
 from _user_dirs import redirect_user_dirs
 
-from wowlab_core import addonsource, layout
-from wowlab_core.toc import parse_toc
+from battlehoned import addonsource, layout
+from battlehoned.toc import parse_toc
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "wowup" / "macos" / "addons.json"
 PREFERENCES = FIXTURE.with_name("preferences.json")
@@ -662,7 +662,7 @@ def test_versions_agree_at_the_edges(toc: str, recorded: str, agree: bool) -> No
 
 def test_an_unlisted_installation_makes_the_folder_unknown_constructed(tmp_path: Path) -> None:
     # Review round 2: the settings list only another game folder and a
-    # record names one they do not list; it is joined by name, so wowlab
+    # record names one they do not list; it is joined by name, so battlehoned
     # cannot say WowUp does not manage this folder.
     here, there = _flavors(tmp_path)
     record = {**_record(["Thing"], "1", "1"), "installationId": "GONE"}

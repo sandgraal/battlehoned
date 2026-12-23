@@ -49,7 +49,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from wowlab_core import process
+from battlehoned import process
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "docs" / "LAB_PLAN.md"
@@ -123,8 +123,8 @@ def test_a_command_listed_twice_in_one_table_is_refused() -> None:
     # Constructed: one table with the same command on two rows.
     text = (
         "| Command | What is run | Baseline ratio |\n|---|---|---|\n"
-        "| `version` | `wowlab --version` | 9.9 |\n"
-        "| `version` | `wowlab --version` | 1.8 |\n"
+        "| `version` | `battlehoned --version` | 9.9 |\n"
+        "| `version` | `battlehoned --version` | 1.8 |\n"
     )
     with pytest.raises(AssertionError, match="listed twice"):
         _tables(text)
@@ -354,7 +354,7 @@ def test_constructed_the_sandbox_redirects_home_and_user_data(tmp_path: Path) ->
         # platformdirs on Windows moves only with these (M18-16).
         "WIN_PD_OVERRIDE_APPDATA",
         "WIN_PD_OVERRIDE_LOCAL_APPDATA",
-        "WOWLAB_WOW_ROOT",
+        "BATTLEHONED_WOW_ROOT",
     ):
         assert Path(env[key]).is_relative_to(tmp_path), key
     assert env["WIN_PD_OVERRIDE_APPDATA"] == env["APPDATA"]

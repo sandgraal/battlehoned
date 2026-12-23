@@ -8,25 +8,25 @@ import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import type { CompanionSite } from "@/lib/companion";
 import type { Connection } from "@/lib/connection";
-import { setupLine } from "@/lib/setupline";
+import { setupLine, setupWeb } from "@/lib/setupline";
 import { setupCommand } from "@/lib/setupcommand";
 
 /**
  * The steps from a signed-in page to a connected computer: close the game,
  * open a terminal, paste one line, play (M30-03). The one line holds the
- * site's address, its public key and the login code (M28-10); `wowlab setup`
+ * site's address, its public key and the login code (M28-10); `battlehoned setup`
  * names the site and asks before it sends anything.
  */
 export function SetupSteps({
   site,
   code,
-  web = typeof window === "undefined" ? null : window.location.origin,
+  web = typeof window === "undefined" ? null : setupWeb(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL),
   button = null,
   status = null,
 }: {
   site: CompanionSite;
   code: string | null;
-  /** This web app's own origin: the browser's, where the code was made. */
+  /** This web app's own origin: the browser's, where the code was made (the new address, on an old page). */
   web?: string | null;
   /** The button that makes the line, shown until there is one. */
   button?: ReactNode;
@@ -70,7 +70,8 @@ export function SetupSteps({
         ) : (
           <>
             {" "}
-            It works once, for one day, and is shown only now. Do not send it to anyone. If you set up before and the
+            It works once, for one day, and is shown only now. Make this line yourself and don&rsquo;t share it.
+            Someone who gives you theirs would connect your computer to their account. If you set up before and the
             companion is running, quit it from its icon first.
             <CopyCommand command={posix} powershell={powershell} label="Set up this computer" button="Copy the line" />
             {windows ? (
@@ -84,7 +85,7 @@ export function SetupSteps({
       </li>
       <li data-testid="connect-see">
         <strong>Answer its questions.</strong> The first time, words scroll by for a minute or two while it gets what it
-        needs. Then wowlab asks, one at a time, in plain words:
+        needs. Then battlehoned asks, one at a time, in plain words:
         <ul>
           <li>which game version to set up, if you have more than one (type its number or its name, not y);</li>
           <li>whether to put the addon in the game, and whether to connect to this site;</li>
@@ -92,8 +93,10 @@ export function SetupSteps({
           <li>whether to download the game&rsquo;s item data, and whether to send;</li>
           <li>whether to start the companion now and each time you log in.</li>
         </ul>
-        Type <code>y</code> for yes or <code>n</code> for no and press {windows ? "Enter" : "Return"}. Say yes to the
-        companion: it is what brings your later matches and gear by itself. You are done when your prompt is back.
+        Each question shows what Enter does, for example &ldquo;(y or n; Enter for yes)&rdquo;. Type{" "}
+        <code>y</code> or <code>n</code>, or press Enter for the answer it names. When it asks whether to send, Enter
+        means no: type <code>y</code>. Say yes to the companion: it is
+        what brings your later matches and gear by itself. You are done when your prompt is back.
         <p data-testid="setup-host">
           Before you say yes to connecting, look at this page&rsquo;s address bar, then at the line in the terminal that
           says <code>&quot;Open the site&quot; will open:</code>. The two should show the same address; if they do not,
@@ -102,7 +105,7 @@ export function SetupSteps({
         </p>
         <details data-testid="setup-prompt">
           <summary>Keep the line out of your terminal&rsquo;s history</summary>
-          Once wowlab is installed, run <code>wowlab setup</code> with nothing after it and paste the line when it asks.
+          Once battlehoned is installed, run <code>battlehoned setup</code> with nothing after it and paste the line when it asks.
           What you paste is not shown.
           {line === null ? null : (
             <p>
@@ -140,7 +143,7 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
   if (site === null) {
     return (
       <p data-testid="connect-unavailable">
-        This copy of the site is not set up with an address and key that wowlab accepts, so a computer cannot be
+        This copy of the site is not set up with an address and key that battlehoned accepts, so a computer cannot be
         connected to it.
       </p>
     );

@@ -1,8 +1,8 @@
-"""CLI grader for M25-62: `wowlab undo` reverses a change that only removed a
+"""CLI grader for M25-62: `battlehoned undo` reverses a change that only removed a
 folder (M25-62T, from the code review of the guard graders).
 
 `guard` journals a removed folder in `HistoryRecord.removed_dirs`
-(`test_guard_remove_dir_m25_62.py`). Today `wowlab undo` reads only `paths`
+(`test_guard_remove_dir_m25_62.py`). Today `battlehoned undo` reads only `paths`
 and `created_dirs` (`cli/_cmd_restore.py`, the "changed no files" early
 return and undo's plan text), so a removal-only record would be answered
 "changed no files" and never undone. These graders hold the command to what
@@ -34,7 +34,7 @@ from test_cli_addons_install import (
     no_network,  # noqa: F401
 )
 
-from wowlab_core import cli, guard
+from battlehoned import cli, guard
 
 GONE = f"{ADDONS}/QuestieDB"
 

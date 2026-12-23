@@ -40,7 +40,7 @@ from test_cli_sync_apply import (
     user_data,  # noqa: F401  (autouse)
 )
 
-from wowlab_core import guard
+from battlehoned import guard
 
 
 def _two() -> list[dict[str, Any]]:

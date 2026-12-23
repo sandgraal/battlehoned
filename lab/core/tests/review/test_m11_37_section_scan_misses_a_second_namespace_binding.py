@@ -13,7 +13,7 @@ A reference through such a binding is invisible to the scan. Talents.lua's
 `ns.Spec` (C_SpecializationInfo, GetSpecialization) stays classed as section
 code while a new event handler calls it, so it runs on that event with `spec`
 and `talents.class` switched off; and `ns.state` can be written behind the
-race check's back, which is what the README's "`/wowlab skip customization`
+race check's back, which is what the README's "`/battlehoned skip customization`
 stops this call too" (UnitRace) rests on. Every test in the grader passes
 after each edit below, including a brand-new file listed in the TOC that names
 the namespace `addon`; `addon.On` is not counted as a caller of ns.On either.
@@ -53,7 +53,7 @@ def _new_file(name: str) -> list[Edit]:
             f"-- A new file.\n\nlocal _, {name} = ...\n\n"
             f'{name}.On("PLAYER_LEVEL_UP", function()\n    {name}.Spec()\nend)\n',
         ),
-        ("WowLab.toc", TOC_LAST, TOC_LAST + "Extra.lua\n"),
+        ("Battlehoned.toc", TOC_LAST, TOC_LAST + "Extra.lua\n"),
     ]
 
 
@@ -89,8 +89,8 @@ def _grader(root: Path, tag: str) -> ModuleType:
     spec.loader.exec_module(module)
     module.ROOT = root
     module.ADDON_ROOT = root / "lab" / "addon"
-    module.ADDON = module.ADDON_ROOT / "WowLab"
-    module.TOC = module.ADDON / "WowLab.toc"
+    module.ADDON = module.ADDON_ROOT / "Battlehoned"
+    module.TOC = module.ADDON / "Battlehoned.toc"
     module.STD = module.ADDON_ROOT / "wow_client.yml"
     module.README = module.ADDON_ROOT / "README.md"
     module.SOURCES = sorted(module.ADDON.glob("*.lua"))
@@ -112,7 +112,7 @@ GRADER_SELF_TESTS = frozenset(
 def _failing_tests(tmp_path: Path, tag: str, edits: list[Edit]) -> list[str]:
     shutil.copytree(REPO / "lab" / "addon", tmp_path / "lab" / "addon")
     for name, found, replacement in edits:
-        target = tmp_path / "lab" / "addon" / "WowLab" / name
+        target = tmp_path / "lab" / "addon" / "Battlehoned" / name
         if found == NEW:
             assert not target.exists(), "the new file already exists"
             target.write_text(replacement, encoding="utf-8")

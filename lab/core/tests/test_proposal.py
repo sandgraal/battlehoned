@@ -1,4 +1,4 @@
-"""Graders for `wowlab_core.proposal`, the proposal format and its validator
+"""Graders for `battlehoned.proposal`, the proposal format and its validator
 (M25-17T; implemented by M25-17).
 
 Sources: `docs/LAB_PLAN.md` §16.5 F3 and its amendment of 2026-10-21,
@@ -113,7 +113,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import clientlists, labaddon, macrocheck, wtfconfig
+from battlehoned import clientlists, labaddon, macrocheck, wtfconfig
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ACCOUNT_DIR = "WTF/Account/LABACCOUNTA"
@@ -215,7 +215,7 @@ PATCH_RULES = frozenset({"patch-path", "patch-addon", "patch-version", "patch-ha
 def _module() -> Any:
     """The module under test, imported in the test body so a missing
     `proposal.py` fails each grader rather than collection."""
-    return importlib.import_module("wowlab_core.proposal")
+    return importlib.import_module("battlehoned.proposal")
 
 
 def _character(p: Any, *, extra: tuple[macrocheck.SourceMacro, ...] = ()) -> Any:

@@ -33,8 +33,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import luadata
-from wowlab_core.luadata import (
+from battlehoned import luadata
+from battlehoned.luadata import (
     Assignment,
     Entry,
     KeyStyle,

@@ -4,7 +4,7 @@ that looks like the spec's markers. `_say` runs every line through
 `_player_copy`, so `macros list` and `char macros` print the macro as it is
 not: "(L3)" and "(M12-3)" are cut, "[verify]" becomes "(not yet
 confirmed)". Text read from the install is the player's data, and the
-rewriting applies to it as to wowlab's own words (§18.1 item 4 asks the
+rewriting applies to it as to battlehoned's own words (§18.1 item 4 asks the
 output to stop saying the spec's words, not to edit what the install holds;
 `sv dump` already prints through `_say_raw` for that reason).
 
@@ -23,7 +23,7 @@ from typer.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import test_cli_player_copy as pc
 
-from wowlab_core import cli
+from battlehoned import cli
 
 runner = CliRunner()
 CHAR = "1/Labcharb-Labrealmd"

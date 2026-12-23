@@ -1,4 +1,4 @@
-"""Regression pins for `wowlab_core.guard` behaviours the M10-16 reviews
+"""Regression pins for `battlehoned.guard` behaviours the M10-16 reviews
 verified with scratch probes (M10-16T follow-up).
 
 No marker: each grader passes against the merged gate (M10-16, PR #59) and
@@ -37,7 +37,7 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core.snapshot import Manifest, SnapshotStore, manifest_bytes, tree_fingerprint
+from battlehoned.snapshot import Manifest, SnapshotStore, manifest_bytes, tree_fingerprint
 
 
 def _load(name: str, filename: str) -> types.ModuleType:
@@ -253,7 +253,7 @@ def test_constructed_pin_nothing_is_created_inside_any_install(
     if route == "store-lock":
         store.mkdir(parents=True, exist_ok=True)
     if where == "user-data-under-another-install":
-        data = other / "Data" / "wowlab"
+        data = other / "Data" / "battlehoned"
         monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: data)
     plant()
     before = content(tmp_path)

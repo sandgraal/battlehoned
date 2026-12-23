@@ -1,4 +1,4 @@
-"""`wowlab addons check` and `sv list --orphans` (M16-34, docs/LAB_PLAN.md
+"""`battlehoned addons check` and `sv list --orphans` (M16-34, docs/LAB_PLAN.md
 §18.1 item 8).
 
 Graded on the captured tree (`fixtures/macos/`, rows in `fixtures/README.md`,
@@ -25,8 +25,8 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import addoncheck, cli, install, layout
-from wowlab_core.toc import MAX_TOC_BYTES
+from battlehoned import addoncheck, cli, install, layout
+from battlehoned.toc import MAX_TOC_BYTES
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
@@ -52,7 +52,7 @@ runner = CliRunner()
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    redirected = tmp_path / "userdata" / "wowlab"
+    redirected = tmp_path / "userdata" / "battlehoned"
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected)
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
 
@@ -249,7 +249,7 @@ def test_orphans_text_answers_first(root: Path, flavor: Path) -> None:
     ]
     assert "WowLab" not in "\n".join(rows)
     assert lines[first_row + 5].startswith(
-        "Not listed: 3 WowLab.lua files, the lab-addon's records"
+        "Not listed: 3 saved files of the lab-addon, its records"
     )
     assert lines[-1] == "3 notes: --notes shows them"
     noted = ok("sv", "list", "--orphans", "--notes")
@@ -282,11 +282,13 @@ def test_a_toc_that_declares_the_file_ends_the_orphan_constructed(flavor: Path) 
 
 
 def test_an_installed_lab_addon_leaves_no_caveat_constructed(flavor: Path) -> None:
-    lab = flavor / "Interface" / "AddOns" / "WowLab"
+    for name in LAB_RECORDS:  # the captured files, under the name the addon saves today
+        (flavor / name).rename((flavor / name).with_name("Battlehoned.lua"))
+    lab = flavor / "Interface" / "AddOns" / "Battlehoned"
     lab.mkdir()
-    (lab / "WowLab.toc").write_bytes(
-        b"## Interface: 16001\n## SavedVariables: WowLabDB\n"
-        b"## SavedVariablesPerCharacter: WowLabCharDB\n"
+    (lab / "Battlehoned.toc").write_bytes(
+        b"## Interface: 16001\n## SavedVariables: BattlehonedDB\n"
+        b"## SavedVariablesPerCharacter: BattlehonedCharDB\n"
     )
     report = _orphans()
     assert [f.path for f in report.files] == ORPHANS
@@ -407,7 +409,7 @@ def test_saved_data_of_a_folder_with_no_toc_is_not_an_orphan_constructed(flavor:
     caveat = cli._no_toc_caveat(["Syndicator"])
     assert caveat == (
         "Not listed: the saved data of Syndicator, whose folder has no TOC named after it "
-        "(often an addon unzipped one folder too deep); `wowlab addons check` shows it."
+        "(often an addon unzipped one folder too deep); `battlehoned addons check` shows it."
     )
     # The lab-addon caveat comes first; this one leads the standing notes.
     assert report.notes[:2] == [cli._lab_records_caveat(3), caveat]
@@ -421,7 +423,7 @@ def test_orphan_addons_are_counted_by_folded_name_constructed(flavor: Path) -> N
     assert out.startswith("6 SavedVariables files of 4 addons,")
 
 
-# ─── a TOC larger than wowlab reads whole (M22-21) ──────────────────────────
+# ─── a TOC larger than battlehoned reads whole (M22-21) ──────────────────────────
 
 
 def _oversized(header: bytes) -> bytes:

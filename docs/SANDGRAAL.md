@@ -1,8 +1,9 @@
 # Sandgraal: the story and the voice
 
-> **On hold, 2026-12-22.** The app is named Battlehoned, not Sandgraal (ADR-0050, last
-> amendment), and the owner has not said whether he stays as its voice. The
-> story below is kept as approved. Build nothing from it until they answer.
+> **He is the app's voice (owner, 2026-12-23).** "Sandgraal stays as the app's
+> voice." The app itself is named Battlehoned. The same day the owner chose new words
+> for the story's last paragraph, so that he wants real power too. His lines and
+> the story page are M30-21.
 
 The one source for who Sandgraal is. The site, the README, the wiki, and any
 later comic, video or game take him from here. The owner approved the story on
@@ -17,9 +18,8 @@ later comic, video or game take him from here. The owner approved the story on
 > key it's on, and every name that ever wronged him. He has never lost
 > anything since.
 >
-> He could chase real power. He prefers to stop just short of it, at the
-> nines, where the fighting is best. Now he's letting you use the book. He
-> says it isn't kindness.
+> He wants all the power there is, and he writes down what each piece cost
+> him. Now he's letting you use the book. He says it isn't kindness.
 
 ## What the story stands for
 
@@ -27,9 +27,9 @@ later comic, video or game take him from here. The owner approved the story on
 |---|---|
 | He died without a backup | Backups and undo |
 | The book of spells | Keybinds and macros |
-| Things worth wearing | Gear for your bracket |
+| Things worth wearing | Gear for your level |
 | The list of names | Crew book (kept, no new features for now) |
-| Stopping at the nines | The level brackets (M30-16, the planned view, was withdrawn on 2026-12-22) |
+| Wanting all the power there is | What makes your character stronger next |
 
 ## The voice
 
@@ -46,6 +46,8 @@ words.
   plain words that work for somebody who has never met him.
 - He never claims something the app does not do.
 - He never says "twink".
+- He wants the player as strong as they can be. He never suggests holding back
+  at a level.
 
 ## His world is our own
 

@@ -177,7 +177,7 @@ TIMEOUT_OVERRIDES: dict[str, int] = {
 # The lab-addon grader mutation probes (M15-21): review probes that copy
 # lab/addon/ into tmp_path, edit a Lua source, and run
 # tests/addon/test_lab_addon.py against the copy. They read only the addon,
-# that grader, wowlab_core.toc and three docs (a doc change can only make
+# that grader, battlehoned.toc and three docs (a doc change can only make
 # more grader tests fail, which cannot turn a probe red), and cost about a
 # third of the suite's CPU time. Marked `addon_mutation` here, by node id
 # prefix, for the same reason as the serial list. Owner decision,
@@ -309,8 +309,8 @@ def user_store_leaks(
     into `area` needs its platformdirs override pointing into `area` too, so
     a fixture is caught on any machine, before Windows CI runs it. And when a
     variable that moves the data directory on this platform points into
-    `area`, `data_dir` (`platformdirs.user_data_path("wowlab")` at that
-    moment) must be inside `area`.
+    `area`, `data_dir` (one of `_user_data_dirs()` at that moment) must be
+    inside `area`.
     """
     area = Path(os.path.realpath(area))
     leaks = []
@@ -332,12 +332,17 @@ def user_store_leaks(
     return leaks
 
 
-def _user_data_dir() -> Path | None:
+# The user folder's name now and before the rename (M30-14). Both are real
+# folders on a player's computer: the old one is what the one-time move reads.
+USER_FOLDER_NAMES = ("battlehoned", "wowlab")
+
+
+def _user_data_dirs() -> list[Path]:
     try:
         import platformdirs
     except ImportError:  # the hook tests' Python 3.9 has no workspace packages
-        return None
-    return Path(platformdirs.user_data_path("wowlab"))
+        return []
+    return [Path(platformdirs.user_data_path(name)) for name in USER_FOLDER_NAMES]
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -352,14 +357,17 @@ def pytest_runtest_call(item: pytest.Item) -> None:
     area = getattr(item, "funcargs", {}).get("tmp_path")
     if not isinstance(area, Path):
         return
-    leaks = user_store_leaks(os.environ, area, _user_data_dir(), windows=sys.platform == "win32")
+    leaks: list[str] = []
+    for folder in _user_data_dirs() or [None]:
+        found = user_store_leaks(os.environ, area, folder, windows=sys.platform == "win32")
+        leaks += [leak for leak in found if leak not in leaks]
     if leaks:
         pytest.fail("the user data directory escapes tmp_path: " + "; ".join(leaks), pytrace=False)
 
 
 # ─── the addon managers' folders stay out of reach (M22-25) ──────────────────
 
-# `wowlab addons list` reads WowUp's and the CurseForge app's records from the
+# `battlehoned addons list` reads WowUp's and the CurseForge app's records from the
 # user's own folders. No test may read the real ones: every test runs with
 # the folder rules wrapped (`_user_dirs.keep_manager_folders_out`), and an
 # audit hook records any open inside a real one, and any rename, removal,
@@ -370,7 +378,7 @@ def pytest_runtest_call(item: pytest.Item) -> None:
 # below). A rename, removal or mode change of a folder a real one lies in
 # counts too, and so does an open of such a folder (`_user_dirs.PARENT_EVENTS`).
 # An audit hook sees only this process: a child process a test starts (a
-# `subprocess` run of `wowlab`, the `wowlab ui` server's child runs) is not
+# `subprocess` run of `battlehoned`, the `battlehoned ui` server's child runs) is not
 # audited and inherits the real config folder unless the test moved it with
 # `_user_dirs.redirect_user_dirs`. An
 # `@live` test, run by hand against the owner's machine, is exempt. The
@@ -398,7 +406,7 @@ if _USER_DIRS is not None and _USER_DIRS.note_real_manager_folders():  # type: i
     sys.addaudithook(_USER_DIRS.audit_manager_opens)  # type: ignore[attr-defined]
 
 
-# ─── wowlab's own user folders are never the real ones (M30-12) ──────────────
+# ─── battlehoned's own user folders are never the real ones (M30-12) ──────────────
 
 if _USER_DIRS is not None:
     _USER_DIRS.wrap_user_folders()  # type: ignore[attr-defined]
@@ -556,7 +564,7 @@ def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> 
 # the run.
 
 _LEFTOVER: list[str] = []
-_LEFTOVER_KEY = "wowlab_audit_leftover"
+_LEFTOVER_KEY = "battlehoned_audit_leftover"
 
 
 @pytest.hookimpl(optionalhook=True)

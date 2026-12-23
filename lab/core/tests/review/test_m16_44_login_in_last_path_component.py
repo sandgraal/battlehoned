@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import redact
+from battlehoned import redact
 
 USER = redact.USER
 

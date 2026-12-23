@@ -29,7 +29,7 @@ SCRIPT = ROOT / "scripts" / "check_grader_diff.py"
 
 GRADER = """\
 from _oracle import expected
-from wowlab_core import guard
+from battlehoned import guard
 
 
 def test_write() -> None:
@@ -76,7 +76,7 @@ def repo(tmp_path: Path) -> Path:
     _commit(
         repo,
         {
-            "lab/core/src/wowlab_core/guard.py": "def write() -> int:\n    return 2\n",
+            "lab/core/src/battlehoned/guard.py": "def write() -> int:\n    return 2\n",
             "lab/core/tests/test_guard_constructed.py": GRADER,
             "lab/core/tests/_oracle.py": ORACLE,
             "lab/core/tests/conftest.py": CONFTEST,
@@ -95,7 +95,7 @@ def _gate(repo: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-BROKEN_GUARD = {"lab/core/src/wowlab_core/guard.py": "def write() -> int:\n    return 3\n"}
+BROKEN_GUARD = {"lab/core/src/battlehoned/guard.py": "def write() -> int:\n    return 3\n"}
 
 
 def test_positive_control_neutralising_the_grader_itself_fails(repo: Path) -> None:

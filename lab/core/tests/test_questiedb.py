@@ -29,8 +29,8 @@ from _questie_build import (
     toc_text,
 )
 
-from wowlab_core import questiedb
-from wowlab_core.questiedb import CborError, QuestieDBError, decode_cbor
+from battlehoned import questiedb
+from battlehoned.questiedb import CborError, QuestieDBError, decode_cbor
 
 # ─── CBOR ────────────────────────────────────────────────────────────────────
 
@@ -369,7 +369,7 @@ def test_a_zone_file_that_cannot_be_read_or_holds_no_list_is_left_out_constructe
     assert questiedb.read_zone_names(store)[1] == [
         questiedb.LeftOut(
             part="QuestieDB's own zone names in src\\corrections\\enum\\zones.lua",
-            why="it holds no zone list wowlab reads",
+            why="it holds no zone list battlehoned reads",
         )
     ]
     path.unlink()
@@ -383,7 +383,7 @@ def test_a_drop_file_with_no_table_is_left_out_as_code_constructed(tmp_path: Pat
     path.write_bytes(b"local x = 1\nprint(x)\n")
     data = questiedb.read_drop_tables(store)
     assert [(x.part, x.why) for x in data.left_out] == [
-        (f"the drop file {CORRECTIONS_FILE}", "it is Lua code, which wowlab never runs")
+        (f"the drop file {CORRECTIONS_FILE}", "it is Lua code, which battlehoned never runs")
     ]
 
 

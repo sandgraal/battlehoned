@@ -127,7 +127,7 @@ export function Chronicle({
                 </ul>
               ) : null}
               {e.first ? (
-                <p className="small muted">The oldest save wowlab has.</p>
+                <p className="small muted">The oldest save battlehoned has.</p>
               ) : e.changes.length === 0 ? (
                 <p className="small muted">Nothing changed in level, gear, professions or talents.</p>
               ) : changes.length ? (

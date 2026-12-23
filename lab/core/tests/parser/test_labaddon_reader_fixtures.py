@@ -1,4 +1,4 @@
-"""`wowlab_core.labaddon` on the M11-03 lab-addon capture (M11-04).
+"""`battlehoned.labaddon` on the M11-03 lab-addon capture (M11-04).
 
 The three real `WowLab.lua` files from the owner's Forever beta install
 (1.60.1.70009, macOS), index rows in `fixtures/README.md`: the account file
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 
@@ -93,7 +93,7 @@ def test_account_file_holds_only_the_schema() -> None:
 
 
 def test_account_file_is_not_a_character_file() -> None:
-    with pytest.raises(labaddon.LabAddonError, match="assigns no WowLabCharDB"):
+    with pytest.raises(labaddon.LabAddonError, match="assigns no BattlehonedCharDB"):
         labaddon.parse_char(_bytes(ACCOUNT))
 
 

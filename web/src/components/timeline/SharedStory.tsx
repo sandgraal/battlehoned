@@ -28,7 +28,7 @@ export function SharedStory() {
   return (
     <>
       <p className="small muted" data-testid="story-unchecked">
-        A player made this from their own character. Everything shown travels in the link, so wowlab cannot check it.
+        A player made this from their own character. Everything shown travels in the link, so battlehoned cannot check it.
       </p>
       <StoryCard story={story} />
     </>

@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import addonfetch, addongithub, addonsource, addonupdates, httpsget, layout
+from battlehoned import addonfetch, addongithub, addonsource, addonupdates, httpsget, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "github"
 RECORDED = {
@@ -353,7 +353,10 @@ def test_a_status_says_what_happened_and_may_stop_the_run_constructed(
             httpsget.HttpsUnavailableError("api.github.com", "the connection timed out"),
             "unavailable",
         ),
-        (addonfetch.AddonFetchError("GitHub's answer was larger than wowlab reads"), "refused"),
+        (
+            addonfetch.AddonFetchError("GitHub's answer was larger than battlehoned reads"),
+            "refused",
+        ),
     ],
     ids=["redirect", "unreachable", "oversize"],
 )
@@ -407,7 +410,7 @@ def _record(**kw: Any) -> addonsource.RecordMatch:
 
 
 def _sources(addons: list[layout.Addon], records: list[addonsource.RecordMatch]) -> Any:
-    from wowlab_core.wtfconfig import fold_name
+    from battlehoned.wtfconfig import fold_name
 
     folders = []
     for addon in addons:

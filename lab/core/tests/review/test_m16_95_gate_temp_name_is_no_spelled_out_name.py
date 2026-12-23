@@ -1,10 +1,10 @@
-# Probe from review of m16/95-account-folder-file-notes; reproduces the new "file" rule firing for the `wowlab-temp` row, whose `<wowlab-temp>` token is no spelled-out name
+# Probe from review of m16/95-account-folder-file-notes; reproduces the new "file" rule firing for the `battlehoned-temp` row, whose `<battlehoned-temp>` token is no spelled-out name
 """M16-95's rule is for a file row "that spells out its name" (LAB_PLAN
 §6.2, amendment of 2026-11-11 (M16-95)); `FileMapEntry.names_the_file` says
 its last segment is "a name spelled out, not a wildcard or a token".
-`<wowlab-temp>` is a token of the pattern grammar, but `filemap._literal`
-does not list it, so the `wowlab-temp` row (`WTF/**/<wowlab-temp>`,
-`Interface/**/<wowlab-temp>`) counts as spelling out a name. A link named
+`<battlehoned-temp>` is a token of the pattern grammar, but `filemap._literal`
+does not list it, so the `battlehoned-temp` row (`WTF/**/<battlehoned-temp>`,
+`Interface/**/<battlehoned-temp>`) counts as spelling out a name. A link named
 like a gate temp then flips from "real one" to "real file" in four places
 the amendment and the PR's user-facing list do not name: `Interface/`
 (against `interface-override`), `Interface/AddOns/` (`addon`),
@@ -28,15 +28,19 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, filemap, layout
+from battlehoned import cli, filemap, layout
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CAPTURE = FIXTURES / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
 ACCOUNT = "WTF/Account/90000001#6"
 TEMP = ".wowlab-" + "0" * 32 + ".tmp"
-FILE_END = "wowlab does not read through links, so it reads this only when the real file is there"
-ONE_END = "wowlab does not read through links, so it reads this only when the real one is there"
+FILE_END = (
+    "battlehoned does not read through links, so it reads this only when the real file is there"
+)
+ONE_END = (
+    "battlehoned does not read through links, so it reads this only when the real one is there"
+)
 
 
 def test_the_temp_token_spells_out_no_name_constructed() -> None:
@@ -45,7 +49,7 @@ def test_the_temp_token_spells_out_no_name_constructed() -> None:
     assert rows["account-macros-cache"].names_the_file(
         ["WTF", "Account", "90000001#1", "macros-cache.txt"]
     )
-    assert not rows["wowlab-temp"].names_the_file(["Interface", TEMP])
+    assert not rows["battlehoned-temp"].names_the_file(["Interface", TEMP])
 
 
 @pytest.fixture
@@ -71,7 +75,7 @@ def test_a_gate_temp_name_keeps_real_one_constructed(
 ) -> None:
     as_file = flavor_tree.classify(rel, is_dir=False)
     as_folder = flavor_tree.classify(rel, is_dir=True)
-    assert isinstance(as_file, layout.Classified) and as_file.entry.id == "wowlab-temp"
+    assert isinstance(as_file, layout.Classified) and as_file.entry.id == "battlehoned-temp"
     assert isinstance(as_folder, layout.Classified) and as_folder.entry.id == folder_row
     assert cli._link_stands_for(as_file, as_folder) == "one"
 
@@ -81,7 +85,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     install = tmp_path / "wow"
     install.mkdir()

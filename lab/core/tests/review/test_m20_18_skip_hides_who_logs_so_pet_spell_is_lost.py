@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import combatlog, worldpvp
+from battlehoned import combatlog, worldpvp
 
 FIXTURE = (
     Path(__file__).resolve().parents[1]

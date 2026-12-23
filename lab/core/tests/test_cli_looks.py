@@ -1,10 +1,10 @@
-"""`wowlab looks` through Typer's runner (M11-06, docs/LAB_PLAN.md §13.2, §6.11).
+"""`battlehoned looks` through Typer's runner (M11-06, docs/LAB_PLAN.md §13.2, §6.11).
 
 The tables are the wago.tools recordings for 1.60.1.70009 under
 `fixtures/wago/` (README rows), served through `GameData` by a `Source` that
 reads those files, so nothing here reaches the network (ADR-0012). The user
 data directory is redirected into `tmp_path`, and no test finds a real
-install: `WOWLAB_WOW_ROOT` is unset and the platform defaults are replaced by
+install: `BATTLEHONED_WOW_ROOT` is unset and the platform defaults are replaced by
 empty folders in `tmp_path`, except where the captured tree
 (`fixtures/macos/`) is copied into `tmp_path` to show the build coming from
 discovery.
@@ -35,10 +35,10 @@ import pytest
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install, lookstore
-from wowlab_core.gamedata import GameData, TableNotPublished
-from wowlab_core.looks import Customizations, FindingKind
-from wowlab_core.lookstore import LookStore, SavedLook
+from battlehoned import cli, install, lookstore
+from battlehoned.gamedata import GameData, TableNotPublished
+from battlehoned.looks import Customizations, FindingKind
+from battlehoned.lookstore import LookStore, SavedLook
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 WAGO = FIXTURES / "wago"
@@ -62,7 +62,7 @@ EXPORTED_ONLY = (
     "hotfixes the server sends (Cache/ADB), and not what this account has unlocked."
 )
 HOTFIX_HINT = (
-    f"is not in build {BUILD}'s tables: check the id with `wowlab looks options`; an id read "
+    f"is not in build {BUILD}'s tables: check the id with `battlehoned looks options`; an id read "
     "from the game may come from a hotfix the exported tables lack"
 )
 
@@ -115,8 +115,8 @@ class _Source:
 @pytest.fixture(autouse=True)
 def user_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
-    return redirected / "wowlab"
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
+    return redirected / "battlehoned"
 
 
 @pytest.fixture(autouse=True)
@@ -148,7 +148,7 @@ def model(tmp_path_factory: pytest.TempPathFactory) -> Customizations:
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The captured tree as an install, named by `WOWLAB_WOW_ROOT`."""
+    """The captured tree as an install, named by `BATTLEHONED_WOW_ROOT`."""
     root = tmp_path / "World of Warcraft"
     root.mkdir()
     shutil.copy2(CAPTURE / ".build.info", root / ".build.info")

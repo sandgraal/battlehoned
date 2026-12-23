@@ -1,6 +1,6 @@
 """A character folder with no lab record whose record a backup holds
 (M18-11): `char list --summary`'s `records_in_backups`, and
-`wowlab char kept --character` reading it.
+`battlehoned char kept --character` reading it.
 
 The install is `test_cli_char_kept.py`'s (two real captures side by side),
 and the store is `constructed` (L8, a boundary input): the owner's beta
@@ -123,7 +123,7 @@ def test_char_kept_reads_the_backups_record_of_the_folder_constructed(
     # Told apart from a character whose folder is gone, in its own notes too.
     assert row["folder_present"] is True
     assert report["notes"][0].startswith(
-        "This character's folder is still in the game folder but holds no WowLab.lua"
+        "This character's folder is still in the game folder but holds no saved file of the addon"
     )
     assert "no longer in the game folder" not in " ".join(report["notes"])
     # Nothing was restored: the folder still holds no record.
@@ -157,7 +157,10 @@ def test_char_kept_says_the_folder_is_still_there_in_text_constructed(
     assert result.exit_code == 0, result.output
     text = " ".join(result.stdout.split())
     assert "its folder is still in the game folder but holds no lab record; the backup of " in text
-    assert "This character's folder is still in the game folder but holds no WowLab.lua" in text
+    assert (
+        "This character's folder is still in the game folder but holds no saved file of the addon"
+        in text
+    )
     assert "no longer in the game folder" not in text
     assert "kept in the backup of" not in text
 

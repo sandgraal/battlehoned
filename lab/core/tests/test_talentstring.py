@@ -26,10 +26,10 @@ from typing import BinaryIO
 
 import pytest
 
-from wowlab_core import labaddon, talents, talentstring
-from wowlab_core.db2lake import Lake
-from wowlab_core.gamedata import GameData
-from wowlab_core.talentstring import LoadoutStringError, SlotNode
+from battlehoned import labaddon, talents, talentstring
+from battlehoned.db2lake import Lake
+from battlehoned.gamedata import GameData
+from battlehoned.talentstring import LoadoutStringError, SlotNode
 
 # A format parser's tests: `make test-parser` runs this file too (M25-52).
 pytestmark = pytest.mark.parser
@@ -276,7 +276,7 @@ def test_constructed_record_cut_by_the_end_is_refused() -> None:
 
 def test_constructed_padding_past_the_tree_is_refused() -> None:
     """The real string with four more `A` (24 zero bits) after it: the game
-    would ignore them; wowlab refuses a string longer than its tree."""
+    would ignore them; battlehoned refuses a string longer than its tree."""
     _, tree, _ = _class(REAL)
     loadout = talentstring.decode(REAL_STRING + "AAAA")
     with pytest.raises(LoadoutStringError, match="past the tree's last node"):
@@ -357,7 +357,7 @@ def test_a_newer_string_read_with_older_tables_takes_the_older_maximum(
     """Real, across builds: the `macos-71139` string holds node 105923 at full
     rank, 2 in that record, and the 1.60.1.70058 tables give
     it 5. The decode follows the tables it is given; only the game's tree
-    hash, which wowlab cannot compute, would tell the two builds apart."""
+    hash, which battlehoned cannot compute, would tell the two builds apart."""
     text, tree, _ = _class(MANY)
     table_tree = data.tree(tree.id)
     assert table_tree is not None

@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import gamedata, hotfix
+from battlehoned import gamedata, hotfix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

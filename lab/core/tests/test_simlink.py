@@ -6,16 +6,16 @@ without running the sim, so until the owner records it the encoder is
 graded on a labelled constructed round trip: the link is read back by
 `_simlink_decode`, a reader written in the test from wowsims/forever's own
 `.proto` files at the pinned commit (its field numbers typed from them, not
-read from wowlab's format file), and every field is checked against the
+read from battlehoned's format file), and every field is checked against the
 values expected from the export. The export is the recorded one of
 `test_simexport.py` (`snapshots/sim_export/macos-70888-Sandgraal-Rizzen.json`,
 the real `macos-70888` record of an Undead warlock with two talents), and
 two messages are checked byte for byte against bytes worked out by hand
 from protobuf's wire format.
 
-The oracle test (`test_the_sims_own_link_decodes_as_wowlabs`) is skipped
+The oracle test (`test_the_sims_own_link_decodes_as_battlehoneds`) is skipped
 until `fixtures/wowsims/sim-link-oracle.toml` exists: the owner opens the
-link wowlab built, exports the sim's own link for the same character with
+link battlehoned built, exports the sim's own link for the same character with
 the Gear and Talents categories, and both are recorded there with a
 provenance row (L8). Cases labelled `constructed` change one value of the
 export or the format file. No network: nothing here opens an address.
@@ -35,7 +35,7 @@ from typing import Any
 import pytest
 from _simlink_decode import decode, decode_link, page_and_query, settings_bytes, without_order
 
-from wowlab_core import links, simexport, simlink
+from battlehoned import links, simexport, simlink
 
 TESTS = Path(__file__).resolve().parent
 EXPORT = json.loads(
@@ -435,15 +435,15 @@ def test_the_field_numbers_are_those_the_reader_was_written_from() -> None:
     reason="M22-17 oracle: the owner's sim-made link is not yet recorded "
     "(fixtures/wowsims/sim-link-oracle.toml)",
 )
-def test_the_sims_own_link_decodes_as_wowlabs() -> None:
-    """The owner opened `wowlab_link` (wowlab's) in WoWSims, then exported
+def test_the_sims_own_link_decodes_as_battlehoneds() -> None:
+    """The owner opened `battlehoned_link` (battlehoned's) in WoWSims, then exported
     the sim's own link for the same character with the Gear and Talents
-    categories (`sim_link`). Every field wowlab writes decodes the same in
-    both, and wowlab's encoder, given the sim's decoded class, talents and
+    categories (`sim_link`). Every field battlehoned writes decodes the same in
+    both, and battlehoned's encoder, given the sim's decoded class, talents and
     items, writes them back the same."""
     oracle = tomllib.loads(ORACLE.read_text(encoding="utf-8"))
-    ours, theirs = decode_link(oracle["wowlab_link"]), decode_link(oracle["sim_link"])
-    assert page_and_query(oracle["sim_link"])[:2] == page_and_query(oracle["wowlab_link"])[:2]
+    ours, theirs = decode_link(oracle["battlehoned_link"]), decode_link(oracle["sim_link"])
+    assert page_and_query(oracle["sim_link"])[:2] == page_and_query(oracle["battlehoned_link"])[:2]
 
     def fields(settings: dict[str, Any]) -> dict[str, Any]:
         player = settings["player"]

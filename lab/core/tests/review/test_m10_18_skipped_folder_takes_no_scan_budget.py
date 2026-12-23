@@ -37,7 +37,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core.luadata import (
+from battlehoned.luadata import (
     Assignment,
     Entry,
     KeyStyle,

@@ -1,11 +1,11 @@
-"""`wowlab --version` is the scaffold's only behaviour (M10-01)."""
+"""`battlehoned --version` is the scaffold's only behaviour (M10-01)."""
 
 import re
 
 from typer.testing import CliRunner
 
-from wowlab_core import __version__
-from wowlab_core.cli import app
+from battlehoned import __version__
+from battlehoned.cli import app
 
 runner = CliRunner()
 
@@ -22,12 +22,12 @@ def _plain(text: str) -> str:
 def test_version_flag_prints_the_package_version() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0, result.output
-    assert _plain(result.output).strip() == f"wowlab {__version__}"
+    assert _plain(result.output).strip() == f"battlehoned {__version__}"
 
 
 def test_version_is_a_real_version_string() -> None:
     assert __version__[0].isdigit(), __version__
-    assert "unknown" not in __version__, "wowlab is not installed in this environment"
+    assert "unknown" not in __version__, "battlehoned is not installed in this environment"
 
 
 def test_no_arguments_shows_help_instead_of_doing_anything() -> None:

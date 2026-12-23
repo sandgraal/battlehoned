@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import apidocs, casc, luatokens
+from battlehoned import apidocs, casc, luatokens
 
 pytestmark = pytest.mark.parser
 

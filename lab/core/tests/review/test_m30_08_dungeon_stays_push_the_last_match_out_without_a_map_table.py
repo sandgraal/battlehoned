@@ -3,7 +3,7 @@
 
 Round 1 fixed `test_m30_08_dungeon_stays_push_the_last_match_out_of_the_live_recap`
 with `live._can_be_match`, which rules a stay out only by the map table. With
-no table cached (every patch day until `wowlab db2 fetch Map`, and a new
+no table cached (every patch day until `battlehoned db2 fetch Map`, and a new
 player), every dungeon stay still counts toward `_MAX_STAYS` (8), and nine
 dungeon runs after a battleground on a map the crew book keeps a match on
 (`pvp_maps`) still hide it.
@@ -33,7 +33,7 @@ from _world_lines import (
     zone,
 )
 
-from wowlab_core import live
+from battlehoned import live
 
 OWNERS: dict[str, str | None] = {OWNER_GUID: None}
 BG = 489

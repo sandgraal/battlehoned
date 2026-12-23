@@ -1,7 +1,7 @@
 """Grades for `scripts/gen_sync_schema.py` and the files it writes (M26-05, M26-11).
 
 The committed `web/src/generated/sync-schema.json` and `sync.ts` must be what
-the generator writes from `wowlab_core.syncpacket` today (the `--check` test
+the generator writes from `battlehoned.syncpacket` today (the `--check` test
 below is the drift gate CI runs). The round-trip test takes a constructed
 packet through `model_dump`, the committed JSON Schema (checked by a small
 validator written here, independent of the generator) and the committed
@@ -27,8 +27,8 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import syncpacket
-from wowlab_core.syncpacket import (
+from battlehoned import syncpacket
+from battlehoned.syncpacket import (
     BindsSummary,
     CharacterRef,
     CharacterSnapshot,

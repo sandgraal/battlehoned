@@ -30,7 +30,7 @@ from test_cli_proposal_apply import (
     user_data,  # noqa: F401  (autouse: user data in tmp_path)
 )
 
-from wowlab_core import wtfconfig
+from battlehoned import wtfconfig
 
 LIMIT = 30  # MAX_CHARACTER_MACROS, LAB_FORMATS §7 (2026-11-23); tests may name it
 

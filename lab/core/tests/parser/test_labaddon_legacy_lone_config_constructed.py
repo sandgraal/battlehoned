@@ -1,5 +1,5 @@
-"""`wowlab_core.labaddon`, M11-34: the Legacy candidates headline and the two
-lines under it in `wowlab char show`.
+"""`battlehoned.labaddon`, M11-34: the Legacy candidates headline and the two
+lines under it in `battlehoned char show`.
 
 (1) The lone candidate. The addon leaves the active class config out of
 `talents.legacy` only when `C_ClassTalents.GetActiveConfigID` gave an id,
@@ -39,7 +39,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import labaddon, luadata
+from battlehoned import labaddon, luadata
 
 pytestmark = pytest.mark.parser
 

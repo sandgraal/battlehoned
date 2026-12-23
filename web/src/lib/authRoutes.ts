@@ -32,7 +32,7 @@ import {
 import { createInvite, playerClient, type Invite } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
-import { siteOrigin } from "./origin";
+import { ownOrigin, siteOrigin } from "./origin";
 import { readPlan, queuePlan, type PlansClient } from "./plans";
 import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
 import { playerStore } from "./playerstore";
@@ -101,7 +101,7 @@ export function handleStart(request: Request, deps: AuthRouteDeps = {}): Respons
 
 export async function handleCallback(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const env = deps.env ?? process.env;
-  const origin = siteOrigin(env, request.headers);
+  const origin = ownOrigin(env, request.headers);
   if (!origin) return redirect("/me?signin=not-configured", []);
   const store = deps.store === undefined ? playerStore(env) : deps.store;
   if (!store) return fail("not-configured", origin);
@@ -137,7 +137,7 @@ function clearedSession(origin: string): string[] {
 
 /** The site's origin when the POST names exactly it, else the refusal. */
 function fromOwnOrigin(request: Request, env: Record<string, string | undefined>): Response | { origin: string } {
-  const origin = siteOrigin(env, request.headers);
+  const origin = ownOrigin(env, request.headers);
   if (!origin) return json(503, { error: "not-configured" });
   if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
   return { origin };
@@ -208,7 +208,7 @@ export interface LoginCodeDeps extends AuthRouteDeps {
 }
 
 /**
- * A one-time code for `wowlab sync login` (M26-35), asked for with the
+ * A one-time code for `battlehoned sync login` (M26-35), asked for with the
  * player's own session: the service-role key is never used. The code is in
  * the answer's body only, never logged and never in a URL.
  */

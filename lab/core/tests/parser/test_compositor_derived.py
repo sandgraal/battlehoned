@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import compositor, labaddon, renderplan
+from battlehoned import compositor, labaddon, renderplan
 
 pytestmark = pytest.mark.parser
 

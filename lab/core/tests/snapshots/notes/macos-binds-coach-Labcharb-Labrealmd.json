@@ -6,7 +6,7 @@
   "chosen_because": null,
   "record_file": null,
   "record_schema": null,
-  "record_error": "no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (wowlab addon install lab), log in on the character, then log out or /reload.",
+  "record_error": "no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload.",
   "log": {
     "file": "Logs/WoWCombatLog-040126_021630.txt",
     "chosen_by": "newest",
@@ -61,7 +61,7 @@
   "costs": {
     "source": "default",
     "shipped": "<package>/binds_coach_costs.toml",
-    "user_file": "<tmp>/userconfig/wowlab/binds_coach_costs.toml",
+    "user_file": "<tmp>/userconfig/battlehoned/binds_coach_costs.toml",
     "table": {
       "high_cost": 4,
       "frequent_share": 0.05,
@@ -175,15 +175,15 @@
   "cannot_judge": [
     {
       "report": "frequent-on-high-cost",
-      "reason": "no lab-addon record: no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (wowlab addon install lab), log in on the character, then log out or /reload."
+      "reason": "no lab-addon record: no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload."
     },
     {
       "report": "cast-without-bind",
-      "reason": "no lab-addon record: no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (wowlab addon install lab), log in on the character, then log out or /reload."
+      "reason": "no lab-addon record: no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload."
     },
     {
       "report": "bound-never-cast",
-      "reason": "no lab-addon record: no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (wowlab addon install lab), log in on the character, then log out or /reload."
+      "reason": "no lab-addon record: no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload."
     }
   ],
   "caveats": [
@@ -192,7 +192,7 @@
   "duplicate_keys": [],
   "movement_conflicts": [],
   "modifier_overload": [],
-  "layout_cannot_judge": "no lab-addon record: no WowLab.lua in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (wowlab addon install lab), log in on the character, then log out or /reload.",
+  "layout_cannot_judge": "no lab-addon record: no saved file of the addon in 1/Labcharb-Labrealmd. Character folders in account 90000001#6 that have one: 1/Labcharb-Labrealmf, 1/Labchard-Labrealmg. If none is listed: install the lab-addon (battlehoned addon install lab), log in on the character, then log out or /reload.",
   "notes": [
     "Casts are counted only from a combat log, which the client writes only while combat logging is on: type /combatlog in game before you play (whether it stays on after logout has not been checked).",
     "The client adds to this file in batches, and only while combat logging is on: the latest events may not be on disk yet, and if logging is off, this file ends where logging was turned off or the client closed.",

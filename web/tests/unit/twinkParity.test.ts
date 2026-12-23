@@ -7,11 +7,11 @@ import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { lookupReport } from "@/lib/lookupReadiness";
 import { loadTable } from "@/lib/twinkTable";
 
-// The site's tables against what the local `wowlab char twink` computes, from
+// The site's tables against what the local `battlehoned char upgrades` computes, from
 // outside the generator (M26-31 review). Two kinds of evidence:
 //
 // 1. fixtures/twink-parity/*.json: the CLI's own path (scripts/dump_twink_parity.py:
-//    its cache reader, config and slot table) over wowlab's cached wago.tools
+//    its cache reader, config and slot table) over battlehoned's cached wago.tools
 //    tables of 1.60.1.71542, for three CONSTRUCTED characters (a class, race
 //    and level with no gear). Not the recorded fixtures the generator reads.
 // 2. fixtures/character/level-30/char-twink.json: a REAL `char twink --json`

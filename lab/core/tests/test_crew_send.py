@@ -1,4 +1,4 @@
-"""`wowlab crew send` and `wowlab_core.desktable` (M22-04): each
+"""`battlehoned crew send` and `battlehoned.desktable` (M22-04): each
 player's record, written into the account's `WowLab.lua` as `WowLabDeskDB`
 for the line the lab-addon adds to a player's tooltip in game.
 
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -27,8 +28,8 @@ import psutil
 import pytest
 import typer
 
-from wowlab_core import cli, crewbook, crewdb, desktable, guard, luadata, nemesis, worldpvp
-from wowlab_core.cli import leaftree
+from battlehoned import cli, crewbook, crewdb, desktable, guard, luadata, names, nemesis, worldpvp
+from battlehoned.cli import leaftree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -126,11 +127,15 @@ def _spy(env: Env, key: str = KOS_ONLY) -> None:
     path.write_bytes(text.encode())
 
 
-# The installed lab-addon's TOC, as `wowlab addon install lab` writes it
-# (constructed: only the line `crew send` reads, and an older addon's).
+# The installed lab-addon's TOC (constructed: only the line `crew send` reads,
+# and an older addon's). The captured file is the addon's `WowLab.lua` of
+# before its rename (M30-14), which only the addon of then loads, so it is that
+# addon here; `NEW_TOC` is what `battlehoned addon install lab` writes now.
 TOC = "Interface/AddOns/WowLab/WowLab.toc"
 TOC_NOW = b"## Interface: 11508\n## SavedVariables: WowLabDB, WowLabCrewDB, WowLabDeskDB\n"
 TOC_OLD = b"## Interface: 11508\n## SavedVariables: WowLabDB, WowLabCrewDB\n"
+NEW_TOC = "Interface/AddOns/Battlehoned/Battlehoned.toc"
+NEW_TOC_NOW = TOC_NOW.replace(b"WowLab", b"Battlehoned")
 
 
 def _addon(env: Env, toc: bytes | None = TOC_NOW) -> None:
@@ -167,7 +172,7 @@ def _send(env: Env, *extra: str) -> cli.CrewSendReport:
 
 
 def _table(env: Env) -> Any:
-    return luadata.parse(env.data()).to_python()[desktable.DESK_VARIABLE]
+    return luadata.parse(env.data()).to_python()[names.OLD_LAB.desk]
 
 
 # ─── the records ─────────────────────────────────────────────────────────────
@@ -216,7 +221,7 @@ def test_every_other_variable_keeps_its_bytes_constructed(make: Any) -> None:
     after = env.data()
     assert after.startswith(before)
     added = after[len(before) :]
-    assert added.lstrip(b"\r\n").startswith(desktable.DESK_VARIABLE.encode() + b" = {")
+    assert added.lstrip(b"\r\n").startswith(names.OLD_LAB.desk.encode() + b" = {")
     # The file's own line breaks (the capture writes CRLF).
     assert b"\r\n" in added and b"\n" not in added.replace(b"\r\n", b"")
     # The crew book reads as it did.
@@ -242,7 +247,7 @@ def test_a_second_send_replaces_the_table_in_place_constructed(make: Any) -> Non
     assert done.before is not None and done.before.players == 3
     players = _table(env)["players"]
     assert players[KEY_B] == {"kos": True} and KOS_ONLY not in players
-    assert env.data().count(desktable.DESK_VARIABLE.encode() + b" = ") == 1
+    assert env.data().count(names.OLD_LAB.desk.encode() + b" = ") == 1
 
 
 def test_the_sync_after_a_send_is_not_held_constructed(make: Any) -> None:
@@ -308,7 +313,7 @@ def test_no_saved_file_is_refused_constructed(make: Any) -> None:
     env.file.unlink()
     result = env.run("crew", "send", "--yes")
     assert result.exit_code == 1
-    assert "There is no WowLab.lua" in result.stderr and guard.history() == ()
+    assert "The addon has no saved file for" in result.stderr and guard.history() == ()
 
 
 def test_refused_while_the_client_runs_constructed(
@@ -441,7 +446,7 @@ def test_a_hostile_key_loads_back_as_itself_constructed(key: str) -> None:
     rows = [desktable.DeskRow(key=key, kos=True)]
     out = desktable.with_table(b"\r\nWowLabDB = {\r\n}\r\n", rows, "2026-11-24")
     loaded = luadata.parse(out).to_python()
-    assert loaded[desktable.DESK_VARIABLE]["players"] == {key: {"kos": True}}
+    assert loaded[names.OLD_LAB.desk]["players"] == {key: {"kos": True}}
     assert loaded["WowLabDB"] in ({}, [])
 
 
@@ -476,7 +481,7 @@ def test_the_crew_write_labels_include_send_records() -> None:
 
 @pytest.mark.parametrize(
     ("toc", "words"),
-    [(None, "The WowLab addon is not installed"), (TOC_OLD, "an older one")],
+    [(None, "The Battlehoned addon is not installed"), (TOC_OLD, "an older one")],
     ids=["not_installed", "old_toc"],
 )
 def test_a_send_the_installed_addon_would_not_keep_is_refused_constructed(
@@ -490,20 +495,83 @@ def test_a_send_the_installed_addon_would_not_keep_is_refused_constructed(
     before = env.data()
     result = env.run("crew", "send", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
-    assert words in result.stderr and "wowlab addon install lab" in result.stderr
+    assert words in result.stderr and "battlehoned addon install lab" in result.stderr
     assert env.data() == before and guard.history() == ()
     result = env.run("crew", "send", "--yes", "--json")
     assert result.exit_code == 1 and words in json.loads(result.stdout)["message"]
 
 
-def test_an_addon_wowlab_cannot_judge_is_said_in_the_plan_constructed(make: Any) -> None:
+def _new_addon(env: Env) -> None:
+    path = env.flavor / NEW_TOC
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(NEW_TOC_NOW)
+
+
+@pytest.mark.parametrize("old_too", [False, True], ids=["new_addon", "both_addons"])
+def test_a_send_into_a_file_the_new_addon_never_loads_is_refused_constructed(
+    make: Any, old_too: bool
+) -> None:
+    """The new addon is installed and the game account still has only the
+    file of before the rename: the records would sit where nothing reads
+    them, so nothing is written and the words say what to do (M30-14)."""
+    env = _built(make)
+    if not old_too:
+        _addon(env, None)
+        (env.flavor / TOC).parent.rmdir()
+    _new_addon(env)
+    before = env.data()
+    result = env.run("crew", "send", "--yes")
+    assert result.exit_code == 1, (result.stdout, result.stderr)
+    assert "WowLab.lua" in result.stderr
+    assert "run `battlehoned move`" in " ".join(result.stderr.split())
+    assert "Start the game once with the Battlehoned addon on" in result.stderr
+    assert "Nothing was changed." in result.stderr
+    assert env.data() == before and guard.history() == ()
+    assert sorted(p.name for p in env.file.parent.glob("*[bB]*.lua")).count("Battlehoned.lua") == 0
+    result = env.run("crew", "send", "--yes", "--json")
+    assert result.exit_code == 1
+    assert "Start the game once" in json.loads(result.stdout)["message"]
+
+
+def test_the_new_addon_s_own_file_is_written_constructed(make: Any) -> None:
+    env = _built(make)
+    new = env.file.with_name(names.LAB.file)
+    new.write_bytes(env.data().replace(b"WowLab", b"Battlehoned"))
+    old = env.data()
+    _new_addon(env)
+    done = _send(env)
+    assert done.written and done.addon == "declared"
+    assert done.file is not None and done.file.endswith("/Battlehoned.lua")
+    assert names.LAB.desk in luadata.parse(new.read_bytes()).to_python()
+    assert env.data() == old  # the old records stay as they were
+
+
+def test_a_newer_old_file_is_said_once_and_the_new_one_read_constructed(make: Any) -> None:
+    """The old addon is still installed, so the game saved its file after the
+    new one: the new one is read by its name, and one note names both."""
+    env = _built(make)
+    new = env.file.with_name(names.LAB.file)
+    new.write_bytes(env.data().replace(b"WowLab", b"Battlehoned"))
+    at = env.file.stat().st_mtime_ns
+    said = "Battlehoned.lua, and not WowLab.lua beside it, which was saved later"
+    for ns, times in ((at - 10**9, 1), (at + 10**9, 0)):
+        os.utime(new, ns=(ns, ns))
+        for extra in ((), ("--json",)):
+            result = env.run("crew", "list", *extra)
+            assert result.exit_code == 0, (result.stdout, result.stderr)
+            assert result.stderr.count(said) == times, result.stderr
+            assert said not in result.stdout
+
+
+def test_an_addon_battlehoned_cannot_judge_is_said_in_the_plan_constructed(make: Any) -> None:
     """Another TOC in the addon's folder (the client may load it instead):
-    wowlab cannot tell, so the plan says so and the send still writes."""
+    battlehoned cannot tell, so the plan says so and the send still writes."""
     env = _built(make)
     (env.flavor / "Interface/AddOns/WowLab/WowLab_Vanilla.toc").write_bytes(TOC_OLD)
     result = env.run("crew", "send", input="n\n")
-    assert "wowlab cannot tell whether the installed WowLab addon keeps these records" in (
-        result.stdout
+    assert (
+        "battlehoned cannot tell whether the installed Battlehoned addon keeps these records"
+        in (result.stdout)
     )
     done = _send(env)
     assert done.addon == "unknown" and done.addon_detail and done.written
@@ -573,12 +641,14 @@ def test_forget_takes_the_player_out_of_the_records_in_both_files_constructed(
     bak = env.file.with_name("WowLab.lua.bak")
     bak.write_bytes(env.data())
     result = env.run("crew", "forget", KEY_C, input="n\n")
-    assert "take them out of the records wowlab sent for the in-game tooltip too" in (result.stdout)
+    assert "take them out of the records battlehoned sent for the in-game tooltip too" in (
+        result.stdout
+    )
     result = env.run("crew", "forget", KEY_C, "--yes")
     assert result.exit_code == 0, (result.stdout, result.stderr)
     for data in (env.data(), bak.read_bytes()):
         assert KEY_C.encode() not in data
-        table = luadata.parse(data).to_python()[desktable.DESK_VARIABLE]
+        table = luadata.parse(data).to_python()[names.OLD_LAB.desk]
         assert table["count"] == 2 and set(table["players"]) == {KEY_D, KOS_ONLY}
     (record,) = [r for r in guard.history() if r.label.startswith("crew forget")]
     assert {c.path.rsplit("/", 1)[-1] for c in record.paths} == {"WowLab.lua", "WowLab.lua.bak"}
@@ -642,12 +712,12 @@ def test_the_undo_of_a_send_the_game_saved_over_still_holds_the_sync_constructed
     is as the send left it. A rating set in game after the send (the game
     saves the book with the table kept) is taken back by the undo, so that
     undo is a put-back and the next sync is held, as before M22-04."""
-    from wowlab_core import crewedit
+    from battlehoned import crewedit
 
     env = _built(make)
     done = _send(env)
     rated = crewedit.set_field(env.data(), KEY_B, "rating", "bad")  # the game's save
-    assert desktable.DESK_VARIABLE.encode() in rated
+    assert names.OLD_LAB.desk.encode() in rated
     env.file.write_bytes(rated)
     listed = env.run("crew", "list")
     assert listed.exit_code == 0, (listed.stdout, listed.stderr)
@@ -670,5 +740,5 @@ def test_a_hand_edited_list_of_players_is_refused_in_words_constructed(make: Any
     before = env.data()
     result = env.run("crew", "forget", "--all", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
-    assert "in a shape wowlab never writes" in result.stderr
+    assert "in a shape battlehoned never writes" in result.stderr
     assert "Traceback" not in result.stderr and env.data() == before

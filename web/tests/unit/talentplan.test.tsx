@@ -138,13 +138,13 @@ describe("editing", () => {
     expect(picks[10]).toEqual({ rank: 1, entry: 101 });
     const body = must(savePlanBody(choiceTree, "c", picks, true));
     expect(body.nodes).toEqual([{ node: 10, rank: 1, entry: 101 }]);
-    expect(saveWords(body)).toEqual(["wowlab", "talents", "save", "--tree=7", "--rank=10=1", "--entry=10=101", "--replace", "--", "c"]);
+    expect(saveWords(body)).toEqual(["battlehoned", "talents", "save", "--tree=7", "--rank=10=1", "--entry=10=101", "--replace", "--", "c"]);
     expect(comparePicks(choiceTree, picks, choose(choiceTree, picks, 10, 100))).toEqual([
       { node: 10, name: "Left", a: "1 (Right)", b: "1 (Left)" },
     ]);
   });
 
-  it("sends nothing the tree refuses, or under a name wowlab will not take", () => {
+  it("sends nothing the tree refuses, or under a name battlehoned will not take", () => {
     expect(savePlanBody(tree, "x", { 999: { rank: 1, entry: null } }, false)).toBeNull();
     expect(problems(choiceTree, { 10: { rank: 2, entry: 101 }, 11: { rank: 2, entry: null } })).toHaveLength(2);
     expect(problems(choiceTree, { 10: { rank: 1, entry: 555 } })).toHaveLength(1);

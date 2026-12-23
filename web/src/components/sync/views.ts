@@ -12,8 +12,8 @@ import type { Device, SyncEntry } from "./rows";
 const SCOPE_WORDS: Record<string, string> = {
   matches: "matches",
   gear_talents: "gear and talents",
-  binds_macros: "binding and macro counts",
-  reports: "reports",
+  binds_macros: "binding and macro counts (their text goes with reports)",
+  reports: "reports (with your key bindings and the full text of your macros)",
   crew: "your crew book",
 };
 
@@ -60,8 +60,8 @@ const STATE_WORDS: Record<string, string> = { ok: "Fine", missing: "Missing", st
 const CLIENT_WORDS: Record<string, string> = {
   running: "The game was running.",
   not_running: "The game was not running.",
-  unknown: "wowlab could not tell whether the game was running.",
-  could_not_check: "wowlab could not check whether the game was running.",
+  unknown: "battlehoned could not tell whether the game was running.",
+  could_not_check: "battlehoned could not check whether the game was running.",
 };
 
 export interface DoctorView {
@@ -85,7 +85,8 @@ export function doctorFits(body: Record<string, unknown>): boolean {
 
 export function doctorView(body: unknown): DoctorView {
   const b = rec(body);
-  const version = visible(rec(b.wowlab).version);
+  // `wowlab`: a report from a release before the rename.
+  const version = visible(rec(b.battlehoned ?? b.wowlab).version);
   const state = rec(b.client).state;
   const snapshots = rec(b.store).snapshots;
   return {

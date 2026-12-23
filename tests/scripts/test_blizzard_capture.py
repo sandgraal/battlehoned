@@ -20,7 +20,7 @@ from types import ModuleType
 
 import pytest
 
-from wowlab_core import bnet
+from battlehoned import bnet
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "blizzard_capture.py"
 

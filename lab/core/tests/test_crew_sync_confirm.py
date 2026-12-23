@@ -1,13 +1,13 @@
 """A held `crew sync` is confirmed by a plan and `--yes --expect=<pin>` (M22-07).
 
 `crew list` and `crew show` sync the crew book by themselves, except a book
-that is held: one wowlab put back (a restore, an undo, a merge) or one the
+that is held: one battlehoned put back (a restore, an undo, a merge) or one the
 database was not filled from. A held sync is one yes or no on the plan it
 shows, so it takes the confirm shape the other writes take: its plan run
 (`--json`, no `--yes`, no answer) ends declined and its report names the
 pin (`target_sha256`, the saved file as read, and `plan_sha256`, the plan's
 counts); `--yes --expect=<pin>` syncs it only while both still hold, else
-exit 3 and nothing synced. `wowlab ui` reads the shape from the tree and
+exit 3 and nothing synced. `battlehoned ui` reads the shape from the tree and
 offers the plan, then Confirm.
 
 The installs are `test_crewdb.py`'s constructed ones (L8: a crew book is
@@ -23,8 +23,8 @@ from typing import Any
 import typer
 from test_crewdb import KEY_A, _older, _three, make
 
-from wowlab_core import cli
-from wowlab_core.cli import leaftree
+from battlehoned import cli
+from battlehoned.cli import leaftree
 
 __all__ = ["make"]
 

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import snapshot
-from wowlab_core.snapshot import SnapshotError, SnapshotStore, StoreLocationError
+from battlehoned import snapshot
+from battlehoned.snapshot import SnapshotError, SnapshotStore, StoreLocationError
 
 DATA = b"constructed: review probe bytes, swap after the re-check\n"
 

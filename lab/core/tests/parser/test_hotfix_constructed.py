@@ -1,4 +1,4 @@
-"""`wowlab_core.hotfix` on constructed `XFTH` files (M22-23; ADR-0033 note
+"""`battlehoned.hotfix` on constructed `XFTH` files (M22-23; ADR-0033 note
 of 2026-11-23, layer a). Every input here is built by `_hotfix_build` and
 labelled `constructed` (L8): the header, the table hashes, the statuses,
 an `ItemSparse` row decoded field by field, and hostile files (short,
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import hotfix, snapshot
+from battlehoned import hotfix, snapshot
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

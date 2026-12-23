@@ -3,7 +3,7 @@
  * panel is a client component, so nothing here may pull in `sharp`.
  *
  * `SLOTS` and `LEVELS` are the local art cache's names
- * (`wowlab_core.artstore`) and the database's check constraints
+ * (`battlehoned.artstore`) and the database's check constraints
  * (`player_art.sql`).
  */
 

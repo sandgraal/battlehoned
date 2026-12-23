@@ -4,7 +4,7 @@ that has no line break and ends in a lone CR. `addons disable|enable` catch
 that and exit 2 with the reason; `cvar set` calls `set_cvar` on the file
 outside its `try`, so the EditError escapes `_handled` (it is a ValueError,
 not one of `_HANDLED_ERRORS`): Typer exits 1 with a traceback, prints no
-`wowlab:` line, and `--json` prints no `ErrorReport`.
+`battlehoned:` line, and `--json` prints no `ErrorReport`.
 
 The Config.wtf is the captured 70888 one with a constructed last line
 appended (a boundary case, L8). The positive control is the same file
@@ -22,7 +22,7 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, guard, install
+from battlehoned import cli, guard, install
 
 CAPTURE = Path(__file__).resolve().parents[1] / "fixtures" / "macos-70888"
 FLAVOR = "_forever_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -47,7 +47,7 @@ class _Idle:
 @pytest.fixture
 def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(
-        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "wowlab"
+        platformdirs, "user_data_path", lambda *a, **k: tmp_path / "userdata" / "battlehoned"
     )
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter([_Idle()]))
     root = tmp_path / "World of Warcraft"

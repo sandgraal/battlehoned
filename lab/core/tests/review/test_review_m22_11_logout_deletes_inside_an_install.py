@@ -1,12 +1,12 @@
 # Probe from review of m22/11-bnet-profiles; reproduces `blizzard logout` deleting a file inside a game install through a linked data folder
-"""CONSTRUCTED INPUT (L1, hostile case): wowlab's `blizzard` data folder is a
+"""CONSTRUCTED INPUT (L1, hostile case): battlehoned's `blizzard` data folder is a
 link into a game install, and the install holds a file named `client.json`
 there. `bnet.save_credentials` and `bnet.save_profile` refuse that folder
 (`_refuse_place`: in an install, or a link), but `bnet.clear_credentials`
-(`wowlab blizzard logout`) unlinks `credentials_path()` with no such check,
+(`battlehoned blizzard logout`) unlinks `credentials_path()` with no such check,
 so it deletes the install's file: a write inside an install outside `guard`
 (L1, L2). The positive control is the same layout with the folder a real
-folder under the user data directory, where logout removes wowlab's own file.
+folder under the user data directory, where logout removes battlehoned's own file.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 import platformdirs
 import pytest
 
-from wowlab_core import bnet
+from battlehoned import bnet
 
 
 def _layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
@@ -24,7 +24,7 @@ def _layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path
     folder = install / "_x_" / "WTF"
     folder.mkdir(parents=True)
     (install / ".build.info").write_text("constructed\n", encoding="utf-8")
-    user_data = tmp_path / "userdata" / "wowlab"
+    user_data = tmp_path / "userdata" / "battlehoned"
     user_data.mkdir(parents=True)
     monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: user_data)
     return folder, user_data
@@ -50,7 +50,7 @@ def test_logout_leaves_a_file_inside_an_install_alone_constructed(
     assert removed is False
 
 
-def test_logout_removes_wowlabs_own_file_positive_control(
+def test_logout_removes_battlehoneds_own_file_positive_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _layout(tmp_path, monkeypatch)

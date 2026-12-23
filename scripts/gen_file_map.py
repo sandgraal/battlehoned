@@ -1,6 +1,6 @@
 """Render the file-map tables in docs/LAB_FILE_MAP.md from filemap.toml (M10-06).
 
-`lab/core/src/wowlab_core/filemap.toml` is the single source of truth for
+`lab/core/src/battlehoned/filemap.toml` is the single source of truth for
 the file map. This script rewrites the tables between the
 `<!-- filemap:begin <section> -->` / `<!-- filemap:end <section> -->` markers
 in `docs/LAB_FILE_MAP.md` and leaves every other line alone.
@@ -17,7 +17,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from wowlab_core.filemap import render_doc
+from battlehoned.filemap import render_doc
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "LAB_FILE_MAP.md"
 

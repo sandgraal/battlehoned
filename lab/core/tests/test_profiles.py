@@ -1,4 +1,4 @@
-"""`wowlab profile` and `wowlab_core.profiles` (docs/LAB_PLAN.md §13.3, M11-08).
+"""`battlehoned profile` and `battlehoned.profiles` (docs/LAB_PLAN.md §13.3, M11-08).
 
 The install is the captured tree (`fixtures/macos/`) copied into `tmp_path`,
 as `test_cli.py` builds it: nothing here reads or writes a real install, the
@@ -38,14 +38,14 @@ from test_cli import (
     user_data,  # noqa: F401
 )
 
-from wowlab_core import cli, guard, install, layout, profiles
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned import cli, guard, install, layout, profiles
+from battlehoned.snapshot import SnapshotStore
 
 ACCT = f"WTF/Account/{ACCOUNT}"
 CHAR = f"{ACCT}/1/Labcharb-Labsecondb"  # a <digits>/<First>-<Second> character folder
 TWIN = f"{ACCT}/Labrealmb Partb Partc Partd/Labcharb"  # its <Realm>/<First> twin (AddOns.txt)
 SV = f"{ACCT}/SavedVariables"
-LAB = "Interface/AddOns/WowLab"
+LAB = "Interface/AddOns/Battlehoned"
 PRESETS_TOML = Path(profiles.__file__).with_name(profiles.PRESETS_FILE)
 
 
@@ -77,7 +77,7 @@ def _append(path: Path, text: bytes) -> None:
 
 def _plant_lab_addon(flavor: Path) -> None:
     (flavor / LAB).mkdir(parents=True)
-    (flavor / LAB / "WowLab.toc").write_bytes(b"## Title: constructed\n")
+    (flavor / LAB / "Battlehoned.toc").write_bytes(b"## Title: constructed\n")
     (flavor / LAB / "WowLab.lua").write_bytes(b"-- constructed source\n")
     (flavor / SV / "WowLab.lua").write_bytes(b"WowLabDB = {}\n")
     (flavor / CHAR / "SavedVariables").mkdir()
@@ -108,7 +108,7 @@ def test_presets_are_the_four_of_13_3_and_name_no_flavor() -> None:
     assert found["addons"].summary == (
         "Interface/AddOns/ as saved (addons installed since are removed, updates since are "
         "undone), AddOns.txt, addon SavedVariables; never the lab-addon "
-        "(Interface/AddOns/WowLab/, WowLab.lua)"
+        "(its folder and its saved files)"
     )
     # L6: no flavor folder (`_x_`), product code or interface/build number in the data.
     data = "\n".join(
@@ -123,10 +123,14 @@ def test_presets_are_the_four_of_13_3_and_name_no_flavor() -> None:
 
 def test_the_lab_addon_is_excluded_from_every_profile_by_data() -> None:
     exclude = profiles.always_excluded()
-    assert exclude.flavor == (LAB,)
+    assert exclude.flavor == (LAB, "Interface/AddOns/WowLab")
     for scope in (exclude.account, exclude.character):
-        assert set(scope) == {"SavedVariables/WowLab.lua", "SavedVariables/WowLab.lua.bak"}
-    assert profiles.is_always_excluded(f"{LAB}/WowLab.toc")
+        assert set(scope) == {
+            f"SavedVariables/{addon}.lua{end}"
+            for addon in ("Battlehoned", "WowLab")
+            for end in ("", ".bak")
+        }
+    assert profiles.is_always_excluded(f"{LAB}/Battlehoned.toc")
     assert profiles.is_always_excluded(f"{SV}/WowLab.lua")
     assert profiles.is_always_excluded(f"{CHAR}/SavedVariables/WowLab.lua.bak")
     assert not profiles.is_always_excluded("Interface/AddOns/WowLabExtra/x.lua")
@@ -219,7 +223,7 @@ def test_snap_create_refuses_profile_labels_constructed(root: Path, label: str) 
     before = _state(root)
     result = run("snap", "create", "-m", label)
     assert result.exit_code == 2, (result.stdout, result.stderr)
-    assert "belong to `wowlab profile`" in result.stderr
+    assert "belong to `battlehoned profile`" in result.stderr
     assert _state(root) == before
     assert SnapshotStore().list_lenient().manifests == ()
     ok("snap", "create", "-m", "a profile: not reserved")  # only the prefix is reserved
@@ -391,11 +395,11 @@ def test_apply_lists_every_cache_file_with_the_note_constructed(root: Path, flav
     }
     assert {c.path: (c.action, c.note) for c in dry.cache_files} == expected
     assert profiles.SERVER_NOTE == (
-        "the server may replace this at your next login (synchronize* CVars; see `wowlab doctor`)"
+        "the server may replace this at your next login (synchronize* CVars; see `battlehoned doctor`)"
     )
     assert profiles.SERVER_DELETE_NOTE == (
         "the server may write this file again at your next login (synchronize* CVars; "
-        "see `wowlab doctor`)"
+        "see `battlehoned doctor`)"
     )
     assert "WTF/Config.wtf" in {i.path for i in dry.plan}
     assert "WTF/Config.wtf" not in {c.path for c in dry.cache_files}
@@ -448,7 +452,7 @@ def test_apply_skips_edit_no_files_constructed(root: Path, flavor: Path) -> None
     assert not (addons / "NewAddon" / "NewAddon.toc").exists(), "an added addon is removed"
     assert report.added == ["Interface/AddOns/NewAddon/NewAddon.toc"]
     text = _plain(ok("profile", "apply", "mods", "--dry-run").stdout)
-    assert 'Skipped 3 file(s) wowlab leaves alone (file-map Edit "no"' in text
+    assert 'Skipped 3 file(s) battlehoned leaves alone (file-map Edit "no"' in text
 
 
 def test_the_lab_addon_is_never_saved_restored_or_deleted_constructed(
@@ -586,7 +590,7 @@ def test_too_many_deletes_are_refused_with_the_count_constructed(
     result = run("profile", "apply", "mods", "--yes")
     assert result.exit_code == 1, (result.stdout, result.stderr)
     assert "would delete 3 files added since it was saved, more than 2" in result.stderr
-    assert "wowlab snap restore" in result.stderr
+    assert "battlehoned snap restore" in result.stderr
     assert _state(root) == before
     assert guard.history() == ()
 

@@ -32,8 +32,8 @@ from _casc_build import (
     tree_state,
 )
 
-from wowlab_core import casc, snapshot
-from wowlab_core.install import read_install
+from battlehoned import casc, snapshot
+from battlehoned.install import read_install
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32" or not hasattr(os, "symlink"), reason="symlinks need a privilege"

@@ -1,5 +1,5 @@
 # Probe from review of m22/16-addon-provenance; reproduces tests that run `addons list` without moving the home folder, so they read the machine's real WowUp addons.json
-"""M22-16 makes `wowlab addons list` (and every `explain` view that runs it)
+"""M22-16 makes `battlehoned addons list` (and every `explain` view that runs it)
 read WowUp's `addons.json` from the user's home: on macOS
 `~/Library/Application Support/WowUp/`, elsewhere `platformdirs`' roaming
 config folder. Seven tests already on `main` run that command with `HOME`
@@ -60,7 +60,11 @@ def _stand_in(tmp_path: Path) -> tuple[dict[str, str], Path]:
     site = tmp_path / "site"
     site.mkdir()
     (site / "sitecustomize.py").write_text(HOOK, encoding="utf-8")
-    env = {k: v for k, v in os.environ.items() if k not in ("WOWLAB_WOW_ROOT", "WOWLAB_FLAVOR")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("BATTLEHONED_WOW_ROOT", "BATTLEHONED_FLAVOR")
+    }
     env["HOME"] = str(home)
     env["XDG_CONFIG_HOME"] = str(home / ".config")
     env.pop("PYTEST_ADDOPTS", None)
@@ -70,7 +74,7 @@ def _stand_in(tmp_path: Path) -> tuple[dict[str, str], Path]:
         [
             sys.executable,
             "-c",
-            "from wowlab_core import addonsource; print(addonsource.wowup_folder())",
+            "from battlehoned import addonsource; print(addonsource.wowup_folder())",
         ],
         env=env,
         capture_output=True,
@@ -92,7 +96,7 @@ def _stand_in(tmp_path: Path) -> tuple[dict[str, str], Path]:
 def test_the_hook_sees_a_read_of_the_home_list_constructed(tmp_path: Path) -> None:
     env, log = _stand_in(tmp_path)
     subprocess.run(
-        [sys.executable, "-c", "from wowlab_core import addonsource; addonsource.read_wowup()"],
+        [sys.executable, "-c", "from battlehoned import addonsource; addonsource.read_wowup()"],
         env=env,
         check=True,
     )

@@ -31,7 +31,7 @@ export function SimcChanges({ profile, changes }: { profile: string; changes: Si
       </details>
       <p className="small muted">
         These are standard SimulationCraft profileset lines; simc-forever may not support them yet. Gear comes from
-        your twink plan for your bracket, scored by stat weights, so a simulation is the check on it.
+        your gear upgrades for its level, scored by stat weights, so a simulation is the check on it.
       </p>
     </section>
   );

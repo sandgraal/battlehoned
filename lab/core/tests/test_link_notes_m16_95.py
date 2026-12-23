@@ -35,14 +35,18 @@ import psutil
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, layout
+from battlehoned import cli, layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CAPTURE = FIXTURES / "macos"
 FLAVOR = "_classic_beta_"  # the provenance row's flavor folder; tests may name it (L6)
 ACCOUNT = "WTF/Account/90000001#6"  # the captured tree's account folder
-FILE_END = "wowlab does not read through links, so it reads this only when the real file is there"
-ONE_END = "wowlab does not read through links, so it reads this only when the real one is there"
+FILE_END = (
+    "battlehoned does not read through links, so it reads this only when the real file is there"
+)
+ONE_END = (
+    "battlehoned does not read through links, so it reads this only when the real one is there"
+)
 ACCT = "WTF/Account/90000001#1"
 
 # (place below the account folder, the file row it gets): every row of
@@ -116,7 +120,7 @@ def test_a_client_savedvariables_file_follows_the_not_an_account_check_construct
         pytest.param(f"{ACCT}/Constructed Realm", "folder", id="constructed-realm-folder"),
         pytest.param(f"{ACCT}/12345", "folder", id="constructed-numeric-folder"),
         pytest.param(f"{ACCT}/SavedVariables", "folder", id="constructed-sv-folder"),
-        # A gate temp name: the `wowlab-temp` row's `<wowlab-temp>` token
+        # A gate temp name: the `battlehoned-temp` row's `<battlehoned-temp>` token
         # spells out no one name, so the map cannot tell.
         pytest.param(
             f"{ACCT}/.wowlab-0123456789abcdef0123456789abcdef.tmp",
@@ -144,7 +148,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import platformdirs
 
     redirected = tmp_path / "userdata"
-    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "wowlab")
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: redirected / "battlehoned")
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
     install = tmp_path / "wow"
     install.mkdir()

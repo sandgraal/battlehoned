@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "45190d8ca9676194",
+  "schema_version": "8e5854a50f819fa6",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "folder": "<path>",
@@ -94,7 +94,7 @@
         ],
         "unread": [],
         "notes": [
-          "wowlab has no lab-addon record saying which key bindings this character uses",
+          "battlehoned has no lab-addon record saying which key bindings this character uses",
           "a\u202eb\u0007\r\nc d"
         ]
       },
@@ -135,7 +135,7 @@
         ],
         "unread": [],
         "notes": [
-          "wowlab has no lab-addon record saying which key bindings this character uses",
+          "battlehoned has no lab-addon record saying which key bindings this character uses",
           "a\u202eb\u0007\r\nc d"
         ]
       }

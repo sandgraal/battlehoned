@@ -1,4 +1,4 @@
-"""`wowlab casc stat` and `casc cat` (M15-06, docs/LAB_PLAN.md §17.1).
+"""`battlehoned casc stat` and `casc cat` (M15-06, docs/LAB_PLAN.md §17.1).
 
 Every install here is `constructed` (ADR-0033 layer a: no byte of a real
 install file), built by the parser suite's `_casc_build` in `tmp_path`: one
@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import casc, cascfiles, cli
+from battlehoned import casc, cascfiles, cli
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -114,8 +114,8 @@ class Env:
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -167,7 +167,7 @@ def test_stat_names_each_state_constructed(env: Env, name: str, state: str, word
     if state == "not_local":
         assert report.note is not None and report.note.startswith(casc.NOTE_NOT_LOCAL)
         assert lines[1] == (
-            "  it is part of this game version but not on this computer; wowlab never "
+            "  it is part of this game version but not on this computer; battlehoned never "
             "downloads game files, and whether the game fetches it later is not yet confirmed"
         )
     assert not env.data().joinpath("casc").exists(), "stat writes nothing"
@@ -188,7 +188,7 @@ def test_stat_of_a_number_that_is_no_file_data_id_is_unknown_constructed(
     cat = env.run("casc", "cat", f"--fdid={fdid}")
     assert cat.exit_code == 1
     assert cat.stderr == (
-        f"wowlab: cannot extract file {fdid}: it is not a file data id (a whole number from 0 "
+        f"battlehoned: cannot extract file {fdid}: it is not a file data id (a whole number from 0 "
         "to 2,147,483,647); nothing was written\n"
     )
 
@@ -201,14 +201,14 @@ def test_stat_without_archives_is_one_error_line_constructed(env: Env) -> None:
     finally:
         (env.root.parent / "Data-moved").rename(data)
     assert result.exit_code == 1
-    assert result.stderr.startswith("wowlab: cannot read the game-data archives of ")
+    assert result.stderr.startswith("battlehoned: cannot read the game-data archives of ")
     assert len(result.stderr.splitlines()) == 1
 
 
 _LEFTOVER = (
     f"cannot read the game-data archives of {FLAVOR}: the folder '{FLAVOR}' is left over "
     "from a game version no longer installed: this install's .build.info has no row for "
-    f"its product '{PRODUCT}' (`wowlab install show` lists the versions that are)."
+    f"its product '{PRODUCT}' (`battlehoned install show` lists the versions that are)."
 )
 
 
@@ -219,8 +219,8 @@ def test_a_flavor_whose_product_has_no_row_is_a_leftover_folder_constructed(
     """M15-15: a flavor folder whose product `.build.info` no longer lists
     (the beta's folder after launch) is one refusal line naming it as left
     over, in text and in `--json`, and nothing is written anywhere."""
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -231,11 +231,11 @@ def test_a_flavor_whose_product_has_no_row_is_a_leftover_folder_constructed(
     text = leftover.run("casc", command, "--fdid", "10")
     assert text.exit_code == 1
     assert text.stdout == ""
-    assert text.stderr == f"wowlab: {_LEFTOVER}\n"
+    assert text.stderr == f"battlehoned: {_LEFTOVER}\n"
 
     as_json = leftover.run("casc", command, "--fdid", "10", "--json")
     assert as_json.exit_code == 1
-    assert as_json.stderr == f"wowlab: {_LEFTOVER}\n"
+    assert as_json.stderr == f"battlehoned: {_LEFTOVER}\n"
     report = cli.ErrorReport.model_validate_json(as_json.stdout)
     assert (report.kind, report.message, report.exit_code) == ("CliError", _LEFTOVER, 1)
 
@@ -305,7 +305,7 @@ def test_cat_never_overwrites_other_bytes_at_its_default_place_constructed(env: 
 def test_cat_of_a_file_that_is_not_local_writes_nothing_constructed(env: Env, name: str) -> None:
     result = env.run("casc", "cat", "--fdid", str(IDS[name]))
     assert result.exit_code == 1
-    assert result.stderr.startswith(f"wowlab: cannot extract file {IDS[name]}: it is ")
+    assert result.stderr.startswith(f"battlehoned: cannot extract file {IDS[name]}: it is ")
     assert "nothing was written" in result.stderr
     assert not cascfiles.casc_dir().exists()
 
@@ -379,7 +379,7 @@ def test_a_traversal_out_is_refused_constructed(env: Env) -> None:
         before = env.files()
         result = env.run("casc", "cat", "--fdid", str(IDS["local"]), "--out", out)
         assert result.exit_code == 1, (out, result.output)
-        assert result.stderr.startswith("wowlab: refused: "), (out, result.stderr)
+        assert result.stderr.startswith("battlehoned: refused: "), (out, result.stderr)
         assert "nothing was written" in result.stderr, out
         assert env.files() == before, out
     assert not (env.root.parent / "loose.bin").exists()
@@ -508,7 +508,7 @@ def test_json_reports_round_trip_constructed(env: Env) -> None:
     assert payload["state"] == "encrypted" and payload["key_names"]
     text = env.run("casc", "stat", "--fdid", str(IDS["encrypted"]))
     assert text.stdout.splitlines()[1].startswith(
-        "  wowlab does not decrypt the game's files (key name "
+        "  battlehoned does not decrypt the game's files (key name "
     )
 
 

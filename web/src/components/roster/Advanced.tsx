@@ -1,6 +1,6 @@
 "use client";
 
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef } from "react";
 
 import { PlanAction } from "@/components/ui/PlanAction";
@@ -45,7 +45,7 @@ export function Advanced() {
         <PlanAction
           kind="addon_lab"
           body={{ action: "install" }}
-          words={[...WOWLAB, "addon", "install", "lab"]}
+          words={[...BATTLEHONED, "addon", "install", "lab"]}
           label="Install the lab-addon"
         />
       </div>

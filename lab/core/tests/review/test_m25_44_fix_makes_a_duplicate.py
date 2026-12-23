@@ -23,7 +23,7 @@ if str(TESTS) not in sys.path:
 
 from test_bindscoach_layout import _record, _table  # noqa: E402
 
-from wowlab_core import bindscoach  # noqa: E402
+from battlehoned import bindscoach  # noqa: E402
 
 
 def _after(fix: bindscoach.Fix | None) -> list[tuple[str, str]]:

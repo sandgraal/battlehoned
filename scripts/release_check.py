@@ -6,7 +6,7 @@
         --repository OWNER/NAME --template PATH --dir DIST --out PATH
 
 `version` fails unless the tag is exactly `v` plus the version of
-`wowlab` in `lab/core/pyproject.toml` (docs/LAB_PLAN.md §15.3, E5). The
+`battlehoned` in `lab/core/pyproject.toml` (docs/LAB_PLAN.md §15.3, E5). The
 version has to be a PEP 440 public version already in canonical form
 (`0.1.0`, `0.2.0rc1`, `1.0.0.post1`, `0.3.0.dev2`; no epoch, no local
 label), so that the tag, the wheel's file name and the version the wheel
@@ -18,16 +18,16 @@ is published as a GitHub pre-release. With `--output` (the job's
 version names, the metadata inside each states that name and version, both
 carry the same non-empty LICENSE (the wheel's with a `License-File: LICENSE`
 line), and the sdist holds no test suite. Both also carry the lab-addon
-(M13-14) that `wowlab addon install lab` uses outside a checkout: the wheel
-under `wowlab_core/_addon/WowLab/`, the sdist under
-`wowlab-<version>/src/wowlab_core/_addon/WowLab/`, each holding exactly
-`WowLab.toc` (with the line `## Interface: @WOWLAB_INTERFACE@` exactly once)
+(M13-14) that `battlehoned addon install lab` uses outside a checkout: the wheel
+under `battlehoned/_addon/Battlehoned/`, the sdist under
+`battlehoned-<version>/src/battlehoned/_addon/Battlehoned/`, each holding exactly
+`Battlehoned.toc` (with the line `## Interface: @BATTLEHONED_INTERFACE@` exactly once)
 and the `.lua` files that TOC lists, as plain files with the same bytes in
 both: no other file, no link, no folder entry. Nothing is extracted; named
 members are read.
 
 `notes` fills the release-notes template: `{{TAG}}`, `{{VERSION}}` and
-`{{INSTALL}}`, the one `uv tool install` line the README gives
+`{{INSTALL}}`, the one `uv tool install` line docs/INSTALL.md gives
 (`install_line`). It fails if a placeholder is left. The line ends in
 `#sha256=` and the SHA-256 of the wheel in `--dir`, hashed here from the
 built file (M16-43): the hash comes from the bytes the release publishes,
@@ -55,9 +55,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "lab" / "core" / "pyproject.toml"
 
-PROJECT = "wowlab"  # `wowlab-core` until 2026-11-13 (M16-32)
-DIST_NAME = "wowlab"  # the project name as wheel and sdist file names spell it
-PACKAGE = "wowlab_core"  # the import package inside the wheel and the sdist
+PROJECT = "battlehoned"  # `wowlab-core` until 2026-11-13 (M16-32)
+DIST_NAME = "battlehoned"  # the project name as wheel and sdist file names spell it
+PACKAGE = "battlehoned"  # the import package inside the wheel and the sdist
 INSTALL_PYTHON = "3.12"  # the interpreter CI runs the suite on
 
 _NUM = r"(?:0|[1-9][0-9]*)"
@@ -69,11 +69,11 @@ CANONICAL = re.compile(
 )
 """A PEP 440 public version in canonical form, without an epoch."""
 
-ADDON_DIR = "_addon/WowLab"
+ADDON_DIR = "_addon/Battlehoned"
 """The lab-addon inside the package (addoninstall.BUNDLE_PARTS)."""
-ADDON_TOC = "WowLab.toc"
-INTERFACE_LINE = b"## Interface: @WOWLAB_INTERFACE@"
-"""The TOC line `wowlab addon install lab` fills (ADR-0026)."""
+ADDON_TOC = "Battlehoned.toc"
+INTERFACE_LINE = b"## Interface: @BATTLEHONED_INTERFACE@"
+"""The TOC line `battlehoned addon install lab` fills (ADR-0026)."""
 LUA_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.lua")
 
 REPOSITORY = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")
@@ -115,7 +115,7 @@ def parse_version(version: str) -> Release:
 
 
 def project_version(pyproject: Path) -> str:
-    """The static `project.version` of `wowlab` in `pyproject`."""
+    """The static `project.version` of `battlehoned` in `pyproject`."""
     with pyproject.open("rb") as fh:
         data = tomllib.load(fh)
     project = data.get("project")

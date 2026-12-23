@@ -1,6 +1,6 @@
 """The file map: one data source for `docs/LAB_FILE_MAP.md` and `classify()`.
 
-Sync direction: `lab/core/src/wowlab_core/filemap.toml` is the source; the
+Sync direction: `lab/core/src/battlehoned/filemap.toml` is the source; the
 doc's tables are rendered from it (`scripts/gen_file_map.py --write`).
 `test_doc_tables_are_rendered_from_the_data` fails when either side is edited
 alone. The rest pins the matcher on its own vocabulary; paths here are
@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-import wowlab_core
-from wowlab_core import filemap
-from wowlab_core.filemap import FileMap, load, parse, render_doc, render_section
+import battlehoned
+from battlehoned import filemap
+from battlehoned.filemap import FileMap, load, parse, render_doc, render_section
 
 REPO = Path(__file__).resolve().parents[3]
 DOC = REPO / "docs" / "LAB_FILE_MAP.md"
-DATA = REPO / "lab" / "core" / "src" / "wowlab_core" / filemap.DATA_FILE
+DATA = REPO / "lab" / "core" / "src" / "battlehoned" / filemap.DATA_FILE
 
 
 def test_doc_tables_are_rendered_from_the_data() -> None:
@@ -152,6 +152,14 @@ def _id(parts: str, base: str = "flavor", kind: str = "file") -> str | None:
         ("WTF/Account/ACC/Area 52/First/SavedVariables/", "dir", "savedvariables-folder"),
         ("WTF/Account/ACC/SavedVariables/Foo.lua", "file", "account-savedvariables"),
         ("WTF/Account/ACC/SavedVariables/Foo.lua.bak", "file", "savedvariables-backup"),
+        ("WTF/Account/ACC/SavedVariables/Battlehoned.lua", "file", "account-savedvariables"),
+        ("WTF/Account/ACC/SavedVariables/WowLab.lua", "file", "lab-addon-old-savedvariables"),
+        ("WTF/Account/ACC/1/F-S/SavedVariables/WowLab.lua", "file", "lab-addon-old-savedvariables"),
+        (
+            "WTF/Account/ACC/1/F-S/SavedVariables/WowLab.lua.bak",
+            "file",
+            "lab-addon-old-savedvariables-backup",
+        ),
         ("WTF/Account/ACC/SavedVariables.lua", "file", "account-blizzard-savedvariables"),
         ("WTF/Account/ACC/SavedVariables.lua.bak", "file", "savedvariables-backup"),
         ("WTF/Account/ACC/1/F-S/SavedVariables/Foo.lua", "file", "character-savedvariables"),
@@ -228,12 +236,13 @@ def test_entries_expose_the_edit_column() -> None:
         "account-blizzard-savedvariables",
         "account-savedvariables",
         "character-savedvariables",
+        "lab-addon-old-savedvariables",
     ],
 )
 def test_a_savedvariables_row_names_the_curseforge_sync(entry_id: str) -> None:
     """M22-26: the CurseForge app's addon sync (its SavedVariables backup, on
     in M22-25's capture) is a possible writer of every SavedVariables file
-    wowlab can edit.
+    battlehoned can edit.
     The row says so to a player, in *Written by* and the Edit cell, is still
     gated, and its notes keep what it writes and when unconfirmed."""
     entry = load().entry(entry_id)
@@ -256,10 +265,10 @@ def test_a_savedvariables_row_names_the_curseforge_sync(entry_id: str) -> None:
 # The spec's documents: every top-level doc but INSTALL.md, which is written
 # for players. A player's text names none of them.
 _SPEC_DOCS = sorted(p.stem for p in (REPO / "docs").glob("*.md") if p.stem != "INSTALL")
-# wowlab's modules and packages, which a player's text never names in
+# battlehoned's modules and packages, which a player's text never names in
 # backticks.
 _MODULES = frozenset(
-    m.name for m in pkgutil.iter_modules(wowlab_core.__path__) if not m.name.startswith("_")
+    m.name for m in pkgutil.iter_modules(battlehoned.__path__) if not m.name.startswith("_")
 )
 # What a player must not read in a row's `what` or `written_by`
 # (`.claude/rules/player-copy.md`): ticket, decision ("ADR-0021", "ADR

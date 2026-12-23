@@ -2,7 +2,7 @@
 
 Client APIs that crashed the Forever client when the lab-addon called them.
 `pcall` cannot protect against a C++ assertion inside the client, so the only
-safe call is none: no file under `lab/addon/WowLab/` may mention these names,
+safe call is none: no file under `lab/addon/Battlehoned/` may mention these names,
 in code, comments or strings. Nothing here runs Lua (L3); the files are read
 as bytes.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-ADDON = ROOT / "lab" / "addon" / "WowLab"
+ADDON = ROOT / "lab" / "addon" / "Battlehoned"
 FILES = sorted(p for p in ADDON.rglob("*") if p.is_file())
 
 CRASHING_APIS = ("GetCategoryAppearances",)
@@ -27,7 +27,7 @@ CRASHING_APIS = ("GetCategoryAppearances",)
 
 def test_the_scan_sees_the_addon_sources() -> None:
     names = {p.name for p in FILES}
-    assert "WowLab.toc" in names, f"expected the addon under {ADDON}"
+    assert "Battlehoned.toc" in names, f"expected the addon under {ADDON}"
     assert "Collections.lua" in names, f"expected Collections.lua under {ADDON}"
 
 

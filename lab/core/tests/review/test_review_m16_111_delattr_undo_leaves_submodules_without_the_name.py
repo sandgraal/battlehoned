@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from wowlab_core import cli
-from wowlab_core.cli import _cmd_binds
+from battlehoned import cli
+from battlehoned.cli import _cmd_binds
 
 
 def test_positive_control_setattr_undo_restores_the_submodule(

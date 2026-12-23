@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _casc_build import tree_state
 from test_cli_spy import FLAVOR, KEY, TYRONE, Env, _constructed_rows, env  # noqa: F401 - the fixture
 
-from wowlab_core import cli, links
+from battlehoned import cli, links
 
 ARMORY = "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/"
 JOURNEY = "https://wofwforever.com/en/tools/one-shot-manager/?region=us&"

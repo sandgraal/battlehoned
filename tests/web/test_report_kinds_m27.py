@@ -29,7 +29,7 @@ from test_sync_migration import (
 )
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import syncpacket
+from battlehoned import syncpacket
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "web" / "fixtures" / "reports"

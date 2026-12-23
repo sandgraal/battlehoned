@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 
-from wowlab_core import auctionator
+from battlehoned import auctionator
 
 REALMS = 20_000
 BUDGET_S = 2.0

@@ -67,7 +67,7 @@ from typing import Any
 import platformdirs
 import pytest
 
-from wowlab_core.snapshot import SnapshotStore
+from battlehoned.snapshot import SnapshotStore
 
 
 def _load(name: str, filename: str) -> types.ModuleType:
@@ -524,9 +524,9 @@ def test_constructed_store_lock_create_refuses_a_store_inside_any_install_creati
     store_arg: Path | None
     unexaminable: Path | None = None
     if where == "under-an-installs-data":
-        store_arg = data / "wowlab-store"
+        store_arg = data / "battlehoned-store"
     elif where == "missing-dirs-under-an-installs-wtf":
-        store_arg = root / FLAVOR_FOLDER / "WTF" / "ud" / "wowlab" / "store"
+        store_arg = root / FLAVOR_FOLDER / "WTF" / "ud" / "battlehoned" / "store"
     elif where == "is-an-install-root":
         store_arg = root
     elif where == "is-a-flavor-folder":
@@ -583,13 +583,13 @@ def test_constructed_store_lock_create_refuses_a_store_inside_any_install_creati
         unexaminable.mkdir()
         store_arg = unexaminable / "store"
     elif where == "default-store-with-user-data-inside-an-install":
-        inside = root / FLAVOR_FOLDER / "WTF" / "ud" / "wowlab"
+        inside = root / FLAVOR_FOLDER / "WTF" / "ud" / "battlehoned"
         monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: inside)
         store_arg = None
     elif where == "default-store-through-a-symlinked-user-data-dir":
         # Also the shape of a home directory inside an install.
         symlink_or_skip(tmp_path / "ud-link", root / FLAVOR_FOLDER / "WTF", is_dir=True)
-        linked = tmp_path / "ud-link" / "wowlab"
+        linked = tmp_path / "ud-link" / "battlehoned"
         monkeypatch.setattr(platformdirs, "user_data_path", lambda *a, **k: linked)
         store_arg = None
     elif where == "windows-junction-ancestor-into-an-install":

@@ -1,4 +1,4 @@
-"""`wowlab_core.dressing`: the dressing-room address (M15-02, §16.3).
+"""`battlehoned.dressing`: the dressing-room address (M15-02, §16.3).
 
 The builder is graded on the derived fixture
 `fixtures/macos-70450/derived/dressing-room.json`: two addresses the site's
@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from wowlab_core import dressing, gear, labaddon
+from battlehoned import dressing, gear, labaddon
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DERIVED = FIXTURES / "macos-70450" / "derived" / "dressing-room.json"
@@ -334,7 +334,7 @@ def test_the_address_holds_no_name() -> None:
 
 
 def _shipped_text() -> str:
-    return resources.files("wowlab_core").joinpath(dressing.SITES_FILE).read_text("utf-8")
+    return resources.files("battlehoned").joinpath(dressing.SITES_FILE).read_text("utf-8")
 
 
 def test_the_shipped_file_names_no_flavor_product_or_build() -> None:

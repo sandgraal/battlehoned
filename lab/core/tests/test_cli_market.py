@@ -1,4 +1,4 @@
-"""`wowlab market sync` and `market history` (M25-35).
+"""`battlehoned market sync` and `market history` (M25-35).
 
 The install is a copy of the real capture `fixtures/macos-70888/` in
 `tmp_path`, with a CONSTRUCTED account `Auctionator.lua` dropped into it
@@ -22,7 +22,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, marketstore
+from battlehoned import cli, marketstore
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "parser"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -70,8 +70,8 @@ class Env:
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Env]:
-    monkeypatch.delenv("WOWLAB_WOW_ROOT", raising=False)
-    monkeypatch.delenv("WOWLAB_FLAVOR", raising=False)
+    monkeypatch.delenv("BATTLEHONED_WOW_ROOT", raising=False)
+    monkeypatch.delenv("BATTLEHONED_FLAVOR", raising=False)
     home = tmp_path / "home"
     home.mkdir()
     redirect_user_dirs(monkeypatch, home)
@@ -97,7 +97,7 @@ def test_sync_copies_every_realm_into_the_store_constructed(env: Env) -> None:
     report = env.sync()
     assert report["flavor_folder"] == FLAVOR and report["written"] is True
     assert Path(report["store"]) == _store()
-    assert _store().is_relative_to(Path(platformdirs.user_data_path("wowlab")))
+    assert _store().is_relative_to(Path(platformdirs.user_data_path("battlehoned")))
     [f] = report["files"]
     assert (f["file"], f["account"], f["db_version"], f["error"]) == (FILE, ACCOUNT, 8, None)
     realms = {r["realm"]: r for r in f["realms"]}
@@ -245,7 +245,7 @@ def test_history_reads_no_install_constructed(env: Env, monkeypatch: pytest.Monk
     shutil.rmtree(env.root)
     env.root.mkdir()
     env.before = tree_state(env.root)
-    monkeypatch.setenv("WOWLAB_WOW_ROOT", str(env.root / "missing"))
+    monkeypatch.setenv("BATTLEHONED_WOW_ROOT", str(env.root / "missing"))
     assert len(env.history()["books"]) == 1
 
 
@@ -268,7 +268,7 @@ def test_history_refuses_too_many_items_constructed(env: Env) -> None:
 
 
 def test_money_is_written_by_one_rule_constructed() -> None:
-    from wowlab_core.cli._cmd_market import _market_money
+    from battlehoned.cli._cmd_market import _market_money
 
     assert [_market_money(c) for c in (0, 5, 123, 400, 10_003, 12_345_678)] == [
         "0c",
@@ -295,7 +295,7 @@ def test_sync_text_says_what_was_not_read_constructed(env: Env) -> None:
     lines = env.run("market", "sync").output.splitlines()
     assert (
         "Inventa: 1 item not read, 1 day not read, 1 day with a low or a count but no high "
-        "price, left out, 1 price rounded down to copper, 1 record field wowlab does not read"
+        "price, left out, 1 price rounded down to copper, 1 record field battlehoned does not read"
     ) in lines
     # A realm read whole gets no such line; a count of zero is never said.
     assert not [line for line in lines if line.startswith("Fakerealm: ") and "not read" in line]

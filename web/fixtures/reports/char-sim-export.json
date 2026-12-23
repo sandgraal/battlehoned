@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "f9030bb0136b9a8e",
+  "schema_version": "af0f8ed4130de3ff",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -71,7 +71,7 @@
       "left_out": [
         {
           "what": "talents",
-          "why": "the game table TraitNodeEntry is not cached for 1.60.1.70888; wowlab db2 fetch TraitNodeEntry --build 1.60.1.70888 downloads it once"
+          "why": "the game table TraitNodeEntry is not cached for 1.60.1.70888; battlehoned db2 fetch TraitNodeEntry --build 1.60.1.70888 downloads it once"
         },
         {
           "what": "slot 4 Shirt: Brown Linen Shirt",
@@ -82,13 +82,13 @@
       "record_build": "1.60.1.70888",
       "source_repository": "https://github.com/wowsims/forever",
       "source_commit": "57df2a7a5a2bb085bfce15890a33d655bb7fd66f",
-      "note": "Paste this into WoWSims' Addon Import, on the sim page for this character's class: the import refuses another class. WoWSims then warns that the addon is not up to date, since this text is wowlab's and carries no addon version, and imports it anyway. WoWSims also warns that the character is below level 60: it simulates a level 60 character in this gear. Whether WoWSims imports this export is not yet confirmed. The format was read from wowsims/forever at commit 57df2a7a5a2bb085bfce15890a33d655bb7fd66f; wowlab fetched nothing and sends nothing."
+      "note": "Paste this into WoWSims' Addon Import, on the sim page for this character's class: the import refuses another class. WoWSims then warns that the addon is not up to date, since this text is battlehoned's and carries no addon version, and imports it anyway. WoWSims also warns that the character is below level 60: it simulates a level 60 character in this gear. Whether WoWSims imports this export is not yet confirmed. The format was read from wowsims/forever at commit 57df2a7a5a2bb085bfce15890a33d655bb7fd66f; battlehoned fetched nothing and sends nothing."
     },
     "path": null,
     "notes": [
-      "WowLab.lua is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
+      "The addon's saved file is written at logout, /reload or a clean exit (a crash writes nothing): this is the character as of that save, not the session in progress.",
       "The addon records no time; the time shown is the file's modification time.",
-      "Paste this into WoWSims' Addon Import, on the sim page for this character's class: the import refuses another class. WoWSims then warns that the addon is not up to date, since this text is wowlab's and carries no addon version, and imports it anyway. WoWSims also warns that the character is below level 60: it simulates a level 60 character in this gear. Whether WoWSims imports this export is not yet confirmed. The format was read from wowsims/forever at commit 57df2a7a5a2bb085bfce15890a33d655bb7fd66f; wowlab fetched nothing and sends nothing.",
+      "Paste this into WoWSims' Addon Import, on the sim page for this character's class: the import refuses another class. WoWSims then warns that the addon is not up to date, since this text is battlehoned's and carries no addon version, and imports it anyway. WoWSims also warns that the character is below level 60: it simulates a level 60 character in this gear. Whether WoWSims imports this export is not yet confirmed. The format was read from wowsims/forever at commit 57df2a7a5a2bb085bfce15890a33d655bb7fd66f; battlehoned fetched nothing and sends nothing.",
       "Open in WoWSims opens the sim's Warlock page (the class's one page) with this character's gear, after the # of the address, which your browser does not send to the site. Opening it replaces the page's gear, resets its bonus stats and turns its item swap off, and the page saves that over its own saved settings for that page. An item or enchant WoWSims does not know is left empty there without a warning; the pasted text's import names it. Whether WoWSims opens it as built is not yet confirmed.",
       "--link prints the address that opens it in WoWSims instead."
     ],
@@ -115,7 +115,7 @@
         },
         {
           "what": "talents",
-          "why": "the game table TraitNodeEntry is not cached for 1.60.1.70888; wowlab db2 fetch TraitNodeEntry --build 1.60.1.70888 downloads it once; the sim's page keeps its own"
+          "why": "the game table TraitNodeEntry is not cached for 1.60.1.70888; battlehoned db2 fetch TraitNodeEntry --build 1.60.1.70888 downloads it once; the sim's page keeps its own"
         }
       ],
       "note": "Open in WoWSims opens the sim's Warlock page (the class's one page) with this character's gear, after the # of the address, which your browser does not send to the site. Opening it replaces the page's gear, resets its bonus stats and turns its item swap off, and the page saves that over its own saved settings for that page. An item or enchant WoWSims does not know is left empty there without a warning; the pasted text's import names it. Whether WoWSims opens it as built is not yet confirmed."

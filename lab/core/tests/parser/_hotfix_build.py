@@ -15,7 +15,7 @@ import struct
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from wowlab_core import hotfix
+from battlehoned import hotfix
 
 _PACK = {
     "i8": "<b",

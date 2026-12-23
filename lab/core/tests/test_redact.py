@@ -1,4 +1,4 @@
-"""`wowlab_core.redact` (M13-09, docs/LAB_PLAN.md §15.2).
+"""`battlehoned.redact` (M13-09, docs/LAB_PLAN.md §15.2).
 
 Every input here is `constructed` (L8): identity strings, home folders in
 macOS, Windows and Linux forms, and paths with spaces, planted in text, which
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import redact
-from wowlab_core.redact import (
+from battlehoned import redact
+from battlehoned.redact import (
     ACCOUNT,
     BATTLETAG,
     CHARACTER,
@@ -48,9 +48,9 @@ SOURCE = Path(redact.__file__).resolve()
         # Windows, either separator, any casing, and the long-path prefix.
         (
             r"C:\Users\Jaina Proudmoore",
-            r"C:\Users\Jaina Proudmoore\AppData\Local\wowlab and c:/users/jaina proudmoore/x "
+            r"C:\Users\Jaina Proudmoore\AppData\Local\battlehoned and c:/users/jaina proudmoore/x "
             r"and \\?\C:\Users\Jaina Proudmoore\Games",
-            rf"{HOME}\AppData\Local\wowlab and {HOME}/x and \\?\{HOME}\Games",
+            rf"{HOME}\AppData\Local\battlehoned and {HOME}/x and \\?\{HOME}\Games",
         ),
         # Linux, and a Wine prefix inside it.
         (
@@ -257,7 +257,7 @@ def test_the_scrub_tool_takes_its_identifier_patterns_from_the_package() -> None
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("(found by $WOWLAB_WOW_ROOT)", "(found by $WOWLAB_WOW_ROOT)"),
+        ("(found by $BATTLEHONED_WOW_ROOT)", "(found by $BATTLEHONED_WOW_ROOT)"),
         ("root user, admin root", "root user, admin root"),
         ("/srv/root/wow", f"/srv/{USER}/wow"),
         ("/srv/rootless/wow", "/srv/rootless/wow"),
@@ -275,8 +275,8 @@ def test_the_scrub_tool_takes_its_identifier_patterns_from_the_package() -> None
         ("see ~root/wow", f"see ~{USER}/wow"),
         (r"C:\Program Files (x86)\root\x", rf"C:\Program Files (x86)\{USER}\x"),
         (
-            "Install: /x/root/World of Warcraft (found by $WOWLAB_WOW_ROOT)",
-            f"Install: /x/{USER}/World of Warcraft (found by $WOWLAB_WOW_ROOT)",
+            "Install: /x/root/World of Warcraft (found by $BATTLEHONED_WOW_ROOT)",
+            f"Install: /x/{USER}/World of Warcraft (found by $BATTLEHONED_WOW_ROOT)",
         ),
     ],
 )
@@ -297,8 +297,8 @@ def test_constructed_a_login_is_replaced_only_inside_a_path(text: str, expected:
         # The Lab's own gloss after a path ends the token; the variable keeps its name.
         (
             "jsmit",
-            r"Install: D:\jsmit (found by $WOWLAB_WOW_JSMIT)",
-            rf"Install: D:\{USER} (found by $WOWLAB_WOW_JSMIT)",
+            r"Install: D:\jsmit (found by $BATTLEHONED_WOW_JSMIT)",
+            rf"Install: D:\{USER} (found by $BATTLEHONED_WOW_JSMIT)",
         ),
     ],
 )

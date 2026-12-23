@@ -3,7 +3,7 @@
 an install (M15-10, ADR-0033).
 
     uv run python scripts/compositor_facts.py --flavor FOLDER --tables DIR \
-        --char LABEL=WOWLAB_LUA [--char ...] --captured YYYY-MM-DD --out PATH \
+        --char LABEL=BATTLEHONED_LUA [--char ...] --captured YYYY-MM-DD --out PATH \
         [--root INSTALL]
 
 Builds `renderplan`'s plan for each character's lab-addon record from the
@@ -37,9 +37,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from wowlab_core import blp, casc, compositor, labaddon, renderplan
-from wowlab_core.errors import WowlabError
-from wowlab_core.install import InstallError, discover
+from battlehoned import blp, casc, compositor, labaddon, renderplan
+from battlehoned.errors import BattlehonedError
+from battlehoned.install import InstallError, discover
 
 SCHEMA = 1
 
@@ -158,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         required=True,
         action="append",
         type=facts._char,
-        help="LABEL=WowLab.lua (repeat)",
+        help="LABEL=Battlehoned.lua (repeat)",
     )
     parser.add_argument("--out", required=True, type=Path, help="the JSON file to write")
     parser.add_argument("--root", default=None, help="the install (default: discovery)")
@@ -178,7 +178,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         casc.CascError,
         blp.BlpError,
         InstallError,
-        WowlabError,
+        BattlehonedError,
         OSError,
     ) as exc:
         print(f"compositor_facts: {exc}", file=sys.stderr)

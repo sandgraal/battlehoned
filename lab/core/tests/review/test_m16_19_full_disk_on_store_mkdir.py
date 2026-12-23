@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import snapshot
+from battlehoned import snapshot
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 _SHARD = re.compile(r"\A[0-9a-f]{2}\Z")

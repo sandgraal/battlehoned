@@ -5,11 +5,11 @@ Region: not known: there is no WTF/Config.wtf
 Profile links: none (the character's region is not known)
 Talents on WoW Forever Builds: no link: the character's class is not known
 Level: 13
-Class: not recorded: this record predates the identity section; log in and out on this character with a current lab-addon (wowlab addon install lab updates it)
+Class: not recorded: this record predates the identity section; log in and out on this character with a current lab-addon (battlehoned addon install lab updates it)
 Race: not recorded: as for Class
 Spec: spec id 1490 (index 1, from C_SpecializationInfo)
 As of your last logout or /reload (<local time>):
-  Rested XP: not recorded (no file wowlab reads records rested XP)
+  Rested XP: not recorded (no file battlehoned reads records rested XP)
   Bags: not recorded (the Syndicator addon saves no bags in this account)
   Professions: not recorded (switched off by the owner)
 Gear (slots 1 to 19 as the client numbers them, 9 filled):

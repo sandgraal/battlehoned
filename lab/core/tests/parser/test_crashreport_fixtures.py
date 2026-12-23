@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from wowlab_core import crashreport
+from battlehoned import crashreport
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 ERRORS = FIXTURES / "macos-71309" / "forever" / "Errors"

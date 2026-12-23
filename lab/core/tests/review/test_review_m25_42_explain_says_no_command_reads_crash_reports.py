@@ -2,9 +2,9 @@
 """`docs/LAB_PLAN.md` §15.6 (M13-23): `explain`'s `views` name the existing
 read command that decodes a kind of file, from a table keyed by file-map
 entry id. The branch gives the `errors` row the module `crashreport` and adds
-`wowlab addons crashes`, which reads exactly these files, but no view: for a
+`battlehoned addons crashes`, which reads exactly these files, but no view: for a
 crash report `explain` (and the Explorer's Preview) still tells the player
-"no wowlab command shows this file's contents".
+"no battlehoned command shows this file's contents".
 
 The install is a copy in `tmp_path` of the `macos-71309` fixtures (the root's
 `.build.info`, the flavor's `.flavor.info` and one real crash report).
@@ -21,7 +21,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli
+from battlehoned import cli
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "macos-71309"
 FLAVOR = "_forever_"  # tests may name a flavor folder (L6)
@@ -55,7 +55,7 @@ def test_positive_control_flavor_info_has_a_view(root: Path) -> None:
 
 def test_a_crash_report_names_addons_crashes_as_its_view(root: Path) -> None:
     detail = _explain(root, f"{FLAVOR}/Errors/{NAME}")
-    assert detail["views_note"] != "no wowlab command shows this file's contents"
+    assert detail["views_note"] != "no battlehoned command shows this file's contents"
     views = detail["views"]
     assert isinstance(views, list)
     assert any(view["command"] == ["addons", "crashes"] for view in views)

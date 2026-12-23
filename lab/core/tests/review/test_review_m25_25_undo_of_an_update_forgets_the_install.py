@@ -1,10 +1,10 @@
-# Probe from review of m25/25-addon-install; reproduces an undone update leaving a folder wowlab installed marked as not wowlab's, so Update all skips it.
+# Probe from review of m25/25-addon-install; reproduces an undone update leaving a folder battlehoned installed marked as not battlehoned's, so Update all skips it.
 """ADR-0043 (6): the install is "undoable as a whole". `addonmanager._record`
 overwrites a folder's install record with the update's (and pops the
 record of a folder the update removed); `effective_records` then drops the
-update's record once `wowlab undo` reverses it. The earlier record, whose
+update's record once `battlehoned undo` reverses it. The earlier record, whose
 files are back on disk after the undo, is gone, so the folder reads as one
-"wowlab has no record of installing (by hand or another app)" and `addons
+"battlehoned has no record of installing (by hand or another app)" and `addons
 update --all` leaves it alone with that note. Expected: after undoing an
 update, the folder is tracked by the install the undo put back.
 
@@ -41,7 +41,7 @@ from test_cli_addons_install import (
     no_network,  # noqa: F401
 )
 
-from wowlab_core import addonmanager, install
+from battlehoned import addonmanager, install
 
 FLAVOR = "_classic_beta_"  # the capture's flavor folder; tests may name it (L6)
 
@@ -77,14 +77,14 @@ def test_a_bare_path_never_finds_the_record_the_cli_wrote(game: Path, github: Se
 
 
 def test_undoing_an_update_keeps_the_earlier_install_tracked(game: Path, github: Server) -> None:
-    _ok("addons", "install", "Questie", "--yes")  # 12.16.0, wowlab's
+    _ok("addons", "install", "Questie", "--yes")  # 12.16.0, battlehoned's
     _serve(github, _newer(), tag="v12.17.0")
     _ok("addons", "install", "Questie", "--yes")  # 12.17.0
-    _ok("undo", "--yes")  # back to wowlab's 12.16.0
+    _ok("undo", "--yes")  # back to battlehoned's 12.16.0
     lua = _flavor(game) / ADDONS / "Questie" / "Questie.lua"
     assert lua.read_bytes() == b"-- 12.16.0\n"
     record, _, _ = addonmanager.folder_state(_chosen(game), "Questie")
-    assert record is not None, "the 12.16.0 files wowlab installed are back, but untracked"
+    assert record is not None, "the 12.16.0 files battlehoned installed are back, but untracked"
 
 
 def test_update_all_still_updates_a_folder_after_an_undone_update(

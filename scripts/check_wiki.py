@@ -18,12 +18,12 @@ What it checks:
 - every internal link (`[text](Page)`, `[text](Page#anchor)`, `[[Page]]`,
   reference definitions) on every page, `_Sidebar` included, names a page that
   exists, and an anchor names a heading on that page (GitHub's slugs);
-- every `wowlab ...` invocation in code (each command of a code span or a
+- every `battlehoned ...` invocation in code (each command of a code span or a
   fenced line, split at `&&`, `||`, `|`, `\\|` and `;`, that starts with
-  `wowlab`, `uv run wowlab` or `$ wowlab`) names a command that exists in
+  `battlehoned`, `uv run battlehoned` or `$ battlehoned`) names a command that exists in
   the Click tree, and every option in it is one that command has.
   Placeholders (`<group>`, `COMMAND`, `…`) end the check of that invocation;
-- every leaf command and every public module of `wowlab_core` is named or
+- every leaf command and every public module of `battlehoned` is named or
   linked on at least one hand-written page (the generated page names every
   command by construction, so it does not count). The program always
   requires every leaf of the current Click tree. A test grading a frozen
@@ -40,7 +40,7 @@ What it checks:
   with a URL attribute (`href`, `src`, ...);
 - nothing, in any file's text or any file name, matches an absolute home
   path, an install path other than the documented default locations
-  (`wowlab_core.install.default_roots`), a numeric account folder, an email
+  (`battlehoned.install.default_roots`), a numeric account folder, an email
   address, a BattleTag or a credential-shaped string. Text is matched after
   HTML entities and Markdown escapes are decoded, NFKC normalisation, and
   removal of zero-width and other format characters. A character's
@@ -110,8 +110,8 @@ def _loading_failed(exc: BaseException) -> NoReturn:
 try:
     import gen_command_reference as gen
 
-    import wowlab_core
-    from wowlab_core import install
+    import battlehoned
+    from battlehoned import install
 
     # ─── policy ──────────────────────────────────────────────────────────────
 
@@ -160,7 +160,7 @@ _RAW_HTML_URL = re.compile(
 # A backslash before ASCII punctuation is a Markdown escape of that character.
 _MD_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 
-_INVOCATION = re.compile(r"^\s*(?:\$\s+)?(?:uv\s+run\s+(?:-\S+\s+)*)?wowlab(?=\s|$)(.*)$")
+_INVOCATION = re.compile(r"^\s*(?:\$\s+)?(?:uv\s+run\s+(?:-\S+\s+)*)?battlehoned(?=\s|$)(.*)$")
 # Where one command ends and the next begins; a table's escaped pipe included.
 _COMMAND_SPLIT = re.compile(r"\s*(?:&&|\|\||\\\||\||;)\s*")
 _STOP_TOKENS = frozenset({">", ">>", "<", "2>", "2>&1", "&", "#", "·"})
@@ -192,7 +192,7 @@ _NO_VOLUMES = Path(__file__)
 
 
 def _default_root_pattern() -> re.Pattern[str]:
-    """The install locations `wowlab_core.install` searches by default, any drive.
+    """The install locations `battlehoned.install` searches by default, any drive.
 
     A path ending in one of these names the documented default, not somebody's
     machine; any other absolute path to an install folder is a finding.
@@ -215,7 +215,7 @@ def _default_root_pattern() -> re.Pattern[str]:
 
 
 try:
-    _DEFAULT_ROOT = _default_root_pattern()  # runs `wowlab_core.install`
+    _DEFAULT_ROOT = _default_root_pattern()  # runs `battlehoned.install`
 except BaseException as _exc:
     _loading_failed(_exc)
 # How far before an install-folder name a documented default may start. The
@@ -566,7 +566,7 @@ class Checker:
     # The leaf commands coverage requires, by full name. None (the
     # program): every leaf of the Click tree.
     commands: frozenset[str] | None = None
-    # The Click tree; None: `wowlab_core.cli:app` as it is now.
+    # The Click tree; None: `battlehoned.cli:app` as it is now.
     tree: Any = None
     failures: list[Failure] = field(default_factory=list)
     # Leaves of the tree that `commands` does not hold, in tree order:
@@ -780,7 +780,7 @@ class Checker:
 
         A command counts when an invocation on the page reaches it, when its
         full name appears in the text, or when the page links to its section
-        of a generated page. A module counts as `wowlab_core.<name>`,
+        of a generated page. A module counts as `battlehoned.<name>`,
         `<name>.py`, or a link to its source file.
 
         The commands required are every leaf of `root`, or, when the checker
@@ -812,13 +812,13 @@ class Checker:
             self.fail("", f"command `{full_name}` is not named or linked on any hand-written page")
         for module in public_modules():
             named = re.compile(
-                r"wowlab_core[./]" + re.escape(module) + r"(?!\w)"
+                r"battlehoned[./]" + re.escape(module) + r"(?!\w)"
                 r"|(?<![\w./-])" + re.escape(module) + r"\.py(?!\w)"
             )
             if not named.search(text):
                 self.fail(
                     "",
-                    f"module `wowlab_core.{module}` is not named or linked on any hand-written page",
+                    f"module `battlehoned.{module}` is not named or linked on any hand-written page",
                 )
 
     # ── personal data ──
@@ -893,9 +893,9 @@ def _is_placeholder(token: str) -> bool:
 
 
 def public_modules() -> list[str]:
-    """Every public module (or subpackage) directly under `wowlab_core`."""
+    """Every public module (or subpackage) directly under `battlehoned`."""
     return sorted(
-        m.name for m in pkgutil.iter_modules(wowlab_core.__path__) if not m.name.startswith("_")
+        m.name for m in pkgutil.iter_modules(battlehoned.__path__) if not m.name.startswith("_")
     )
 
 

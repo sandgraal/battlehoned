@@ -1,5 +1,5 @@
 # Probe from review of m26/47-faster-sync; reproduces a Ctrl-C (or any exception) while the pass waits on one character running every other character's queued reports before it propagates.
-"""Constructed: the child `wowlab` is replaced by the committed report
+"""Constructed: the child `battlehoned` is replaced by the committed report
 fixtures (as in `test_cli_sync_reports_m26_47.py`); the install is a path that
 is never opened. On main each character had its own pool, so an interrupt
 while waiting on the first character ran at most that character's reports.
@@ -20,7 +20,7 @@ import pytest
 from test_bnet import no_network  # noqa: F401  (autouse: every socket refused)
 from test_cli_sync_reports_m26_47 import ROOT, _Children, _home, _refs, _rows  # noqa: F401
 
-from wowlab_core.cli import _cmd_sync
+from battlehoned.cli import _cmd_sync
 
 
 def _pass(monkeypatch: pytest.MonkeyPatch, interrupt: bool) -> tuple[_Children, int]:

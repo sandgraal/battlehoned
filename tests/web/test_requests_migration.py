@@ -3,7 +3,7 @@
 The requests table, its argument check (`_valid_request`), and the device's
 two calls (`requests_pending`, `request_answer`). Every argument body is
 checked both ways: each good one of `lab/core/tests/test_syncrequest.py` is
-taken by the database and by `wowlab_core.syncrequest`, and each hostile one
+taken by the database and by `battlehoned.syncrequest`, and each hostile one
 there is refused by both. The database tests run every migration in a
 Postgres container with `test_sync_migration.py`'s harness (skipped as it
 is, without Docker or the pinned image); the SQL text checks run everywhere.
@@ -26,7 +26,7 @@ import pytest
 from test_sync_migration import MIGRATIONS, TABLES, Postgres, _login, _q
 from test_sync_migration import pg as pg  # the module-scoped container
 
-from wowlab_core import syncrequest
+from battlehoned import syncrequest
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_requests.sql"))
@@ -158,7 +158,7 @@ def test_constructed_good_requests_are_queued(
     request_id = _queue(pg, PLAYER, command, args)
     (row,) = _pending(pg, tokens[PLAYER])["requests"]
     assert row["id"] == request_id
-    # What the device reads back is a request wowlab takes.
+    # What the device reads back is a request battlehoned takes.
     assert syncrequest.parse_request(row).command == command
 
 
@@ -397,3 +397,74 @@ def test_constructed_blank_text_is_refused_both_ways(
 def _raw(command: str, args: Any) -> dict[str, Any]:
     raw: dict[str, Any] = CASES.raw(command, args)
     return raw
+
+
+# ─── the lab-addon's old and new names (M30-14) ──────────────────────────────
+
+NAMES_MIGRATION = next(m for m in MIGRATIONS if m.name.endswith("_requests_new_names.sql"))
+# Spelled out, not taken from the package: a name dropped there fails here.
+CREW_NAMES = (
+    "WowLabCrewDB",
+    "WowLabDeskDB",
+    "BattlehonedCrewDB",
+    "BattlehonedDeskDB",
+    "SpyDB",
+    "SpyPerCharDB",
+)
+
+
+def _rule(text: str) -> str:
+    start = text.index("function public._valid_request(")
+    return text[start : text.index("\n$$;", start)]
+
+
+def test_the_database_refuses_every_name_the_client_does() -> None:
+    assert set(syncrequest.CREW_VARIABLES) == set(CREW_NAMES)
+    assert f"!~* '({'|'.join(CREW_NAMES)})'" in _rule(NAMES_MIGRATION.read_text(encoding="utf-8"))
+
+
+def test_no_later_migration_replaces_the_rule_without_the_names() -> None:
+    """The last definition of the rule is the one the database runs."""
+    texts = [m.read_text(encoding="utf-8") for m in MIGRATIONS]
+    last = [_rule(t) for t in texts if "function public._valid_request(" in t][-1]
+    assert all(name in last for name in CREW_NAMES)
+
+
+def test_the_new_rule_is_the_applied_one_with_two_names_more() -> None:
+    """Nothing else changes: the refusal only grows."""
+    before = _rule(MIGRATION.read_text(encoding="utf-8"))
+    after = _rule(NAMES_MIGRATION.read_text(encoding="utf-8"))
+    assert (
+        after.replace("BattlehonedCrewDB|BattlehonedDeskDB|", "").replace(
+            "battlehoned.syncrequest", "wowlab_core.syncrequest"
+        )
+        == before
+    )
+
+
+@pytest.mark.parametrize("spelled", [str, str.lower, str.upper])
+@pytest.mark.parametrize("name", CREW_NAMES)
+def test_constructed_a_value_path_naming_other_players_is_refused(
+    pg: Postgres, tokens: dict[str, str], name: str, spelled: Any
+) -> None:
+    for path in (f"{spelled(name)}.players", f'x["{spelled(name)}"]'):
+        args = {"flavor": None, "character": None, "file": "Battlehoned.lua", "path": path}
+        error = pg.fails(_insert("sv dump", args), role="authenticated", uid=PLAYER)
+        assert "violates check constraint" in error
+        with pytest.raises(syncrequest.RequestError):
+            syncrequest.parse_request(CASES.raw("sv dump", args))
+
+
+def test_constructed_the_same_read_without_such_a_path_is_queued(
+    pg: Postgres, tokens: dict[str, str]
+) -> None:
+    """Positive control for the refusals above."""
+    for path in ("BattlehonedCharDB.gear", "WowLabCharDB.gear", None):
+        args = {"flavor": None, "character": None, "file": "Battlehoned.lua", "path": path}
+        assert _queue(pg, OTHER, "sv dump", args)
+
+
+def test_the_rule_still_answers_signed_in_players_only(pg: Postgres) -> None:
+    sql = "select public._valid_request('snap show', '{\"id\": \"latest\"}'::jsonb);"
+    assert pg.value(sql, role="authenticated", uid=PLAYER) == "t"
+    assert "permission denied" in pg.fails(sql, role="anon")

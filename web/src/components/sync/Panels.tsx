@@ -1,4 +1,4 @@
-import { WOWLAB } from "@/lib/command";
+import { BATTLEHONED } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
@@ -11,7 +11,7 @@ import type { Device, SyncEntry } from "./rows";
 import styles from "./sync.module.css";
 import { deviceLabel, doctorView, mcpView, scopeWords, sentBy, sentWords, sizeWords } from "./views";
 
-const wowlab = (...words: string[]): string[] => [...WOWLAB, ...words];
+const battlehoned = (...words: string[]): string[] => [...BATTLEHONED, ...words];
 
 const UNREAD = <p role="alert">This list could not be read. Reload the page in a minute.</p>;
 
@@ -54,7 +54,7 @@ export function Devices({ devices, canRemove }: { devices: Device[] | null; canR
           </div>
           <p className="muted small">
             A removed computer can send nothing more. What it already sent stays on the site. To connect it again,
-            press &ldquo;Make my setup line&rdquo; in <a href="#setup">Set up a computer</a>, below.
+            press &ldquo;Make my setup line&rdquo; in <a href="#setup">Set up your computer</a>, below.
           </p>
         </>
       )}
@@ -106,11 +106,11 @@ export function SyncLog({ log, devices }: { log: SyncEntry[] | null; devices: De
 /** Scopes and pause live on the player's computer; the site only names the commands. */
 export function Settings() {
   const commands: [string, string[]][] = [
-    ["Send now", wowlab("sync")],
-    ["See what each character sends", wowlab("sync", "scopes")],
-    ["How to change what is sent", wowlab("sync", "scopes", "--help")],
-    ["Pause sending", wowlab("sync", "pause")],
-    ["Start sending again", wowlab("sync", "resume")],
+    ["Send now", battlehoned("sync")],
+    ["See what each character sends", battlehoned("sync", "scopes")],
+    ["How to change what is sent", battlehoned("sync", "scopes", "--help")],
+    ["Pause sending", battlehoned("sync", "pause")],
+    ["Start sending again", battlehoned("sync", "resume")],
   ];
   return (
     <Panel id="settings" title="What is sent, and pausing">
@@ -135,12 +135,12 @@ export function Doctor({ loaded }: { loaded: LoadedReport<unknown> }) {
   return (
     <Panel id="doctor" title="Setup check" synced={view ? loaded.synced_at : undefined}>
       {view === null ? (
-        <EmptyReport words={wowlab("doctor")} label="Check the setup" unreadable={loaded.unreadable} />
+        <EmptyReport words={battlehoned("doctor")} label="Check the setup" unreadable={loaded.unreadable} />
       ) : (
         <div data-testid="doctor">
           <p>
             {[
-              view.version ? `wowlab ${view.version}.` : "",
+              view.version ? `battlehoned ${view.version}.` : "",
               view.client ?? "",
               view.snapshots === null ? "" : `Snapshots kept: ${view.snapshots}.`,
             ]
@@ -182,7 +182,7 @@ export function McpLog({ loaded }: { loaded: LoadedReport<unknown> }) {
   return (
     <Panel id="mcp" title="What your Claude Code asked for" synced={view ? loaded.synced_at : undefined}>
       {view === null ? (
-        <EmptyReport words={wowlab("mcp", "log")} label="Claude Code requests" unreadable={loaded.unreadable} />
+        <EmptyReport words={battlehoned("mcp", "log")} label="Claude Code requests" unreadable={loaded.unreadable} />
       ) : view.calls.length === 0 ? (
         <p className="muted" data-testid="no-calls">
           No calls logged yet.

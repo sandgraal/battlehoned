@@ -1,4 +1,4 @@
-"""`wowlab addons crashes` (M25-42): the crash reports in Errors/.
+"""`battlehoned addons crashes` (M25-42): the crash reports in Errors/.
 
 The install is a copy in `tmp_path`: `.build.info` and the flavor's
 `.flavor.info` from `macos-71139/` and the two real crash reports from
@@ -18,7 +18,7 @@ import platformdirs
 import pytest
 from typer.testing import CliRunner
 
-from wowlab_core import cli, install
+from battlehoned import cli, install
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR = "_forever_"  # the provenance row's flavor folder; tests may name it (L6)
@@ -86,7 +86,7 @@ def test_constructed_unknown_lines_are_counted(flavor: Path) -> None:
         b"Exception: x\nModule: a\nModule: b\n"
     )
     out = run("addons", "crashes").stdout
-    assert "2 lines wowlab does not recognise" in out and "past wowlab's limit" not in out
+    assert "2 lines battlehoned does not recognise" in out and "past battlehoned's limit" not in out
 
 
 def test_constructed_lines_past_the_bound_are_counted_apart(flavor: Path) -> None:
@@ -94,7 +94,7 @@ def test_constructed_lines_past_the_bound_are_counted_apart(flavor: Path) -> Non
     errors.mkdir()
     (errors / "2026-11-20_11.17.07_Crash_1.txt").write_bytes(b"Exception: x\n" + b"\n" * 10_004)
     out = run("addons", "crashes").stdout
-    assert "5 more lines past wowlab's limit, not read" in out
+    assert "5 more lines past battlehoned's limit, not read" in out
     assert "does not recognise" not in out
 
 
@@ -128,7 +128,7 @@ def test_constructed_unreadable_report_says_why(flavor: Path) -> None:
     errors.mkdir()
     (errors / "2026-11-20_11.17.07_Crash_1.txt").write_bytes(b"App: \xff\n")
     out = run("addons", "crashes").stdout
-    assert "not text wowlab can read" in out
+    assert "not text battlehoned can read" in out
 
 
 def test_constructed_control_characters_are_escaped(flavor: Path) -> None:
