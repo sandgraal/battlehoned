@@ -8,6 +8,7 @@ up here to sit on each boundary. The one recording read is `ChrRaces` of
 from __future__ import annotations
 
 import csv
+import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 
@@ -187,14 +188,14 @@ def test_a_closed_item_leaves_before_the_cut_and_the_next_moves_up_constructed()
     items = [_item(n, HEAD, 100 * n) for n in (1, 2, 3, 4)]
     panel = _panel(items, top=2, closed=lambda item: item == 4)
     assert [c.item_id for c in _slot(panel, 1).candidates] == [3, 2]
-    assert any("1 item that only the other side's" in n for n in panel.notes)
+    assert any("1 item you cannot get was left out" in n for n in panel.notes)
 
 
 def test_a_worn_trinket_with_only_an_effect_is_no_gap_constructed() -> None:
     items = [_item(1, TRINKET, 0), _item(2, TRINKET, 500)]
     slot = _slot(_panel(items, {13: 1}), 13)
     assert (slot.gap, slot.verdict) == (None, "not_scored")
-    assert "counts stats only" in slot.gap_words
+    assert "effects are not scored" in slot.gap_words
     assert slot.candidates[0].score_gain is None
     # The empty trinket slot beside it is still a gap.
     assert _slot(_panel(items, {13: 1}), 14).verdict == "better"
@@ -282,4 +283,100 @@ def test_an_item_only_the_other_side_can_get_lists_no_source_constructed() -> No
         _race(ORC),
     )
     head = _slot(out, 1).candidates[0]
-    assert head.sources == [] and head.source == "Only from the other side's quests or vendors"
+    assert head.sources == [] and head.source is not None
+    assert head.source == "Listed only from quests or vendors for other races or the other side"
+
+
+def test_a_worn_trinket_with_a_counted_stat_keeps_its_gap_constructed() -> None:
+    items = [_item(1, TRINKET, 100), _item(2, TRINKET, 500)]
+    slot = _slot(_panel(items, {13: 1}), 13)
+    assert slot.gap == 4.0 and slot.gap_words.endswith("; effects are not scored")
+
+
+def test_with_the_hands_compared_the_first_adds_the_most_constructed() -> None:
+    items = [_item(1, ONE_HAND, 300), _item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500)]
+    items.append(_item(4, ONE_HAND, 1000))
+    slot = _slot(_panel(items, {16: 1, 17: 2}), 16)
+    first = slot.candidates[0]
+    assert (first.item_id, first.score_gain, slot.gap) == (4, 7.0, 7.0)
+    assert "together" not in slot.gap_words
+
+
+@pytest.mark.parametrize(
+    ("sources", "needed"),
+    [
+        ({"quest_rewards": [(15, None), (22, None)]}, 15),
+        ({"given_by_quests": [(15, None)]}, 15),
+        # A quest the character cannot take does not count.
+        ({"quest_rewards": [(12, ALLIANCE_ONLY), (18, None)]}, 18),
+        ({"quest_rewards": [(5, None)]}, 10),
+        ({"quest_rewards": [(15, None)], "vendors": True}, 10),
+    ],
+)
+def test_an_item_only_quests_give_needs_the_quests_level_constructed(
+    sources: dict[str, object], needed: int
+) -> None:
+    lists: dict[str, object] = {
+        name: [
+            lookup.QuestRef(id=n, required_level=level, required_races=mask)
+            for n, (level, mask) in enumerate(value, 1)
+        ]
+        for name, value in sources.items()
+        if isinstance(value, list)
+    }
+    if "vendors" in sources:
+        lists["vendors"] = [_vendor(None)]
+    panel = _panel([_item(1, HEAD, 100)], level=11)
+    out = twink.with_sources(
+        panel,
+        {1: _found(**lists).model_copy(update={"id": 1})},
+        lookup.QuestieState(state="read"),
+        _race(ORC),
+    )
+    assert _slot(out, 1).candidates[0].required_level == needed
+    assert twink.next_steps(out)[0].wearable is (needed <= 11)
+
+
+@pytest.mark.parametrize(
+    ("race", "words"),
+    [
+        (twink.Race(bit=1, side="H"), "for other races or the other side are not listed."),
+        (twink.Race(bit=1, side=None), "Quests for other races are not listed; vendors of the"),
+        (twink.Race(bit=None, side="H"), "Vendors of the other side are not listed; quests for"),
+        (None, "Quests for other races and vendors of the other side are not left out: why."),
+    ],
+)
+def test_one_true_source_note_for_each_case_constructed(
+    race: twink.Race | None, words: str
+) -> None:
+    panel = _panel([_item(1, HEAD, 100)])
+    state = lookup.QuestieState(state="read")
+    why = None if race == twink.Race(bit=1, side="H") else "why"
+    out = twink.with_sources(panel, {}, state, race, why)
+    [note] = [n for n in out.notes if n.startswith("Where each item comes from")]
+    assert words in note
+    assert sum("not left out" in n for n in out.notes) <= 1
+
+
+def test_the_standing_a_vendor_item_asks_constructed() -> None:
+    item = dataclasses.replace(_item(1, HEAD, 100), min_faction=510, min_reputation=4)
+    tables = twink.TwinkTables(
+        build="0.0.0.0",
+        items={1: item},
+        gear_without_details=0,
+        gear_in_item=1,
+        budgets={},
+        suffix_options={},
+        suffixes={},
+        factions={},
+        faction_names={510: "The Defilers"},
+    )
+    assert twink.standing_needed(tables, 1) == "needs standing with The Defilers"
+    unnamed = dataclasses.replace(tables, faction_names={})
+    assert twink.standing_needed(unnamed, 1) == "needs a reputation standing"
+    assert twink.standing_needed(tables, 2) is None
+    # A battleground vendor reward names no faction (`MinFactionID` 0).
+    nameless = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_faction=0)})
+    assert twink.standing_needed(nameless, 1) == "needs a reputation standing"
+    lowest = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_reputation=0)})
+    assert twink.standing_needed(lowest, 1) is None

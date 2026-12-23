@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from _questie_build import SLICE, place, toc_text
 from test_cli_char_twink import (
+    CHARACTER,
     FIXTURES,
     FLAVOR,
     Tables,
@@ -132,9 +133,12 @@ def test_without_questiedb_the_text_says_so_once(served: Tables, tmp_path: Path)
 
 def test_the_short_view_constructed(served: Tables, root: Path) -> None:
     out = run("--bracket", "29").stdout
-    assert "Best next steps:\n  1. " in out
+    assert "Best next steps:\nScore: " in out and "\n  1. " in out
     assert "  5. " in out and "  6. " not in out
     assert " now, " in out and " with it; " in out
-    assert "Every slot and candidate: battlehoned char upgrades --all\n" in out
+    assert "Score: the item's stats counted with the affliction weights; higher is better.\n" in out
+    again = next(line for line in out.splitlines() if line.startswith("Every slot"))
+    assert again.startswith("Every slot and candidate: battlehoned char upgrades --character ")
+    assert CHARACTER in again and again.endswith("--bracket 29 --all")
     assert "    best: " not in out
     assert len(out.splitlines()) < 30

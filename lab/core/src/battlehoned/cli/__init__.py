@@ -1293,6 +1293,9 @@ if TYPE_CHECKING:
         _today_professions as _today_professions,
     )
     from battlehoned.cli._cmd_char import (
+        _twink_again as _twink_again,
+    )
+    from battlehoned.cli._cmd_char import (
         _twink_all as _twink_all,
     )
     from battlehoned.cli._cmd_char import (
