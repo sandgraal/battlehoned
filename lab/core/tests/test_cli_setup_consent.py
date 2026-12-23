@@ -364,3 +364,98 @@ def test_a_login_whose_first_packet_was_shown_covers_every_plan_character_constr
     sync.update_state(lambda s: s.model_copy(update={"shown": True}))
     gate = _cmd_companion._plan_gate
     assert gate(SimpleNamespace(body=SimpleNamespace(character="1/Anyone")))  # type: ignore[arg-type]
+
+
+# ─── M30-24: a plan from the site waits for the player's yes ──────────────────
+
+PLAN_CHARACTERS = (None, KEY, "1/Newcomer")
+
+
+def plan_taken(monkeypatch: pytest.MonkeyPatch, character: str | None) -> bool:
+    """Whether the companion's plans pass would apply a constructed plan for
+    `character` (None: a plan that names none): the pass itself, through to
+    the gate it hands `_take_plans`. Not fetched at all is not applied."""
+    from types import SimpleNamespace
+
+    taken: list[bool] = []
+
+    def take(*_a: Any, gate: Any, **_k: Any) -> Any:
+        taken.append(gate(SimpleNamespace(body=SimpleNamespace(character=character))))
+        return SimpleNamespace(applied=0, refused=0)
+
+    monkeypatch.setattr(_cmd_companion, "_take_plans", take)
+    monkeypatch.setattr(_cmd_companion, "_plans_blocked", lambda _inst: None)
+    _cmd_companion._plans_pass(None, None, set())
+    return taken == [True]
+
+
+def assert_every_plan_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    for character in PLAN_CHARACTERS:
+        assert not plan_taken(monkeypatch, character), character
+    # and the companion says what it waits for (the loop says an idle line once)
+    for result in (_cmd_companion._full_pass(None, None), _cmd_companion._one_pass(None, None)):
+        assert result.idle and result.message == _cmd_companion._NOT_SHOWN
+
+
+def test_a_setup_that_left_sending_for_later_holds_every_plan_constructed(
+    root: Path,
+    site: Site,
+    reports: dict[str, Any],
+    quiet: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _no_records(root)
+    later = run(LINE, stdin="y\ny\ny\nn\nn\n")  # connected and opted in, no to sending
+    assert later.exit_code == 0, later.output
+    assert sync.read_state().consent is None and sync.read_state().shown is False
+    said = " ".join(later.output.split())
+    # the opt-in question and the paragraph before the question about later
+    assert "match summaries to the account that made this setup line?" in said
+    assert "for them to the account that made this setup line." in said
+    assert "to your account on" not in said
+    assert_every_plan_waits(monkeypatch)
+
+
+def test_a_yes_for_another_login_holds_every_plan_constructed(
+    root: Path, site: Site, quiet: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    covered_run(root)
+    consent = sync.read_state().consent
+    assert consent is not None
+    other = consent.model_copy(update={"token_sha256": "0" * 64})
+    sync.update_state(lambda s: s.model_copy(update={"consent": other}))
+    assert_every_plan_waits(monkeypatch)
+
+
+ASKS = "match summaries to {}?"
+SAYS = "for them to {}."
+BY_LINE = "the account that made this setup line"
+BY_LOGIN = "the account this computer is logged in to"
+
+
+def flat(done: Any) -> str:
+    assert done.exit_code == 0, done.output
+    return " ".join(done.output.split())
+
+
+def test_a_yes_to_a_pasted_line_names_the_account_that_made_it_constructed(
+    root: Path, site: Site, reports: dict[str, Any], quiet: Any
+) -> None:
+    _no_records(root)
+    said = flat(run(LINE, stdin=ALL_YES))
+    assert ASKS.format(BY_LINE) in said and SAYS.format(BY_LINE) in said
+    assert BY_LOGIN not in said
+    assert sync.read_state().consent is not None
+
+
+def test_a_rerun_with_no_line_names_the_account_logged_in_to_constructed(
+    root: Path, site: Site, reports: dict[str, Any], quiet: Any
+) -> None:
+    _no_records(root)
+    flat(run(LINE, stdin="y\ny\nn\nn\nn\n"))  # connected; no to the characters
+    assert sync.read_state().consent is None
+    said = flat(run(stdin=ALL_YES))
+    assert "already logged in" in said
+    assert ASKS.format(BY_LOGIN) in said and SAYS.format(BY_LOGIN) in said
+    assert "this setup line" not in said
+    assert sync.read_state().consent is not None
