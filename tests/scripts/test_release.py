@@ -141,9 +141,7 @@ INSTALL_V070 = (
     f"wowlab-0.7.0-py3-none-any.whl#sha256={WHEEL_V070_SHA256}"
 )
 
-# FILL IN AFTER v0.8.0 IS PUBLISHED (M30-06): the wheel's line in the release's
-# own SHA256SUMS (the release run's, checked against PyPI). The placeholder
-# fails `install_line` and `test_no_placeholder_is_left` until it is replaced.
+# The wheel's line in v0.8.0's own SHA256SUMS, checked against PyPI (M30-06).
 WHEEL_V080_SHA256 = "0e68eaf12803483ee10d8dae92b90ccde88749531a40d0e9735ef3738110f010"
 
 # The line docs/INSTALL.md gives for v0.8.0: what `install_line` prints for 0.8.0.

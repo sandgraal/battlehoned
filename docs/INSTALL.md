@@ -112,8 +112,8 @@ the bytes are the same, the `gh attestation verify` check below works on a
 wheel downloaded from PyPI too.
 
 PyPI also keeps its own signed attestation for each file, made when the
-release workflow uploaded it. For v0.7.0 it names the repository `sandgraal/wowlab`, as the repository was then called (from v0.8.0 on it names `sandgraal/battlehoned`),
-the workflow `release.yml` and the environment `release`, and is at
+release workflow uploaded it. It names the workflow `release.yml` and the repository: `sandgraal/battlehoned` from v0.8.0 on, and
+`sandgraal/wowlab`, as it was then called, for v0.7.0. It is at
 `https://pypi.org/integrity/battlehoned/<version>/<file name>/provenance`.
 
 **From a release.** The current release is v0.8.0. This line installs its
