@@ -1123,12 +1123,16 @@ def _options(
 
 
 def standing_needed(tables: TwinkTables, item_id: int) -> str | None:
-    """ "needs standing with <faction>" for an item that asks a standing
-    (`MinFactionID` and `MinReputation`), else None."""
+    """What to say of an item that asks a standing above the lowest
+    (`MinReputation`): "needs standing with <faction>", or "needs a
+    reputation standing" when the item names no faction (`MinFactionID` 0,
+    as battleground vendor rewards do) or the faction has no name; else
+    None."""
     item = tables.items.get(item_id)
-    if item is None or not item.min_faction or item.min_reputation <= 0:
+    if item is None or item.min_reputation <= 0:
         return None
-    return f"needs standing with {tables.faction_names.get(item.min_faction, 'a faction')}"
+    faction = tables.faction_names.get(item.min_faction) if item.min_faction else None
+    return f"needs standing with {faction}" if faction else "needs a reputation standing"
 
 
 def _race_bit(race_id: int | None, race: Race | None) -> int | None:
@@ -1812,7 +1816,7 @@ def _read_note(race: Race | None, why: str | None = None) -> str:
 # The note when neither the race nor its side is known, and when both are.
 SOURCE_READ_NOTE = _read_note(None)
 SOURCE_SIDE_NOTE = _read_note(Race(bit=0, side="A"))
-_OTHER_SIDE_ONLY = "You cannot get it: its quests or vendors are for other races or the other side"
+_OTHER_SIDE_ONLY = "Listed only from quests or vendors for other races or the other side"
 
 
 def _level_needed(item_level: int, hit: lookup.ItemSources | None, race: Race | None) -> int:

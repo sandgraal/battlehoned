@@ -284,7 +284,7 @@ def test_an_item_only_the_other_side_can_get_lists_no_source_constructed() -> No
     )
     head = _slot(out, 1).candidates[0]
     assert head.sources == [] and head.source is not None
-    assert "for other races or the other side" in head.source
+    assert head.source == "Listed only from quests or vendors for other races or the other side"
 
 
 def test_a_worn_trinket_with_a_counted_stat_keeps_its_gap_constructed() -> None:
@@ -373,5 +373,10 @@ def test_the_standing_a_vendor_item_asks_constructed() -> None:
     )
     assert twink.standing_needed(tables, 1) == "needs standing with The Defilers"
     unnamed = dataclasses.replace(tables, faction_names={})
-    assert twink.standing_needed(unnamed, 1) == "needs standing with a faction"
+    assert twink.standing_needed(unnamed, 1) == "needs a reputation standing"
     assert twink.standing_needed(tables, 2) is None
+    # A battleground vendor reward names no faction (`MinFactionID` 0).
+    nameless = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_faction=0)})
+    assert twink.standing_needed(nameless, 1) == "needs a reputation standing"
+    lowest = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_reputation=0)})
+    assert twink.standing_needed(lowest, 1) is None
