@@ -6575,11 +6575,11 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 
 ## [x] M30-19 — The addon's settings page shows what the crew notes look like
 **Size:** S · **Depends on:** M30-14
-- **What:** asked for by the owner and merged in v0.8.0 (PR 1022).
+- **What:** a settings page with four check boxes (the tooltip lines, the nameplate mark, encounters, logging boss fights) and an example of a crew note on an enemy and on a friendly player. Asked for by the owner, merged in v0.8.0 (PR 1022).
 
-## [x] M30-20 — The addon's switches on its settings page
-**Size:** S · **Depends on:** M30-19
-- **What:** asked for by the owner ("yes, add those switches to the settings page") and merged in v0.8.0 (PR 1022).
+## [x] M30-20 — Setup never leaves a newcomer guessing
+**Size:** S · **Depends on:** M30-02
+- **What:** plainer words in setup, and a next step at every point where a new player could get stuck. Merged in v0.8.0 (PR 1022).
 
 ## [ ] M30-21 — Sandgraal's voice on the site
 **Size:** S · **Depends on:** M30-06, and the end of the friend test (ROADMAP, section 2) unless the owner asks for it sooner
@@ -6602,27 +6602,19 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 ## [ ] M30-23 — The companion keeps the item data current, and says less
 **Size:** M · **Depends on:** M30-06
 - **Why:** after each game update the gear upgrades stop reaching the site until the player runs `battlehoned char upgrades` by hand. One sync also prints about 200 progress lines, and those say `char twink`. Owner, 2026-12-23: the item list updates by itself.
-- **Item data:** when the installed game version has no item data and an earlier version of the same game does (so the player has already chosen to download it), the companion downloads the missing tables by itself with the one existing fetch path, then builds the reports. It does this only while the game is not running, says so in one line, and after a failure waits at least an hour before it tries again. `battlehoned sync` run by hand does the same at once. A player who never downloaded the data is not signed up by this: they still get the hint. A read request from the site (`--cached-only`, M26-26) still downloads nothing. No table is ever replaced (L5).
-- **Words:** setup's download question, `docs/NETWORK.md`'s source text and `sync --help` say that it is downloaded again after a game update.
+- **Item data:** when the installed game version has no item data and an earlier version of the same game does (so the player has already chosen to download it), the companion downloads the missing tables by itself with the one existing fetch path, then builds the reports. It does this only while the game is not running, says so in one line, and after a failure waits at least an hour before it tries again. `battlehoned sync` run by hand does the same at once. A player who never downloaded the data is not signed up by this: they still get the hint. A read request from the site (`--cached-only`, M26-26) still downloads nothing, nor does `sync --dry-run`, and `sync pause` holds the download too. No table is ever replaced (L5).
+- **Words:** setup's download question, `docs/NETWORK.md`'s source text and `sync --help` say that it is downloaded again after a game update. `companion --help` and the module texts that say a pass or a sync asks only the site are corrected.
 - **Progress:** one line per character when its reports are ready, and one summary. No per-report lines. A line still appears often enough that a slow sync does not look stuck. Nothing printed says `char twink`.
 - **The move:** `battlehoned move` no longer suggests disconnecting the computer on the site: the old and new copies share one login, so that would end both.
-- **Acceptance:** tests for each case above with recorded or constructed tables and no network, the game open and closed, a failure and its wait, and a player who never downloaded; a test that no printed sync or companion line holds "twink"; reviewed by `code-reviewer` and `security-reviewer`.
+- **Acceptance:** tests for each case above with recorded or constructed tables and no network, the game open and closed, a pause, a dry run, a failure and its wait, and a player who never downloaded; a test that no printed sync or companion line holds "twink"; reviewed by `code-reviewer` and `security-reviewer`.
 
 ## [ ] M30-24 — A plan from the site waits for the player's yes
 **Size:** S · **Depends on:** M30-06
-- **Why:** the review of v0.8.0 found that a plan that names no character passes `_plan_gate` in `_cmd_companion.py` even when the player answered "later" in setup and nothing has been approved to be sent.
-- **What:** a plan that names no character needs a login whose first send was approved: `shown`, or a consent the player gave as a yes for this login. Consent kept for later does not count. A plan that is held is not lost: it applies once the yes is there, and the companion says once what it waits for. ADR-0054's one-click Update and Restore stay one click for a player who said yes. The setup words "your account on battlehoned.com" become "the account that made this setup line".
-- **Acceptance:** tests for a plan with and without a character, under `shown`, a yes, a yes for another login, "later" and no consent; reviewed by `code-reviewer` and `security-reviewer`.
+- **Why:** the review of v0.8.0 found that a plan that names no character passes `_plan_gate` in `_cmd_companion.py` even when the player has said yes to nothing for the login the computer now holds.
+- **What:** such a plan passes only when the player has said yes for the login kept now: `shown`, or a stored consent whose site and token digest match it. A yes given in setup for "once you have played" is that same consent and counts. Plans for a named character keep today's rule. A held plan can still expire after its 24 hours. The companion says once what it waits for and which command gives the yes. One-click Update and Restore stay one click for a player who said yes (ADR-0054, amendment of 2026-12-23). The setup words "your account on battlehoned.com" become "the account that made this setup line".
+- **Acceptance:** tests for a plan with and without a character, under `shown`, a consent for this login, one for another login or site, and none; the message said once; the plan applied on a later pass once the yes exists; reviewed by `code-reviewer` and `security-reviewer`.
 
 ## [ ] M30-25 — Release v0.8.1
 **Size:** S · **Depends on:** M30-22, M30-23, M30-24
-- **What:** fixes only, for the friend test. The version, `CHANGELOG.md`, release notes, and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
+- **What:** what the owner asked for on 2026-12-23 after using v0.8.0, for the friend test (ADR-0050, amendment of that date). The version, `CHANGELOG.md`, release notes, and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
-
-## [ ] M30-26T — [TEST] The addon folder check in `proposal.py`
-**Size:** XS · **Depends on:** nothing
-- **What:** graders for `_addon_folder` in `proposal.py`: what it does with a name that is not one plain folder name, a link, and a name that differs only in letter case. Not needed for v0.8.1.
-
-## [ ] M30-26 — The addon folder check in `proposal.py`
-**Size:** XS · **Depends on:** M30-26T
-- **What:** `_addon_folder` meets the graders of M30-26T.

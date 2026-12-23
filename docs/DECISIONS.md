@@ -1270,6 +1270,9 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 - **When (this session's plan, for the owner to correct):** M30-21, after the friend test, unless the owner asks for it sooner. v0.8.0 does not wait for it, and the freeze is unchanged. The owner sees a short sample of lines first.
 - **The story's last paragraph changes:** it said he "prefers to stop just short" of real power, which contradicted the purpose. The owner picked the new words on a decision card at 00:14 UTC: "He wants all the power there is, and he writes down what each piece cost him. Now he's letting you use the book. He says it isn't kindness."
 
+**Amendment (2026-12-23, owner decision in session; recorded by the conductor): v0.8.1 is an exception to the freeze.** After using v0.8.0 the owner was offered a list of fixes before the friend test and said "start on v0.8.1". It holds M30-22 to M30-24. Two of them add behaviour: `char upgrades` opens with the five best next steps, and the companion downloads the item data by itself after a game update, for a player who downloaded it before. The rest of the freeze stands.
+
+
 ---
 
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
@@ -1383,6 +1386,8 @@ The owner's words settle that no confirmation is asked. That no opt-in is asked 
 **Supersedes:** ADR-0050's amendment of 2026-12-14 on decision 9, in the parts that require a confirmation on the player's machine. **Amends** ADR-0043 decision 3 for site plans only: a button pressed on the site counts as the player's click and confirmation for an addon check, install or update, so the companion may fetch it. Nothing else in ADR-0043 changes: no fetch at start or on a timer, and no auto-update.
 
 **Consequences:** One click is enough while the companion runs. The confirmation was the one check that did not depend on the site: without it, someone who can act as the player on the site (a stolen session, a fault or compromise of the site) can have the player's computer do anything a plan can do: change macros, key bindings and addon settings; install or update addon code the game runs, choosing the release of an installed addon's repository or the lab-addon; restore a snapshot or undo, which can revert or remove later files; and change or clear data-folder records that have no undo. The owner accepted removing the confirmation. Site sign-in and plan queueing are now a write path and get security review. Start-at-login (ADR-0053) matters more, since plans wait, and expire, while no companion runs.
+
+**Amendment (2026-12-23, by the conductor, from the security review of v0.8.0; M30-24):** a button press on the site is the player's approval once the player has said yes on this computer for the login it holds: the first send shown and approved, or setup's yes. A computer that holds a login nobody said yes to applies no plan. This asks nothing new of a player who said yes, and adds no confirmation per plan.
 
 ---
 

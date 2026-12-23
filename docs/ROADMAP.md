@@ -22,7 +22,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Windows works | The first friend can join | M30-11, done |
 | Tests cannot touch real settings | battlehoned is safe to work on | M30-12, done |
 | The site leads with gear, keybinds and backups | The first page shows what it is for | M30-13, done |
-| Readiness for every class | Gear help for more than warlocks | M26-31 |
+| Readiness for every class | Gear help for more than warlocks | M26-31, done |
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08, done |
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15, done |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06, done |
