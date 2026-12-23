@@ -1726,9 +1726,9 @@ def _sync_each(
         found = [s.finish() if isinstance(s, _Pending) else s for s in started]
         if pool.started is not None:
             _note(
-                "Built the reports for {} in {} seconds.",
+                "Built the reports for {} in {}.",
                 _plural(pool.ready, "character"),
-                round(time.monotonic() - pool.started),
+                _plural(round(time.monotonic() - pool.started), "second"),
             )
         return found
 
