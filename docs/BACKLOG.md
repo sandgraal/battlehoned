@@ -6693,23 +6693,23 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 
 ## [ ] M31-09 — "Do next" names a weapon when both hands are empty
 **Size:** S
-- **Why:** review of M31-05, on main since M30-27. With main hand and off hand both empty, `nextSteps` picks the off hand (wearable now) and then drops the two-hander, so no main-hand weapon is ever suggested, while `upgradeTotals` counts the two-hander and not the off hand.
+- **Why:** review of M31-05, on main since M30-27. With main hand and off hand both empty, `nextSteps` picks the off hand (wearable now) and then drops the two-hander, so a two-hander that is the best main-hand choice is not suggested (a best one-hander still is), while `upgradeTotals` counts the two-hander and not the off hand.
 - **What:** the steps and the total choose the same side (the two-hander, or a one-hander with an off hand), and a character with empty hands is told to get a weapon.
 - **Acceptance:** unit tests for empty hands, an empty main hand with an off hand, and a two-hander worn; the steps' gains add up to the total's.
 
 ## [ ] M31-10 — One unique item is not suggested for two slots
 **Size:** S · **Python:** yes
 - **Why:** review of M31-05. Finger 1 and Finger 2 (and the two trinkets) are ranked each on its own, so the same ring can be the best for both. A unique-equipped item cannot be worn twice.
-- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. The app and the site's own comparison agree.
+- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
 - **Acceptance:** tests with a unique and a non-unique ring; the demo's listed character no longer shows one ring twice if it is unique.
 
 ## [ ] M31-11 — The companion sends its lists again after it applies a plan
 **Size:** S · **Python:** yes
 - **Why:** found by M30-29. After "Back up now" or an undo from the site, the page cannot show the new backup or the undone change until the next full send (a play session, "Sync now", or a restart).
-- **What:** after applying one or more plans, the companion sends the reports those plans change (the list of backups, the store check), once, with the game closed.
+- **What:** after applying one or more plans, the companion sends the reports those plans change (the list of backups, the store check), once, with the game closed, and only what the player opted into.
 - **Acceptance:** a companion-loop test: a snapshot plan is applied and the list is sent in the same pass; nothing is sent when no plan was applied.
 
 ## [ ] M31-12 — Small things the M31 reviews left
 **Size:** S
-- **What:** the share recap (`/r/`), the live page and `/me` still say "Provisional", "Final" and "KB"; the example lookup says Blizzard has no item levels beside "Average item level 29"; banner art entries in `Scenery.tsx` that no page uses; a game folder such as `_ptr_` reads "Ptr" where a backup names its game; the coach's report text names the removed `battlehoned ui` (CLI text); `web/fixtures/character/sourced/char-twink.json` keeps the old "hotfix" reason; `tests/scripts/test_lab_capture_outside.py` fails when `XDG_*` variables are set outside the run.
+- **What:** the share recap (`/r/`), the live page and `/me` still say "Provisional", "Final" and "KB"; the example lookup says Blizzard has no item levels beside "Average item level 29"; banner art entries in `Scenery.tsx` that no page uses; a game folder such as `_ptr_` reads "Ptr" where a backup names its game; the recorded coach reports under `web/fixtures/` still carry a sentence about the removed `battlehoned ui`, which the site strips (regenerate them); `web/fixtures/character/sourced/char-twink.json` keeps the old "hotfix" reason; `tests/scripts/test_lab_capture_outside.py` fails when `XDG_*` variables are set outside the run.
 - **Acceptance:** each item fixed or shown to need no change, with a test where a page's words change.
