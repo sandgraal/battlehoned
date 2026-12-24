@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { arr, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate } from "./character";
+import { ONE_HAND_WORDS, arr, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -266,8 +266,32 @@ export function nextSteps(view: ReadinessView): NextStep[] {
   });
 }
 
-/** The percentage after these steps are done, by the same arithmetic. */
+/**
+ * The percentage the page would show after these steps, by the same
+ * arithmetic. With a two-handed weapon among them the off hand cannot be
+ * compared, so it is left out, a worn one included. When a one-handed weapon
+ * replaces a two-handed one, the off hand is compared again: what is in it (as
+ * a rule nothing) against the best listed for it, and left out when either has
+ * no score.
+ */
 export function percentAfter(view: ReadinessView, steps: NextStep[]): number | null {
   const done = new Set(steps.map((s) => s.slot));
-  return readinessPercent(view.slots.map((s) => (done.has(s.slot) ? { ...s, verdict: "best" as const, gap: 0 } : s)));
+  const main = steps.find((s) => s.slot === 16);
+  return readinessPercent(
+    view.slots.map((s) => {
+      if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0 };
+      if (s.slot !== 17 || main === undefined) return s;
+      if (main.item.twoHand) return { ...s, verdict: "unknown" as const, gap: null };
+      return s.words === ONE_HAND_WORDS ? freedOffHand(s) : s;
+    }),
+  );
+}
+
+/** The off hand once the two-handed weapon that blocked it is gone. */
+function freedOffHand(s: ReadinessSlot): ReadinessSlot {
+  const best = s.best?.score ?? null;
+  const worn = s.worn && !s.worn.aboveCap ? s.worn.score : 0;
+  if (best === null || worn === null) return s;
+  const gap = Math.round((best - worn) * 100) / 100;
+  return gap > 0 ? { ...s, verdict: "upgrade", gap } : { ...s, verdict: "best", gap: 0 };
 }

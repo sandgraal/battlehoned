@@ -8,7 +8,7 @@ import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readine
 import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
-import { nextSteps, readinessPercent, readinessView } from "@/lib/readiness";
+import { nextSteps, percentAfter, readinessPercent, readinessView, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
 import { DEFAULT_CHOICE, planTwink } from "@/lib/twinkplan";
 
@@ -318,5 +318,57 @@ describe("a synced report whose words are not today's", () => {
   it("does not guess from an older report that gives that off hand a gain", () => {
     const row = twinkView(reworded([item("MAIN_HAND", ICICLE_ROD)], [17])).rows.find((x) => x.slot === 17);
     expect([row?.blocked, row?.verdict]).toEqual([false, "upgrade"]);
+  });
+});
+
+describe("the projection after the next steps", () => {
+  const listed = (score: number, twoHand = false) => ({ score, twoHand }) as ReadinessItem;
+  function row(slot: number, verdict: ReadinessSlot["verdict"], gap: number | null, best: ReadinessItem | null, worn: ReadinessItem | null = null) {
+    return { slot, slotName: String(slot), verdict, gap, best, worn, gate: null, from: null, words: null, unscored: null } as ReadinessSlot;
+  }
+  const after = (slots: ReadinessSlot[]) => {
+    const v = { level: 29, slots } as ReadinessView;
+    return percentAfter(v, nextSteps(v));
+  };
+
+  it("leaves the off hand out once a two-hander is taken (constructed: empty hands, 40 and 10)", () => {
+    const slots = [row(16, "upgrade", 40, listed(40, true)), row(17, "upgrade", 10, listed(10))];
+    expect(readinessPercent(slots)).toBe(0);
+    expect(after(slots)).toBe(100);
+  });
+
+  it("stops counting a worn off hand, its score and its gap (constructed)", () => {
+    // Head: 5 of 10. Off hand: a worn 8 at its best, which the two-hander puts away.
+    const slots = [
+      row(16, "upgrade", 12, listed(40, true), listed(20)),
+      row(17, "best", 0, listed(8), listed(8)),
+      row(1, "unknown", null, listed(10), null),
+      row(2, "upgrade", 5, listed(10), listed(5)),
+    ];
+    const v = { level: 29, slots } as ReadinessView;
+    const steps = nextSteps(v).filter((s) => s.slot === 16);
+    // 45 of 50 with the off hand left out; 53 of 58 if it still counted.
+    expect(percentAfter(v, steps)).toBe(90);
+  });
+
+  it("compares the off hand again when a one-hander replaces a worn two-hander (constructed)", () => {
+    const blocked = { ...row(17, "unknown", null, listed(10)), words: ONE_HAND_WORDS };
+    const slots = [row(16, "upgrade", 10, listed(30), listed(20, true)), blocked];
+    // 30 of 40: the freed off hand is empty.
+    expect(after(slots)).toBe(75);
+    // A best off hand with no score is left out, not guessed.
+    expect(after([slots[0] as ReadinessSlot, { ...blocked, best: null }])).toBe(100);
+    // Another two-hander keeps it blocked.
+    expect(after([row(16, "upgrade", 10, listed(30, true), listed(20, true)), blocked])).toBe(100);
+    // With no weapon among the steps nothing changes.
+    expect(percentAfter({ level: 29, slots } as ReadinessView, [])).toBe(readinessPercent(slots));
+  });
+
+  it("is so on a looked-up character wearing a two-hander (constructed)", () => {
+    const now = readinessView(report([item("MAIN_HAND", ICICLE_ROD)]));
+    const step = nextSteps(now).find((s) => s.slot === 16);
+    expect(step?.item.twoHand).toBe(true);
+    const then = readinessView(report([item("MAIN_HAND", step?.item.itemId as number)]));
+    expect(percentAfter(now, step ? [step] : [])).toBe(then.percent);
   });
 });
