@@ -32,7 +32,7 @@ test("picking a character shows the diff and the macro texts, and adds them to t
   await source.getByTestId("copy-keys-add").click();
   // Pressing again adds nothing twice.
   await expect(page.getByTestId("change")).toHaveCount(5);
-  await expect(page.getByTestId("change-list")).toContainText("Bind I to ITEMTREE_OPEN");
+  await expect(page.getByTestId("change-list")).toContainText("Bind I to Itemtree: open");
   await expect(page.getByTestId("command-apply")).toHaveText(
     "battlehoned binds coach --apply Sandgraal-Rizzen-keybinds.toml --character 1/Sandgraal-Rizzen",
   );

@@ -17,6 +17,7 @@
  * or there writes anywhere.
  */
 
+import BINDING_NAMES from "./bindingNames.json";
 import type { BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport } from "./reports";
 import { arr, num, rec, str } from "./character";
 import { copySafe, visible } from "./safetext";
@@ -197,11 +198,32 @@ const BUTTON = /^(ACTIONBUTTON|MULTIACTIONBAR[1-7]BUTTON)([1-9]|1[0-2])$/;
 const DIRECT = /^(SPELL|ITEM|MACRO) ([\s\S]+)$/;
 const CLICK = /^CLICK ([\s\S]+)$/;
 
-/** A command in words: "Action Bar 2 (bottom left) button 3"; else the command, shown. */
+const GAME_NAMES: Record<string, string> = BINDING_NAMES;
+/** A binding command as the game writes one. */
+const BINDING = /^[A-Z0-9]+(_[A-Z0-9]+)*$/;
+
+/** A command the game has no name for, tidied: "QUESTIE_TOGGLE_JOURNEY" is "Questie: toggle journey". */
+function tidy(command: string): string {
+  const [first = "", ...rest] = command.toLowerCase().split("_");
+  const head = first.charAt(0).toUpperCase() + first.slice(1);
+  return rest.length ? `${head}: ${rest.join(" ")}` : head;
+}
+
+/**
+ * A command in words: "Action Bar 2 (bottom left) button 3", the game's own
+ * English name of it, or a tidy form of an addon's. Anything that is not a
+ * binding command's name is shown as it is.
+ */
 export function commandWords(command: string): string {
   const m = BUTTON.exec(command);
   if (m?.[1] && m[2]) return `${BAR_NAMES[m[1]] ?? m[1]} button ${m[2]}`;
-  return visible(command);
+  if (command === "NONE" || !BINDING.test(command)) return visible(command);
+  return (Object.hasOwn(GAME_NAMES, command) ? GAME_NAMES[command] : undefined) ?? tidy(command);
+}
+
+/** The command's own name, for a title beside its words; undefined when there are no words for it. */
+export function rawName(command: string | null | undefined): string | undefined {
+  return command && command !== "NONE" && BINDING.test(command) ? visible(command) : undefined;
 }
 
 /** One key and what it holds. `key` and `command` are raw (a proposal names them); the rest are shown. */
@@ -230,7 +252,7 @@ function kindOf(command: string): { kind: KeyKind; what: string } {
   const click = CLICK.exec(command);
   if (click?.[1] !== undefined) return { kind: "click", what: `click ${visible(click[1])}` };
   if (BUTTON.test(command)) return { kind: "button", what: commandWords(command) };
-  return { kind: "command", what: visible(command) };
+  return { kind: "command", what: commandWords(command) };
 }
 
 function newRow(key: string, command: string | null, from: KeyRow["from"][number]): KeyRow {
@@ -361,11 +383,40 @@ export function characterFolder(...reports: unknown[]): string | null {
   return null;
 }
 
+// ─── the bindings report's notes ─────────────────────────────────────────────
+
+/**
+ * The notes `binds list` adds, in a player's words: `beside` changes how to
+ * read the keys, `how` is a standing caveat. A note this page does not know
+ * is shown beside the keys, without its brackets.
+ */
+export function bindingNotes(notes: unknown): { beside: string[]; how: string[] } {
+  const beside: string[] = [];
+  const how: string[] = [];
+  for (const note of arr(notes)) {
+    if (typeof note !== "string") continue;
+    if (note.includes("without one it uses the account bindings")) {
+      beside.push("This character has no keys of its own here, so it uses your account's.");
+      continue;
+    }
+    const account = note.startsWith("(account bindings");
+    if (account) beside.push("These are your account's keys; a character can have its own instead.");
+    if (note.includes("binding sync")) {
+      how.push("If key binding sync is on in the game, the server can replace your keys when you log in.");
+    } else if (!account) {
+      const bare = note.replace(/^\((.*)\)$/s, "$1");
+      beside.push(visible(bare.charAt(0).toUpperCase() + bare.slice(1)));
+    }
+  }
+  return { beside, how };
+}
+
 // ─── the cheat sheet ─────────────────────────────────────────────────────────
 
 export interface SheetTable {
   title: string;
-  rows: { cap: string; what: string }[];
+  /** `raw`: the binding command's name, where `what` is its words. */
+  rows: { cap: string; what: string; raw?: string }[];
 }
 
 /**
@@ -398,7 +449,9 @@ export function cheatSheet(rows: Map<string, KeyRow>): SheetTable[] {
       .map((r) => {
         const { mods, base } = splitKey(r.key);
         const plain = t.mod !== null && (mods[0] ?? "") === t.mod;
-        return { cap: plain ? visible(labels.get(base) ?? base) : r.keyShown, what: r.what || r.commandShown };
+        const raw = r.kind === "command" ? rawName(r.command) : undefined;
+        const cap = plain ? visible(labels.get(base) ?? base) : r.keyShown;
+        return { cap, what: r.what || r.commandShown, ...(raw ? { raw } : {}) };
       });
     if (here.length) out.push({ title: t.title, rows: here });
   }
@@ -704,6 +757,26 @@ const keysOf = (keys: unknown): string[] =>
 const noFixOf = (v: unknown): string | null => (str(v) ? visible(str(v) ?? "") : null);
 const commandOf = (v: unknown): string => commandWords(str(v) ?? "");
 
+/** A character's first name as a log writes it ("Name-Realm-"), or null when it is longer than a real name is. */
+function firstName(v: unknown): string | null {
+  const first = (str(v) ?? "").split("-", 1)[0] ?? "";
+  return /^\p{L}{2,12}$/u.test(first) ? first : null;
+}
+
+/** The report's warning about whose casts the combat log holds, in a player's words. */
+function logWarning(log: Record<string, unknown>): string | null {
+  if (!str(log.warning)) return null;
+  const me = firstName(log.character_name);
+  if (log.caster_match === "first name shared") {
+    return `Another of your characters is also called ${me ?? "this"}, so what the combat log says you cast may be theirs.`;
+  }
+  if (log.caster_match === "does not match" && me) {
+    const other = firstName(arr(log.casters)[0]) ?? "another character";
+    return `The combat log used here has no casts by ${me}, so what it says you cast may be about ${other}.`;
+  }
+  return "The combat log used here may be another character's, so what it says you cast may be about them.";
+}
+
 /**
  * The coach's findings, each section the local view's "What the coach
  * found": the layout findings (judged from the record alone) first, then
@@ -789,7 +862,7 @@ export function coachView(coach: BindsCoachReport): CoachView {
   return {
     sections,
     findings: sections.reduce((n, s) => n + s.items.length, 0),
-    warning: str(log.warning) ? shownOr(log.warning) : null,
+    warning: logWarning(log),
     recordError: str(coach.record_error) ? shownOr(coach.record_error) : null,
     cannotJudge: cannot,
     caveats: arr(coach.caveats)
