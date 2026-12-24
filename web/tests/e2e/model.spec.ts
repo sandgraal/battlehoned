@@ -126,6 +126,7 @@ async function open(page: Page): Promise<string[]> {
     };
   });
   await page.goto(MODEL_PAGE);
+  await page.getByTestId("model-fold").locator("summary").first().click();
   // The 3D library comes after the page is idle; it is in before anything is counted.
   await expect(page.getByTestId("model-viewer")).toHaveAttribute("data-library", "ready");
   await page.waitForLoadState("networkidle");
@@ -245,11 +246,30 @@ test("the page's own scripts do not carry the 3D library", async ({ page, reques
   await late;
 });
 
-test("the viewer is in the middle of the gear, and its old address leads there", async ({ page }) => {
+test("the viewer is closed below the gear, and its old address leads to the page", async ({ page }) => {
   await page.goto(`${MODEL_PAGE}/model`);
   await expect(page).toHaveURL(new RegExp(`${MODEL_PAGE}$`));
-  await expect(page.getByTestId("paperdoll").getByTestId("model-placeholder")).toBeVisible();
+  await expect(page.getByTestId("paperdoll").getByTestId("model-placeholder")).toHaveCount(0);
+  await expect(page.getByTestId("model-placeholder")).toBeHidden();
+  const gear = await page.getByTestId("paperdoll").boundingBox();
+  const fold = await page.getByTestId("model-fold").boundingBox();
+  if (!gear || !fold) throw new Error("no box");
+  expect(fold.y).toBeGreaterThanOrEqual(gear.y + gear.height);
+  await page.getByTestId("model-fold").locator("summary").first().click();
+  await expect(page.getByTestId("model-placeholder")).toBeVisible();
   // The one button is reachable by keyboard.
   await page.getByTestId("pick-folder").focus();
   await expect(page.getByTestId("pick-folder")).toBeFocused();
+});
+
+test("loading the page at #model opens the viewer", async ({ page }) => {
+  await page.goto(`${MODEL_PAGE}#model`);
+  await expect(page.getByTestId("model-placeholder")).toBeVisible();
+});
+
+test("the looks page's link opens the viewer", async ({ page }) => {
+  await page.goto(`${MODEL_PAGE}/looks`);
+  await page.getByRole("link", { name: "open it here" }).click();
+  await expect(page).toHaveURL(new RegExp(`${MODEL_PAGE}#model$`));
+  await expect(page.getByTestId("model-placeholder")).toBeVisible();
 });

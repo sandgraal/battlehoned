@@ -4,6 +4,7 @@ import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
 import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { formatDate, formatRate } from "@/lib/format";
 import type { PlanRecord } from "@/lib/planstate";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
@@ -393,7 +394,7 @@ export function DesiredState({ view }: { view: StateView }) {
         ))}
       </div>
       {view.files.map((f) => (
-        <section key={f.key} className="state-file" aria-label={`Desired state of ${f.who}`} data-testid="state-file">
+        <section key={f.key} className="state-file" aria-label={`${SETTINGS_CHECK} of ${f.who}`} data-testid="state-file">
           <h3>
             {f.who}
             {f.flavor ? <span className="muted small"> · {f.flavor}</span> : null}

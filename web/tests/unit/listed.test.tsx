@@ -144,14 +144,20 @@ describe("the roster", () => {
     unreadable: false,
   });
 
-  it("some synced and some listed: both kinds of card and one setup button", () => {
+  it("some synced and some listed: both kinds of card and no setup button", () => {
     const html = renderToStaticMarkup(
       <Roster result={{ kind: "ok", synced: [synced("Mine")], listed: cards(2) }} />,
     );
     expect(html.match(/data-testid="roster-card"/g)).toHaveLength(1);
     expect(html.match(/data-testid="roster-listed"/g)).toHaveLength(2);
-    expect(html.match(/data-testid="setup-button"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-testid="setup-button"');
     expect(html).not.toMatch(/claimed/i);
+  });
+
+  it("only listed characters: one setup button, after the cards", () => {
+    const html = renderToStaticMarkup(<Roster result={{ kind: "ok", synced: [], listed: cards(2) }} />);
+    expect(html.match(/data-testid="setup-button"/g)).toHaveLength(1);
+    expect(html.indexOf("setup-button")).toBeGreaterThan(html.lastIndexOf('data-testid="roster-listed"'));
   });
 
   it("a list that could not be read and nothing synced: says only that it could not be read", () => {

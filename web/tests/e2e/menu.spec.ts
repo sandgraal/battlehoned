@@ -218,7 +218,8 @@ test("signed out, the home page leads with the three and says what needs the app
 });
 
 test("each main page opens with one sentence of what it gives and needs, in plain words", async ({ page }) => {
-  for (const path of ["/characters", `/c/${ID}`, `/c/${ID}/readiness`, "/backups"]) {
+  // My characters and the character page show their own data first (M31-02).
+  for (const path of [`/c/${ID}/readiness`, "/backups"]) {
     await page.goto(path);
     const says = page.getByTestId("page-says");
     await expect(says, path).toHaveCount(1);
@@ -227,6 +228,20 @@ test("each main page opens with one sentence of what it gives and needs, in plai
     expect(text, path).not.toMatch(/snapshot|sync packet|\bguard\b|\bscope\b|\blab\b/i);
     expect(text, path).toMatch(/needs?\b|sign-in|Sign in/);
   }
+});
+
+test("the character pages show their data first, with how it works closed", async ({ page }) => {
+  for (const [path, first] of [["/characters", "roster-card"], [`/c/${ID}`, "panel-char-gear"]] as const) {
+    await page.goto(path);
+    await expect(page.getByTestId(first).first(), path).toBeVisible();
+    await expect(page.getByTestId("page-says"), path).toHaveCount(0);
+    const how = page.locator("main details.explain");
+    await expect(how, path).toHaveCount(1);
+    await expect(how, path).not.toHaveAttribute("open", "");
+  }
+  // A computer has sent the demo's characters, so no setup prompt.
+  await page.goto("/characters");
+  await expect(page.getByTestId("setup-note")).toHaveCount(0);
 });
 
 test.describe("with a kept shell choice", () => {

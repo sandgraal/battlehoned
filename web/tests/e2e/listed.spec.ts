@@ -43,7 +43,8 @@ test("five listed characters, none synced: each a card with its own answer", asy
   await expect(busy.getByRole("link")).toHaveCount(1);
   await expect(example.getByRole("link", { name: "See gear and readiness" })).toBeVisible();
   await expect(page.getByTestId("roster-card")).toHaveCount(2);
-  await expect(page.getByTestId("setup-note")).toHaveCount(1);
+  // Two characters here came from a computer, so no setup prompt.
+  await expect(page.getByTestId("setup-note")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/claimed/i);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);

@@ -1,7 +1,8 @@
 /**
  * The handlers behind `/api/auth/bnet/start`, `/api/auth/bnet/callback`,
  * `/api/auth/signout`, `/api/account/delete` (M26-09),
- * `/api/account/login-code` (M26-35), and `/api/plans` and `/api/me/recent`
+ * `/api/account/login-code` (M26-35), and `/api/plans` (queue, and M30-29's
+ * look at one plan) and `/api/me/recent`
  * (M27-30). The route files only call these, so the
  * unit tests hand them a request, an environment, a stand-in `fetch` and a
  * stand-in store.
@@ -295,7 +296,59 @@ export async function handleQueuePlan(
   }
 }
 
-/** `private, no-store`: the answer is one player's matches. */
+/** Looks at one plan: 120 a minute per address. */
+export const planPollLimiter = new RateLimiter(120, 60_000);
+
+const PLAN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The part of the player's client this reads, so a test can stand in. */
+export interface PlanReadClient extends AuthClient {
+  from(table: "plans"): {
+    select(columns: string): {
+      eq(column: string, value: string): {
+        eq(column: string, value: string): { maybeSingle(): PromiseLike<{ data: unknown; error: unknown }> };
+      };
+    };
+  };
+}
+
+/**
+ * One queued plan's status and times, for the page that queued it (M30-29):
+ * only the signed-in player's own row, never the plan's body. Reads only.
+ */
+export async function handleReadPlan(request: Request, deps: PlayerRouteDeps<PlanReadClient> = {}): Promise<Response> {
+  const config = supabaseConfig(deps.env ?? process.env);
+  if (!config) return privately(503, { error: "not-configured" });
+  const params = new URL(request.url).searchParams;
+  const id = params.get("id");
+  if (id === null || [...params.keys()].some((k) => k !== "id")) return privately(400, { error: "bad-request" });
+  const limit = (deps.limiter ?? planPollLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
+  if (!limit.ok) return privately(429, { error: "rate-limited" });
+  try {
+    const session = await cookiePlayer(request, config, deps);
+    if (!session?.userId) return privately(401, { error: "signed-out" });
+    if (!PLAN_ID.test(id)) return privately(200, { status: "missing" });
+    const got = await session.db
+      .from("plans")
+      .select("status, created_at, decided_at, expires_at")
+      .eq("player_id", session.userId)
+      .eq("id", id)
+      .maybeSingle();
+    if (got.error) return privately(502, { error: "unavailable" });
+    if (typeof got.data !== "object" || got.data === null) return privately(200, { status: "missing" });
+    const row = got.data as Record<string, unknown>;
+    return privately(200, {
+      status: row.status,
+      createdAt: row.created_at,
+      decidedAt: row.decided_at ?? null,
+      expiresAt: row.expires_at ?? null,
+    });
+  } catch {
+    return privately(502, { error: "unavailable" });
+  }
+}
+
+/** `private, no-store`: the answer is one player's own rows. */
 function privately(status: number, body: unknown): Response {
   const answer = json(status, body);
   answer.headers.set("Cache-Control", "private, no-store");

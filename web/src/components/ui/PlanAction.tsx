@@ -5,6 +5,11 @@ import { isLivePlanKind, type Plan, type PlanSetup } from "@/lib/plans";
 
 import { LocalCommand } from "./LocalCommand";
 
+/** The plan the site can queue for this kind and body, or null. */
+export function livePlan(kind: string, body: object | null): Plan | null {
+  return body !== null && isLivePlanKind(kind) ? ({ kind, body } as Plan) : null;
+}
+
 /**
  * One change the player can make: **Apply on my PC** when the site can queue
  * this kind of plan and the player is signed in, and always the command that
@@ -26,7 +31,7 @@ export function PlanAction({
   label: string;
   setup?: PlanSetup;
 }) {
-  const plan = body !== null && isLivePlanKind(kind) ? ({ kind, body } as Plan) : null;
+  const plan = livePlan(kind, body);
   return (
     <div className="plan-action" data-testid="plan-action">
       <ApplyOnMyPc setup={setup} plan={plan} label={label} />

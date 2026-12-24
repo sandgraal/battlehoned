@@ -886,14 +886,6 @@ export interface SiteButton {
   group: "profiles" | "tools";
 }
 
-/** A short mark for a site button: the site's own name's first letters. */
-export function siteMark(siteName: string): string {
-  const parts = siteName.replace(/[^A-Za-z0-9 .]/g, " ").split(/[\s.]+/).filter(Boolean);
-  const [first = "?", second] = parts;
-  if (second) return (first.slice(0, 1) + second.slice(0, 1)).toUpperCase();
-  return first.slice(0, 2).toUpperCase();
-}
-
 function siteKey(site: unknown): string {
   return typeof site === "string" && /^[a-z0-9_-]{1,32}$/.test(site) ? site : "other";
 }
@@ -947,7 +939,7 @@ export function siteButtons(gear: CharGearReport, twink?: CharTwinkReport | null
     const bracket = num(tw.bracket);
     out.push({
       key: "tools:planner",
-      label: bracket !== null ? `Plan the ${bracket} bracket` : "Plan the bracket",
+      label: bracket !== null ? `Level ${bracket} planner (outside site)` : "Gear planner (outside site)",
       site: "forevertwinking",
       siteName: "ForeverTwinking",
       url: planner,

@@ -100,10 +100,16 @@ export function Roster({
       <div className="page-head" data-testid="signed-out">
         <h1>My characters</h1>
         <p className="page-says" data-testid="page-says">
-          Sign in with Battle.net to see your characters, their gear and how it compares with the best gear for its level (lists for levels 19, 29, 39, 49 and 59); nothing to
-          install.
+          Sign in with Battle.net to see your characters and their gear. Nothing to install.
         </p>
         <SignInButton />
+        <details className="explain">
+          <summary>How this works</summary>
+          <p>
+            Your gear is compared with the best gear for its level, where the site has a list (levels 19, 29, 39, 49
+            and 59).
+          </p>
+        </details>
       </div>
     );
   }
@@ -112,10 +118,6 @@ export function Roster({
     <>
       <div className="page-head">
         <h1>My characters</h1>
-        <p className="page-says" data-testid="page-says">
-          Your characters and their gear, with readiness where the site has lists, from sign-in alone; keys, macros and
-          backups need the app on your computer.
-        </p>
         {justSignedIn ? <p role="status" data-testid="signed-in-note">Signed in with Battle.net.</p> : null}
       </div>
       {listed === null ? (
@@ -123,13 +125,12 @@ export function Roster({
           The characters Blizzard listed could not be read. Reload in a minute.
         </p>
       ) : null}
-      {synced.length === 0 ? <EmptyArt name="characters" /> : null}
+      {synced.length === 0 && (listed === null || listed.length === 0) ? <EmptyArt name="characters" /> : null}
       {synced.length === 0 && listed !== null && listed.length === 0 ? (
         <p data-testid="roster-none">
           Blizzard lists no characters for your account, and none has been sent from a computer yet.
         </p>
       ) : null}
-      <SetupNote adds="Setting up the app on your computer adds each character's keys and macros, gear history, talents, matches and backups." />
       <ul className={styles.grid}>
         {synced.map((card) => (
           <Card key={card.id} card={card} />
@@ -138,6 +139,17 @@ export function Roster({
           <ListedCardView key={`${card.region}/${card.name}`} card={card} answers={answers} />
         ))}
       </ul>
+      {synced.length === 0 ? (
+        <SetupNote adds="Setting up the app on your computer adds each character's keys and macros, gear history, talents, matches and backups." />
+      ) : null}
+      <details className="explain" data-testid="explain-characters">
+        <summary>How this works</summary>
+        <p>
+          Signing in with Battle.net is enough to list your characters and their gear, with readiness where the site
+          has lists (levels 19, 29, 39, 49 and 59).
+        </p>
+        <p>Keys, macros, gear history, talents, matches and backups come from the app on your computer.</p>
+      </details>
       <Advanced />
     </>
   );

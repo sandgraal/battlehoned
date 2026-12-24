@@ -211,7 +211,7 @@ describe("stateView", () => {
   const view = stateView(body("state plan", stateRow));
 
   it("counts the drifted settings and lists each in words, by section", () => {
-    expect(view.title).toBe("5 settings differ from your desired state");
+    expect(view.title).toBe("Settings check: 5 settings differ");
     expect(view.tone).toBe("warn");
     const f = view.files[0];
     expect(f?.who).toBe("Sandgraal-Rizzen");
@@ -226,7 +226,7 @@ describe("stateView", () => {
   });
 
   it("says when no file is kept yet", () => {
-    expect(stateView(body("state plan", m11State)).title).toBe("No desired state kept yet");
+    expect(stateView(body("state plan", m11State)).title).toBe("Settings check: nothing saved to compare with yet");
   });
 
   it("words a missing line and a macro not in the game", () => {
@@ -243,11 +243,11 @@ describe("stateView", () => {
     const first = b.files[0];
     if (!first) throw new Error("the fixture has a file");
     const ok = stateView({ ...b, files: [{ ...first, drift: [] }] });
-    expect(ok.title).toBe("Your settings match your desired state");
+    expect(ok.title).toBe("Settings check: your settings match");
     expect(ok.tone).toBe("ok");
     const failed = stateView({ ...b, files: [{ ...first, error: "unreadable", drift: [] }] });
-    expect(failed.title).toBe("battlehoned could not compare your desired state");
-    expect(failed.detail).toContain("1 desired-state file could not be compared.");
+    expect(failed.title).toBe("Settings check: your settings could not be compared");
+    expect(failed.detail).toContain("1 saved settings file could not be compared.");
   });
 });
 

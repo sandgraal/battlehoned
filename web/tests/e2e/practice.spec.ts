@@ -83,7 +83,7 @@ test("practice: not synced, M26-11's empty report and a damaged one", async ({ p
 test("desired state: every drifted setting, read only", async ({ page }, info) => {
   const problems = watch(page);
   await page.goto("/c/sandgraal-rizzen/state");
-  await expect(page.getByTestId("state-status")).toContainText("5 settings differ from your desired state");
+  await expect(page.getByTestId("state-status")).toContainText("Settings check: 5 settings differ");
   const file = page.getByTestId("state-file");
   await expect(file).toContainText("Sandgraal-Rizzen");
   await expect(file.locator("li")).toHaveCount(6); // five drifts and one note
@@ -94,7 +94,7 @@ test("desired state: every drifted setting, read only", async ({ page }, info) =
   expect(problems).toEqual([]);
 
   await page.goto("/c/sandgraal-rizzen-13/state");
-  await expect(page.getByTestId("state-status")).toContainText("No desired state kept yet");
+  await expect(page.getByTestId("state-status")).toContainText("Settings check: nothing saved to compare with yet");
 });
 
 test("economy: price history with sparklines and the sudden moves", async ({ page }, info) => {
@@ -220,9 +220,10 @@ test("hostile text is shown as codes on the character's pages", async ({ page })
 
 test("the character page links to its practice and desired state", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen");
+  await expect(page.getByTestId("state-link")).toHaveText("Settings check");
   await page.getByTestId("practice-link").click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/practice$/);
-  await page.getByRole("link", { name: "Desired state" }).click();
+  await page.getByRole("link", { name: "Settings check" }).click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/state$/);
   await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Matches" }).click();
   // Economy is hidden for now: no tab links it.

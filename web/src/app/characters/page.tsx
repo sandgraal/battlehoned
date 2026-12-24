@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Roster } from "@/components/roster/Roster";
+import styles from "@/components/roster/roster.module.css";
 import { PageBanner } from "@/components/Scenery";
 import { planSetup } from "@/lib/player";
 import { lookupListed } from "@/lib/listed";
@@ -24,7 +25,9 @@ export default async function MyCharactersPage({ searchParams }: Props) {
   const answers = result.kind === "ok" ? lookupListed(result.listed ?? [], { key: clientKey(await headers()) }) : undefined;
   return (
     <>
-      <PageBanner name="throne-room" />
+      <div className={styles.banner}>
+        <PageBanner name="throne-room" />
+      </div>
       <PlanSetupProvider setup={await planSetup()}>
         <Roster result={result} answers={answers} justSignedIn={query.signin === "ok"} />
       </PlanSetupProvider>

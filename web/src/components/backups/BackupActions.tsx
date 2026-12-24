@@ -90,8 +90,14 @@ export function TakeBackup() {
 /** Undo the last change battlehoned made, when the doctor report names it. */
 export function UndoLast({
   last,
+  undone = null,
+  newer = null,
 }: {
   last: { id: string; label: string; state: string } | null;
+  /** When `last` was undone, after the report naming it was sent. */
+  undone?: string | null;
+  /** When a later change from this site was applied, so `last` is not the last one. */
+  newer?: string | null;
 }) {
   const setup = usePlanSetup();
   const plan = last ? undoPlan(last.id) : null;
@@ -102,7 +108,27 @@ export function UndoLast({
       data-testid="undo-last"
     >
       <h2 id="undo-title">Undo the last change</h2>
-      {last && plan ? (
+      {last && undone !== null ? (
+        <p className="small" data-testid="undo-done">
+          The change <strong>{last.label || "unlabelled"}</strong> was undone on your computer {undone}. There is
+          nothing to undo from here until the app sends your reports again.
+        </p>
+      ) : last && newer !== null ? (
+        <>
+          <p className="small" data-testid="undo-newer">
+            A newer change was made from this site {newer}. You can undo it from
+            here after the next sync, or now on your computer with the command
+            below.
+          </p>
+          <PlanAction
+            kind="undo"
+            body={null}
+            words={[...BATTLEHONED, "undo"]}
+            label="Undo the last change"
+            setup={setup}
+          />
+        </>
+      ) : last && plan ? (
         <>
           <p className="small">
             The last change was <strong>{last.label || "unlabelled"}</strong> (

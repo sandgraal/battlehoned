@@ -114,7 +114,8 @@ describe("with a database", () => {
     expect(log).toEqual(expect.arrayContaining(["characters.eq player_id", "bnet_listed.eq player_id", "reports.in character_id"]));
     const html = renderToStaticMarkup(<Roster result={got} />);
     expect(html).not.toContain("Their");
-    expect(html).toContain('href="/me#setup"');
+    // A computer has sent a character, so no setup prompt.
+    expect(html).not.toContain('href="/me#setup"');
   });
 
   it("cards a character with no reports from its row, and says a report it cannot read", async () => {
