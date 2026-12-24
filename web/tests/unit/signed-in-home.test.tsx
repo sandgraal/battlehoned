@@ -183,6 +183,30 @@ describe("the character the menu opens", () => {
     expect(await opens(who("b", "Bea", null, null), who("c", "Cal", null, null))).toBe("b");
   });
 
+  // `battlehoned move` rewrote five saves 2 ms apart (M31-16b).
+  const rewritten = (name: string, level: number, ms: number) =>
+    who(name, name, level, `2026-12-23T15:50:28.${String(ms).padStart(3, "0")}+00:00`);
+
+  it("is the highest level when the saves were all written at once", async () => {
+    const rows = [11, 2, 38, 1, 2].map((level, i) => rewritten("abcde"[i] as string, level, i * 2));
+    expect(await opens(...rows)).toBe("c");
+  });
+
+  it("is still a low level character played later", async () => {
+    const later = who("low", "Low", 3, "2026-12-23T16:30:00+00:00");
+    expect(await opens(rewritten("a", 38, 0), rewritten("b", 11, 2), later)).toBe("low");
+  });
+
+  it("takes a chain of saves 50 s apart as one moment, and a longer gap as two", async () => {
+    const at = (id: string, level: number, time: string) => who(id, id, level, `2026-12-23T${time}Z`);
+    expect(await opens(at("a", 38, "10:00:00"), at("b", 5, "10:00:50"), at("c", 2, "10:01:40"))).toBe("a");
+    expect(await opens(at("a", 38, "10:00:00"), at("b", 5, "10:01:01"))).toBe("b");
+  });
+
+  it("puts a character with no known save last, whatever its level", async () => {
+    expect(await opens(mia, aaron)).toBe("a");
+  });
+
   it("is none for a player with no character", async () => {
     expect(await opens()).toBeNull();
   });
