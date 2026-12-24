@@ -129,6 +129,8 @@ __all__ = [
     "AUCTION_WORDS",
     "CONFIG_FILE",
     "HOTFIX_TABLES",
+    "KEEP_LEFT_WORDS",
+    "KEEP_WORDS",
     "MAIN_LEFT_WORDS",
     "NEXT_STEPS",
     "OFF_LEFT_WORDS",
@@ -1568,6 +1570,26 @@ def _listing(
     )
 
 
+def _share_hands(by_slot: dict[int, TwinkSlot], off_hand: TwinkWorn | None) -> None:
+    """Where the best one-hander and the best off hand cannot be worn together,
+    each list loses what cannot go with the other's side of the choice that
+    adds the most (`_best_pair`)."""
+    main, off = by_slot.get(_MAIN_HAND_SLOT), by_slot.get(_OFF_HAND_SLOT)
+    if main is None or off is None or not (main.candidates and off.candidates):
+        return
+    first = main.candidates[0]
+    if first.two_hand or not _conflicts(first, off.candidates[0]):
+        return
+    ones = [c for c in main.candidates if not c.two_hand]
+    one, other, _ = _best_pair(ones, off.candidates, main.worn is not None)
+    if other is not None:
+        left = [c for c in main.candidates if not _conflicts(c, other)]
+        by_slot[_MAIN_HAND_SLOT] = _listing(main, left, off_hand)
+    if one is not None:
+        left = [c for c in off.candidates if not _conflicts(c, one)]
+        by_slot[_OFF_HAND_SLOT] = _listing(off, left, off_hand)
+
+
 def _share_pairs(
     slots: Sequence[TwinkSlot], off_hand: TwinkWorn | None, top: int
 ) -> list[TwinkSlot]:
@@ -1583,10 +1605,13 @@ def _share_pairs(
         left = [c for c in slot.candidates if not _conflicts(c, worn)]
         if len(left) != len(slot.candidates):
             by_slot[n] = _listing(slot, left, off_hand)
+    _share_hands(by_slot, off_hand)
     for first, second in ((11, 12), (13, 14), (16, 17)):
         while first in by_slot and second in by_slot:
             a, b = by_slot[first], by_slot[second]
             if not (a.candidates and b.candidates and _conflicts(a.candidates[0], b.candidates[0])):
+                break
+            if a.candidates[0].two_hand:  # never worn with an off hand
                 break
             a_gap = -math.inf if a.gap is None else a.gap
             b_gap = -math.inf if b.gap is None else b.gap
@@ -1605,16 +1630,17 @@ def _share_pairs(
 
 
 def _best_pair(
-    ones: Sequence[TwinkCandidate], offs: Sequence[TwinkCandidate], alone: bool
+    ones: Sequence[TwinkCandidate], offs: Sequence[TwinkCandidate], keep: bool
 ) -> tuple[TwinkCandidate | None, TwinkCandidate | None, float]:
-    """The one-hander and off-hand item that add the most and can be worn
-    together, and what they add; the first listed wins a tie. With `alone`
-    either may be left out (None)."""
+    """The hands with a one-hander that add the most, and what they add: a new
+    one-hander with a new off hand it can be worn with, or with the off hand as
+    it is (None); and, with `keep` (a weapon is worn), the worn one-hander
+    (None) with a new off hand. The first listed wins a tie."""
     left: list[TwinkCandidate | None] = [c for c in ones if _gains(c)]
     right: list[TwinkCandidate | None] = [c for c in offs if _gains(c)]
-    if alone:
+    if keep:
         left.append(None)
-        right.append(None)
+    right.append(None)
     best: tuple[TwinkCandidate | None, TwinkCandidate | None, float] = (None, None, 0.0)
     for one in left:
         for off in right:
@@ -2484,10 +2510,10 @@ def _gains(c: TwinkCandidate) -> bool:
 def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
     """What each hand's step may name. A two-handed weapon and an off hand do
     not go together, so where the main hand's best is a two-hander and the off
-    hand can do better too, one side is chosen: the two-hander when it adds at
-    least as much as the best one-hander and off hand that can be worn
-    together, or when both hands are without a weapon and no such pair is
-    listed (M31-09)."""
+    hand can do better too, one of three is chosen: the two-hander; a
+    one-hander with a new off hand it can be worn with; or a one-hander with
+    the off hand as it is. The largest gain wins, the two-hander on a tie. An
+    empty main hand always gets a weapon (M31-09)."""
     by_slot = {s.slot: s for s in panel.slots}
     out: dict[int, TwinkCandidate | None] = {
         n: s.candidates[0]
@@ -2500,7 +2526,6 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
         return out
     mains = by_slot[_MAIN_HAND_SLOT]
     singles = [c for c in mains.candidates if not c.two_hand]
-    # An empty main hand needs a weapon, so the off hand alone is no choice.
     one, other, together = _best_pair(
         singles, by_slot[_OFF_HAND_SLOT].candidates, mains.worn is not None
     )
@@ -2516,6 +2541,9 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
 PAIR_WORDS = "{two} is the best on its own, but {one} with an off hand adds more"
 OFF_LEFT_WORDS = "Not counted: a two-handed weapon in the main hand adds more"
 MAIN_LEFT_WORDS = "Not counted: your off hand upgrade adds more than this two-handed weapon"
+# A one-hander with the off hand as it is adds more than a two-hander.
+KEEP_WORDS = "With your off hand as it is, {one} adds more than {two}"
+KEEP_LEFT_WORDS = "Not counted: {one} with your off hand as it is adds more"
 # The off hand's best cannot be worn with the chosen one-hander.
 OFF_PAIR_WORDS = "{best} cannot be worn with {one}, so {off} is named here"
 
@@ -2530,19 +2558,32 @@ def hands_notes(panel: TwinkPanel) -> dict[int, str]:
     chosen = _hands(panel)
     by_slot = {s.slot: s for s in panel.slots}
     main, off = by_slot.get(_MAIN_HAND_SLOT), by_slot.get(_OFF_HAND_SLOT)
-    if main is None or off is None or not (main.verdict == off.verdict == "better"):
+    if main is None or off is None or main.verdict != "better":
         return {}
     best = main.candidates[0]
+    one, other = chosen.get(_MAIN_HAND_SLOT), chosen.get(_OFF_HAND_SLOT)
     if not best.two_hand:
+        # The one-hander keeps what is worn in the off hand, where a two-hander
+        # of a higher score would not.
+        higher = [c for c in main.candidates if c.two_hand and c.score > best.score]
+        if one is None or other is not None or off.worn is None or not higher:
+            return {}
+        two = max(higher, key=lambda c: c.score)
+        return {_MAIN_HAND_SLOT: KEEP_WORDS.format(one=_full_name(one), two=_full_name(two))}
+    if off.verdict != "better":
         return {}
-    one = chosen.get(_MAIN_HAND_SLOT)
-    if chosen.get(_OFF_HAND_SLOT) is None:
+    if other is None and one is best:
         return {_OFF_HAND_SLOT: OFF_LEFT_WORDS}
     if one is None:
         return {_MAIN_HAND_SLOT: MAIN_LEFT_WORDS}
+    if other is None:
+        return {
+            _MAIN_HAND_SLOT: KEEP_WORDS.format(one=_full_name(one), two=_full_name(best)),
+            _OFF_HAND_SLOT: KEEP_LEFT_WORDS.format(one=_full_name(one)),
+        }
     out = {_MAIN_HAND_SLOT: PAIR_WORDS.format(two=_full_name(best), one=_full_name(one))}
-    other, first = chosen.get(_OFF_HAND_SLOT), off.candidates[0]
-    if other is not None and other is not first:
+    first = off.candidates[0]
+    if other is not first:
         out[_OFF_HAND_SLOT] = OFF_PAIR_WORDS.format(
             best=_full_name(first), one=_full_name(one), off=_full_name(other)
         )

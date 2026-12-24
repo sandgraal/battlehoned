@@ -1,5 +1,1638 @@
 [
  {
+  "name": "a one-hander with the off hand as it is beats both",
+  "report": {
+   "twink": {
+    "bracket": 19,
+    "brackets": [
+     19,
+     29,
+     39,
+     49,
+     59
+    ],
+    "bracket_from": "asked",
+    "level": 19,
+    "class_file": "WARLOCK",
+    "race_id": 2,
+    "weights_name": "plain",
+    "weight_sets": [
+     "affliction",
+     "destruction",
+     "demonology",
+     "plain"
+    ],
+    "weights": {
+     "stamina": 1.0
+    },
+    "weights_source": "default",
+    "tables_build": "0.0.0.0",
+    "slots": [
+     {
+      "slot": 1,
+      "slot_name": "Head",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 2,
+      "slot_name": "Neck",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 3,
+      "slot_name": "Shoulder",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 5,
+      "slot_name": "Chest",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 6,
+      "slot_name": "Waist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 7,
+      "slot_name": "Legs",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 8,
+      "slot_name": "Feet",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 9,
+      "slot_name": "Wrist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 10,
+      "slot_name": "Hands",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 11,
+      "slot_name": "Finger 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 12,
+      "slot_name": "Finger 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 13,
+      "slot_name": "Trinket 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 14,
+      "slot_name": "Trinket 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 15,
+      "slot_name": "Back",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 16,
+      "slot_name": "Main Hand",
+      "worn": {
+       "item_id": 8,
+       "name": "Item 8",
+       "suffix": null,
+       "score": 1.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 1
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 2,
+        "name": "Item 2",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 12.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 12
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 11.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 11,
+          "worth": 11.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 7
+       },
+       {
+        "item_id": 1,
+        "name": "Item 1",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 17,
+        "two_hand": true,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 20.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 20
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 10.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 10,
+          "worth": 10.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 0
+       },
+       {
+        "item_id": 8,
+        "name": "Item 8",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 1.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 1
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 11.0,
+      "gap_words": "the best candidate scores 11 more",
+      "verdict": "better"
+     },
+     {
+      "slot": 17,
+      "slot_name": "Off Hand",
+      "worn": {
+       "item_id": 9,
+       "name": "Item 9",
+       "suffix": null,
+       "score": 9.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 9
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 9,
+        "name": "Item 9",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 23,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 9.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 9
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 0.0,
+      "gap_words": "the worn item is as good as the best candidate, or better",
+      "verdict": "best"
+     },
+     {
+      "slot": 18,
+      "slot_name": "Ranged",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     }
+    ],
+    "planner": null,
+    "planner_absent": "the game version is not known",
+    "gear_without_details": 0,
+    "gear_in_item": 5,
+    "no_level_left_out": 0,
+    "by_name_left_out": 0,
+    "config_file": null,
+    "other_side_left_out": 0,
+    "hotfix_cache": null,
+    "words": "Level 19 bracket, weights plain",
+    "notes": [
+     "A score is each stat times its weight, summed. The stat amounts are worked out from the game tables' stat budget, as WoWSims' Forever sim does, and are not yet confirmed against the game's tooltips. Weapon damage, armour and set bonuses are not scored, so the lists for a melee weapon are weak, and a weapon type still needs its skill trained.",
+     "Crit, hit and haste weights count per point of rating; if a rating point is worth less of a percent at a higher level, as in later clients, the same weight is off between brackets.",
+     "An item with random suffixes (\"of the Owl\") is scored with each suffix; the best is shown and the others listed. Which suffix an item drops with is chance.",
+     "A two-handed weapon is compared with your main hand and off hand together, and while you wear one an off hand needs a one-handed weapon.",
+     "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, and a one-handed weapon fills the off hand only for a class that dual wields by then.",
+     "Where each item comes from (a quest, a drop, a vendor, a craft) is not known yet, so items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession."
+    ],
+    "sources_read": false,
+    "sources_absent": null,
+    "sources_detail": null
+   }
+  },
+  "steps": [
+   [
+    16,
+    2,
+    null,
+    false
+   ]
+  ],
+  "notes": {
+   "16": "With your off hand as it is, Item 2 adds more than Item 1"
+  },
+  "hands": {
+   "16": 2
+  }
+ },
+ {
+  "name": "a good off hand worn and no off-hand upgrade",
+  "report": {
+   "twink": {
+    "bracket": 19,
+    "brackets": [
+     19,
+     29,
+     39,
+     49,
+     59
+    ],
+    "bracket_from": "asked",
+    "level": 19,
+    "class_file": "WARLOCK",
+    "race_id": 2,
+    "weights_name": "plain",
+    "weight_sets": [
+     "affliction",
+     "destruction",
+     "demonology",
+     "plain"
+    ],
+    "weights": {
+     "stamina": 1.0
+    },
+    "weights_source": "default",
+    "tables_build": "0.0.0.0",
+    "slots": [
+     {
+      "slot": 1,
+      "slot_name": "Head",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 2,
+      "slot_name": "Neck",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 3,
+      "slot_name": "Shoulder",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 5,
+      "slot_name": "Chest",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 6,
+      "slot_name": "Waist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 7,
+      "slot_name": "Legs",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 8,
+      "slot_name": "Feet",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 9,
+      "slot_name": "Wrist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 10,
+      "slot_name": "Hands",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 11,
+      "slot_name": "Finger 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 12,
+      "slot_name": "Finger 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 13,
+      "slot_name": "Trinket 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 14,
+      "slot_name": "Trinket 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 15,
+      "slot_name": "Back",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 16,
+      "slot_name": "Main Hand",
+      "worn": {
+       "item_id": 8,
+       "name": "Item 8",
+       "suffix": null,
+       "score": 1.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 1
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 2,
+        "name": "Item 2",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 12.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 12
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 11.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 11,
+          "worth": 11.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 7
+       },
+       {
+        "item_id": 1,
+        "name": "Item 1",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 17,
+        "two_hand": true,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 20.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 20
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 10.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 10,
+          "worth": 10.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 0
+       },
+       {
+        "item_id": 8,
+        "name": "Item 8",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 1.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 1
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 11.0,
+      "gap_words": "the best candidate scores 11 more",
+      "verdict": "better"
+     },
+     {
+      "slot": 17,
+      "slot_name": "Off Hand",
+      "worn": {
+       "item_id": 9,
+       "name": "Item 9",
+       "suffix": null,
+       "score": 9.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 9
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 9,
+        "name": "Item 9",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 23,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 9.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 9
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 0.0,
+      "gap_words": "the worn item is as good as the best candidate, or better",
+      "verdict": "best"
+     },
+     {
+      "slot": 18,
+      "slot_name": "Ranged",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     }
+    ],
+    "planner": null,
+    "planner_absent": "the game version is not known",
+    "gear_without_details": 0,
+    "gear_in_item": 4,
+    "no_level_left_out": 0,
+    "by_name_left_out": 0,
+    "config_file": null,
+    "other_side_left_out": 0,
+    "hotfix_cache": null,
+    "words": "Level 19 bracket, weights plain",
+    "notes": [
+     "A score is each stat times its weight, summed. The stat amounts are worked out from the game tables' stat budget, as WoWSims' Forever sim does, and are not yet confirmed against the game's tooltips. Weapon damage, armour and set bonuses are not scored, so the lists for a melee weapon are weak, and a weapon type still needs its skill trained.",
+     "Crit, hit and haste weights count per point of rating; if a rating point is worth less of a percent at a higher level, as in later clients, the same weight is off between brackets.",
+     "An item with random suffixes (\"of the Owl\") is scored with each suffix; the best is shown and the others listed. Which suffix an item drops with is chance.",
+     "A two-handed weapon is compared with your main hand and off hand together, and while you wear one an off hand needs a one-handed weapon.",
+     "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, and a one-handed weapon fills the off hand only for a class that dual wields by then.",
+     "Where each item comes from (a quest, a drop, a vendor, a craft) is not known yet, so items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession."
+    ],
+    "sources_read": false,
+    "sources_absent": null,
+    "sources_detail": null
+   }
+  },
+  "steps": [
+   [
+    16,
+    2,
+    null,
+    false
+   ]
+  ],
+  "notes": {
+   "16": "With your off hand as it is, Item 2 adds more than Item 1"
+  },
+  "hands": {
+   "16": 2
+  }
+ },
+ {
+  "name": "an empty main hand beside a worn off hand",
+  "report": {
+   "twink": {
+    "bracket": 19,
+    "brackets": [
+     19,
+     29,
+     39,
+     49,
+     59
+    ],
+    "bracket_from": "asked",
+    "level": 19,
+    "class_file": "WARLOCK",
+    "race_id": 2,
+    "weights_name": "plain",
+    "weight_sets": [
+     "affliction",
+     "destruction",
+     "demonology",
+     "plain"
+    ],
+    "weights": {
+     "stamina": 1.0
+    },
+    "weights_source": "default",
+    "tables_build": "0.0.0.0",
+    "slots": [
+     {
+      "slot": 1,
+      "slot_name": "Head",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 2,
+      "slot_name": "Neck",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 3,
+      "slot_name": "Shoulder",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 5,
+      "slot_name": "Chest",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 6,
+      "slot_name": "Waist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 7,
+      "slot_name": "Legs",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 8,
+      "slot_name": "Feet",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 9,
+      "slot_name": "Wrist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 10,
+      "slot_name": "Hands",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 11,
+      "slot_name": "Finger 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 12,
+      "slot_name": "Finger 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 13,
+      "slot_name": "Trinket 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 14,
+      "slot_name": "Trinket 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 15,
+      "slot_name": "Back",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 16,
+      "slot_name": "Main Hand",
+      "worn": null,
+      "candidates": [
+       {
+        "item_id": 2,
+        "name": "Item 2",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 12.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 12
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 12.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 12,
+          "worth": 12.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 7
+       },
+       {
+        "item_id": 1,
+        "name": "Item 1",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 17,
+        "two_hand": true,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 20.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 20
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 11.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 11,
+          "worth": 11.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 12.0,
+      "gap_words": "the slot is empty; the best candidate scores 12",
+      "verdict": "better"
+     },
+     {
+      "slot": 17,
+      "slot_name": "Off Hand",
+      "worn": {
+       "item_id": 9,
+       "name": "Item 9",
+       "suffix": null,
+       "score": 9.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 9
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 9,
+        "name": "Item 9",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 23,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 9.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 9
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 0.0,
+      "gap_words": "the worn item is as good as the best candidate, or better",
+      "verdict": "best"
+     },
+     {
+      "slot": 18,
+      "slot_name": "Ranged",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     }
+    ],
+    "planner": null,
+    "planner_absent": "the game version is not known",
+    "gear_without_details": 0,
+    "gear_in_item": 3,
+    "no_level_left_out": 0,
+    "by_name_left_out": 0,
+    "config_file": null,
+    "other_side_left_out": 0,
+    "hotfix_cache": null,
+    "words": "Level 19 bracket, weights plain",
+    "notes": [
+     "A score is each stat times its weight, summed. The stat amounts are worked out from the game tables' stat budget, as WoWSims' Forever sim does, and are not yet confirmed against the game's tooltips. Weapon damage, armour and set bonuses are not scored, so the lists for a melee weapon are weak, and a weapon type still needs its skill trained.",
+     "Crit, hit and haste weights count per point of rating; if a rating point is worth less of a percent at a higher level, as in later clients, the same weight is off between brackets.",
+     "An item with random suffixes (\"of the Owl\") is scored with each suffix; the best is shown and the others listed. Which suffix an item drops with is chance.",
+     "A two-handed weapon is compared with your main hand and off hand together, and while you wear one an off hand needs a one-handed weapon.",
+     "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, and a one-handed weapon fills the off hand only for a class that dual wields by then.",
+     "Where each item comes from (a quest, a drop, a vendor, a craft) is not known yet, so items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession."
+    ],
+    "sources_read": false,
+    "sources_absent": null,
+    "sources_detail": null
+   }
+  },
+  "steps": [
+   [
+    16,
+    2,
+    null,
+    false
+   ]
+  ],
+  "notes": {
+   "16": "With your off hand as it is, Item 2 adds more than Item 1"
+  },
+  "hands": {
+   "16": 2
+  }
+ },
+ {
+  "name": "a second one-hander with the best off hand beats the best one-hander alone",
+  "report": {
+   "twink": {
+    "bracket": 19,
+    "brackets": [
+     19,
+     29,
+     39,
+     49,
+     59
+    ],
+    "bracket_from": "asked",
+    "level": 19,
+    "class_file": "WARLOCK",
+    "race_id": 2,
+    "weights_name": "plain",
+    "weight_sets": [
+     "affliction",
+     "destruction",
+     "demonology",
+     "plain"
+    ],
+    "weights": {
+     "stamina": 1.0
+    },
+    "weights_source": "default",
+    "tables_build": "0.0.0.0",
+    "slots": [
+     {
+      "slot": 1,
+      "slot_name": "Head",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 2,
+      "slot_name": "Neck",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 3,
+      "slot_name": "Shoulder",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 5,
+      "slot_name": "Chest",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 6,
+      "slot_name": "Waist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 7,
+      "slot_name": "Legs",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 8,
+      "slot_name": "Feet",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 9,
+      "slot_name": "Wrist",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 10,
+      "slot_name": "Hands",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 11,
+      "slot_name": "Finger 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 12,
+      "slot_name": "Finger 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 13,
+      "slot_name": "Trinket 1",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 14,
+      "slot_name": "Trinket 2",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 15,
+      "slot_name": "Back",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     },
+     {
+      "slot": 16,
+      "slot_name": "Main Hand",
+      "worn": {
+       "item_id": 8,
+       "name": "Item 8",
+       "suffix": null,
+       "score": 1.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 1
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 1,
+        "name": "Item 1",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 17,
+        "two_hand": true,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 20.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 20
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 10.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 10,
+          "worth": 10.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 0
+       },
+       {
+        "item_id": 4,
+        "name": "Item 4",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 11.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 11
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 10.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 10,
+          "worth": 10.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 0
+       },
+       {
+        "item_id": 8,
+        "name": "Item 8",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 13,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 1.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 1
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 10.0,
+      "gap_words": "the best candidate scores 10 more than your main hand and off hand together",
+      "verdict": "better"
+     },
+     {
+      "slot": 17,
+      "slot_name": "Off Hand",
+      "worn": {
+       "item_id": 9,
+       "name": "Item 9",
+       "suffix": null,
+       "score": 9.0,
+       "unscored": null,
+       "stats": [
+        {
+         "stat": 7,
+         "name": "stamina",
+         "amount": 9
+        }
+       ],
+       "required_level": 10,
+       "above_cap": false,
+       "wowhead": null,
+       "stats_from": "game tables",
+       "icon": null,
+       "source": null,
+       "sources": [],
+       "source_counts": {},
+       "item_level": null,
+       "from_suffix": false,
+       "unique": false,
+       "limit_category": 0
+      },
+      "candidates": [
+       {
+        "item_id": 3,
+        "name": "Item 3",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 23,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 14.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 14
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": false,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 5.0,
+        "stat_changes": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 5,
+          "worth": 5.0
+         }
+        ],
+        "unique": false,
+        "limit_category": 7
+       },
+       {
+        "item_id": 9,
+        "name": "Item 9",
+        "quality": 2,
+        "item_level": 20,
+        "required_level": 10,
+        "inventory_type": 23,
+        "two_hand": false,
+        "suffix": null,
+        "other_suffixes": [],
+        "score": 9.0,
+        "stats": [
+         {
+          "stat": 7,
+          "name": "stamina",
+          "amount": 9
+         }
+        ],
+        "wowhead": null,
+        "source": null,
+        "worn": true,
+        "binds_on_pickup": false,
+        "stats_from": "game tables",
+        "icon": null,
+        "sources": [],
+        "source_counts": {},
+        "score_gain": 0.0,
+        "stat_changes": [],
+        "unique": false,
+        "limit_category": 0
+       }
+      ],
+      "gap": 5.0,
+      "gap_words": "the best candidate scores 5 more",
+      "verdict": "better"
+     },
+     {
+      "slot": 18,
+      "slot_name": "Ranged",
+      "worn": null,
+      "candidates": [],
+      "gap": null,
+      "gap_words": "no candidate in the game tables for this slot",
+      "verdict": "no_candidates"
+     }
+    ],
+    "planner": null,
+    "planner_absent": "the game version is not known",
+    "gear_without_details": 0,
+    "gear_in_item": 6,
+    "no_level_left_out": 0,
+    "by_name_left_out": 0,
+    "config_file": null,
+    "other_side_left_out": 0,
+    "hotfix_cache": null,
+    "words": "Level 19 bracket, weights plain",
+    "notes": [
+     "A score is each stat times its weight, summed. The stat amounts are worked out from the game tables' stat budget, as WoWSims' Forever sim does, and are not yet confirmed against the game's tooltips. Weapon damage, armour and set bonuses are not scored, so the lists for a melee weapon are weak, and a weapon type still needs its skill trained.",
+     "Crit, hit and haste weights count per point of rating; if a rating point is worth less of a percent at a higher level, as in later clients, the same weight is off between brackets.",
+     "An item with random suffixes (\"of the Owl\") is scored with each suffix; the best is shown and the others listed. Which suffix an item drops with is chance.",
+     "A two-handed weapon is compared with your main hand and off hand together, and while you wear one an off hand needs a one-handed weapon.",
+     "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, and a one-handed weapon fills the off hand only for a class that dual wields by then.",
+     "Where each item comes from (a quest, a drop, a vendor, a craft) is not known yet, so items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession."
+    ],
+    "sources_read": false,
+    "sources_absent": null,
+    "sources_detail": null
+   }
+  },
+  "steps": [
+   [
+    16,
+    4,
+    null,
+    false
+   ],
+   [
+    17,
+    3,
+    null,
+    false
+   ]
+  ],
+  "notes": {
+   "16": "Item 1 is the best on its own, but Item 4 with an off hand adds more"
+  },
+  "hands": {
+   "16": 4,
+   "17": 3
+  }
+ },
+ {
   "name": "the pair beats a two-hander behind a list of one",
   "report": {
    "twink": {
@@ -385,6 +2018,9 @@
     false
    ]
   ],
+  "notes": {
+   "16": "Item 1 is the best on its own, but Item 2 with an off hand adds more"
+  },
   "hands": {
    "16": 2,
    "17": 3
@@ -832,6 +2468,9 @@
     false
    ]
   ],
+  "notes": {
+   "17": "Not counted: a two-handed weapon in the main hand adds more"
+  },
   "hands": {
    "16": 1,
    "17": null
@@ -1129,6 +2768,9 @@
     false
    ]
   ],
+  "notes": {
+   "17": "Not counted: a two-handed weapon in the main hand adds more"
+  },
   "hands": {
    "16": 1,
    "17": null
@@ -1470,6 +3112,9 @@
     false
    ]
   ],
+  "notes": {
+   "16": "Item 1 is the best on its own, but Item 2 with an off hand adds more"
+  },
   "hands": {
    "16": 2,
    "17": 3
@@ -1843,6 +3488,7 @@
     false
    ]
   ],
+  "notes": {},
   "hands": {}
  },
  {
@@ -2239,6 +3885,7 @@
     false
    ]
   ],
+  "notes": {},
   "hands": {}
  }
 ]

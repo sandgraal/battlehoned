@@ -44,6 +44,7 @@ def _steps(panel: twink.TwinkPanel) -> dict[str, Any]:
         "steps": [
             [s.slot, s.item.item_id, s.also_slot, s.another] for s in twink.next_steps(panel)
         ],
+        "notes": {str(slot): words for slot, words in twink.hands_notes(panel).items()},
         "hands": {
             str(slot): None if c is None else c.item_id
             for slot, c in twink._hands(panel).items()
@@ -129,7 +130,28 @@ def _cases() -> list[dict[str, Any]]:
     ]
     big = [_item(1, _TWO, 3000), *weapons[1:]]
     rings = [_item(1, _RING, 900, bonding=1), _item(2, _RING, 500)]
+    # The three kinds: worn weapon 1 and off hand 9, a two-hander of 20 (+10),
+    # a one-hander of 12 (+11) that shares a limit category with the only
+    # off-hand upgrade, 10 (+1).
+    two, worn, held = _item(1, _TWO, 2000), _item(8, _ONE, 100), _item(9, _OFF, 900)
+    one = _item(2, _ONE, 1200, limit_category=7)
+    other = _item(3, _OFF, 1000, limit_category=7)
+    sword = _item(2, _ONE, 1200, limit_category=7)
+    knife, orb = _item(4, _ONE, 1100), _item(3, _OFF, 1400, limit_category=7)
     named: list[tuple[str, twink.TwinkPanel]] = [
+        (
+            "a one-hander with the off hand as it is beats both",
+            _panel([two, one, other, worn, held], {16: 8, 17: 9}),
+        ),
+        (
+            "a good off hand worn and no off-hand upgrade",
+            _panel([two, one, worn, held], {16: 8, 17: 9}),
+        ),
+        ("an empty main hand beside a worn off hand", _panel([two, one, held], {17: 9})),
+        (
+            "a second one-hander with the best off hand beats the best one-hander alone",
+            _panel([two, sword, knife, orb, worn, held], {16: 8, 17: 9}),
+        ),
         ("the pair beats a two-hander behind a list of one", _panel(weapons, {16: 4, 17: 5}, 1)),
         ("the two-hander beats the pair", _panel(big, {16: 4, 17: 5})),
         ("empty hands and no one-hander", _panel([weapons[0], weapons[2]], {})),

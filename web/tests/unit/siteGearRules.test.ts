@@ -7,7 +7,7 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsRows, offPairWords, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsOf, handsRows, offPairWords, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
 import type { TwinkSlot } from "@/generated/reports";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, percentAfter, readinessPercent, readinessView, shownSlot, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
@@ -255,6 +255,18 @@ describe("the total counts only what can be worn together", () => {
   });
   const off = (gap: number) => ({ slot: 17, gap, best: { twoHand: false }, candidates: [] });
   const head = { slot: 1, gap: 1, best: { twoHand: false }, candidates: [] };
+
+  it("takes the one-hander with the off hand as it is where that adds the most (constructed)", () => {
+    const two = { twoHand: true, gain: 10, itemId: 1 };
+    const one = { twoHand: false, gain: 11, itemId: 2, limitCategory: 7 };
+    const held = { twoHand: false, gain: 1, itemId: 3, limitCategory: 7 };
+    const slots = [
+      { slot: 16, gap: 10, best: two, candidates: [two, one] },
+      { slot: 17, gap: 1, best: held, candidates: [held] },
+    ];
+    expect(handsOf(slots[0], slots[1])).toEqual({ dropOff: false, oneHand: 1, offHand: null });
+    expect(upgradeTotals(slots)).toEqual({ upgrades: 1, totalGap: 11 });
+  });
 
   it("takes the two-hander, or the one-hander with the off hand, whichever adds more (constructed)", () => {
     expect(upgradeTotals([head, main(20.7, 2.5), off(0.6)])).toEqual({ upgrades: 2, totalGap: 21.7 });
