@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
 
 import { formatDate } from "@/lib/format";
-import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { kindCommand } from "@/lib/command";
-import { needsAddon, needsTables } from "@/lib/syncwords";
+import { UNREADABLE, needsAddon, needsTables, whatOf } from "@/lib/syncwords";
 import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** When a report was last sent (an unchanged one is not sent again), or nothing with none. */
@@ -33,21 +31,16 @@ export function NotSynced({
     <div className="not-synced" data-testid={`not-synced-${kindSlug(kind)}`}>
       {unreadable ? (
         <p>
-          <strong>This report could not be read.</strong> The companion sent a{" "}
-          <code>{kindCommand(kind)}</code> report in a shape this page does not know. It shows
-          again after the next sync with a current companion.
+          <strong>This could not be read.</strong> {UNREADABLE}
         </p>
       ) : (
-        <>
-          <p>
-            <strong>Not synced yet.</strong> This panel shows this character&apos;s{" "}
-            <code>{kindCommand(kind)}</code> report. It fills in after the next send once the
-            reports scope is on for the character, and after a logout or /reload so the game saves
-            what it reads.
-          </p>
-          <SyncSteps scope="reports" character={character} subject="The report" tables={needsTables(kind)} />
-          {needsAddon(kind) ? <LabAddonLink /> : null}
-        </>
+        <SyncSteps
+          scope="reports"
+          what={whatOf(kind)}
+          character={character}
+          tables={needsTables(kind)}
+          addon={needsAddon(kind)}
+        />
       )}
     </div>
   );

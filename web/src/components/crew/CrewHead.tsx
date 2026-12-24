@@ -97,8 +97,7 @@ export function NothingSynced({ what }: { what: string }) {
   return (
     <div className="empty-report" data-testid="crew-empty">
       <EmptyArt name="crew" />
-      <p>Nothing synced yet{what ? ` for ${what}` : ""}.</p>
-      <SyncSteps scope="crew" subject="This page" />
+      <SyncSteps scope="crew" what={what || "your crew book"} />
     </div>
   );
 }

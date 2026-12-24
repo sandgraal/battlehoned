@@ -211,3 +211,102 @@ def test_no_saved_watch_means_no_full_pass_constructed() -> None:
     r.tick()
     r.tick(300)
     assert r.fulls() == 0
+
+
+# ─── after a plan (M31-11) ───────────────────────────────────────────────────
+
+
+def _applying(results: list[companion.PassResult]) -> Rig:
+    """A rig whose game is closed and whose start-up send is already done."""
+
+    def plans() -> companion.PassResult:
+        return results.pop(0) if results else companion.PassResult()
+
+    r = Rig(plans_pass=plans)
+    r.open = False
+    held = results[:]
+    results.clear()
+    r.tick()
+    results.extend(held)
+    r.calls.clear()
+    return r
+
+
+APPLIED = companion.PassResult(applied=True)
+
+
+def test_an_applied_plan_sends_once_in_the_same_pass_constructed() -> None:
+    r = _applying([APPLIED])
+    r.tick(companion.PLANS_EVERY)
+    assert r.fulls() == 1
+    r.tick(companion.PLANS_EVERY)
+    r.tick(600)
+    assert r.fulls() == 1
+
+
+def test_no_plan_applied_sends_nothing_constructed() -> None:
+    r = _applying([companion.PassResult(), companion.PassResult(retry=True)])
+    for _ in range(4):
+        r.tick(companion.PLANS_EVERY * 3)
+    assert r.fulls() == 0
+
+
+def test_a_plan_that_writes_the_saved_data_is_not_left_to_settle_constructed() -> None:
+    r = _applying([APPLIED])
+    r.saved = (("Battlehoned.lua", 2, 2),)  # the plan's own write
+    r.tick(companion.PLANS_EVERY)
+    assert r.fulls() == 1
+    r.tick(companion.SAVED_SETTLE)
+    assert r.fulls() == 1
+
+
+def test_a_failed_send_after_a_plan_is_retried_constructed() -> None:
+    r = _applying([APPLIED])
+    r.full_result = [companion.PassResult(retry=True)]
+    r.tick(companion.PLANS_EVERY)
+    r.tick(companion.RETRY_FIRST - 1)
+    assert r.fulls() == 1
+    r.tick(1)
+    assert r.fulls() == 2
+    r.tick(companion.RETRY_CAP)
+    assert r.fulls() == 2
+
+
+def test_a_plan_applied_while_a_send_backs_off_goes_with_the_retry_constructed() -> None:
+    r = _applying([])
+    r.full_result = [companion.PassResult(retry=True)]
+    r.c.sync_now()
+    r.tick(1)
+    assert r.fulls() == 1
+    r.c.plans_pass = lambda: APPLIED
+    r.tick(companion.PLANS_EVERY)
+    assert r.fulls() == 1  # the backoff holds
+    r.c.plans_pass = lambda: companion.PassResult()
+    r.tick(companion.RETRY_FIRST)
+    assert r.fulls() == 2
+
+
+def test_with_the_game_started_the_send_waits_for_it_to_close_constructed() -> None:
+    r = _applying([APPLIED])
+    r.open = True
+    r.tick(companion.PLANS_EVERY)
+    assert r.fulls() == 0
+    r.open = False
+    r.tick(1)
+    assert r.fulls() == 1
+
+
+def test_pause_taken_while_plans_ran_keeps_the_send_due_constructed() -> None:
+    r = _applying([])
+
+    def pause_then_applied() -> companion.PassResult:
+        r.paused = True
+        return APPLIED
+
+    r.c.plans_pass = pause_then_applied
+    r.tick(companion.PLANS_EVERY)
+    assert r.fulls() == 0
+    r.c.plans_pass = lambda: companion.PassResult()
+    r.paused = False
+    r.tick(1)
+    assert r.fulls() == 1

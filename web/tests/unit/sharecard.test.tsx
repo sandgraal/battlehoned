@@ -46,7 +46,8 @@ describe("the share card's content", () => {
           n.toLocaleString("en-US"),
         ),
       );
-      expect(html).toContain(m.status === "provisional" ? "Provisional" : "Final");
+      if (m.status === "provisional") expect(html).toContain("Still being saved");
+      else expect(html).not.toMatch(/Provisional|Final|Still being saved/);
     },
   );
 

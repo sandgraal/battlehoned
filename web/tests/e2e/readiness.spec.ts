@@ -100,7 +100,7 @@ test("readiness names quest gates and where each best item comes from (construct
 test("readiness says so when the twink report is not synced, and the character page links to it", async ({ page }) => {
   const problems = await guard(page);
   await page.goto("/c/sandgraal-rizzen-first-sync/readiness");
-  await expect(page.getByTestId("not-synced-char-twink")).toContainText("Not synced yet");
+  await expect(page.getByTestId("not-synced-char-twink")).toContainText("Your computer has not sent");
   await expect(page.getByTestId("ready-summary")).toHaveCount(0);
   await page.goto("/c/sandgraal-rizzen");
   await expect(page.getByTestId("readiness-link")).toHaveAttribute("href", "/c/sandgraal-rizzen/readiness");
@@ -149,7 +149,7 @@ test("the example answer leaves out every field Blizzard does not return and say
   await expect(page.getByTestId("lookup-ilvl-HEAD")).toHaveCount(0);
   await expect(page.getByTestId("missing")).toHaveCount(0);
   await expect(page.getByTestId("lookup-missing")).toHaveText(
-    "Blizzard's public profile has no specialization or item levels for this character.",
+    "Blizzard's public profile has no specialization or per-item levels for this character.",
   );
   await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
     "href",

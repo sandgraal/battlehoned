@@ -20,7 +20,7 @@ export interface ShareCard {
   map: string;
   bracket: string | null;
   status: RecapStatus;
-  statusLabel: string;
+  statusLabel: string | null;
   /** The claimed character's name, or null: the card then names nobody. */
   name: string | null;
   figures: { label: string; value: string }[];
@@ -69,7 +69,8 @@ export function shareCard(recap: PublicRecap): ShareCard {
     map: cardText(recap.map),
     bracket: recap.bracket !== null ? cardText(recap.bracket, 12) : null,
     status: recap.status,
-    statusLabel: provisional ? "Provisional" : "Final",
+    // A finished match needs no label (M31-12).
+    statusLabel: provisional ? "Still being saved" : null,
     name: recap.player.name !== null ? cardText(recap.player.name, 32) : null,
     figures: [
       { label: "Killing blows", value: formatNumber(recap.stats.killing_blows) },

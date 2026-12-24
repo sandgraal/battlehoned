@@ -180,15 +180,15 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await expect(page.getByTestId("synced-char-gear").first()).toContainText("Last sent");
   for (const kind of ["char-twink", "char-spells"]) {
     // The first is the page's own panel; the timeline's look back says it again, folded.
-    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
-    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Your computer has not sent");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("--on reports");
     await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   for (const [path, kind] of [["simc", "char-simc"], ["timeline", "char-history"]] as const) {
     await page.goto(`${FIRST_SYNC}/${path}`);
-    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
-    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("the reports scope");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Your computer has not sent");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("--on reports");
     await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("asks for a yes");
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
@@ -286,13 +286,13 @@ test("a damaged report says it could not be read, and the page still renders", a
   const problems = watch(page);
   const res = await page.goto(DAMAGED);
   expect(res?.status()).toBe(200);
-  await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
+  await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This could not be read");
   await page.goto(`${DAMAGED}/simc`);
   await expect(page.getByTestId("synced-char-simc")).toContainText("Last sent");
   const codex = await page.goto(`${DAMAGED}/codex`);
   expect(codex?.status()).toBe(200);
   await expect(page.getByTestId("codex").getByTestId("not-synced-char-gear").first()).toContainText(
-    "This report could not be read",
+    "This could not be read",
   );
   expect(problems).toEqual([]);
 });

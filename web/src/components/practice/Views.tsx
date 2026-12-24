@@ -4,7 +4,10 @@ import { SentWords } from "@/components/ui/SentHow";
 import { changeWords } from "@/components/backups/changeNames";
 import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
+import { LocalCommand } from "@/components/ui/LocalCommand";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { BATTLEHONED } from "@/lib/command";
+import { UNREADABLE, whatOf } from "@/lib/syncwords";
 import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { formatDate, formatRate } from "@/lib/format";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -23,17 +26,13 @@ export function PracticeNotSynced({ kind, unreadable }: { kind: PracticeKind; un
     <div className="not-synced" data-testid={`not-synced-${practiceSlug(kind)}`}>
       {unreadable ? (
         <p>
-          <strong>This report could not be read.</strong> The companion sent a <code>battlehoned {kind}</code> report
-          in a shape this page does not know. It shows again after the next sync with a current companion.
+          <strong>This could not be read.</strong> {UNREADABLE}
         </p>
       ) : (
-        <>
-          <p>
-            <strong>Nothing here yet.</strong> This fills in after the companion on your computer sends your
-            reports. <span className="muted small">(It shows the <code>battlehoned {kind}</code> report, for the curious.)</span>
-          </p>
-          <SyncSteps scope="reports" subject="The report" />
-        </>
+        <SyncSteps scope="reports" what={whatOf(kind)}>
+          <p className="small">To see it on your computer now:</p>
+          <LocalCommand words={[...BATTLEHONED, ...kind.split(" ")]} label="See it" />
+        </SyncSteps>
       )}
     </div>
   );

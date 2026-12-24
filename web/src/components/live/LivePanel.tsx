@@ -14,7 +14,7 @@ import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { mapAnchor, matchHref, opponentAnchor } from "@/lib/anchors";
-import { formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
+import { STILL_SAVING, formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
 import type { LiveRecap } from "@/lib/live";
 import { length } from "@/lib/practice-segments";
 import { visible } from "@/lib/safetext";
@@ -79,10 +79,7 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
       {match === null ? (
         <>
           <EmptyArt name="offline" />
-          <p className="muted" data-testid="live-no-match">
-            No match has synced yet. A recap appears here soon after the companion sends it.
-          </p>
-          <SyncSteps scope="matches" subject="A synced match" />
+          <SyncSteps scope="matches" what="a match" testId="live-no-match" />
         </>
       ) : (
         <div data-testid="live-match" data-status={match.status}>
@@ -110,8 +107,7 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
           </p>
           {match.status === "provisional" ? (
             <p className="small" data-testid="live-provisional">
-              Provisional: the game has not finished writing this match, so the figures may still change. The final
-              recap replaces it.
+              {STILL_SAVING} The finished recap replaces them.
             </p>
           ) : null}
         </div>
@@ -193,7 +189,7 @@ function LogMatch({ match, character }: { match: MatchView; character: string | 
       </p>
       {match.provisional ? (
         <p className="small" data-testid="live-recap-provisional">
-          Provisional: the log does not show this match&apos;s end yet.
+          {STILL_SAVING}
         </p>
       ) : null}
       {match.logOff ? <p className="small muted">The combat log was off during this match.</p> : null}

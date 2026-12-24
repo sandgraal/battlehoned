@@ -381,8 +381,7 @@ export function AddonsExplorer({
     return (
       <section className="panel">
         <EmptyArt name="addons" />
-        <p>No addons reports were synced yet.</p>
-        <SyncSteps scope="reports" subject="This page" />
+        <SyncSteps scope="reports" what="anything about your addons" />
       </section>
     );
   }

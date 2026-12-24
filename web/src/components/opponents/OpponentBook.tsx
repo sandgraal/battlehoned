@@ -235,10 +235,7 @@ export function OpponentBook({ book, pvp, synced_at, unreadable, more }: Opponen
           </>
         ) : (
           <>
-            <p className="muted" data-testid="no-opponents">
-              No opponent yet. Your battlegrounds and open-world fights show here once your computer has synced them.
-            </p>
-            <SyncSteps scope="matches" subject="This list" />
+            <SyncSteps scope="matches" what="a fight against another player" testId="no-opponents" />
           </>
         )}
         {total !== null && total > sent ? (

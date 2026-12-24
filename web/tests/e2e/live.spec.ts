@@ -26,7 +26,7 @@ test("live: the demo's newest match is provisional, with the log's recap", async
   expect(res?.status()).toBe(200);
   expect(res?.headers()["cache-control"]).toContain("no-store");
   await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "provisional");
-  await expect(page.getByTestId("live-provisional")).toContainText("Provisional");
+  await expect(page.getByTestId("live-provisional")).toContainText("has not finished saving");
   await expect(page.getByTestId("live-recap-none")).toContainText("show no match");
   const feed = await page.request.get("/live/feed");
   expect(feed.headers()["cache-control"]).toBe("private, no-store");
@@ -49,7 +49,7 @@ test("live: a pushed match shows as provisional, then as final", async ({ page }
     await expect(page.getByTestId("live-match")).toContainText("Arathi Basin", { timeout: 1_000 });
   }).toPass();
   await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "provisional");
-  await expect(page.getByTestId("empty-report")).toContainText("Not synced yet");
+  await expect(page.getByTestId("empty-report")).toContainText("Your computer has not sent the combat log's recap of your latest match");
   status = "final";
   await expect(async () => {
     await page.clock.runFor(16_000);
