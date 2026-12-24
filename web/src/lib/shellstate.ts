@@ -37,7 +37,7 @@ function byLevel(a: CharacterRow, b: CharacterRow): number {
  * run with no gap over a minute are one group, ordered by level (M31-16b).
  * Characters with no known save come last, ordered the same way.
  */
-function byLastPlayed(rows: CharacterRow[]): CharacterRow[] {
+export function byLastPlayed(rows: CharacterRow[]): CharacterRow[] {
   const groups: CharacterRow[][] = [];
   let previous = Number.POSITIVE_INFINITY;
   for (const row of [...rows].sort((a, b) => savedAt(b) - savedAt(a))) {

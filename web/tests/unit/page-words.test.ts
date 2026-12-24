@@ -36,6 +36,8 @@ const EXACT: [string, string, string][] = [
   ["app/c/[id]/page.tsx", "char twink", "the stored report kind, as a key"],
   ["app/c/[id]/readiness/page.tsx", "char twink", "the stored report kind, as a key"],
   ["app/c/[id]/simc/page.tsx", "char twink", "the stored report kind, as a key"],
+  ["lib/home.ts", "char twink", "the stored report kind, as a key"],
+  ["components/home/Yours.tsx", "char twink", "the stored report kind, as a key"],
   ["components/character/Gear.tsx", "#twink", "an anchor of the page; the address bar shows it, no sentence does"],
   ["components/character/Gear.tsx", "plan-twink", "the page's own id"],
   ["components/character/Gear.tsx", "twink", "a key of the page's code"],
