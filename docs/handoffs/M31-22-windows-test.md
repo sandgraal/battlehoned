@@ -16,8 +16,8 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 1. [ ] **Install the game and play a minute.** Log in once on a character, then log out and close the game.
 2. [ ] **Sign in** at battlehoned.com. *See:* your characters.
-3. [ ] **Set up.** On My account, choose Windows PowerShell, make the setup line, paste it into PowerShell. *See:* "Step 1 of 4" to "Step 4 of 4". Say yes to the addon, the game's data, sending and the companion.
-4. [ ] **Both computers are listed.** On the site, My account shows this PC and your Mac, each with its own name.
+3. [ ] **Set up.** On My account, open "Set up another computer" (your Mac is already connected, so it is folded; a friend sees it open). Choose Windows PowerShell, press Make my setup line, and paste the line into PowerShell. *See:* "Step 1 of 4" to "Step 4 of 4". Say yes to the addon, the game's data, sending and the companion.
+4. [ ] **Both computers are listed.** On the site, open More, then Sync and setup. *See:* two computers under Your computers, one of them added today. They have no names.
 5. [ ] **The icon** is by the clock, perhaps behind the `^`. Right-click it. *See:* Pause, Sync now, Open the site, Quit.
 
 ## Play
@@ -31,7 +31,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 9. [ ] **Talents.** *See:* the talent tree, with nothing typed.
 10. [ ] **Back up now**, on the Backups page, with the game closed. *See:* the button says it is done, and the new backup is in the list.
 11. [ ] **Change one key.** On the keys page, give a spare key to something harmless and press Apply on my PC. *See:* the button says it is done. Start the game: the key works.
-12. [ ] **Undo it.** Close the game, then press Undo the last change on the Backups page. *See:* the button says it is done. In the game, the key is back as it was.
+12. [ ] **Undo it.** Close the game, then press Undo the last change on the Backups page. If the button is not there, wait a minute and reload. *See:* the button says it is done. In the game, the key is back as it was.
 13. [ ] **Restore** the backup from step 10. *See:* a new backup made just before, and the restore done.
 14. [ ] **Ask while the game is running.** Start the game, press Back up now. *See:* it waits. Close the game. *See:* it runs by itself.
 
@@ -39,7 +39,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 15. [ ] **The Mac still works.** Sync on the Mac. *See:* the site has both computers' characters, and nothing from the PC is gone.
 16. [ ] **Restart Windows.** *See:* the icon comes back by itself, with no black window.
-17. [ ] **Upgrade.** Quit the companion from its icon, then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. *See:* no "Access is denied", and the icon is back.
+17. [ ] **Replace the program.** Quit the companion from its icon, then run `uv tool install --python 3.12 --reinstall "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. It replaces the program's files, as an upgrade does. *See:* no "Access is denied", and the icon is back.
 18. [ ] **Health check.** Run `battlehoned doctor`. *See:* no problems. If there are some, `battlehoned doctor --redact` prints a version with names taken out, to send.
 
 ## After
