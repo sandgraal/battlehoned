@@ -85,7 +85,7 @@ export function HistoryView({
 
       <div className="grid-2">
         <RateTable title="By battleground" rows={history.byMap} id="by-map" />
-        <RateTable title="By bracket" rows={history.byBracket} id="by-bracket" />
+        <RateTable title="By level" rows={history.byBracket} id="by-bracket" />
       </div>
 
       <div className="grid-2">

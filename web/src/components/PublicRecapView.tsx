@@ -5,12 +5,12 @@ import {
   className,
   classColor,
   formatDate,
-  formatDuration,
+  formatDuration, formatLevels,
   formatNumber,
 } from "@/lib/format";
 import type { PublicRecap } from "@/lib/types";
 
-/** "level 29 Mage · Alliance · bracket 20-29 · 19:02", leaving out what is missing. */
+/** "level 29 Mage · Alliance · Levels 20-29 · 19:02", leaving out what is missing. */
 function subtitle(recap: PublicRecap): string {
   const { player } = recap;
   const who = [
@@ -21,10 +21,9 @@ function subtitle(recap: PublicRecap): string {
     .join(" ");
   return [
     who || null,
-    // A match sent without its level says so; it is never worked out from the character's.
-    player.level === null ? "level unknown" : null,
+    // A level not sent is left out; it is never worked out from the character's.
     player.faction,
-    recap.bracket !== null ? `bracket ${recap.bracket}` : null,
+    recap.bracket !== null ? formatLevels(recap.bracket) : null,
     formatDuration(recap.duration_s),
   ]
     .filter((part): part is string => Boolean(part))

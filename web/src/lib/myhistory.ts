@@ -104,7 +104,7 @@ export function summaryOf(
       match_id: recap.match_id,
       status: recap.status,
       map: recap.map,
-      bracket: recap.bracket ?? (count(raw.level) !== null ? `Level ${String(raw.level)}` : "Bracket unknown"),
+      bracket: recap.bracket ?? (count(raw.level) !== null ? `Level ${String(raw.level)}` : ""),
       result: recap.result,
       started_at: recap.started_at,
       duration_s: recap.duration_s,

@@ -14,7 +14,7 @@ import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { mapAnchor, matchHref, opponentAnchor } from "@/lib/anchors";
-import { formatDate, formatDuration, formatNumber } from "@/lib/format";
+import { formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
 import type { LiveRecap } from "@/lib/live";
 import { length } from "@/lib/practice-segments";
 import { visible } from "@/lib/safetext";
@@ -94,7 +94,7 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
             <StatusBadge status={match.status} />
           </p>
           <p className="muted">
-            {match.bracket !== null ? `${visible(match.bracket)} · ` : ""}
+            {match.bracket ? `${formatLevels(visible(match.bracket))} · ` : ""}
             {formatDuration(match.duration_s)} · {formatNumber(match.stats.damage)} damage ·{" "}
             {formatNumber(match.stats.healing)} healing · {match.stats.killing_blows} killing blows ·{" "}
             {match.stats.deaths} deaths · {formatDate(match.started_at)}

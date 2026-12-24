@@ -22,6 +22,8 @@ import type {
   TalentsCharReport,
 } from "./reports";
 import { visible, visibleLines } from "./safetext";
+import { professionName } from "./skillLines";
+import { readTree } from "./talentplan";
 
 // ─── small helpers ───────────────────────────────────────────────────────────
 
@@ -411,7 +413,7 @@ export const ONE_HAND_WORDS = "you wear a two-handed weapon; an off hand needs a
 export const OFF_HAND_UNSCORED_WORDS = "your off hand is not scored, so what a two-handed weapon would add is not known";
 
 /** Said once wherever the site's own lists are shown: they cannot tell the two sides apart. */
-export const OTHER_SIDE_NOTE = "Some items may come from quests or vendors of the other side; the battlehoned app checks this once it is set up.";
+export const OTHER_SIDE_NOTE = "This list cannot tell the two sides apart: some items may come from quests or vendors of the other side.";
 
 export interface TwinkRow {
   slot: number;
@@ -670,6 +672,8 @@ export interface TalentsView {
   trees: TalentTreeView[];
   spent: number | null;
   pool: number | null;
+  /** All the points the character had at its last save, spent and unspent; null when not sent. */
+  held: number | null;
   /** The loadout as the game exported it: copied as is, when it is copy-safe. */
   loadout: string | null;
   /** The loadout as shown. */
@@ -678,7 +682,8 @@ export interface TalentsView {
   missing: string[];
   remarks: string[];
   link: string | null;
-  ranks: string | null;
+  /** Why no tree is drawn, or null when one is. */
+  noTree: "tables" | "not-recorded" | "not-in-data" | "unsaid" | null;
 }
 
 /**
@@ -688,19 +693,19 @@ export interface TalentsView {
 export function talentsView(report: TalentsCharReport | null, gear?: CharGearReport | null): TalentsView {
   const gt = rec(rec(gear).talents);
   const link = linkUrl(gt.link);
-  const ranks = shown(gt.ranks);
   if (!report) {
     return {
       trees: [],
       spent: null,
       pool: null,
+      held: null,
       loadout: null,
       loadoutShown: null,
       loadoutWords: null,
       missing: [],
+      noTree: "unsaid",
       remarks: [],
       link,
-      ranks,
     };
   }
   const r = rec(report);
@@ -741,16 +746,35 @@ export function talentsView(report: TalentsCharReport | null, gear?: CharGearRep
   const loadout = str(r.loadout);
   return {
     trees,
-    spent: r.plan === null || r.plan === undefined ? trees.reduce((n, t) => n + (t.spent ?? 0), 0) : num(plan.spent),
+    // With no plan checked (no talent tables), the points are unknown, not zero.
+    spent:
+      r.plan === null || r.plan === undefined
+        ? trees.length
+          ? trees.reduce((n, t) => n + (t.spent ?? 0), 0)
+          : null
+        : num(plan.spent),
+    // The planner's own test of "there is a tree": one with nodes and no
+    // side-by-side trees is drawn there, so nothing is missing.
+    noTree: trees.length || readTree(report) ? null : noTreeReason(r),
     pool: num(plan.pool),
+    held: num(plan.points_held),
     loadout,
     loadoutShown: shown(loadout),
     loadoutWords: shown(r.loadout_words),
     missing: arr(r.tables_missing).filter((x): x is string => typeof x === "string").map(visible),
     remarks: playerNotes(r.remarks),
     link,
-    ranks,
   };
+}
+
+/** The spell name table: without it the tree is still read, only unnamed. */
+const TALENT_NAMES_TABLE = "SpellName";
+
+/** Why a report holds no tree, as far as it says. */
+function noTreeReason(r: Record<string, unknown>): TalentsView["noTree"] {
+  if (str(r.absent) !== null) return "not-recorded";
+  if (arr(r.tables_missing).some((t) => typeof t === "string" && t !== TALENT_NAMES_TABLE)) return "tables";
+  return num(r.tree_id) !== null ? "not-in-data" : "unsaid";
 }
 
 // ─── spells ──────────────────────────────────────────────────────────────────
@@ -859,7 +883,7 @@ export interface BagsView {
 
 export interface TodayView {
   savedAt: string | null;
-  professions: { name: string; rank: number | null; max: number | null; pct: number; toCap: number | null }[];
+  professions: { line: number | null; name: string; rank: number | null; max: number | null; pct: number; toCap: number | null }[];
   professionsAbsent: string | null;
   bags: BagsView | null;
   bagsAbsent: string | null;
@@ -896,7 +920,8 @@ export function todayView(gear: CharGearReport): TodayView {
       const max = num(p.max_rank);
       const line = num(p.skill_line);
       return {
-        name: visible(str(p.name) ?? `Skill line ${line ?? "?"}`),
+        line,
+        name: professionName(str(p.name), line),
         rank,
         max,
         pct: rank !== null && max !== null && max > 0 ? Math.max(0, Math.min(100, Math.round((rank / max) * 100))) : 0,
@@ -1084,7 +1109,7 @@ export function timelineView(history: CharHistoryReport): TimelineView {
     }
     for (const q of recs(r.profession_changes)) {
       const line = num(q.skill_line);
-      const name = shown(q.name) ?? `Skill line ${line ?? "?"}`;
+      const name = professionName(str(q.name), line);
       const before = num(q.before) ?? 0;
       const after = num(q.after) ?? 0;
       const maxAfter = num(q.max_after);

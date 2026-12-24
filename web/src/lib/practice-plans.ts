@@ -77,7 +77,7 @@ export function setGoal(metric: GoalMetric, target: string, spell: string): Aske
 
 export function removeGoal(metric: string, spell: string | null): Asked<PracticeGoalBody> {
   if (!METRIC.test(metric) || (spell !== null && (spell.length > MAX_SPELL || !copySafe(spell)))) {
-    return { ok: false, problem: "This goal cannot be named in a command here: remove it in the local tool." };
+    return { ok: false, problem: "This goal cannot be named in a command here: remove it on your computer." };
   }
   return {
     ok: true,

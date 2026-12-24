@@ -74,6 +74,11 @@ function SnapshotCommands({ s, i, called }: { s: SnapshotView; i: number; called
       <p className="small">
         <strong>{called.name}</strong> <span className="muted mono">{s.idShown}</span>
       </p>
+      {s.label && s.label !== called.name ? (
+        <p className="small muted">
+          Saved as <span className="mono">{s.label}</span>
+        </p>
+      ) : null}
       <p className="small muted">Put it back:</p>
       <div className="snap-cmd">
         <ShellCopyLine forms={s.restoreForms} codeTestId={`restore-${i}`} copyTestId={`copy-restore-${i}`} />
@@ -101,7 +106,7 @@ export function BackupList({ view, plans }: { view: BackupsView; plans: PlanReco
   const game = new Set(view.snapshots.map((s) => s.game).filter(Boolean)).size > 1;
   const needle = words.trim().toLowerCase();
   const found = view.snapshots.filter((s, i) =>
-    `${names[i]?.name} ${names[i]?.date} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
+    `${names[i]?.name} ${names[i]?.date} ${s.label} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
   );
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const at = Math.min(page, pages - 1);
