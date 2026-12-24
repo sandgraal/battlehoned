@@ -6584,7 +6584,7 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 **Size:** S · **Depends on:** M30-02
 - **What:** plainer words in setup, and a next step at every point where a new player could get stuck. Merged in v0.8.0 (PR 1022).
 
-## [ ] M30-21 — Sandgraal's voice on the site
+## [x] M30-21 — Sandgraal's voice on the site (#1060)
 **Size:** S · **Depends on:** M30-06, and the end of the friend test (ROADMAP, section 2) unless the owner asks for it sooner
 - **Why:** the owner decided on 2026-12-23 that Sandgraal stays as the app's voice (ADR-0050 amendment of that date). v0.8.0 does not wait for it, and it is not an exception to the freeze.
 - **What:** short lines in his voice in the small places `docs/SANDGRAAL.md` names (the front page, empty pages, loading and "all done" lines), and a story page. Buttons, setup, errors, privacy, consent, deleting and anything about a player's files keep plain words.
@@ -6685,31 +6685,31 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 - **What:** signed in with the owner's account in the app's browser, the conductor presses every button on the four main pages and lists what breaks; each finding is fixed or filed.
 - **Acceptance:** the list of buttons pressed with what each did, in `docs/handoffs/M31-07.md`.
 
-## [ ] M31-08 — The "not synced yet" states by the page rules
+## [x] M31-08 — The "not synced yet" states by the page rules (#1061)
 **Size:** S
 - **Why:** found by the reviews of M31-02, 03, 05 and 06. The shared empty states (`EmptyReport`, `NotSynced`, `SyncSteps`, `ReportPanel`) still show `battlehoned ...` commands in the open and project words ("the matches scope", `--json`, `gear_talents`, "reports scope"). A new player sees these states first.
 - **What:** one plain sentence on what is missing and the one button that fixes it; the command in a closed "In a terminal"; no project word. `plain.spec.ts` covers a character with nothing synced.
 - **Acceptance:** before and after of each empty state; `plain.spec.ts` on the first-sync demo character; the web checks green.
 
-## [ ] M31-09 — "Do next" names a weapon when both hands are empty
+## [x] M31-09 — "Do next" names a weapon when both hands are empty (#1057)
 **Size:** S
 - **Why:** review of M31-05, on main since M30-27. With main hand and off hand both empty, `nextSteps` picks the off hand (wearable now) and then drops the two-hander, so a two-hander that is the best main-hand choice is not suggested (a best one-hander still is), while `upgradeTotals` counts the two-hander and not the off hand.
 - **What:** the steps and the total choose the same side (the two-hander, or a one-hander with an off hand), and a character with empty hands is told to get a weapon.
 - **Acceptance:** unit tests for empty hands, an empty main hand with an off hand, and a two-hander worn; the steps' gains add up to the total's.
 
-## [ ] M31-10 — One unique item is not suggested for two slots
+## [x] M31-10 — One unique item is not suggested for two slots (#1057)
 **Size:** S · **Python:** yes
 - **Why:** review of M31-05. Finger 1 and Finger 2 (and the two trinkets) are ranked each on its own, so the same ring can be the best for both. A unique-equipped item cannot be worn twice.
 - **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. Check the ring the owner's page suggested twice (`docs/handoffs/M31-07.md`, finding 7): if it is not unique, say so and what a player with one of it should read. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
 - **Acceptance:** tests with a unique and a non-unique ring; the demo's listed character no longer shows one ring twice if it is unique.
 
-## [ ] M31-11 — The companion sends its lists again after it applies a plan
+## [x] M31-11 — The companion sends its lists again after it applies a plan (#1062)
 **Size:** S · **Python:** yes
 - **Why:** found by M30-29. After "Back up now" or an undo from the site, the page cannot show the new backup or the undone change until the next full send (a play session, "Sync now", or a restart).
 - **What:** after applying one or more plans, the companion sends the reports those plans change (the list of backups, the store check), once, with the game closed, and only what the player opted into.
 - **Acceptance:** a companion-loop test: a snapshot plan is applied and the list is sent in the same pass; nothing is sent when no plan was applied.
 
-## [ ] M31-12 — Small things the M31 reviews left
+## [x] M31-12 — Small things the M31 reviews left (#1061)
 **Size:** S
 - **What:** the share recap (`/r/`), the live page and `/me` still say "Provisional", "Final" and "KB"; the example lookup says Blizzard has no item levels beside "Average item level 29"; banner art entries in `Scenery.tsx` that no page uses; a game folder such as `_ptr_` reads "Ptr" where a backup names its game; the recorded coach reports under `web/fixtures/` still carry a sentence about the removed `battlehoned ui`, which the site strips (regenerate them); `web/fixtures/character/sourced/char-twink.json` keeps the old "hotfix" reason; `tests/scripts/test_lab_capture_outside.py` fails when `XDG_*` variables are set outside the run.
 - **Acceptance:** each item fixed or shown to need no change, with a test where a page's words change.
@@ -6721,7 +6721,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** a spell that a bound macro casts counts as having a key, everywhere on the page; keys on the main action bar can be rebound and swapped, or the page says plainly why not; movement keys and other game defaults are not shown as "nothing on it"; a pet's spell in a macro is not flagged as missing from the spellbook; the coach's sentences in plain words.
 - **Acceptance:** a unit test per finding on a report shaped like the real one; before and after of "Fix these first"; if the bindings report lacks the game's defaults, say what the app must add and file it.
 
-## [ ] M31-14 — Gear steps a player can act on
+## [x] M31-14 — Gear steps a player can act on (#1057)
 **Size:** S · **Python:** maybe · findings 6 and 8 · **Depends on:** M31-09, M31-10
 - **What:** a step whose source is unknown says what the player can do ("can be traded: look on the auction house") and does not name an addon's database; steps with a known source are not buried under steps with none; repeated source names are said once.
 - **Acceptance:** tests for unknown, tradeable and repeated sources; the order rule written in "How this works".
@@ -6749,13 +6749,37 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** the session is renewed in the background for 30 days from the sign-in. The refresh token is in a cookie page scripts cannot read. Sign out, Unlink and Delete my account end the session at once, on this browser as now.
 - **Acceptance:** tests for renewal on a page and on an API call, ten requests in parallel, a refused token, an auth server that is down or slow, sign-out with only the refresh cookie, and the end after 30 days; a response that sets a session cookie is never cached; no token in a log, a URL or a page; reviewed by `code-reviewer` and `security-reviewer`; the privacy page says it.
 
-## [ ] M31-19 — The app fetches the data the site's pages need
+## [x] M31-19 — The app fetches the data the site's pages need (#1056)
 **Size:** S · **Python:** yes
 - **Why:** the owner's Talents page said "0 points" until they ran `battlehoned talents char --fetch` by hand, and professions arrive without names. The companion already keeps the item data current by itself (M30-23), but only the item tables: today `docs/NETWORK.md` promises that talent and name tables download only when the player runs the command. The owner agreed to change that on 2026-12-24 (ADR-0050, amendment).
 - **What:** the same rule covers the talent tables, and the names of classes, specializations and professions: fetched for a player who has already agreed to download item data, with every version of the game closed. The report carries the talent trees' names if the tables have them.
 - **Acceptance:** companion-loop tests as M30-23 and M30-28 have; `docs/NETWORK.md` and setup's question about downloads say it; a synced talents report shows the tree without a command typed.
 
-## [ ] M31-20 — "Fix first" does not send a player back to an old spell
+## [x] M31-20 — "Fix first" does not send a player back to an old spell (#1059)
 **Size:** S · **Python:** no · **Depends on:** M31-17 · found on the owner's own page, 2026-12-24
 - **What:** the home page and the keys page of a level 38 warlock say "Demon Skin has no key. Cast once. It is on no action bar." Demon Armor replaced Demon Skin and is on the action bar. The advice comes from one cast in the combat log. A spell the log holds only once or twice is no reason for a "fix first"; it may stay in the coach's full list. The least number of casts is written down with its reason, and "How this works" says it. A spell cast often and without a key stays first.
 - **Acceptance:** a spell cast once is not under "Fix first" on either page; one cast often is; the page says "Nothing to fix first" when that leaves nothing; the two pages still agree.
+
+## [ ] M31-21 — Release v0.8.2
+**Size:** S · **Depends on:** M31-09, M31-10, M31-11, M31-14, M31-19
+- **What:** the app side of M31, for the owner's test on a real Windows PC and the friend test. The version, the release notes (`.github/release-notes.md`), the README and setup page's words on the game's data, and after publishing `docs/INSTALL.md` with the new hashes and the wiki pages the PRs name.
+- **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
+
+## [ ] M31-22 — A checklist for the first real Windows PC
+**Size:** S · **Depends on:** M31-21
+- **Why:** nobody has run Battlehoned on a real Windows PC. The owner sets one up in the last days of 2026 and tests everything on it.
+- **What:** one page to follow in order: install, sign in, first sync, the tray icon and start at login, gear, a key change, a backup, a restore and an undo, one account on two computers, an upgrade. Each step says what to do and what to expect.
+- **Acceptance:** the owner has run it; each thing that went wrong is a ticket; `docs/INSTALL.md` and the README say what was tested.
+
+## [ ] M31-23 — Small things the second half of M31 left
+**Size:** S
+- **What:**
+  - the character picker in the header makes phone pages jump while they load (a layout shift of 0.22 to 0.25);
+  - commands on the Explorer page cannot be copied, because the cleaner that protects paths replaces part of them;
+  - `verdict.py` says a file can be edited where the write gate refuses it;
+  - `macros check` still flags pet spells;
+  - `char spells` can credit the wrong macro for a spell (`_macro_reach`, `_live_rows`);
+  - two ranks of one spell with no key show as two equal lines under "Fix first";
+  - an old self-buff cast five times or more over many sessions still counts as a spell to fix, though a newer spell replaced it;
+  - a next step can name a quest far above the character's level.
+- **Acceptance:** each item fixed or shown to need no change, with a test.
