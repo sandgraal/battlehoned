@@ -3,11 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EmptyArt } from "@/components/Art";
-import { MatchCard, MatchesSignedOut } from "@/components/matches/shared";
+import { MatchCard, MatchesSignedOut, STILL_SAVING } from "@/components/matches/shared";
 import { characterName } from "@/components/practice/Subhead";
-import { PageBanner } from "@/components/Scenery";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { resultLabel } from "@/lib/format";
+import { plural, resultLabel } from "@/lib/format";
 import { getMatchBook } from "@/lib/matchbook";
 import { visible } from "@/lib/safetext";
 import type { MatchResult } from "@/lib/types";
@@ -41,7 +40,8 @@ export default async function MatchesPage({ params, searchParams }: Props) {
   const shown = book.matches.filter((m) => (map === null || m.map === map) && (result === null || m.result === result));
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(query.page)) || 1));
-  const [last] = book.matches;
+  const listed = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const saving = listed.find((m) => m.status === "provisional");
 
   const href = (m: string | null, r: MatchResult | null, p = 1): string => {
     const q = new URLSearchParams();
@@ -58,70 +58,62 @@ export default async function MatchesPage({ params, searchParams }: Props) {
 
   return (
     <div data-testid="matches-page">
-      <PageBanner name="rune-hall" />
       <header className="page-head sub-head">
-        <p className="private-note" data-testid="private-note">
-          <span aria-hidden="true">🔒</span> Only you see this page.{book.demo ? " In this preview its matches are made up." : null}
-        </p>
         <h1>
           Battlegrounds
           {name ? <span className="sub-name"> · {name}</span> : null}
         </h1>
-        <p className="muted page-says" data-testid="page-says">
-          One recap for each battleground you play, with damage, healing and deaths; this needs the app on your computer
-          to read your game&apos;s combat log.
+        <p className="private-note" data-testid="private-note">
+          <span aria-hidden="true">🔒</span> Only you see this page.
         </p>
-        <nav className="char-jump" aria-label="Character">
-          <Link href={`/c/${id}`}>← Character</Link>
-          <Link href={`/c/${id}/opponents`}>Season and opponents</Link>
-        </nav>
       </header>
 
-      {!last ? (
+      {book.matches.length === 0 ? (
         <section className="panel" data-testid="no-matches">
           <EmptyArt name="matches" />
           <p className="muted">No battlegrounds synced for this character yet.</p>
           <SyncSteps scope="matches" subject="Your history" />
         </section>
       ) : (
-        <>
-          <section className="panel" aria-labelledby="last-title" data-testid="last-match">
-            <h2 id="last-title">Your last battleground</h2>
-            <MatchCard characterId={id} match={last} big />
-          </section>
-          <section className="panel" aria-labelledby="all-title">
-            <h2 id="all-title">All history</h2>
-            <nav className={styles.filters} aria-label="Result">
-              {filter("All results", href(map, null), result === null)}
-              {filter(resultLabel("win"), href(map, "win"), result === "win")}
-              {filter(resultLabel("loss"), href(map, "loss"), result === "loss")}
+        <section className="panel" aria-label="All history">
+          <nav className={styles.filters} aria-label="Result">
+            {filter("All results", href(map, null), result === null)}
+            {filter(resultLabel("win"), href(map, "win"), result === "win")}
+            {filter(resultLabel("loss"), href(map, "loss"), result === "loss")}
+          </nav>
+          <nav className={styles.filters} aria-label="Battleground">
+            {filter("Everywhere", href(null, result), map === null)}
+            {maps.map((m) => filter(visible(m), href(m, result), m === map))}
+          </nav>
+          <p className="small muted" data-testid="match-count">
+            {shown.length === book.matches.length
+              ? plural(shown.length, "battleground")
+              : `${shown.length} of ${plural(book.matches.length, "battleground")}`}
+            .
+          </p>
+          <ul className="match-list" data-testid="history-list">
+            {listed.map((m) => (
+              <li key={m.match_id}>
+                <MatchCard characterId={id} match={m} />
+                {m === saving ? <p className={`small muted ${styles.saving}`}>Still being saved: {STILL_SAVING}</p> : null}
+              </li>
+            ))}
+          </ul>
+          {pages > 1 ? (
+            <nav className={styles.pager} aria-label="Pages">
+              {page > 1 ? <Link href={href(map, result, page - 1)}>← Newer</Link> : <span />}
+              <span className="muted small">
+                Page {page} of {pages}
+              </span>
+              {page < pages ? <Link href={href(map, result, page + 1)}>Older →</Link> : <span />}
             </nav>
-            <nav className={styles.filters} aria-label="Battleground">
-              {filter("Everywhere", href(null, result), map === null)}
-              {maps.map((m) => filter(visible(m), href(m, result), m === map))}
-            </nav>
-            <p className="small muted" data-testid="match-count">
-              {shown.length} of {book.matches.length} battlegrounds.
-            </p>
-            <ul className="match-list" data-testid="history-list">
-              {shown.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((m) => (
-                <li key={m.match_id}>
-                  <MatchCard characterId={id} match={m} />
-                </li>
-              ))}
-            </ul>
-            {pages > 1 ? (
-              <nav className={styles.pager} aria-label="Pages">
-                {page > 1 ? <Link href={href(map, result, page - 1)}>← Newer</Link> : <span />}
-                <span className="muted small">
-                  Page {page} of {pages}
-                </span>
-                {page < pages ? <Link href={href(map, result, page + 1)}>Older →</Link> : <span />}
-              </nav>
-            ) : null}
-          </section>
-        </>
+          ) : null}
+        </section>
       )}
+      <nav className="char-jump" aria-label="Character">
+        <Link href={`/c/${id}`}>← Character</Link>
+        <Link href={`/c/${id}/opponents`}>Season and opponents</Link>
+      </nav>
     </div>
   );
 }

@@ -33,6 +33,23 @@ export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
 }
 
+/** A figure for a tile: damage and healing whole, anything else to one decimal at most. */
+export function formatFigure(key: "damage" | "healing" | "killing_blows" | "deaths", n: number): string {
+  const digits = key === "damage" || key === "healing" ? 0 : 1;
+  return n.toLocaleString("en-US", { maximumFractionDigits: digits });
+}
+
+/** (1, "death") → "1 death"; (2, "death") → "2 deaths". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${formatNumber(n)} ${n === 1 ? one : many}`;
+}
+
+/** "20-29" → "Levels 20-29", "39" → "Level 39"; anything else stays as sent. */
+export function formatLevels(bracket: string): string {
+  if (/^\d+$/.test(bracket)) return `Level ${bracket}`;
+  return /^\d+\s*-\s*\d+$/.test(bracket) ? `Levels ${bracket}` : bracket;
+}
+
 /** 0.5333 → "53%". */
 export function formatRate(rate: number): string {
   return `${Math.round(rate * 100)}%`;
@@ -51,21 +68,21 @@ export function resultLabel(result: MatchResult): string {
   }
 }
 
+function dateAndTime(iso: string, timeZone: string | undefined): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone });
+  return `${date}, ${time}`;
+}
+
 /** ISO 8601 → "13 Dec 2026, 21:04 UTC", fixed to UTC so the page is stable. */
 export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const date = d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  const time = d.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "UTC",
-  });
-  return `${date}, ${time} UTC`;
+  const text = dateAndTime(iso, "UTC");
+  return text === null ? iso : `${text} UTC`;
+}
+
+/** The same in the reader's own time zone, so only the browser can say it. */
+export function formatLocalDate(iso: string): string {
+  return dateAndTime(iso, undefined) ?? iso;
 }

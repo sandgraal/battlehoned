@@ -1,5 +1,11 @@
-.big {
-  font-size: 1.1rem;
+.saving {
+  margin: 4px 4px 8px;
+}
+
+/* The match's picture sits beside the result, so the figures stay near the top. */
+.headScene {
+  float: right;
+  margin: 0 0 8px 12px;
 }
 
 .filters {

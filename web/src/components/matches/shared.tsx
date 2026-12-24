@@ -3,22 +3,33 @@ import Link from "next/link";
 import { SignInButton } from "@/components/account/SignIn";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
-import { StatusBadge } from "@/components/StatusBadge";
 import { matchHref, rivalKey } from "@/lib/anchors";
-import { formatDate, formatDuration, formatNumber } from "@/lib/format";
+import { formatDuration, formatFigure, formatLevels, plural } from "@/lib/format";
 import { visible } from "@/lib/safetext";
-import type { MatchSummary } from "@/lib/types";
+import type { MatchSummary, RecapStatus } from "@/lib/types";
 
-import styles from "./matches.module.css";
-
+import { LocalTime } from "./LocalTime";
 
 export { matchHref, rivalKey };
 
-export function MatchCard({ characterId, match, big = false }: { characterId: string; match: MatchSummary; big?: boolean }) {
+/** What a match that is not finished means, in the player's words. */
+export const STILL_SAVING = "The game has not finished saving this match, so these figures may still change.";
+
+/** Said only of a match still being saved: a finished one needs no badge. */
+export function MatchStatus({ status }: { status: RecapStatus }) {
+  if (status !== "provisional") return null;
+  return (
+    <span className="badge badge-provisional" data-testid="status-badge" data-status={status} title={STILL_SAVING}>
+      Still being saved
+    </span>
+  );
+}
+
+export function MatchCard({ characterId, match }: { characterId: string; match: MatchSummary }) {
   return (
     <Link
       href={matchHref(characterId, match.match_id)}
-      className={`match-link with-scene${big ? ` ${styles.big}` : ""}`}
+      className="match-link with-scene"
       data-testid="match-card"
       data-match={match.match_id}
     >
@@ -27,11 +38,12 @@ export function MatchCard({ characterId, match, big = false }: { characterId: st
         <span className="match-main">
           <ResultTag result={match.result} />
           <span>{visible(match.map)}</span>
-          <StatusBadge status={match.status} />
+          <MatchStatus status={match.status} />
         </span>
         <span className="match-meta muted">
-          {visible(match.bracket)} · {formatDuration(match.duration_s)} · {formatNumber(match.stats.damage)} dmg ·{" "}
-          {match.stats.killing_blows} KB · {match.stats.deaths} deaths · {formatDate(match.started_at)}
+          {formatLevels(visible(match.bracket))} · {formatDuration(match.duration_s)} long ·{" "}
+          {formatFigure("damage", match.stats.damage)} damage · {plural(match.stats.killing_blows, "killing blow")} ·{" "}
+          {plural(match.stats.deaths, "death")} · <LocalTime iso={match.started_at} />
         </span>
       </span>
     </Link>

@@ -13,7 +13,14 @@ async function noScroll(page: Page) {
 test("the last battleground and all history are one click away", async ({ page }) => {
   const res = await page.goto(`${BASE}/matches`);
   expect(res?.headers()["cache-control"]).toContain("no-store");
-  await expect(page.getByTestId("history-list").getByTestId("match-card")).toHaveCount(7);
+  const cards = page.getByTestId("history-list").getByTestId("match-card");
+  await expect(cards).toHaveCount(7);
+  // The list comes first: no second copy of its top row, and no sentence on what a page with data needs.
+  await expect(page.getByTestId("match-card")).toHaveCount(7);
+  await expect(page.getByTestId("page-says")).toHaveCount(0);
+  await expect(cards.first()).toContainText("Still being saved");
+  await expect(cards.first()).toContainText(/killing blows? · \d+ deaths?/);
+  await expect(cards.nth(1).getByTestId("status-badge")).toHaveCount(0);
   await noScroll(page);
 
   await page.getByRole("navigation", { name: "Result" }).getByRole("link", { name: "Defeat" }).click();
