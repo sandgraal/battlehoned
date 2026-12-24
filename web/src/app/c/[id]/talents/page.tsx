@@ -9,7 +9,9 @@ import { Talents } from "@/components/character/Talents";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { PurposeGuide, type PurposeFacts } from "@/components/talents/PurposeGuide";
 import { TalentPlanner } from "@/components/talents/TalentPlanner";
-import { EmptyReport } from "@/components/ui/EmptyReport";
+import { InTerminal } from "@/components/ui/InTerminal";
+import { LocalCommand } from "@/components/ui/LocalCommand";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { killedBy, learnedSpells, logCasts } from "@/lib/advice";
 import { attempt, banner, talentsView, type TalentsView } from "@/lib/character";
 import { dataSource } from "@/lib/data";
@@ -73,6 +75,22 @@ async function purposeFacts(id: string, view: TalentsView | null, own: Omit<OwnT
   };
 }
 
+/** A part of this page the computer has not sent: what fixes it, and the command in the terminal corner. */
+function Missing({ says, words, label, unreadable }: { says: string; words: readonly string[]; label: string; unreadable: boolean }) {
+  return (
+    <div data-testid="empty-report">
+      {unreadable ? (
+        <p>This could not be read. Update battlehoned on your computer and sync again.</p>
+      ) : (
+        <SetupNote adds={says} />
+      )}
+      <InTerminal>
+        <LocalCommand words={words} label={label} />
+      </InTerminal>
+    </div>
+  );
+}
+
 /** The character's class tree, the saved plans over it, and a plan to save (M27-17). */
 export default async function TalentsPage({ params }: Props) {
   const { id } = await params;
@@ -106,6 +124,9 @@ export default async function TalentsPage({ params }: Props) {
     casts: casts?.ok ? casts.value : null,
   });
 
+  const spec = characterSpec(gear, character.report) ?? who?.folder ?? null;
+  const fetchWords = [...BATTLEHONED, "talents", "char", "--fetch", ...(spec ? ["--character", spec] : [])];
+
   return (
     <SubPage id={id} title="Talents" name={who?.name} classToken={who?.classToken} testId="talents-page" picture="banner-talents">
       <PurposeGuide facts={facts} simcHref={`/c/${id}/simc`} />
@@ -114,34 +135,32 @@ export default async function TalentsPage({ params }: Props) {
           id="talents"
           title="As saved in the game"
           kind="talents char"
-          character={characterSpec(gear, character.report) ?? who?.folder ?? null}
+          character={spec}
           synced={character.synced_at}
         >
-          <Talents view={saved.value} trees={tree ? "folded" : "open"} />
+          <Talents view={saved.value} trees={tree ? "folded" : "open"} fetchWords={fetchWords} />
         </ReportPanel>
       ) : null}
       {tree && mapped?.ok ? (
         <PlanSetupProvider setup={await planSetup()}>
           <TalentPlanner tree={tree} recorded={mapped.value.recorded} plans={savedPlans(list.report)} />
           {list.report === null ? (
-            <EmptyReport words={[...BATTLEHONED, "talents", "list"]} label="Saved plans" unreadable={list.unreadable} />
+            <Missing
+              says="Your saved talent plans show here once your computer sends them."
+              words={[...BATTLEHONED, "talents", "list"]}
+              label="Saved plans"
+              unreadable={list.unreadable}
+            />
           ) : null}
         </PlanSetupProvider>
-      ) : (
-        <>
-          {character.report && !unreadable ? (
-            <p data-testid="talents-no-tree">
-              The report holds no tree to draw: your computer read this character without the game&apos;s talent tables.
-              This downloads them:
-            </p>
-          ) : null}
-          <EmptyReport
-            words={[...BATTLEHONED, "talents", "char", "--fetch"]}
-            label="Talent tree"
-            scope={character.report && !unreadable ? null : "reports"}
-            unreadable={unreadable}
-          />
-        </>
+      ) : character.report && !unreadable ? null : (
+        // A report with no tree says so in its panel above, with the fix.
+        <Missing
+          says="Your talent tree shows here once the app on your computer sends it."
+          words={fetchWords}
+          label="Talent tree"
+          unreadable={unreadable}
+        />
       )}
     </SubPage>
   );

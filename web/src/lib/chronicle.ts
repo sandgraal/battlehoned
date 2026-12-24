@@ -20,6 +20,7 @@ import {
 } from "./character";
 import type { CharGearReport, CharHistoryReport } from "./reports";
 import { visible } from "./safetext";
+import { professionName } from "./skillLines";
 import type { MatchSummary } from "./types";
 
 export type EventFilter = "all" | "levels" | "gear" | "professions" | "talents" | "battles";
@@ -203,7 +204,7 @@ export function thenViews(history: CharHistoryReport, gear: CharGearReport | nul
     }
     for (const q of recs(r.profession_changes)) {
       const line = num(q.skill_line);
-      if (line !== null) profNames.set(line, shown(q.name) ?? `Skill line ${line}`);
+      if (line !== null) profNames.set(line, professionName(typeof q.name === "string" ? q.name : null, line));
     }
   }
   const gearGap = rows.some((r, i) => i > 0 && Boolean(r.gear_not_compared));

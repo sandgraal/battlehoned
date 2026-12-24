@@ -41,7 +41,7 @@ export function MatchCard({ characterId, match }: { characterId: string; match: 
           <MatchStatus status={match.status} />
         </span>
         <span className="match-meta muted">
-          {formatLevels(visible(match.bracket))} · {formatDuration(match.duration_s)} long ·{" "}
+          {match.bracket ? `${formatLevels(visible(match.bracket))} · ` : null}{formatDuration(match.duration_s)} long ·{" "}
           {formatFigure("damage", match.stats.damage)} damage · {plural(match.stats.killing_blows, "killing blow")} ·{" "}
           {plural(match.stats.deaths, "death")} · <LocalTime iso={match.started_at} />
         </span>

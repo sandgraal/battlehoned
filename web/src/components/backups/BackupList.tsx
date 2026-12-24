@@ -74,6 +74,11 @@ function SnapshotCommands({ s, i, called }: { s: SnapshotView; i: number; called
       <p className="small">
         <strong>{called.name}</strong> <span className="muted mono">{s.idShown}</span>
       </p>
+      {s.label && s.label !== called.name ? (
+        <p className="small muted">
+          Saved as <span className="mono">{s.label}</span>
+        </p>
+      ) : null}
       <p className="small muted">Put it back:</p>
       <div className="snap-cmd">
         <ShellCopyLine forms={s.restoreForms} codeTestId={`restore-${i}`} copyTestId={`copy-restore-${i}`} />

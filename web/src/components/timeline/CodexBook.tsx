@@ -119,7 +119,7 @@ export function CodexBook({ result }: { result: Extract<CharacterResult, { kind:
           ) : (
             <>
               <p className="codex-sub">
-                {dash(tv.spent)} points
+                {tv.spent === null ? "Points spent: unknown" : `${tv.spent} points`}
                 {tv.trees.length ? `: ${tv.trees.map((t) => `${t.label.toLowerCase()} ${dash(t.spent)}`).join(", ")}` : ""}
               </p>
               <ul className="codex-list codex-cols">
@@ -165,8 +165,8 @@ export function CodexBook({ result }: { result: Extract<CharacterResult, { kind:
         </section>
 
         <p className="codex-foot">
-          {b?.savedAt ? `As the game saved it on ${formatDate(b.savedAt)}. ` : ""}PvP records stay in the local
-          tool: the crew book is never synced.
+          {b?.savedAt ? `As the game saved it on ${formatDate(b.savedAt)}. ` : ""}PvP records are not part of this page;
+          they are on the Crew page.
         </p>
       </article>
     </div>

@@ -125,6 +125,20 @@ export function logCasts(coach: BindsCoachReport | null): Map<string, number> | 
   return out;
 }
 
+/**
+ * The fewest of your casts before "bound but not used" says anything: the key
+ * coach's own minimum (`never_cast_min_casts`, binds_coach_costs.toml).
+ */
+export const NEVER_CAST_MIN_CASTS = 200;
+
+/** The casts in a log too short to say what you never use, or null when it is long enough. */
+export function tooShortToTell(coach: BindsCoachReport | null, casts: Map<string, number>): number | null {
+  const counts = rec(rec(rec(coach).log).counts);
+  const mine = num(counts.mine) ?? [...casts.values()].reduce((n, c) => n + c, 0);
+  // The report's own flag too: a player may have set a higher minimum than the shipped one.
+  return mine < NEVER_CAST_MIN_CASTS || rec(coach).never_cast_withheld === true ? mine : null;
+}
+
 /** Spells on a key, macro or bar that the newest combat log never shows you casting. */
 export function boundNotCast(spells: Learned[], casts: Map<string, number>): string[] {
   const found = new Set<string>();

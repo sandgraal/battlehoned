@@ -22,6 +22,7 @@ import type {
   TalentsCharReport,
 } from "./reports";
 import { visible, visibleLines } from "./safetext";
+import { professionName } from "./skillLines";
 
 // ─── small helpers ───────────────────────────────────────────────────────────
 
@@ -407,7 +408,7 @@ export const ONE_HAND_WORDS = "you wear a two-handed weapon; an off hand needs a
 export const OFF_HAND_UNSCORED_WORDS = "your off hand is not scored, so what a two-handed weapon would add is not known";
 
 /** Said once wherever the site's own lists are shown: they cannot tell the two sides apart. */
-export const OTHER_SIDE_NOTE = "Some items may come from quests or vendors of the other side; the battlehoned app checks this once it is set up.";
+export const OTHER_SIDE_NOTE = "This list cannot tell the two sides apart: some items may come from quests or vendors of the other side.";
 
 export interface TwinkRow {
   slot: number;
@@ -673,7 +674,12 @@ export function talentsView(report: TalentsCharReport | null, gear?: CharGearRep
   const loadout = str(r.loadout);
   return {
     trees,
-    spent: r.plan === null || r.plan === undefined ? trees.reduce((n, t) => n + (t.spent ?? 0), 0) : num(plan.spent),
+    // With no tree read (no talent tables), the points are unknown, not the report's zero.
+    spent: !trees.length
+      ? null
+      : r.plan === null || r.plan === undefined
+        ? trees.reduce((n, t) => n + (t.spent ?? 0), 0)
+        : num(plan.spent),
     pool: num(plan.pool),
     loadout,
     loadoutShown: shown(loadout),
@@ -681,7 +687,8 @@ export function talentsView(report: TalentsCharReport | null, gear?: CharGearRep
     missing: arr(r.tables_missing).filter((x): x is string => typeof x === "string").map(visible),
     remarks: playerNotes(r.remarks),
     link,
-    ranks,
+    // "0/0/0" beside an unread tree is the same false zero.
+    ranks: !trees.length && ranks !== null && /^0(\s*\/\s*0)*$/.test(ranks) ? null : ranks,
   };
 }
 
@@ -828,7 +835,7 @@ export function todayView(gear: CharGearReport): TodayView {
       const max = num(p.max_rank);
       const line = num(p.skill_line);
       return {
-        name: visible(str(p.name) ?? `Skill line ${line ?? "?"}`),
+        name: professionName(str(p.name), line),
         rank,
         max,
         pct: rank !== null && max !== null && max > 0 ? Math.max(0, Math.min(100, Math.round((rank / max) * 100))) : 0,
@@ -1016,7 +1023,7 @@ export function timelineView(history: CharHistoryReport): TimelineView {
     }
     for (const q of recs(r.profession_changes)) {
       const line = num(q.skill_line);
-      const name = shown(q.name) ?? `Skill line ${line ?? "?"}`;
+      const name = professionName(str(q.name), line);
       const before = num(q.before) ?? 0;
       const after = num(q.after) ?? 0;
       const maxAfter = num(q.max_after);

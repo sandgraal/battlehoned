@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { changeWords } from "@/components/backups/changeNames";
 import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
 import { SyncSteps } from "@/components/ui/SyncSteps";
@@ -65,7 +66,7 @@ export function PracticePanel({
       {has ? (
         <p className="synced" data-testid={`synced-${practiceSlug(kind)}`}>
           <span className="synced-dot" aria-hidden="true" />
-          Synced <LocalTime iso={synced} />
+          Last changed <LocalTime iso={synced} />
         </p>
       ) : null}
       {has ? children : (empty ?? <PracticeNotSynced kind={kind} unreadable={unreadable} />)}
@@ -246,7 +247,7 @@ export function Season({ view }: { view: SeasonView }) {
       </p>
       <div className="season-grid">
         <RateBars id="season-map" title="By battleground" rows={view.byMap} empty={empty} />
-        <RateBars id="season-bracket" title="By bracket" rows={view.byBracket} empty={empty} />
+        <RateBars id="season-bracket" title="By level" rows={view.byBracket} empty={empty} />
         <RateBars
           id="season-class"
           title="By class matchup"
@@ -518,7 +519,7 @@ export function Store({
             {store.last && !named && !behind ? (
               <>
                 {" "}
-                The last one: {store.last.label || "no label"}, {store.last.state}, <When iso={store.last.created} />.
+                The last one: {changeWords(store.last.label) ?? "a change"}, {store.last.state}, <When iso={store.last.created} />.
               </>
             ) : null}
           </>

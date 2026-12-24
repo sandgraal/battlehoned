@@ -1,8 +1,18 @@
 import Link from "next/link";
 
-import { boundNotCast, killedBy, logCasts, oldRanks, learnedSpells, unboundSpells, type Death } from "@/lib/advice";
+import {
+  boundNotCast,
+  killedBy,
+  logCasts,
+  oldRanks,
+  learnedSpells,
+  tooShortToTell,
+  unboundSpells,
+  type Death,
+} from "@/lib/advice";
 import { attempt } from "@/lib/character";
 import { getMatchBook } from "@/lib/matchbook";
+import { plural } from "@/lib/format";
 import type { BindsCoachReport, CharSpellsReport } from "@/lib/reports";
 
 const SHOWN = 8;
@@ -30,15 +40,17 @@ export async function SpellAdvice({
   const found = attempt(() => {
     const learned = learnedSpells(report);
     const casts = logCasts(coach);
+    const short = casts ? tooShortToTell(coach, casts) : null;
     return {
       ranks: oldRanks(learned),
       unbound: unboundSpells(report, coach),
       casts,
-      idle: casts ? boundNotCast(learned, casts) : [],
+      short,
+      idle: casts && short === null ? boundNotCast(learned, casts) : [],
     };
   });
   if (!found.ok) return null;
-  const { ranks, unbound, casts, idle } = found.value;
+  const { ranks, unbound, casts, short, idle } = found.value;
   const total = casts ? [...casts.values()].reduce((n, c) => n + c, 0) : 0;
   const killers = await deaths(characterId);
   const line = (s: (typeof unbound)[number]) => (
@@ -87,6 +99,10 @@ export async function SpellAdvice({
         <p className="muted small" data-testid="idle-unknown">
           There is no combat log of this character to tell which spells you use. Turn on /combatlog before you play.
           Match recaps do not carry your casts.
+        </p>
+      ) : short !== null ? (
+        <p className="muted small" data-testid="idle-short">
+          Your newest combat log is too short to tell: it has {plural(short, "cast")} of yours.
         </p>
       ) : idle.length ? (
         <>

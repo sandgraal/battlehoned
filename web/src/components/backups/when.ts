@@ -4,9 +4,11 @@ import { useSyncExternalStore } from "react";
 
 import { formatDate, formatLocalDate } from "@/lib/format";
 
+import { backupLabel } from "./changeNames";
+
 const never = () => () => {};
 
-/** What a backup is called (its label, else its date), and the date shown with it. */
+/** What a backup is called (its label in a player's words, else its date), and the date shown with it. */
 export interface BackupName {
   name: string;
   date: string;
@@ -25,7 +27,7 @@ export function useBackupNames(backups: readonly { label: string; created: strin
   const named = (label: string, created: string | null, seconds: boolean): BackupName => {
     const shown = (iso: string) => (local ? formatLocalDate(iso, undefined, seconds) : formatDate(iso, seconds));
     const date = created === null ? "an unknown date" : shown(created);
-    return { name: label || `Backup of ${date}`, date };
+    return { name: backupLabel(label) || `Backup of ${date}`, date };
   };
   const times = new Map<string, number>();
   for (const b of backups) {

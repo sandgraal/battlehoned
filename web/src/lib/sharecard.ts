@@ -19,8 +19,6 @@ export interface ShareCard {
   headline: string;
   map: string;
   bracket: string | null;
-  /** "level unknown" for a match sent without its level and bracket, else null. */
-  levelNote: string | null;
   status: RecapStatus;
   statusLabel: string;
   /** The claimed character's name, or null: the card then names nobody. */
@@ -70,7 +68,6 @@ export function shareCard(recap: PublicRecap): ShareCard {
     headline: resultLabel(recap.result),
     map: cardText(recap.map),
     bracket: recap.bracket !== null ? cardText(recap.bracket, 12) : null,
-    levelNote: recap.player.level === null && recap.bracket === null ? "level unknown" : null,
     status: recap.status,
     statusLabel: provisional ? "Provisional" : "Final",
     name: recap.player.name !== null ? cardText(recap.player.name, 32) : null,

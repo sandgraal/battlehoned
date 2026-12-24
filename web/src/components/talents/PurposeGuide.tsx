@@ -91,13 +91,15 @@ export function PurposeGuide({ facts, simcHref }: { facts: PurposeFacts; simcHre
         <section>
           <h3>From your data</h3>
           <ul>
-            {facts.spent !== null ? (
+            {facts.spent === null ? (
+              <li data-testid="purpose-points-unknown">How many points you have spent is not known yet.</li>
+            ) : (
               <li>
                 {facts.spent}
                 {facts.pool !== null ? ` of at most ${facts.pool}` : ""} points spent
                 {facts.trees.length ? `: ${facts.trees.map((t) => `${t.label} ${t.spent ?? "?"}`).join(", ")}` : ""}.
               </li>
-            ) : null}
+            )}
             {goal === "pvp" && facts.pvp ? (
               <>
                 <li>

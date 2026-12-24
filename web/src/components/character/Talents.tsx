@@ -2,6 +2,9 @@ import { dash, type TalentsView } from "@/lib/character";
 
 import { TalentGlyph } from "@/components/talents/TalentGlyph";
 
+import { LocalCommand } from "@/components/ui/LocalCommand";
+import { InTerminal } from "@/components/ui/InTerminal";
+
 import { CopyButton } from "./CopyButton";
 
 function SavedTrees({ folded, children }: { folded: boolean; children: React.ReactNode }) {
@@ -15,17 +18,32 @@ function SavedTrees({ folded, children }: { folded: boolean; children: React.Rea
 }
 
 /** `trees: "folded"` when the planner beside it already draws them. */
-export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "open" | "folded" }) {
+export function Talents({
+  view,
+  trees = "open",
+  fetchWords,
+}: {
+  view: TalentsView;
+  trees?: "open" | "folded";
+  /** The command that downloads the talent tables for this character. */
+  fetchWords: readonly string[];
+}) {
   return (
     <div className="talents" data-testid="talents">
       <div className="talent-top">
-        <p>
-          <strong className="gold">{dash(view.spent)}</strong>
-          {view.pool !== null ? <span className="muted"> of {view.pool}</span> : null} points spent
-          {view.trees.length ? (
-            <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
-          ) : null}
-        </p>
+        {view.spent === null ? (
+          <p data-testid="talents-unknown">
+            <strong className="gold">Points spent: unknown</strong>
+          </p>
+        ) : (
+          <p>
+            <strong className="gold">{view.spent}</strong>
+            {view.pool !== null ? <span className="muted"> of {view.pool}</span> : null} points spent
+            {view.trees.length ? (
+              <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
+            ) : null}
+          </p>
+        )}
         {view.link ? (
           <a className="button button-ghost" href={view.link} target="_blank" rel="noopener noreferrer">
             Open in a talent planner
@@ -34,16 +52,28 @@ export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "
       </div>
 
       {view.trees.length === 0 ? (
-        <p className="muted">
-          The tree is not drawn: the companion read this character without the game&apos;s talent tables
-          {view.missing.length ? ` (${view.missing.join(", ")} missing)` : ""}.
+        <div data-testid="talents-no-tree">
+          <p>
+            Your computer read this character before it had the game&apos;s talent data. Download it there once, and the
+            tree and your points show after the next sync.
+          </p>
           {view.ranks ? (
-            <>
-              {" "}
-              The ranks, tree by tree: <span className="mono">{view.ranks}</span>.
-            </>
+            <p className="muted">
+              Points tree by tree, as the game saved them: <span className="mono">{view.ranks}</span>
+            </p>
           ) : null}
-        </p>
+          <InTerminal>
+            <LocalCommand words={fetchWords} label="Download the talent data" />
+          </InTerminal>
+          {view.missing.length ? (
+            <details className="explain">
+              <summary>How this works</summary>
+              <p className="small muted">
+                The talent data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
+              </p>
+            </details>
+          ) : null}
+        </div>
       ) : (
         <SavedTrees folded={trees === "folded"}>
         <div className="talent-trees">

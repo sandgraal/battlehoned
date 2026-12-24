@@ -26,6 +26,7 @@ import {
   undoPlan,
   type Listing,
 } from "./backupPlans";
+import { backupLabel, changeWords } from "./changeNames";
 import { useBackupNames } from "./when";
 
 export interface SnapshotChoice {
@@ -144,15 +145,16 @@ export function UndoLast({
   // What this section says, and the command that goes with it.
   let undoSays: ReactNode = null;
   let undoCommand: ReactNode = null;
+  const words = last ? changeWords(last.label) : null;
   if (last && undone !== null) {
     undoSays = (
       <p className="small" data-testid="undo-done">
-        {last.label ? (
+        {words ? (
           <>
-            The change <strong>{last.label}</strong>
+            The change (<strong>{words}</strong>)
           </>
         ) : (
-          "That change, which has no label,"
+          "That change"
         )}{" "}
         was undone on your computer {undone}. There is nothing to undo from here until the app sends your reports again.
       </p>
@@ -167,12 +169,12 @@ export function UndoLast({
   } else if (last && plan) {
     undoSays = (
       <p className="small">
-        {last.label ? (
+        {words ? (
           <>
-            The last change was <strong>{last.label}</strong> ({last.state}).
+            The last change was <strong>{words}</strong> ({last.state}).
           </>
         ) : (
-          `The last change, which has no label, is ${last.state}.`
+          `The last change battlehoned made is ${last.state}.`
         )}{" "}
         If a newer change is made before your computer gets to this, nothing is undone.
       </p>
@@ -190,6 +192,14 @@ export function UndoLast({
     >
       <h2 id="undo-title">Undo the last change</h2>
       {undoSays}
+      {last?.label && newer === null ? (
+        <details className="explain" data-testid="undo-details">
+          <summary>Details</summary>
+          <p className="small muted">
+            Saved as <span className="mono">{last.label}</span>
+          </p>
+        </details>
+      ) : null}
       {history}
       {/* The command comes last in the section; an undo just applied leaves none to offer. */}
       {undoCommand}
@@ -263,7 +273,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
               <option value="">Choose one</option>
               {snapshots.map((s, i) => (
                 <option key={s.id} value={s.id}>
-                  {s.label ? `${names[i]?.date ?? ""} ${s.label}` : names[i]?.name}
+                  {s.label ? `${names[i]?.date ?? ""} ${backupLabel(s.label)}` : names[i]?.name}
                 </option>
               ))}
             </select>
