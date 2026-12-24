@@ -18,7 +18,9 @@
  */
 
 import BINDING_NAMES from "./bindingNames.json";
-import type { BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport } from "./reports";
+import type { CharBindsReport } from "@/generated/reports";
+import type { PlanRecord } from "./planstate";
+import type { BindsCoachReport, BindsReport, CharSpellsReport, MacrosCheckReport, MacrosReport } from "./reports";
 import { arr, num, rec, str } from "./character";
 import { copySafe, visible } from "./safetext";
 
@@ -168,11 +170,98 @@ export function bindableCommand(command: string): boolean {
   return /^[A-Z0-9_]{1,128}$/.test(command) && command !== "NONE";
 }
 
+// ─── what a key says about the game ──────────────────────────────────────────
+
+/** The mark on a key where the game and the saved file part, with its word; never colour alone. */
+export const KEY_MARKS = {
+  differs: { sign: "≠", word: "differs", legend: "differs from the game when you last played" },
+  updated: { sign: "↻", word: "updated", legend: "updated since you last played" },
+} as const;
+
+export function keyMark(row: KeyRow): (typeof KEY_MARKS)[keyof typeof KEY_MARKS] | null {
+  if (row.sentSince) return KEY_MARKS.updated;
+  return row.gameHeld !== null ? KEY_MARKS.differs : null;
+}
+
+const held = (row: KeyRow): string => (row.gameHeld ?? []).map(commandWords).join(" and ");
+
+/**
+ * A turned-off key in words. Where the game still held something on it, it is
+ * not said to do nothing: only that the saved file turns it off.
+ */
+export function offWords(row: KeyRow): string {
+  if (!row.gameHeld?.length) return TURNED_OFF;
+  return row.sentSince
+    ? "Turned off in the saved file. A change you sent was applied after you last played."
+    : `Turned off in the saved file. The game had ${held(row)} here when you last played.`;
+}
+
+/** What the key's detail says beside what it holds; null when there is nothing to add. */
+export function keyStory(row: KeyRow): string | null {
+  // `offWords` has said it.
+  if (row.kind === "cleared" && row.gameHeld?.length) return null;
+  if (row.sentSince) return "A change you sent was applied after you last played; this shows what the saved file says now.";
+  if (row.gameHeld !== null) {
+    const file = row.kind === "cleared" ? "it is turned off" : commandWords(row.command ?? "");
+    const had = row.gameHeld.length ? `The game had ${held(row)} here` : "The game did not have this here";
+    return `${had} when you last played; the file says ${file}.`;
+  }
+  return row.inGameOnly ? "Not in the saved file; the game held it when you last played." : null;
+}
+
+/** The key as a screen reader says it, after its name. `what` is what is drawn on it. */
+export function spokenKey(row: KeyRow | null, what: string): string {
+  if (!row) return what || KIND_WORDS.free;
+  const mark = keyMark(row);
+  const said = row.kind === "cleared" ? offWords(row).replace(/\.$/, "") : what || KIND_WORDS.free;
+  if (mark) return `${said}, ${mark.word}`;
+  return row.inGameOnly ? `${said}, in game, not in the saved file` : said;
+}
+
+// ─── the commands a key may be bound to ──────────────────────────────────────
+
+const GROUPS = ["Action bars", "Pet bar", "Movement", "Targeting", "Interface", "Addons and macros"] as const;
+type CommandGroup = (typeof GROUPS)[number];
+
+export function commandGroup(command: string): CommandGroup {
+  if (/^(ACTIONBUTTON|MULTIACTIONBAR|ACTIONPAGE|NEXTACTIONPAGE|PREVIOUSACTIONPAGE|SHAPESHIFTBUTTON|MULTICASTACTIONBUTTON)/.test(command)) return "Action bars";
+  if (/^(BONUSACTIONBUTTON|PETATTACK)/.test(command)) return "Pet bar";
+  if (!Object.hasOwn(BINDING_NAMES, command)) return "Addons and macros";
+  if (/^(MOVE|STRAFE|TURN|JUMP|SITORSTAND|TOGGLERUN|TOGGLEAUTORUN|PITCH|FOLLOWTARGET)/.test(command)) return "Movement";
+  if (/(^TARGET|^ASSIST|^ATTACKTARGET|^FOCUS|^INTERACT)/.test(command)) return "Targeting";
+  return "Interface";
+}
+
+/**
+ * The bindable commands in groups, each sorted by the words shown with numbers
+ * in number order, keeping those whose words hold everything typed. `keep` (the
+ * chosen one) stays whatever is typed.
+ */
+export function commandChoices(
+  commands: readonly string[],
+  words: (command: string) => string,
+  typed = "",
+  keep = "",
+): { group: CommandGroup; items: { command: string; words: string }[] }[] {
+  const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const order = new Intl.Collator("en", { numeric: true });
+  const items = commands
+    .map((command) => ({ command, words: words(command) }))
+    .filter((c) => c.command === keep || wanted.every((w) => c.words.toLowerCase().includes(w)))
+    .sort((a, b) => order.compare(a.words, b.words));
+  return GROUPS.map((group) => ({ group, items: items.filter((c) => commandGroup(c.command) === group) })).filter(
+    (g) => g.items.length,
+  );
+}
+
 // ─── what a key holds ────────────────────────────────────────────────────────
 
 export type KeyKind = "spell" | "macro" | "item" | "click" | "button" | "command" | "cleared";
 
 /** Each kind's words, said with its colour so the colour is never the only sign. */
+/** A key the file binds to nothing on purpose, in words. */
+export const TURNED_OFF = "Turned off: this key does nothing in the game, so it is free to use";
+
 export const KIND_WORDS: Record<KeyKind | "free", string> = {
   spell: "spell",
   macro: "macro",
@@ -180,8 +269,8 @@ export const KIND_WORDS: Record<KeyKind | "free", string> = {
   click: "button click",
   button: "action button",
   command: "game or addon command",
-  cleared: "cleared key",
-  free: "nothing on it",
+  cleared: TURNED_OFF,
+  free: "not in the saved file",
 };
 
 const BAR_NAMES: Record<string, string> = {
@@ -237,13 +326,19 @@ export interface KeyRow {
   /** What the key does, short: the spell or item, else the command in words. */
   what: string;
   /** Where the page read it. */
-  from: ("bindings file" | "coach" | "spellbook")[];
+  from: ("bindings file" | "game" | "coach" | "spellbook")[];
+  /** The saved file does not list this key; the game held it at the lab-addon's last save. */
+  inGameOnly: boolean;
+  /** Where that save and the saved file differ: the commands the game had here (none: nothing). Null when they agree. */
+  gameHeld: string[] | null;
+  /** A change the site sent for this key was applied after that save. */
+  sentSince: boolean;
   /** May a change name this key? */
   editable: boolean;
 }
 
 function kindOf(command: string): { kind: KeyKind; what: string } {
-  if (command === "NONE") return { kind: "cleared", what: "cleared key" };
+  if (command === "NONE") return { kind: "cleared", what: "off" };
   const direct = DIRECT.exec(command);
   if (direct?.[1] && direct[2] !== undefined) {
     const kind = direct[1] === "SPELL" ? "spell" : direct[1] === "ITEM" ? "item" : "macro";
@@ -265,14 +360,133 @@ function newRow(key: string, command: string | null, from: KeyRow["from"][number
     kind: k.kind,
     what: k.what,
     from: [from],
+    inGameOnly: false,
+    gameHeld: null,
+    sentSince: false,
     editable: proposableKey(key),
   };
+}
+
+export interface KeyDifference {
+  /** What the saved file binds. */
+  file: string;
+  /** What the game had on the key at the lab-addon's last save; empty: nothing. */
+  held: string[];
+  /** The action slot the file's command presses, as `char binds` gives it; null when it presses none it says. */
+  slot: number | null;
+}
+
+/**
+ * The keys where the saved file and the lab-addon's record of the game differ
+ * (docs/LAB_PLAN.md §16.4: show both, mark the difference). The keyboard and
+ * the spells both ask here.
+ */
+export function keyDifferences(binds: BindsReport | null, record: CharBindsReport | null): Map<string, KeyDifference> {
+  const out = new Map<string, KeyDifference>();
+  const rows = recs(rec(record).keys);
+  const held = new Map<string, string[]>();
+  for (const k of rows) {
+    const key = str(k.key);
+    const command = str(k.command);
+    if (!key || !command || command === "NONE" || !arr(k.sources).includes("record")) continue;
+    held.set(key, [...(held.get(key) ?? []), command]);
+  }
+  if (!held.size) return out;
+  for (const b of recs(binds?.bindings)) {
+    const key = str(b.key);
+    const file = str(b.action);
+    if (!key || file === null) continue;
+    const had = held.get(key) ?? [];
+    // With nothing in the record, only a command the record would list tells us anything.
+    if (had.length ? had.includes(file) : !bindableCommand(file)) continue;
+    const mine = rows.find((k) => k.key === key && k.command === file);
+    out.set(key, { file, held: had, slot: num(mine?.slot) });
+  }
+  return out;
+}
+
+/** A spell's or a macro's name as a binding names it, to compare: a spell's without its "(Rank 2)". */
+function target(kind: "SPELL" | "MACRO", name: unknown): string {
+  const text = composed(name).toLowerCase();
+  return kind === "SPELL" ? text.replace(/\s*\([^()]*\)\s*$/, "").trim() : text;
+}
+
+/**
+ * The spellbook report without the keys it took from the record where the
+ * saved file has since said otherwise, so the spell lists agree with the
+ * keyboard. A spell left with no key joins `no_key`.
+ */
+export function currentSpells(
+  report: CharSpellsReport,
+  binds: BindsReport | null,
+  record: CharBindsReport | null,
+): CharSpellsReport {
+  const differ = keyDifferences(binds, record);
+  const file = new Map(recs(rec(binds).bindings).map((b) => [str(b.key) ?? "", str(b.action) ?? ""]));
+  if (!differ.size && !file.size) return report;
+  // A key bound straight to a spell or a macro is only ever a bindings file's
+  // line, so it stands when the file in force binds the key to that very one.
+  const stands = (k: Record<string, unknown>, kind: "SPELL" | "MACRO", name: unknown) => {
+    const key = str(k.key) ?? "";
+    const slot = num(k.slot);
+    if (slot !== null) {
+      const d = differ.get(key);
+      return !d || slot === d.slot;
+    }
+    if (!file.size) return true;
+    const command = file.get(key) ?? "";
+    if (!command.startsWith(`${kind} `)) return false;
+    return target(kind, command.slice(kind.length + 1)) === target(kind, name);
+  };
+  const lost = new Map<string, number>();
+  const kept = new Set<string>();
+  const spells = recs(report.spells).map((s) => {
+    const before = [...recs(s.keys), ...recs(s.macro_keys)];
+    const keys = recs(s.keys).filter((k) => stands(k, "SPELL", s.name));
+    const macroKeys = recs(s.macro_keys).filter((k) => stands(k, "MACRO", k.macro));
+    const name = (str(s.name) ?? "").toLowerCase();
+    if (keys.length || macroKeys.length) kept.add(name);
+    else if (before.length && s.type === "Spell" && s.passive === false && s.off_spec !== true) {
+      lost.set(name, num(s.slot) ?? 0);
+    }
+    return { ...s, keys, macro_keys: macroKeys };
+  });
+  for (const name of kept) lost.delete(name);
+  return {
+    ...report,
+    spells: spells.map((s: Record<string, unknown>) =>
+      lost.has((str(s.name) ?? "").toLowerCase()) ? { ...s, rank_has_key: false } : s,
+    ),
+    no_key: [...arr(report.no_key), ...lost.values()],
+  } as unknown as CharSpellsReport;
+}
+
+/** The keys a plan the site sent changed, for this character, applied after the record was saved. */
+export function keysSentSince(
+  plans: readonly PlanRecord[],
+  character: string | null,
+  record: CharBindsReport | null,
+): Set<string> {
+  const out = new Set<string>();
+  const saved = num(rec(record).record_mtime_ns);
+  if (saved === null || character === null) return out;
+  for (const p of plans) {
+    if (p.kind !== "proposal" || p.status !== "applied" || p.body.character !== character) continue;
+    if (p.decidedAt === null || Date.parse(p.decidedAt) <= saved / 1e6) continue;
+    for (const c of recs(p.body.changes)) {
+      const key = str(c.key);
+      if (key) out.add(key);
+    }
+  }
+  return out;
 }
 
 /**
  * Every key the reports name, by key: the bindings file's lines first (the
  * file the game loads for this character, `binds list`), then the keys the
- * coach names. A spell the coach found on a key names what it holds; a key
+ * lab-addon saw the game hold (`char binds`, which has the defaults the file
+ * leaves out; where both name a key the file's value is shown and the
+ * difference marked), then the keys the coach names. A spell the coach found on a key names what it holds; a key
  * only the coach names (its record has it at the client's default, which
  * the file leaves out) is listed with its spell and the command the coach
  * gives, if any.
@@ -281,6 +495,8 @@ export function keyRows(
   binds: BindsReport | null,
   coach: BindsCoachReport | null,
   labels: Map<string, { kind: "spell" | "macro"; what: string }> = new Map(),
+  record: CharBindsReport | null = null,
+  sent: ReadonlySet<string> = new Set(),
 ): Map<string, KeyRow> {
   const rows = new Map<string, KeyRow>();
   for (const b of recs(binds?.bindings)) {
@@ -288,6 +504,20 @@ export function keyRows(
     const action = str(b.action);
     if (!key || action === null) continue;
     rows.set(key, newRow(key, action, "bindings file"));
+  }
+  for (const k of recs(rec(record).keys)) {
+    const key = str(k.key);
+    const command = str(k.command);
+    if (!key || !command || command === "NONE" || rows.has(key) || !arr(k.sources).includes("record")) continue;
+    const row = newRow(key, command, "game");
+    row.inGameOnly = k.agreement === "not in a file";
+    rows.set(key, row);
+  }
+  for (const [key, d] of keyDifferences(binds, record)) {
+    const row = rows.get(key);
+    if (!row) continue;
+    row.gameHeld = d.held;
+    row.sentSince = sent.has(key);
   }
   const touch = (key: unknown, command: unknown, spell: unknown) => {
     if (typeof key !== "string" || !key) return;
@@ -309,7 +539,8 @@ export function keyRows(
         row.what = k.what;
       }
     }
-    if (sp && (row.kind === "button" || row.kind === "spell")) {
+    // The coach reads the record: where the file differs, its spell is not what the key does.
+    if (sp && row.gameHeld === null && (row.kind === "button" || row.kind === "spell")) {
       row.kind = "spell";
       row.what = visible(sp);
     }
@@ -464,6 +695,37 @@ export function cheatSheet(rows: Map<string, KeyRow>): SheetTable[] {
     if (here.length) out.push({ title: t.title, rows: here });
   }
   return out;
+}
+
+// ─── has a key ───────────────────────────────────────────────────────────────
+
+/**
+ * The keys that cast each spell of the spellbook, by name in lower case: a key
+ * on its button, a key bound to it, and a key on a macro that casts it (on any
+ * of the macro's branches; `char spells` reads them). Any rank counts. Every
+ * part of the site that says whether a spell has a key asks here.
+ */
+export function spellKeys(report: CharSpellsReport | null): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const s of recs(rec(report).spells)) {
+    const name = str(s.name)?.toLowerCase();
+    if (!name) continue;
+    const keys = [...recs(s.keys), ...recs(s.macro_keys)].map((k) => str(k.key)).filter((k): k is string => k !== null);
+    if (keys.length) out.set(name, [...new Set([...(out.get(name) ?? []), ...keys])]);
+  }
+  return out;
+}
+
+/** A key's cost by the coach's table: the key plus its modifiers. */
+export function keyCost(coach: BindsCoachReport | null, key: string): { cost: number; high: number } | null {
+  const table = rec(rec(rec(coach).costs).table);
+  const keys = rec(table.keys);
+  const mods = rec(table.modifiers);
+  const high = num(table.high_cost);
+  const unlisted = num(table.unlisted);
+  if (high === null || unlisted === null) return null;
+  const { mods: held, base } = splitKey(key);
+  return { cost: (num(keys[base]) ?? unlisted) + held.reduce((n, m) => n + (num(mods[m.replace(/^[LR](?=ALT|CTRL|SHIFT|META)/, "")]) ?? 0), 0), high };
 }
 
 // ─── macros ──────────────────────────────────────────────────────────────────
@@ -629,7 +891,10 @@ export interface MacroCheckView {
   lengthUnit: string;
 }
 
-export function macroCheckView(check: MacrosCheckReport): MacroCheckView {
+/** The classes whose pets cast spells the spellbook record does not hold. */
+export const PET_CLASSES: ReadonlySet<string> = new Set(["HUNTER", "WARLOCK"]);
+
+export function macroCheckView(check: MacrosCheckReport, petClass = false): MacroCheckView {
   const by = new Map<string, MacroCheckView["findings"][number]>();
   const all = recs(check.findings);
   for (const f of all) {
@@ -640,7 +905,11 @@ export function macroCheckView(check: MacrosCheckReport): MacroCheckView {
       group = { scope: m.scope, id: visible(m.id), name: visible(str(f.name) ?? ""), items: [] };
       by.set(at, group);
     }
-    group.items.push(findingView(f));
+    const view = findingView(f);
+    const pet = petClass && f.rule === "spell-not-in-spellbook" ? /^'(.+?)'/.exec(str(f.detail) ?? "")?.[1] : undefined;
+    group.items.push(
+      pet ? { ...view, rule: "cannot be checked", detail: `${visible(pet)} is not in your spellbook. It may be your pet's spell, or one you have not learned.` } : view,
+    );
   }
   return {
     findings: [...by.values()],
@@ -755,7 +1024,14 @@ function fixView(fix: unknown): FixView | null {
       usable = false;
     }
   }
-  return { words: visible(str(f.words) ?? ""), changes, usable };
+  // The coach's key costs are its own arithmetic, not a player's words.
+  return { words: visible(str(f.words) ?? "").replace(/ \(cost \d+\)/g, ""), changes, usable };
+}
+
+/** "Cast once", "Cast 3 times". */
+export function castWords(n: number | null): string {
+  if (n === null) return "Cast";
+  return n === 1 ? "Cast once" : `Cast ${n} times`;
 }
 
 const shownOr = (v: unknown, or = ""): string => visible(str(v) ?? or);
@@ -826,20 +1102,32 @@ function logWarningDetail(log: Record<string, unknown>): string | null {
  * found": the layout findings (judged from the record alone) first, then
  * the ones judged from the combat log.
  */
-export function coachView(coach: BindsCoachReport): CoachView {
+export function coachView(coach: BindsCoachReport, keyed: Map<string, string[]> = new Map()): CoachView {
   const section = (
     id: CoachSectionId,
     title: string,
     about: string,
     list: unknown,
     item: (r: Record<string, unknown>) => Omit<CoachItem, "id" | "fix" | "noFix">,
+    noFix: (r: Record<string, unknown>) => string | null = (r) => noFixOf(r.no_fix),
   ): CoachSection => ({
     id,
     title,
     about,
-    items: recs(list).map((r, i) => ({ id: `${id}-${i}`, ...item(r), fix: fixView(r.fix), noFix: noFixOf(r.no_fix) })),
+    items: recs(list).map((r, i) => ({ id: `${id}-${i}`, ...item(r), fix: fixView(r.fix), noFix: noFix(r) })),
   });
-  const casts = (r: Record<string, unknown>) => `${num(r.casts) ?? "?"} casts`;
+  const casts = (r: Record<string, unknown>) => castWords(num(r.casts));
+  const keysFor = (r: Record<string, unknown>) => keyed.get((str(r.spell_name) ?? "").toLowerCase()) ?? [];
+  // The coach does not read macros: what a key on one casts is not "without a key".
+  const unkeyed = (list: unknown) => recs(list).filter((r) => keysFor(r).length === 0);
+  // Nor is it hard to reach when another of its keys is within reach.
+  const hard = recs(coach.frequent_on_high_cost).filter(
+    (r) =>
+      !keysFor(r).some((k) => {
+        const c = keyCost(coach, k);
+        return c !== null && c.cost < c.high;
+      }),
+  );
   const sections: CoachSection[] = [
     section("duplicate-keys", "Duplicate keys", "One action button on two or more keys.", coach.duplicate_keys, (d) => ({
       title: commandOf(d.command),
@@ -875,10 +1163,10 @@ export function coachView(coach: BindsCoachReport): CoachView {
       "frequent-on-high-cost",
       "Cast often, on a hard key",
       "A spell you cast often, on a key that costs a reach or a modifier.",
-      coach.frequent_on_high_cost,
+      hard,
       (f) => ({
         title: shownOr(f.spell_name),
-        detail: `${casts(f)} (${Math.round((num(f.share) ?? 0) * 100)}% of yours); its cheapest key costs ${num(f.cheapest) ?? "?"}`,
+        detail: `${casts(f)} (${Math.round((num(f.share) ?? 0) * 100)}% of your casts), and its easiest key is a stretch`,
         keys: keysOf(f.keys),
       }),
     ),
@@ -886,15 +1174,29 @@ export function coachView(coach: BindsCoachReport): CoachView {
       "cast-without-bind",
       "Cast with no key",
       "A spell you cast from its button with the mouse: no key reaches it.",
-      coach.cast_without_bind,
-      (c) => ({ title: shownOr(c.spell_name), detail: `${casts(c)}; ${shownOr(c.detail)}`, keys: [] }),
+      unkeyed(coach.cast_without_bind),
+      (c) => ({
+        title: shownOr(c.spell_name),
+        detail: `${casts(c)}. ${arr(c.slots).length ? "It is on a button with no key" : "It is on no action bar"}`,
+        keys: [],
+      }),
+      (c) =>
+        !str(c.no_fix)
+          ? null
+          : arr(c.slots).length
+            ? "Give that button a key once in the game's Key Bindings; then it can be moved."
+            : "Put it on an action bar in the game first.",
     ),
     section(
       "on-unfollowed-page",
       "On a bar page the coach does not follow",
       "Not counted as having no key.",
-      coach.on_unfollowed_page,
-      (o) => ({ title: shownOr(o.spell_name), detail: `${casts(o)}; ${shownOr(o.detail)}`, keys: [] }),
+      unkeyed(coach.on_unfollowed_page),
+      (o) => ({
+        title: shownOr(o.spell_name),
+        detail: `${casts(o)}. It is on a bar page shown only by a form, stance, stealth or page turn, which is not checked`,
+        keys: [],
+      }),
     ),
   ];
   // A page the coach does not follow offers no fix.
