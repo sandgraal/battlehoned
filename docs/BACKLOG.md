@@ -6716,7 +6716,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 
 The next four come from the click-through with the owner's real data (`docs/handoffs/M31-07.md`, whose finding numbers they cite).
 
-## [ ] M31-13 — The keys page tells the truth about real keys
+## [x] M31-13 — The keys page tells the truth about real keys (#1048)
 **Size:** M · findings 1 to 5
 - **What:** a spell that a bound macro casts counts as having a key, everywhere on the page; keys on the main action bar can be rebound and swapped, or the page says plainly why not; movement keys and other game defaults are not shown as "nothing on it"; a pet's spell in a macro is not flagged as missing from the spellbook; the coach's sentences in plain words.
 - **Acceptance:** a unit test per finding on a report shaped like the real one; before and after of "Fix these first"; if the bindings report lacks the game's defaults, say what the app must add and file it.
@@ -6726,7 +6726,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** a step whose source is unknown says what the player can do ("can be traded: look on the auction house") and does not name an addon's database; steps with a known source are not buried under steps with none; repeated source names are said once.
 - **Acceptance:** tests for unknown, tradeable and repeated sources; the order rule written in "How this works".
 
-## [ ] M31-15 — Unknown is not zero, and no raw values
+## [x] M31-15 — Unknown is not zero, and no raw values (#1050)
 **Size:** M · **Python:** no (the label of finding 12 is reworded where it is shown; `guard.py` is not touched) · findings 9 to 16
 - **What:** each finding fixed on the page where it shows: talents without tables read "unknown"; "Bound but not used" keeps the coach's minimum of 200 casts; professions by name; automatic backups named for the change they came before; a match with no level group says nothing about it; sentences about setup only when the app is not set up; the "Synced" line says what it means; Explorer's answer as a page a player can read, and a first folder that can be answered. What only the app can supply (names of professions, a smaller answer) is reported as its own ticket.
 - **Acceptance:** a test per finding; before and after of each text.
@@ -6737,13 +6737,13 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Not in this ticket:** a home page made of the player's own characters and next step (M31-17).
 - **Acceptance:** tests signed in and signed out, with and without a connected computer; nothing new is stored.
 
-## [ ] M31-17 — Signed in, the home page is yours
+## [x] M31-17 — Signed in, the home page is yours (#1052)
 **Size:** M · **Depends on:** M31-16
 - **Why:** the owner asked for it on 2026-12-24 ("Build it now"; ADR-0050, amendment of that date). A returning player gets the same sales page as a stranger.
 - **What:** signed in, `/` opens on the player's own things, from data the site already has: the character played last with its level, gear readiness and the first "Do next" steps; the last match; the last backup; links to keys and macros; the other characters below. A part with no data says in one line what it needs, or is left out. Signed out, the page is unchanged.
 - **Acceptance:** tests signed out; signed in with nothing, with characters from Blizzard only, and with a synced character; one failed read leaves the rest standing; the page is never cached for anyone else; before and after on desktop and phone.
 
-## [ ] M31-18 — A sign-in lasts 30 days
+## [x] M31-18 — A sign-in lasts 30 days (#1055)
 **Size:** M
 - **Why:** a sign-in ended after one hour, because no refresh token was kept (seen with the owner's account on 2026-12-24). A returning friend would have to sign in at almost every visit. Owner's decision of that date: ADR-0050, amendment.
 - **What:** the session is renewed in the background for 30 days from the sign-in. The refresh token is in a cookie page scripts cannot read. Sign out, Unlink and Delete my account end the session at once, on this browser as now.
@@ -6754,3 +6754,8 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Why:** the owner's Talents page said "0 points" until they ran `battlehoned talents char --fetch` by hand, and professions arrive without names. The companion already keeps the item data current by itself (M30-23), but only the item tables: today `docs/NETWORK.md` promises that talent and name tables download only when the player runs the command. The owner agreed to change that on 2026-12-24 (ADR-0050, amendment).
 - **What:** the same rule covers the talent tables, and the names of classes, specializations and professions: fetched for a player who has already agreed to download item data, with every version of the game closed. The report carries the talent trees' names if the tables have them.
 - **Acceptance:** companion-loop tests as M30-23 and M30-28 have; `docs/NETWORK.md` and setup's question about downloads say it; a synced talents report shows the tree without a command typed.
+
+## [ ] M31-20 — "Fix first" does not send a player back to an old spell
+**Size:** S · **Python:** no · **Depends on:** M31-17 · found on the owner's own page, 2026-12-24
+- **What:** the home page and the keys page of a level 38 warlock say "Demon Skin has no key. Cast once. It is on no action bar." Demon Armor replaced Demon Skin and is on the action bar. The advice comes from one cast in the combat log. A spell the log holds only once or twice is no reason for a "fix first"; it may stay in the coach's full list. The least number of casts is written down with its reason, and "How this works" says it. A spell cast often and without a key stays first.
+- **Acceptance:** a spell cast once is not under "Fix first" on either page; one cast often is; the page says "Nothing to fix first" when that leaves nothing; the two pages still agree.
