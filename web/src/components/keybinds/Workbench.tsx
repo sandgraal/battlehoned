@@ -35,7 +35,7 @@ import {
   type MacroView,
   type UnusedView,
 } from "@/lib/keybinds";
-import { commandWithContent, type Advice, type MacroAdvice, type MacroIdea } from "@/lib/advice";
+import { commandWithContent, OFTEN, type Advice, type MacroAdvice, type MacroIdea } from "@/lib/advice";
 import {
   applyCommands,
   commandUnknown,
@@ -146,7 +146,7 @@ export function Workbench(props: WorkbenchProps) {
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes.beside} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} detail={props.coach?.warningDetail ?? null} changes={changes} setChanges={setChanges} />
+      <AdvicePanel advice={props.advice} coach={props.coach} changes={changes} setChanges={setChanges} />
 
       {props.answers}
 
@@ -205,11 +205,12 @@ const SHOWN_FIRST = 5;
 
 function AdvicePanel({
   advice,
-  warning,
-  detail,
+  coach,
   changes,
   setChanges,
-}: { advice: Advice[]; warning: string | null; detail: string | null } & Edit) {
+}: { advice: Advice[]; coach: CoachView | null } & Edit) {
+  const warning = coach?.warning ?? null;
+  const detail = coach?.warningDetail ?? null;
   const item = (a: Advice) => (
     <li key={a.id} className="coach-item" data-testid="advice-item">
       <p className="coach-title">
@@ -243,6 +244,8 @@ function AdvicePanel({
   const rest = advice.slice(SHOWN_FIRST);
   // Only these two come from the combat log: without one of them, whose log it was changes nothing here.
   const fromLog = advice.some((a) => a.id.startsWith("cast-without-bind") || a.id.startsWith("frequent-on-high-cost"));
+  // Said also when the rule is why a spell is not listed here.
+  const unkeyed = coach?.sections.some((s) => s.id === "cast-without-bind" && s.items.length > 0) ?? false;
   return (
     <section id="advice" className="panel" aria-labelledby="advice-title" data-testid="advice">
       <h2 id="advice-title">Fix these first</h2>
@@ -252,7 +255,7 @@ function AdvicePanel({
         </p>
       ) : null}
       {advice.length === 0 ? (
-        <p className="muted">Nothing to fix in what was synced.</p>
+        <p className="muted">Nothing to fix first.</p>
       ) : (
         <ul className="coach-list">{advice.slice(0, SHOWN_FIRST).map(item)}</ul>
       )}
@@ -262,10 +265,16 @@ function AdvicePanel({
           <ul className="coach-list">{rest.map(item)}</ul>
         </details>
       ) : null}
-      {warning && fromLog && detail ? (
+      {unkeyed || (warning && fromLog && detail) ? (
         <details className="explain" data-testid="advice-how">
           <summary>How this works</summary>
-          <p>{detail}</p>
+          {warning && fromLog && detail ? <p>{detail}</p> : null}
+          {unkeyed ? (
+            <p>
+              A spell with no key is listed here once your combat log shows {OFTEN} casts of it or more. With fewer, it may
+              be an old spell or one you only tried, so it is listed only under What the coach found.
+            </p>
+          ) : null}
         </details>
       ) : null}
     </section>

@@ -973,6 +973,8 @@ export interface CoachItem {
   keys: string[];
   fix: FixView | null;
   noFix: string | null;
+  /** For a spell with no key: its casts in the log, every rank together; null when the report gives none. */
+  casts?: number | null;
 }
 
 export type CoachSectionId =
@@ -1128,6 +1130,13 @@ export function coachView(coach: BindsCoachReport, keyed: Map<string, string[]> 
         return c !== null && c.cost < c.high;
       }),
   );
+  // The log lists each rank of a spell alone.
+  const castsOf = new Map<string, number>();
+  for (const c of recs(coach.cast_without_bind)) {
+    const name = str(c.spell_name);
+    const n = num(c.casts);
+    if (name && n !== null) castsOf.set(name, (castsOf.get(name) ?? 0) + n);
+  }
   const sections: CoachSection[] = [
     section("duplicate-keys", "Duplicate keys", "One action button on two or more keys.", coach.duplicate_keys, (d) => ({
       title: commandOf(d.command),
@@ -1179,6 +1188,7 @@ export function coachView(coach: BindsCoachReport, keyed: Map<string, string[]> 
         title: shownOr(c.spell_name),
         detail: `${casts(c)}. ${arr(c.slots).length ? "It is on a button with no key" : "It is on no action bar"}`,
         keys: [],
+        casts: castsOf.get(str(c.spell_name) ?? "") ?? num(c.casts),
       }),
       (c) =>
         !str(c.no_fix)

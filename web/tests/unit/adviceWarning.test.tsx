@@ -18,8 +18,8 @@ const coach = coachView({
   },
 } as unknown as BindsCoachReport);
 
-function page(id: string): string {
-  const advice: Advice[] = [{ id, title: "A thing", why: "Because.", fix: null, href: null }];
+function page(id: string | null, view = coach): string {
+  const advice: Advice[] = id ? [{ id, title: "A thing", why: "Because.", fix: null, href: null }] : [];
   return renderToStaticMarkup(
     <Workbench
       character="Sandgraal-Rizzen"
@@ -28,7 +28,7 @@ function page(id: string): string {
       bindNotes={{ beside: [], how: [] }}
       macros={null}
       check={null}
-      coach={coach}
+      coach={view}
       unused={null}
       advice={advice}
       macroAdvice={{}}
@@ -49,6 +49,13 @@ describe("the combat log's warning in what to fix first", () => {
     expect(html).toContain("may be about Other.");
     expect(html).toContain('data-testid="advice-how"');
     expect(html).toContain("None of the 3 combat logs read");
+  });
+
+  it("says how many casts put a spell with no key here, also when none has them (M31-20)", () => {
+    const once = coachView({ cast_without_bind: [{ spell_name: "Demon Skin", casts: 1 }] } as unknown as BindsCoachReport);
+    const html = page(null, once);
+    expect(html).toContain("Nothing to fix first.");
+    expect(html).toContain("5 casts of it or more");
   });
 
   it("is not shown beside advice that rests on no cast", () => {
