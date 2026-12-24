@@ -6700,7 +6700,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 ## [ ] M31-10 — One unique item is not suggested for two slots
 **Size:** S · **Python:** yes
 - **Why:** review of M31-05. Finger 1 and Finger 2 (and the two trinkets) are ranked each on its own, so the same ring can be the best for both. A unique-equipped item cannot be worn twice.
-- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
+- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. Check the ring the owner's page suggested twice (`docs/handoffs/M31-07.md`, finding 7): if it is not unique, say so and what a player with one of it should read. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
 - **Acceptance:** tests with a unique and a non-unique ring; the demo's listed character no longer shows one ring twice if it is unique.
 
 ## [ ] M31-11 — The companion sends its lists again after it applies a plan
@@ -6727,11 +6727,12 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Acceptance:** tests for unknown, tradeable and repeated sources; the order rule written in "How this works".
 
 ## [ ] M31-15 — Unknown is not zero, and no raw values
-**Size:** M · findings 9 to 16
-- **What:** each finding fixed on the page where it shows: talents without tables read "unknown"; "Bound but not used" keeps the coach's minimum of 200 casts; professions by name; automatic backups named for the change they came before; a match with no level group says nothing about it; sentences about setup only when the app is not set up; the "Synced" line says what it means; Explorer's answer as a page a player can read, and a top folder that can be answered.
+**Size:** M · **Python:** no (the label of finding 12 is reworded where it is shown; `guard.py` is not touched) · findings 9 to 16
+- **What:** each finding fixed on the page where it shows: talents without tables read "unknown"; "Bound but not used" keeps the coach's minimum of 200 casts; professions by name; automatic backups named for the change they came before; a match with no level group says nothing about it; sentences about setup only when the app is not set up; the "Synced" line says what it means; Explorer's answer as a page a player can read, and a first folder that can be answered. What only the app can supply (names of professions, a smaller answer) is reported as its own ticket.
 - **Acceptance:** a test per finding; before and after of each text.
 
 ## [ ] M31-16 — The site knows a signed-in player
 **Size:** S · findings 17 to 19
-- **What:** signed in, the home page shows the player's own characters and what to do next, not the sales text; the menu opens the character chosen last, else the one played last; My account folds the setup steps once a computer is connected.
-- **Acceptance:** tests signed in and signed out, with and without a connected computer; no new data is read or stored beyond the choice of character in the browser.
+- **What:** signed in, the home page no longer asks the player to sign in: the button and those sentences lead to My characters, and the layout stays. The menu opens the character played last, unless the site already remembers a choice. My account folds the setup steps once a computer is connected.
+- **Not in this ticket:** a home page made of the player's own characters and next step. That is a new page state and needs the owner's word.
+- **Acceptance:** tests signed in and signed out, with and without a connected computer; nothing new is stored.
