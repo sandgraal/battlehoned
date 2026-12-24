@@ -77,6 +77,21 @@ test("without a session cookie `/` is the static page", async ({ playwright }) =
   await visitor.dispose();
 });
 
+test("`/` opens on the player's own things, and switches character", async ({ page }) => {
+  await page.goto(`${site.origin}/`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zed");
+  for (const part of ["home-next", "home-match", "home-backup", "home-keys", "home-others"]) {
+    await expect(page.getByTestId(part)).toBeVisible();
+  }
+  await expect(page.locator("main")).not.toContainText("For your whole adventure");
+  await page.getByText("Switch character").click();
+  await page.getByTestId("home-switch").getByRole("link", { name: /Aaron/ }).click();
+  await expect(page).toHaveURL(`${site.origin}/?c=${OLD}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aaron");
+  const switched = await page.request.get(`${site.origin}/?c=${OLD}`);
+  expect(switched.headers()["cache-control"]).toContain("no-store");
+});
+
 test("the menu opens the character played last", async ({ page }) => {
   await page.goto(`${site.origin}/characters`);
   const nav = page.getByRole("navigation", { name: "Site" });

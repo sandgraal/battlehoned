@@ -47,29 +47,8 @@ function Point({ icon, title, text }: { icon: HomeIconName; title: string; text:
   );
 }
 
-/** The steps, a finished one saying so instead of asking again. */
-function steps(visitor: Visitor | null): Step[] {
-  if (!visitor) return STEPS;
-  const done: Partial<Record<HomeIconName, Step>> = {
-    invite: ["invite", "Sign in", "Done: you are signed in.", { href: "/characters", words: "My characters" }],
-    ...(visitor.connected
-      ? { companion: ["companion", "Add the app", "Done: your computer is connected."] as Step }
-      : {}),
-  };
-  return STEPS.map((step) => done[step[0]] ?? step);
-}
-
-/** What the page knows of a signed-in visitor; null for one who is not. */
-export interface Visitor {
-  /** A connected computer of theirs has sent something. */
-  connected: boolean;
-}
-
-/**
- * The home page. A signed-in player gets the same page, without being asked
- * to do what they have done (M31-16).
- */
-export function Home({ visitor }: { visitor: Visitor | null }) {
+/** The home page for a visitor who is not signed in; a signed-in one gets their own (M31-17). */
+export function Home() {
   const demo = dataSource().mode === "demo";
   const sample = demo ? demoSummaries().find((m) => m.status === "final") : undefined;
   return (
@@ -87,30 +66,15 @@ export function Home({ visitor }: { visitor: Visitor | null }) {
           <h1>See how your character is doing, and what makes it stronger next.</h1>
           <p className="lead">{SITE_NAME} compares your gear with the best for the next big level (19, 29, 39, 49 or 59) where the site has a list, helps with your keys and macros, and backs up your game settings.</p>
           <div className="cta-row">
-            {visitor ? (
-              <Link className="button" href="/characters" data-testid="home-characters">
-                My characters
-              </Link>
-            ) : (
-              <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
-                Sign in with Battle.net
-              </a>
-            )}
+            <a className="button" href="/api/auth/bnet/start" data-testid="home-signin">
+              Sign in with Battle.net
+            </a>
           </div>
-          {visitor ? (
-            <p className="small" data-testid="home-signed-in">
-              You are signed in.{" "}
-              {visitor.connected
-                ? "Your computer is connected too."
-                : "Keys, macros, backups and match recaps need the app on your computer."}
-            </p>
-          ) : (
-            <p className="small" data-testid="home-signin-gives">
-              Signing in alone shows your characters from Blizzard (portrait, level, class, guild and gear) and
-              the gear comparison wherever the site has a list. Keys, macros, backups and match recaps need the app on
-              your computer. Anyone can sign in.
-            </p>
-          )}
+          <p className="small" data-testid="home-signin-gives">
+            Signing in alone shows your characters from Blizzard (portrait, level, class, guild and gear) and
+            the gear comparison wherever the site has a list. Keys, macros, backups and match recaps need the app on
+            your computer. Anyone can sign in.
+          </p>
         </div>
       </section>
 
@@ -133,7 +97,7 @@ export function Home({ visitor }: { visitor: Visitor | null }) {
       <section className="panel" aria-labelledby="how">
         <h2 id="how">How to connect it</h2>
         <ol className="step-cards">
-          {steps(visitor).map(([icon, title, text, link]) => (
+          {STEPS.map(([icon, title, text, link]) => (
             <li key={title}>
               <HomeIcon name={icon} />
               <h3>{title}</h3>

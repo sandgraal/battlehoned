@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
 import { PRIVATE_PATHS } from "@/lib/headers";
 
-// M31-16: what `/`, `/me` and the menu do for a signed-in player. The database
+// M31-16: what `/` signed out, `/me` and the menu do for a signed-in player. The database
 // is a stand-in and every row is constructed; nothing leaves the test.
 
 const TOKEN = "alice.token.value";
@@ -63,7 +63,7 @@ const { proxy } = await import("@/proxy");
 const config = { url: "https://example.supabase.co", publishableKey: "sb_publishable_constructed" };
 
 const html = (node: ReactNode) => renderToStaticMarkup(node);
-const home = async () => html(await SignedInHome());
+const home = async () => html(await SignedInHome({}));
 /** A computer of hers that is connected, and whether it has sent. */
 const computer = (sent: boolean, revoked: string | null = null) => ({
   devices: [{ id: LAPTOP, revoked_at: revoked }],
@@ -81,37 +81,15 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("the home page", () => {
-  it("asks a signed-out visitor to sign in and to set up", async () => {
-    for (const out of [html(<Home />), await home()]) {
-      expect(out).toContain('data-testid="home-signin"');
-      expect(out).toContain("Set up your computer");
-      expect(out).not.toContain('data-testid="home-characters"');
-    }
+describe("the home page, signed out", () => {
+  it("asks the visitor to sign in and to set up, with or without a dead cookie", async () => {
+    const still = html(<Home />);
+    expect(still).toContain('data-testid="home-signin"');
+    expect(still).toContain("Set up your computer");
+    expect(still).not.toContain('data-testid="home-characters"');
+    expect(await home()).toBe(still);
     cookie = "expired.token.value";
-    expect(await home()).toContain('data-testid="home-signin"');
-  });
-
-  it("asks a signed-in player without a computer to set up, not to sign in", async () => {
-    cookie = TOKEN;
-    const out = await home();
-    expect(out).toContain('data-testid="home-characters"');
-    expect(out).not.toContain("/api/auth/bnet/start");
-    expect(out).not.toContain("Sign in with Battle.net");
-    expect(out).toContain("Done: you are signed in.");
-    expect(out).toContain('href="/me#setup"');
-    expect(out).toContain("need the app on your computer");
-    // The layout is the same page.
-    expect(out).toContain('data-testid="home-leads"');
-  });
-
-  it("asks a player with a connected computer for neither", async () => {
-    cookie = TOKEN;
-    tables = computer(true);
-    const out = await home();
-    expect(out).not.toContain("/api/auth/bnet/start");
-    expect(out).not.toContain('href="/me#setup"');
-    expect(out).toContain("Done: your computer is connected.");
+    expect(await home()).toBe(still);
   });
 });
 

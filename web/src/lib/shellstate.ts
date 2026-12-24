@@ -23,7 +23,7 @@ function savedAt(row: Record<string, unknown>): number {
  * The one played last first, then the highest level (M31-16): the menu opens
  * the first of the list. Characters equal in both keep the order of their names.
  */
-function byLastPlayed(a: Record<string, unknown>, b: Record<string, unknown>): number {
+export function byLastPlayed(a: Record<string, unknown>, b: Record<string, unknown>): number {
   const level = (row: Record<string, unknown>) => (typeof row.level === "number" ? row.level : 0);
   return savedAt(b) - savedAt(a) || level(b) - level(a);
 }

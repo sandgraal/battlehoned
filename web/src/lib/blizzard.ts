@@ -499,6 +499,12 @@ export function isCached(q: LookupQuery, now: number = Date.now()): boolean {
   return sharedCache.get(q, now) !== null;
 }
 
+/** A fresh answer this server already holds, or null. Never asks Blizzard. */
+export function cachedLookup(q: LookupQuery, now: number = Date.now()): LookupResult | null {
+  const view = sharedCache.get(q, now);
+  return view ? { status: "ok", view, cached: true } : null;
+}
+
 /**
  * Look a character up: from the cache when it holds a fresh answer, else
  * from Blizzard (a token, then the profile, then the equipment and the
