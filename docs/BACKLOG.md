@@ -6750,7 +6750,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Acceptance:** tests for renewal on a page and on an API call, ten requests in parallel, a refused token, an auth server that is down or slow, sign-out with only the refresh cookie, and the end after 30 days; a response that sets a session cookie is never cached; no token in a log, a URL or a page; reviewed by `code-reviewer` and `security-reviewer`; the privacy page says it.
 
 ## [ ] M31-19 — The app fetches the data the site's pages need
-**Size:** S · **Python:** yes
-- **Why:** the owner's Talents page said "0 points" until they ran `battlehoned talents char --fetch` by hand, and professions arrive without names. The companion already keeps the item data current by itself (M30-23).
-- **What:** the same rule covers the talent tables, and the names of classes, specializations and professions: fetched for a player who has already agreed to download item data, with every version of the game closed. The report carries the talent trees' names if the tables have them.
-- **Acceptance:** companion-loop tests as M30-23 and M30-28 have; `docs/NETWORK.md` names the tables; a synced talents report shows the tree without a command typed.
+**Size:** S · **Python:** yes · **Waits for the owner's word**
+- **Why:** the owner's Talents page said "0 points" until they ran `battlehoned talents char --fetch` by hand, and professions arrive without names. The companion already keeps the item data current by itself (M30-23), but only the item tables: today `docs/NETWORK.md` promises that talent and name tables download only when the player runs the command. Changing that is new behaviour, so it needs the owner's yes and a dated amendment to ADR-0050 first.
+- **What:** if the owner agrees, the same rule covers the talent tables, and the names of classes, specializations and professions: fetched for a player who has already agreed to download item data, with every version of the game closed. The report carries the talent trees' names if the tables have them.
+- **Acceptance:** companion-loop tests as M30-23 and M30-28 have; `docs/NETWORK.md` and setup's question about downloads say it; a synced talents report shows the tree without a command typed.
