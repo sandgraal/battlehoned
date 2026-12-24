@@ -6634,14 +6634,14 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 **Size:** M
 - **What:** the site's own comparison (lookup, and the character page at another level) gets the v0.8.1 rules: two hands together, no upgrade over an unscored trinket effect, worn stats carried, totals that count only what can be worn together, and one sentence on items of the other side.
 
-## [ ] M30-28 — Item data skipped for another open game is fetched later
-**Size:** S · PR 1035
+## [x] M30-28 — Item data skipped for another open game is fetched later (#1035)
+**Size:** S
 - **What:** the companion remembers an item data download it skipped because another version of the game was open, and fetches it once every version is closed.
 
-## [ ] M30-29 — A button shows when your computer has done it
-**Size:** S · PR 1036
+## [x] M30-29 — A button shows when your computer has done it (#1036)
+**Size:** S
 - **What:** plan buttons on the site ("Back up now", "Restore", "Update", "Apply on my PC") follow the request to its end instead of staying on "Queued".
-- **Follow-ups found:** the companion does not send the list of backups again after applying a plan; `useReadRequest.ts` may call `fetch` unbound (Explorer and Share strings would never show an answer): confirm, then fix.
+- **Also fixed in #1036:** `useReadRequest.ts` called `fetch` unbound, so Explorer, PC search and Share strings never showed an answer in a browser. The companion not sending its lists again after a plan is M31-11.
 
 ---
 
@@ -6649,23 +6649,23 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 
 Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, amendment of 2026-12-23). The findings, the page rules and the order are in `docs/handoffs/M31-first-five-minutes.md`. Every ticket follows those rules and reports a before and after of its page's first screen.
 
-## [ ] M31-01 — Worn items that come up "Not scored"
+## [x] M31-01 — Worn items that come up "Not scored" (#1041)
 **Size:** M · **Python:** maybe
 - **Why:** the demo character is scored on 7 of 17 slots and the example lookup on almost none, so the main feature looks broken where it is first seen.
 - **What:** find out, with numbers, why worn items are not scored on the site and in the app (random-suffix items, items the recorded tables lack, hotfixes), for the recorded tables and the demo and example characters. Fix what the site's own lists and code can fix. Where a real limit remains, the slot says so in a few plain words and the page does not lead with it. Report what needs new data before fetching any.
 - **Acceptance:** the share of scored worn slots before and after, for the demo character, the example lookup and a constructed character per class; tests for each cause fixed.
 
-## [ ] M31-02 — The character page shows the character first
+## [x] M31-02 — The character page shows the character first (#1040)
 **Size:** M
 - **What:** `/characters` and `/c/[id]` by the page rules: gear first; real icons or text for the profile and tool links; the 3D box out of the middle of the gear; "How this works" closed; no project words. Owns `Gear.tsx` and the `.explain` style.
 - **Acceptance:** before and after of the first screen on desktop and phone; no two-letter badge and no project word on either page (a test); the web checks green.
 
-## [ ] M31-03 — Keys and macros: the keyboard first
+## [x] M31-03 — Keys and macros: the keyboard first (#1038)
 **Size:** M
 - **What:** `/c/[id]/keybinds` and its sheet by the page rules: the keyboard and what to fix first; readable names for bindings; the method text closed; a note about another character's combat log only when it changes the advice, in plain words.
 - **Acceptance:** before and after of the first screen; unit tests for the binding labels; the web checks green.
 
-## [ ] M31-04 — Backups: buttons first
+## [x] M31-04 — Backups: buttons first (#1042)
 **Size:** S · **Depends on:** M30-29
 - **What:** `/backups` by the page rules: back up, the list with Restore, undo; commands in one closed "In a terminal" per section; backups described by date, label and size, not by folder and build. "Desired state" (the tab here and `/c/[id]/state`) gets a name a player understands.
 - **Acceptance:** before and after of the first screen; no command outside "In a terminal" (a test); the web checks green.
@@ -6675,7 +6675,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 - **What:** `/c/[id]/readiness`, `/search`, `/search/example` and the listed-character page by the page rules: the percentage and "Do next" first, slots next, method closed; an example that shows a well-geared character.
 - **Acceptance:** before and after of the first screen for each page; the example's share of scored slots; the web checks green.
 
-## [ ] M31-06 — Matches: the result first
+## [x] M31-06 — Matches: the result first (#1039)
 **Size:** S
 - **What:** `/c/[id]/matches`, a match and `/matches` by the page rules: results first; "Provisional" and "Final" in plain words; figures rounded; singular and plural right.
 - **Acceptance:** before and after of the first screen for the list and one match; unit tests for numbers and plurals; the web checks green.
@@ -6684,3 +6684,32 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 **Size:** S · **Owner**
 - **What:** signed in with the owner's account in the app's browser, the conductor presses every button on the four main pages and lists what breaks; each finding is fixed or filed.
 - **Acceptance:** the list of buttons pressed with what each did, in `docs/handoffs/M31-07.md`.
+
+## [ ] M31-08 — The "not synced yet" states by the page rules
+**Size:** S
+- **Why:** found by the reviews of M31-02, 03, 05 and 06. The shared empty states (`EmptyReport`, `NotSynced`, `SyncSteps`, `ReportPanel`) still show `battlehoned ...` commands in the open and project words ("the matches scope", `--json`, `gear_talents`, "reports scope"). A new player sees these states first.
+- **What:** one plain sentence on what is missing and the one button that fixes it; the command in a closed "In a terminal"; no project word. `plain.spec.ts` covers a character with nothing synced.
+- **Acceptance:** before and after of each empty state; `plain.spec.ts` on the first-sync demo character; the web checks green.
+
+## [ ] M31-09 — "Do next" names a weapon when both hands are empty
+**Size:** S
+- **Why:** review of M31-05, on main since M30-27. With main hand and off hand both empty, `nextSteps` picks the off hand (wearable now) and then drops the two-hander, so no main-hand weapon is ever suggested, while `upgradeTotals` counts the two-hander and not the off hand.
+- **What:** the steps and the total choose the same side (the two-hander, or a one-hander with an off hand), and a character with empty hands is told to get a weapon.
+- **Acceptance:** unit tests for empty hands, an empty main hand with an off hand, and a two-hander worn; the steps' gains add up to the total's.
+
+## [ ] M31-10 — One unique item is not suggested for two slots
+**Size:** S · **Python:** yes
+- **Why:** review of M31-05. Finger 1 and Finger 2 (and the two trinkets) are ranked each on its own, so the same ring can be the best for both. A unique-equipped item cannot be worn twice.
+- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. The app and the site's own comparison agree.
+- **Acceptance:** tests with a unique and a non-unique ring; the demo's listed character no longer shows one ring twice if it is unique.
+
+## [ ] M31-11 — The companion sends its lists again after it applies a plan
+**Size:** S · **Python:** yes
+- **Why:** found by M30-29. After "Back up now" or an undo from the site, the page cannot show the new backup or the undone change until the next full send (a play session, "Sync now", or a restart).
+- **What:** after applying one or more plans, the companion sends the reports those plans change (the list of backups, the store check), once, with the game closed.
+- **Acceptance:** a companion-loop test: a snapshot plan is applied and the list is sent in the same pass; nothing is sent when no plan was applied.
+
+## [ ] M31-12 — Small things the M31 reviews left
+**Size:** S
+- **What:** the share recap (`/r/`), the live page and `/me` still say "Provisional", "Final" and "KB"; the example lookup says Blizzard has no item levels beside "Average item level 29"; banner art entries in `Scenery.tsx` that no page uses; a game folder such as `_ptr_` reads "Ptr" where a backup names its game; the coach's report text names the removed `battlehoned ui` (CLI text); `web/fixtures/character/sourced/char-twink.json` keeps the old "hotfix" reason; `tests/scripts/test_lab_capture_outside.py` fails when `XDG_*` variables are set outside the run.
+- **Acceptance:** each item fixed or shown to need no change, with a test where a page's words change.
