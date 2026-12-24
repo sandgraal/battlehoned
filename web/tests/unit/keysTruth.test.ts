@@ -271,3 +271,47 @@ describe("a turned-off key the game still held, and the marks", () => {
     expect(keyMark(held)?.word).toBe("differs");
   });
 });
+
+describe("a key bound straight to another macro or spell than the spell report says", () => {
+  const spell = (slot: number, name: string, keys: unknown[], macroKeys: unknown[]) => ({
+    slot,
+    name,
+    type: "Spell",
+    passive: false,
+    keys,
+    macro_keys: macroKeys,
+    action_slots: [],
+  });
+  const stale = {
+    no_key: [],
+    spells: [
+      spell(1, "Will of the Forsaken", [], [{ key: "F", macro: "Old", slot: null }]),
+      spell(2, "Fear", [{ key: "G", slot: null, direct: true }], []),
+    ],
+  } as unknown as CharSpellsReport;
+  const inForce = (f: string, g: string) =>
+    ({
+      scope: "character",
+      bindings: [
+        { key: "F", action: f },
+        { key: "G", action: g },
+      ],
+    }) as unknown as BindsReport;
+  const left = (binds: BindsReport) => [...spellKeys(currentSpells(stale, binds, null)).keys()];
+
+  it("drops what only the old macro casts, and the other spell", () => {
+    const now = currentSpells(stale, inForce("MACRO New", "SPELL Shadow Bolt"), null);
+    expect([...spellKeys(now).keys()]).toEqual([]);
+    expect(unboundSpells(now, null).map((s) => s.name)).toEqual(["Fear", "Will of the Forsaken"]);
+  });
+
+  it("keeps the same name, whatever its case, and a spell's rank", () => {
+    expect(left(inForce("MACRO old", "SPELL Fear(Rank 2)"))).toEqual(["will of the forsaken", "fear"]);
+  });
+
+  it("goes by the character file in force, not the account file's older line", () => {
+    // The spell report took F and G from the account file; this character's own file names only F, for another.
+    const own = { scope: "character", bindings: [{ key: "F", action: "MACRO New" }] } as unknown as BindsReport;
+    expect(left(own)).toEqual([]);
+  });
+});

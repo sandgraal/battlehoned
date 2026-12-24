@@ -405,6 +405,12 @@ export function keyDifferences(binds: BindsReport | null, record: CharBindsRepor
   return out;
 }
 
+/** A spell's or a macro's name as a binding names it, to compare: a spell's without its "(Rank 2)". */
+function target(kind: "SPELL" | "MACRO", name: unknown): string {
+  const text = composed(name).toLowerCase();
+  return kind === "SPELL" ? text.replace(/\s*\([^()]*\)\s*$/, "").trim() : text;
+}
+
 /**
  * The spellbook report without the keys it took from the record where the
  * saved file has since said otherwise, so the spell lists agree with the
@@ -416,19 +422,28 @@ export function currentSpells(
   record: CharBindsReport | null,
 ): CharSpellsReport {
   const differ = keyDifferences(binds, record);
-  if (!differ.size) return report;
-  const stands = (k: Record<string, unknown>) => {
-    const d = differ.get(str(k.key) ?? "");
-    if (!d) return true;
+  const file = new Map(recs(rec(binds).bindings).map((b) => [str(b.key) ?? "", str(b.action) ?? ""]));
+  if (!differ.size && !file.size) return report;
+  // A key bound straight to a spell or a macro is only ever a bindings file's
+  // line, so it stands when the file in force binds the key to that very one.
+  const stands = (k: Record<string, unknown>, kind: "SPELL" | "MACRO", name: unknown) => {
+    const key = str(k.key) ?? "";
     const slot = num(k.slot);
-    return slot !== null ? slot === d.slot : /^(SPELL|MACRO) /.test(d.file);
+    if (slot !== null) {
+      const d = differ.get(key);
+      return !d || slot === d.slot;
+    }
+    if (!file.size) return true;
+    const command = file.get(key) ?? "";
+    if (!command.startsWith(`${kind} `)) return false;
+    return target(kind, command.slice(kind.length + 1)) === target(kind, name);
   };
   const lost = new Map<string, number>();
   const kept = new Set<string>();
   const spells = recs(report.spells).map((s) => {
     const before = [...recs(s.keys), ...recs(s.macro_keys)];
-    const keys = recs(s.keys).filter(stands);
-    const macroKeys = recs(s.macro_keys).filter(stands);
+    const keys = recs(s.keys).filter((k) => stands(k, "SPELL", s.name));
+    const macroKeys = recs(s.macro_keys).filter((k) => stands(k, "MACRO", k.macro));
     const name = (str(s.name) ?? "").toLowerCase();
     if (keys.length || macroKeys.length) kept.add(name);
     else if (before.length && s.type === "Spell" && s.passive === false && s.off_spec !== true) {
