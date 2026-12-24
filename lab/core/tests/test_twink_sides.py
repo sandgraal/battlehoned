@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from battlehoned import gear, lookup, twink
+from battlehoned import cli, gear, lookup, twink
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 ORC, HUMAN, SKYBORNE_HORDE = 2, 1, 96
@@ -635,3 +635,16 @@ def test_a_name_several_places_share_is_said_once_constructed() -> None:
     assert twink.source_words(thugs) == "Drops from 2 creatures, all named Thug (Westfall)"
     # Different names read as they did.
     assert twink.source_words([_place(1, "A"), _place(2, "B")]) == "Found in A, B"
+
+
+def test_char_upgrades_says_two_of_a_ring_once_and_the_order_constructed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    panel = _sourced(_panel([_ring(1, 900), _ring(2, 500)]), set())
+    cli._twink_next(panel, lambda _: None, "battlehoned char upgrades --all")
+    out = capsys.readouterr().out
+    assert f"{twink.ORDER_WORDS}\n" in out
+    assert " and Slot 12: two of Item 1\n" in out or ": two of Item 1\n" in out
+    assert "score 0 and 0 now, 9 each with it" in out
+    assert out.count("Item 1") == 1
+    assert f"     {twink.AUCTION_WORDS}\n" in out and "from: " not in out
