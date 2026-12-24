@@ -100,6 +100,10 @@ function leftOut(report: unknown): boolean {
   return [r.keys_left_out, r.commands_left_out].some((n) => typeof n === "number" && n > 0);
 }
 
+/** What a record says a key does, without the game build numbers it was judged against. */
+const doesWords = (does: unknown): string =>
+  visible(typeof does === "string" ? does.replace(/ \(interface code [^)]*\)/, "") : does);
+
 export function diffBinds(mine: unknown, theirs: unknown): BindsDiff {
   const here = rows(mine);
   const there = rows(theirs);
@@ -130,10 +134,10 @@ export function diffBinds(mine: unknown, theirs: unknown): BindsDiff {
         change: want === null ? { op: "unbind", key } : { op: "bind", key, command: want },
         key: visible(key),
         here: words(now),
-        hereDoes: visible(m?.does),
+        hereDoes: doesWords(m?.does),
         theirs: words(want),
-        theirsDoes: visible(t.does),
-        willDo: want === null ? "" : visible(recorded.get(want)),
+        theirsDoes: doesWords(t.does),
+        willDo: want === null ? "" : doesWords(recorded.get(want)),
         disagrees: t.disagrees,
       });
     }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { InTerminal } from "@/components/character/InTerminal";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
@@ -710,7 +711,13 @@ function fixAdded(changes: Change[], fix: FixView): boolean {
   });
 }
 
+/** A note that names a command's option belongs with the commands. */
+const NAMES_OPTION = /(^|\s)--[a-z]/;
+
 function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
+  const notes = [...view.caveats, ...view.notes];
+  const terminal = notes.filter((n) => NAMES_OPTION.test(n));
+  const plain = notes.filter((n) => !NAMES_OPTION.test(n));
   return (
     <div className="coach" data-testid="coach">
       <p>
@@ -791,16 +798,25 @@ function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
           </ul>
         </div>
       ) : null}
-      {view.caveats.length || view.notes.length || view.warningDetail ? (
+      {plain.length || view.warningDetail ? (
         <details className="explain">
           <summary>How this works</summary>
           {view.warningDetail ? <p>{view.warningDetail}</p> : null}
           <ul>
-            {[...view.caveats, ...view.notes].map((n, i) => (
+            {plain.map((n, i) => (
               <li key={i}>{n}</li>
             ))}
           </ul>
         </details>
+      ) : null}
+      {terminal.length ? (
+        <InTerminal>
+          <ul className="small muted">
+            {terminal.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </InTerminal>
       ) : null}
     </div>
   );
@@ -1248,8 +1264,7 @@ function ChangesPanel({
         <p>
           Each edit is a line below; together they make one proposal. Apply on my PC has your computer apply it as soon as
           the game is closed, without asking again; or download the file and apply it with battlehoned, which asks first.
-          Either way battlehoned checks it against your character, takes a snapshot, and <code>battlehoned undo</code> puts
-          every file back.
+          Either way battlehoned checks it against your character and takes a snapshot first, so every file can be put back.
         </p>
         {notes.map((n) => (
           <p key={n}>{n}</p>
@@ -1295,20 +1310,20 @@ function ChangesPanel({
             <ApplyOnMyPc key={text} setup={planSetup} plan={proposalPlan(characterSpec, character, changes)} />
           </div>
           {commands ? (
-            <>
-          <p className="small">Then, in a terminal on your computer, with the game closed:</p>
-          <ShellSwitch />
-          <ol className="proposal-steps small">
-            <li>
-              Check it (writes nothing): <code data-testid="command-check" data-shell={shell}>{commands.check}</code>{" "}
-              <CopyButton text={commands.check} label="Copy" testId="copy-check" />
-            </li>
-            <li>
-              Apply it: <code data-testid="command-apply" data-shell={shell}>{commands.apply}</code>{" "}
-              <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
-            </li>
-          </ol>
-            </>
+            <InTerminal>
+              <p className="small">With the game closed:</p>
+              <ShellSwitch />
+              <ol className="proposal-steps small">
+                <li>
+                  Check it (writes nothing): <code data-testid="command-check" data-shell={shell}>{commands.check}</code>{" "}
+                  <CopyButton text={commands.check} label="Copy" testId="copy-check" />
+                </li>
+                <li>
+                  Apply it: <code data-testid="command-apply" data-shell={shell}>{commands.apply}</code>{" "}
+                  <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
+                </li>
+              </ol>
+            </InTerminal>
           ) : (
             <p className="small warn" data-testid="commands-none">
               The reports name this character in a way a command cannot carry: apply the file with battlehoned binds coach

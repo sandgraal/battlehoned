@@ -915,7 +915,8 @@ export function coachView(coach: BindsCoachReport): CoachView {
       .map(visible),
     notes: arr(coach.notes)
       .filter((n): n is string => typeof n === "string")
-      .map(visible),
+      // The local web app it names was removed (ADR-0055).
+      .map((n) => visible(n.replace(/: the Keybinds view of battlehoned ui turns it into changes you check and confirm\./, "."))),
     log: str(log.file) ? shownOr(log.file) : null,
     casts: num(rec(log.counts).mine),
   };
