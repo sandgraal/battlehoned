@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
 import type { LookupView } from "@/lib/blizzard";
+import { OTHER_SIDE_NOTE } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import type { LookupReadiness } from "@/lib/lookupReadiness";
 
@@ -79,7 +80,7 @@ export function LookupReadinessView({
         The best items for this level are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
         worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what only a player&apos;s own game folder has: items
         the server sends as hotfixes, and where each item comes from. A worn item the table cannot
-        score is listed as not scored.
+        score is listed as not scored. {OTHER_SIDE_NOTE}
       </p>
       <ReadinessSlots view={readiness.view} />
     </div>

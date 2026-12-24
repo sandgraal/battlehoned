@@ -86,7 +86,8 @@ test("the character page draws every panel from its synced report", async ({ pag
   expect(asked.every((u) => u.startsWith("https://wow.zamimg.com/images/wow/icons/large/"))).toBe(true);
 
   // Twink gaps in place: a slot shows its suggestions; Today is behind its summary.
-  await expect(page.getByTestId("twink")).toContainText("7 slots");
+  // Seven slots can do better, but the two-hander and the off hand cannot both be worn.
+  await expect(page.getByTestId("twink")).toContainText("6 slots");
   await page.getByTestId("gap-17").click();
   await expect(page.getByTestId("slot-suggestions")).toContainText("Off Hand: suggestions");
   await expect(page.getByTestId("pick-17")).toHaveAttribute("aria-pressed", "true");

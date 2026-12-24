@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
-import { dash, oneDecimal, sentence } from "@/lib/character";
+import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
 
 import { AIMS, DEFAULT_CHOICE, SLOT_GROUPS, aimsOf, planTwink, sourcesOf, type TwinkChoice } from "@/lib/twinkplan";
 
@@ -22,6 +22,11 @@ export interface Planning {
   select: (slot: number) => void;
 }
 
+/** An unknown verdict's short word: the worn item has no score, or the slot cannot be compared. */
+function uncompared(row: TwinkRow): string {
+  return row.worn && row.worn.score === null ? "Not scored" : "Not compared";
+}
+
 function mark(row: TwinkRow): ReactNode {
   if (row.verdict === "upgrade" && row.gap !== null) return <span className="gap-chip">{gapLabel(row.gap)}</span>;
   if (row.verdict === "best") return <span className="best-chip" aria-hidden="true">✓</span>;
@@ -30,7 +35,7 @@ function mark(row: TwinkRow): ReactNode {
 
 function said(row: TwinkRow): string {
   if (row.verdict === "upgrade" && row.gap !== null) return `an item scores ${gapLabel(row.gap)} more`;
-  return row.verdict === "best" ? "best listed item worn" : "not scored";
+  return row.verdict === "best" ? "best listed item worn" : uncompared(row).toLowerCase();
 }
 
 function Slot({ s, side, planning }: { s: DollSlot; side: "left" | "right" | "bottom"; planning: Planning | null }) {
@@ -238,7 +243,7 @@ export function TwinkList({ view }: { view: TwinkView }) {
                 ) : r.verdict === "best" ? (
                   <span className="best-chip">Best listed</span>
                 ) : (
-                  <span className="muted small">Not scored</span>
+                  <span className="muted small">{uncompared(r)}</span>
                 )}
               </span>
             </summary>
@@ -301,7 +306,7 @@ export function BracketChoice({
         </div>
       ) : picked !== view.bracket ? (
         <p className="small muted" data-testid="bracket-from-table">
-          The level {picked} gear comes from this site&apos;s own best-item list, which has no item sources.
+          The level {picked} gear comes from this site&apos;s own best-item list, which has no item sources. {OTHER_SIDE_NOTE}
         </p>
       ) : null}
     </fieldset>

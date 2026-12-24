@@ -74,6 +74,7 @@ function Verdict({ s }: { s: ReadinessSlot }) {
     </span>
   );
   if (s.verdict === "none") return <span className="muted small">No item listed</span>;
+  if (!s.worn || s.worn.score !== null) return <span className="muted small">Not compared</span>;
   return <span className="muted small">Not scored</span>;
 }
 
@@ -140,6 +141,8 @@ function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
 
 export function ReadinessSummary({ view }: { view: ReadinessView }) {
   const pct = view.percent;
+  const notScored = view.slots.filter((s) => s.verdict === "unknown" && s.worn !== null && s.worn.score === null).length;
+  const notCompared = view.unknown - notScored;
   return (
     <div className="ready-summary" data-testid="ready-summary">
       <div
@@ -165,7 +168,8 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
         <p className="small" data-testid="ready-counts">
           {view.atBest} of {view.scored} scored slots hold the best for this level
           {view.upgrades > 0 ? `; ${view.upgrades} can do better, worth ${gapLabel(view.totalGap)} score in all` : ""}.
-          {view.unknown > 0 ? ` ${view.unknown} worn items are not scored, so they are left out.` : ""}
+          {notScored > 0 ? ` ${notScored} worn items are not scored, so they are left out.` : ""}
+          {notCompared > 0 ? ` ${notCompared} ${notCompared === 1 ? "slot" : "slots"} cannot be compared, so ${notCompared === 1 ? "it is" : "they are"} left out.` : ""}
           {view.none > 0 ? ` ${view.none} slots have no item listed.` : ""}
         </p>
         <p className="small muted">

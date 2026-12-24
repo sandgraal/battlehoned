@@ -97,7 +97,8 @@ describe("the generated best-item tables", () => {
       for (const scope of b.scopes) {
         for (const lists of Object.values(scope.brackets)) {
           for (const s of lists.slots) {
-            expect(s.candidates.length).toBeLessThanOrEqual(t.top);
+            // The main hand keeps the best one-handed and two-handed weapons; the site cuts after ranking.
+            expect(s.candidates.length).toBeLessThanOrEqual(s.slot === 16 ? 2 * t.top : t.top);
             for (const c of s.candidates) {
               seen += 1;
               expect(c.icon).toBeNull();
@@ -239,7 +240,8 @@ describe("readiness for the constructed Undead warlock (level 30)", () => {
     // 3 worn items not scored (Head, Chest, Ranged); every other slot is compared.
     expect(r.view.unknown).toBe(3);
     expect(r.view.atBest).toBe(0);
-    expect(r.view.scored).toBe(r.view.upgrades);
+    // Both hands are empty: a two-hander and an off hand count as one of the two.
+    expect(r.view.scored).toBe(r.view.upgrades + 1);
     // Feet holds 11.8 of 13.4; every other compared slot is empty: 11.8 of the best's total.
     const total = r.view.slots
       .filter((s) => s.verdict === "upgrade")

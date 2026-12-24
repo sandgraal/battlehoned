@@ -170,8 +170,9 @@ describe("twink gaps", () => {
 
   it("sums the upgrades for the bracket", () => {
     expect(view.bracket).toBe(39);
-    expect(view.upgrades).toBe(7);
-    expect(view.totalGap).toBe(27.5);
+    // Seven slots can do better, but the two-hander (+2) and the off hand (+13.3) cannot both be worn.
+    expect(view.upgrades).toBe(6);
+    expect(view.totalGap).toBe(25.5);
     expect(view.planner).toMatch(/^https:\/\/forevertwinking\.com\/planner/);
   });
 
