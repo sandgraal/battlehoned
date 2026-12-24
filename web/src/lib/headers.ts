@@ -51,6 +51,7 @@ export function securityHeaders(dev: boolean): { key: string; value: string }[] 
  * cache must never keep them (`private, no-store`).
  */
 export const PRIVATE_PATHS = [
+  "/home-signed-in",
   "/me",
   "/me/:path*",
   "/characters",

@@ -7,6 +7,7 @@ import { HistoryView } from "@/components/HistoryView";
 import { LiveMatches } from "@/components/LiveRecaps";
 import { readAccount } from "@/lib/account";
 import { companionSite } from "@/lib/companion";
+import { computerSends } from "@/lib/connected";
 import { dataSource, supabaseConfig, type HistoryResult } from "@/lib/data";
 import { liveRecapFromSummary, type LiveSetup } from "@/lib/live";
 import { ACCESS_COOKIE, liveSetup } from "@/lib/player";
@@ -25,11 +26,17 @@ export default async function MePage({ searchParams }: Props) {
   // The session's pages are sent `private, no-store`.
   const config = supabaseConfig(process.env);
   if (config) {
-    const account = await readAccount(config, (await cookies()).get(ACCESS_COOKIE)?.value);
-    if (account) {
+    const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+    const account = await readAccount(config, token);
+    if (account && token) {
       return (
         <>
-          <SignedInPanel account={account} justSignedIn={signin === "ok"} site={companionSite(config)} />
+          <SignedInPanel
+            account={account}
+            justSignedIn={signin === "ok"}
+            site={companionSite(config)}
+            connected={await computerSends(config, token)}
+          />
           <MyMatches />
         </>
       );

@@ -31,6 +31,7 @@ import {
   type PlayerStore,
 } from "./bnetauth";
 import { createInvite, playerClient, type Invite } from "./account";
+import type { Connection } from "./connection";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
 import { ownOrigin, siteOrigin } from "./origin";
@@ -404,6 +405,26 @@ const idOf = (row: unknown, key: string): string[] => {
 };
 
 /**
+ * The player's computers that are connected now, and which have sent
+ * something: the ids of their own computers, never a token or its hash. Read
+ * as the player; null when it could not be read.
+ */
+export async function computersOf(db: Pick<ConnectionClient, "from">): Promise<Connection | null> {
+  const [devices, log] = await Promise.all([
+    db.from("devices").select("id, revoked_at").order("created_at", { ascending: false }).limit(100),
+    db.from("sync_log").select("device_id").order("received_at", { ascending: false }).limit(50),
+  ]);
+  if (devices.error || log.error) return null;
+  const live = (devices.data ?? []).filter(
+    (row) => (typeof row === "object" && row !== null ? (row as Record<string, unknown>).revoked_at : null) == null,
+  );
+  return {
+    devices: live.flatMap((row) => idOf(row, "id")),
+    sent: [...new Set((log.data ?? []).flatMap((row) => idOf(row, "device_id")))],
+  };
+}
+
+/**
  * Which of the player's computers are connected and which have sent
  * something, for the setup page's own look (M30-03). Reads only, as the
  * player: the ids of their own computers, never a token or its hash.
@@ -419,18 +440,8 @@ export async function handleConnection(
   try {
     const session = await cookiePlayer(request, config, deps);
     if (!session) return privately(401, { error: "signed-out" });
-    const [devices, log] = await Promise.all([
-      session.db.from("devices").select("id, revoked_at").order("created_at", { ascending: false }).limit(100),
-      session.db.from("sync_log").select("device_id").order("received_at", { ascending: false }).limit(50),
-    ]);
-    if (devices.error || log.error) return privately(502, { error: "unavailable" });
-    const live = (devices.data ?? []).filter(
-      (row) => (typeof row === "object" && row !== null ? (row as Record<string, unknown>).revoked_at : null) == null,
-    );
-    return privately(200, {
-      devices: live.flatMap((row) => idOf(row, "id")),
-      sent: [...new Set((log.data ?? []).flatMap((row) => idOf(row, "device_id")))],
-    });
+    const computers = await computersOf(session.db);
+    return computers ? privately(200, computers) : privately(502, { error: "unavailable" });
   } catch {
     return privately(502, { error: "unavailable" });
   }
