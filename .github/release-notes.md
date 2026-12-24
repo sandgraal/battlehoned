@@ -22,10 +22,10 @@ Better gear advice, and an app that keeps the site up to date by itself.
 **Your gear**
 
 - **A weapon first.** With nothing in your main hand, `battlehoned char upgrades` puts a weapon you can wear now at the top of its next steps.
-- **Both hands make sense together.** It weighs three choices: a two-handed weapon, a one-hander with a new off hand, and a one-hander with the off hand you have. The best one wins, and `--all` marks the others "Not counted".
+- **Both hands make sense together.** It weighs three choices: a two-handed weapon, a one-hander with a new off hand, and a one-hander with the off hand you have. The best one wins, and `--all` says beside the hands which choice counts and why.
 - **No two of a one-of-a-kind item.** It no longer suggests the same unique item for both rings, both trinkets or both hands. Two of an item you can have twice is one step.
 - **What to do when the source is unknown.** The step says so, and says when the item can be traded, so that you can try the auction house. This needs the QuestieDB addon, as before.
-- **Worn greens "of the Bear" and the like are scored** from their random suffix when the public game data lacks the item and your level is within the level range you compare for. The slot says so.
+- **Worn greens "of the Bear" and the like are scored** from their random suffix when the public game data lacks the item and your level is known and not above the top level you compare for. The slot says so.
 - **Better one-handers show.** Two-handed weapons no longer push them out of the list when your off hand cannot be scored.
 
 **The companion and sync**
