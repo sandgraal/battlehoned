@@ -61,7 +61,8 @@ export interface MatchView {
 }
 
 export type RecapView =
-  | { kind: "not-synced" | "unreadable" }
+  | { kind: "not-synced" }
+  | { kind: "unreadable"; synced_at?: string }
   | { kind: "ok"; synced_at: string; character: string | null; match: MatchView | null; words: string };
 
 export interface LiveFeed {
@@ -120,7 +121,7 @@ function iso(seconds: number | null): string | null {
 }
 
 export function recapView(recap: Loaded<LiveRecapReport>, practice: Loaded<PracticeReport>): RecapView {
-  if (recap.unreadable) return { kind: "unreadable" };
+  if (recap.unreadable) return { kind: "unreadable", synced_at: recap.synced_at ?? undefined };
   const body = recap.report;
   if (!body || recap.synced_at === null) return { kind: "not-synced" };
   const character = str(body.character);

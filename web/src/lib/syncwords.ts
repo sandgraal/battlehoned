@@ -12,9 +12,9 @@ export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 export const FIRST_SEND =
   "battlehoned sync --show prints everything it would send and asks for a yes first. Plain battlehoned sync sends what your scopes allow right away, except the very first send, which always asks.";
 
-/** What the download of the item data is, said once. */
+/** What the download of the game's data is, said once, above the command for it. */
 export const TABLES_WHAT =
-  "This needs the game's item data. Running this once downloads it, once per game version, from wago.tools (no personal data is sent).";
+  "This needs the game's data. An up-to-date app fetches it by itself once you have let it. With an older app, running this once downloads it, once per game version, from wago.tools (no personal data is sent).";
 
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
@@ -40,7 +40,7 @@ export function sendWords(): string[] {
   return [...BATTLEHONED, "sync", "--show"];
 }
 
-/** `battlehoned char upgrades --character <folder>`, as words: it downloads its own game tables. */
+/** `battlehoned char upgrades --character <folder>`, as words: it downloads the game's data it needs. */
 export function tablesWords(character: string | null | undefined): string[] {
   return [...BATTLEHONED, "char", "upgrades", "--character", characterArg(character)];
 }

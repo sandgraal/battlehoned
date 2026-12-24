@@ -6,7 +6,7 @@ import { classStyle } from "@/components/character/Banner";
 import { Advanced } from "@/components/roster/Advanced";
 import { ListedCardView } from "@/components/roster/ListedCard";
 import { SetupNote } from "@/components/ui/SetupNote";
-import { SyncedAt } from "@/components/ui/SyncedAt";
+import { SyncedAt, sentAt } from "@/components/ui/SyncedAt";
 import { formatDate } from "@/lib/format";
 import type { ListedProfile } from "@/lib/listed";
 import type { Gains, Named, RosterResult, SyncedCard } from "@/lib/roster";
@@ -96,7 +96,7 @@ export function Card({
       {card.unreadable ? (
         <p className="muted">Some of this character could not be read. {UNREADABLE}</p>
       ) : null}
-      {compact ? null : <SyncedAt at={card.syncedAt} />}
+      {compact ? null : <SyncedAt at={sentAt(card.syncedAt, card.unreadable || failed)} />}
     </li>
   );
 }

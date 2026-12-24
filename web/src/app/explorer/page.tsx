@@ -48,7 +48,7 @@ export default async function ExplorerPage() {
       )}
 
       {on && gaps ? (
-        <Panel id="gaps" title="Gaps" synced={gaps.kind === "ok" ? (gaps.view?.syncedAt ?? null) : null}>
+        <Panel id="gaps" title="Gaps" synced={gaps.kind === "ok" ? (gaps.view ? (gaps.view.syncedAt ?? undefined) : null) : gaps.kind === "unreadable" ? gaps.syncedAt : undefined}>
           {gaps.kind === "ok" && gaps.view ? (
             <>
               <p data-testid="gaps-total">

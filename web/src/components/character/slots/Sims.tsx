@@ -2,6 +2,7 @@ import { BATTLEHONED } from "@/lib/command";
 import { CopyButton } from "@/components/character/CopyButton";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { sentAt } from "@/components/ui/SyncedAt";
 import { isSimExport, wowsimsUrl } from "@/lib/assistant";
 import { getCharacterReports } from "@/lib/reportstore";
 import { visible, visibleLines } from "@/lib/safetext";
@@ -18,7 +19,7 @@ export async function SimsSlot({ characterId }: { characterId: string }) {
     ? [...new Set([...report.sim.left_out, ...report.link.left_out].map((l) => `${visible(l.what)}: ${visible(l.why)}`))]
     : [];
   return (
-    <Panel id="wowsims" title="WoWSims" synced={report ? synced_at : null}>
+    <Panel id="wowsims" title="WoWSims" synced={sentAt(synced_at, unreadable)}>
       {report ? (
         <div className="simc" data-testid="sims">
           <div className="simc-bar">

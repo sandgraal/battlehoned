@@ -11,11 +11,11 @@ import { CopyButton } from "./CopyButton";
 
 const NO_TREE_WORDS = {
   tables:
-    "Your computer read this character before it had the game's talent data. An up-to-date app downloads it by itself, with the game closed, if you have let it download the game's data. The tree and your points show after the next send.",
+    "Your computer read this character before it had the game's data. An up-to-date app downloads it by itself, with the game closed, once you have let it. The tree and your points show after the next send.",
   "not-recorded":
     "The Battlehoned addon saved no talents for this character. Log in on them, then log out or type /reload, with the game's addon on.",
   "not-in-data":
-    "The talent data on your computer does not hold this character's talent tree, so it cannot be drawn.",
+    "The game's data on your computer does not hold this character's talent tree, so it cannot be drawn.",
   unsaid: "Your computer sent no talent tree for this character.",
 } as const;
 
@@ -68,7 +68,7 @@ export function Talents({
           {view.noTree === "tables" ? (
             <>
               <InTerminal>
-                <LocalCommand words={fetchWords} label="Download the talent data" />
+                <LocalCommand words={fetchWords} label="Download the game's data" />
                 <p className="small muted">
                   Then, with the game closed, choose Sync now in the app&apos;s tray menu, or run:
                 </p>
@@ -77,7 +77,7 @@ export function Talents({
               <details className="explain">
                 <summary>How this works</summary>
                 <p className="small muted">
-                  The talent data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
+                  The game&apos;s data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
                 </p>
               </details>
             </>

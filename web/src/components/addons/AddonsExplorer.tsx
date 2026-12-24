@@ -440,7 +440,7 @@ export function AddonsExplorer({
           <summary>
             {NOT_SENT_YET} ({missing.length})
           </summary>
-          <p className="small muted">Your computer has not sent these reports yet. To see one there, run its command:</p>
+          <p className="small muted">Your computer has not sent these reports yet. To print one on your computer, run its command:</p>
           <ul className={styles.missing}>
             {missing.map((m) => (
               <li key={m.kind} className="mono small">

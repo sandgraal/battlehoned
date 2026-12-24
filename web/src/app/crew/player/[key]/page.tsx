@@ -50,7 +50,7 @@ export default async function CrewPlayerPage({ params, searchParams }: Props) {
   const lookup = lookupHref(player);
   return (
     <div data-testid="crew-player-page">
-      <CrewHead title={visible(player.name)} synced={show?.syncedAt ?? null} back owners={got.owners} book={book} />
+      <CrewHead title={visible(player.name)} synced={show?.syncedAt} back owners={got.owners} book={book} />
       <Panel title="Who">
         <ul>
           <li>

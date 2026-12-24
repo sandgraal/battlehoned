@@ -237,7 +237,7 @@ function LogMatch({ match, character }: { match: MatchView; character: string | 
 
 function Recap({ recap, character }: { recap: RecapView; character: string | null }) {
   return (
-    <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
+    <Panel title="Latest match in your combat log" synced={recap.kind === "not-synced" ? null : recap.synced_at}>
       {recap.kind !== "ok" ? (
         <EmptyReport words={[...BATTLEHONED, "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (

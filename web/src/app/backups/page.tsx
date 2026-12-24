@@ -59,7 +59,8 @@ export default async function BackupsPage() {
   const last =
     lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
   const made = plans.find((p) => p.kind === "snap_create" || p.kind === "undo");
-  // The companion sends no new list after a plan, so say when this one is older than a backup.
+  // A companion from 0.8.2 on sends the list right after a plan, an older one does not: say when
+  // this one is older than a backup.
   const since = snap ? backupSince(plans, snap.synced_at) : null;
   const undone = last && doctor ? undoneSince(plans, last.id, doctor.synced_at) : null;
   // A later change from this site: the report's "last change" is no longer the last one.

@@ -14,6 +14,7 @@ import { getMatchBook } from "@/lib/matchbook";
 import { getOpponentBook } from "@/lib/opponents";
 import { planSetup } from "@/lib/player";
 import { seasonView } from "@/lib/season";
+import { UNREADABLE } from "@/lib/syncwords";
 
 import "../../character.css";
 import "../../../practice.css";
@@ -60,7 +61,7 @@ export default async function OpponentsPage({ params }: { params: Promise<{ id: 
         <PlanSetupProvider setup={await planSetup()}>
           <section id="season" className="panel" aria-labelledby="season-title" data-testid="panel-season">
             <h2 id="season-title">Season</h2>
-            {season?.ok ? <Season view={season.value} /> : <p className="muted">The synced matches could not be read.</p>}
+            {season?.ok ? <Season view={season.value} /> : <p className="muted">The synced matches could not be read. {UNREADABLE}</p>}
           </section>
           <Enemies id={id} matches={matches.matches} deaths={matches.deaths} />
         </PlanSetupProvider>

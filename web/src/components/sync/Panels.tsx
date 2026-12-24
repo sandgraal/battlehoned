@@ -133,7 +133,7 @@ export function Settings() {
 export function Doctor({ loaded }: { loaded: LoadedReport<unknown> }) {
   const view = loaded.report === null ? null : doctorView(loaded.report);
   return (
-    <Panel id="doctor" title="Setup check" synced={view ? loaded.synced_at : undefined}>
+    <Panel id="doctor" title="Setup check" synced={loaded.synced_at ?? undefined}>
       {view === null ? (
         <EmptyReport words={battlehoned("doctor")} label="Check the setup" unreadable={loaded.unreadable} />
       ) : (
@@ -180,7 +180,7 @@ export function Doctor({ loaded }: { loaded: LoadedReport<unknown> }) {
 export function McpLog({ loaded }: { loaded: LoadedReport<unknown> }) {
   const view = loaded.report === null ? null : mcpView(loaded.report);
   return (
-    <Panel id="mcp" title="What your Claude Code asked for" synced={view ? loaded.synced_at : undefined}>
+    <Panel id="mcp" title="What your Claude Code asked for" synced={loaded.synced_at ?? undefined}>
       {view === null ? (
         <EmptyReport words={battlehoned("mcp", "log")} label="Claude Code requests" unreadable={loaded.unreadable} />
       ) : view.calls.length === 0 ? (

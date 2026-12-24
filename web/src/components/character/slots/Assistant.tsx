@@ -2,6 +2,7 @@ import { BATTLEHONED } from "@/lib/command";
 import { CopyButton } from "@/components/character/CopyButton";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { sentAt } from "@/components/ui/SyncedAt";
 import { isAdvise, isSimExport, reportCharacter } from "@/lib/assistant";
 import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
@@ -19,7 +20,7 @@ export async function AssistantSlot({ characterId }: { characterId: string }) {
   const spec = reportCharacter(report?.character, result.reports["char sim-export"].report?.character);
   const missing = report ? report.sections.filter((s) => !s.included) : [];
   return (
-    <Panel id="assistant" title="Ask an assistant" synced={report ? synced_at : null}>
+    <Panel id="assistant" title="Ask an assistant" synced={sentAt(synced_at, unreadable)}>
       {report ? (
         <div className="simc" data-testid="advise">
           <div className="simc-bar">
