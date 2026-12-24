@@ -4,6 +4,7 @@ import type { CharPvpReport, PvpMatchTally } from "@/generated/reports";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { notSent } from "@/lib/syncwords";
 import { dash, num, recs, str } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import { classByToken } from "@/lib/gamenames";
@@ -235,10 +236,10 @@ export function OpponentBook({ book, pvp, synced_at, unreadable, more }: Opponen
           </>
         ) : (
           <>
-            <p className="muted" data-testid="no-opponents">
-              No opponent yet. Your battlegrounds and open-world fights show here once your computer has synced them.
-            </p>
-            <SyncSteps scope="matches" subject="This list" />
+            <SyncSteps
+              scope="matches"
+              says={<span data-testid="no-opponents">{notSent("a fight against another player", "matches")}</span>}
+            />
           </>
         )}
         {total !== null && total > sent ? (

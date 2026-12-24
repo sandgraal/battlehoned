@@ -122,7 +122,7 @@ function Source({ mine, source }: { mine: LoadedReports<Kinds>; source: CopySour
   const theirs = source.reports["char binds"];
   if (!binds) return null;
   if (!theirs.report) {
-    return <EmptyReport words={[...BATTLEHONED, "char", "binds"]} label="Their keys" unreadable={theirs.unreadable} />;
+    return <EmptyReport words={[...BATTLEHONED, "char", "binds"]} label="Their keys" what="that character's keys" unreadable={theirs.unreadable} />;
   }
   const diff = diffBinds(binds, theirs.report);
   const macros = diffMacros(mine["char macros"].report, source.reports["char macros"].report);

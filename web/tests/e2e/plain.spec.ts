@@ -84,3 +84,29 @@ for (const path of [
     expect(seen.text).not.toMatch(/(^|\s)--[a-z]/);
   });
 }
+
+// M31-08: a character whose computer has sent almost nothing. Each empty state is one sentence and a
+// button; its commands are inside "In a terminal", and it uses no project word.
+const FIRST_SYNC = "/c/sandgraal-rizzen-first-sync";
+
+for (const path of ["", "/simc", "/timeline", "/talents", "/keybinds", "/keybinds/sheet", "/practice"].map((p) => FIRST_SYNC + p)) {
+  test(`${path} says what is missing in plain words`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const states = await page.evaluate(() => {
+      for (const d of document.querySelectorAll("details")) d.open = true;
+      for (const d of document.querySelectorAll("details")) {
+        if (d.querySelector(":scope > summary")?.textContent.trim() === "In a terminal") d.style.display = "none";
+      }
+      return [...document.querySelectorAll<HTMLElement>('[data-testid^="not-synced-"], [data-testid="empty-report"]')].map(
+        (e) => e.innerText,
+      );
+    });
+    // The talents page has its own empty state, with no button once something has arrived.
+    if (!path.endsWith("/talents")) expect(states.length).toBeGreaterThan(0);
+    for (const text of states) {
+      expect(text).not.toMatch(/\$ |battlehoned [a-z]|(^|\s)--[a-z]|\bscope|gear_talents|lab-addon/);
+      expect(text).not.toMatch(/\bno (gear|talents|spells|keys|macros|characters?)\b/i);
+    }
+  });
+}

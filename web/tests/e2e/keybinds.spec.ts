@@ -304,7 +304,7 @@ test("a character with no keybinds reports says each is not synced", async ({ pa
   const res = await page.goto("/c/sandgraal-rizzen-first-sync/keybinds");
   expect(res?.status()).toBe(200);
   for (const kind of ["binds-list", "binds-coach", "macros-list"]) {
-    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
+    await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Your computer has not sent");
   }
   const missing = await page.goto("/c/no-such-character/keybinds");
   expect(missing?.status()).toBe(404);

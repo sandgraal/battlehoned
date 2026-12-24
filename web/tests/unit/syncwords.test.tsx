@@ -6,7 +6,9 @@ import { OpponentBook } from "@/components/opponents/OpponentBook";
 import { PracticeNotSynced } from "@/components/practice/Views";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { characterArg, needsTables, scopeWords, sendWords } from "@/lib/syncwords";
+import { PAGE_KINDS } from "@/lib/reports";
+import { PRACTICE_KINDS } from "@/lib/practice-reports";
+import { characterArg, needsTables, notSent, scopeWords, sendWords, whatOf } from "@/lib/syncwords";
 
 /** The text of a rendered node, tags dropped. */
 function text(html: string): string {
@@ -27,20 +29,32 @@ describe("syncwords", () => {
   });
 });
 
+/** What a player reads before opening anything: the terminal blocks taken out. */
+function shown(html: string): string {
+  return text(html.replace(/<details[^>]*>[\s\S]*?<\/details>/g, " "));
+}
+
+const PROJECT_WORDS = /\bscope|gear_talents|--|battlehoned [a-z]|lab-addon|game tables/;
+
 describe("SyncSteps", () => {
-  it("names the scope, gives both commands and says the first send asks", () => {
-    for (const [scope, phrase] of [
-      ["reports", "battlehoned sync scopes --character NAME --on reports"],
-      ["matches", "battlehoned sync scopes --character NAME --on matches"],
-      ["gear_talents", "battlehoned sync scopes --character NAME --on gear_talents"],
-    ] as const) {
-      const html = renderToStaticMarkup(<SyncSteps scope={scope} />);
-      const t = text(html);
-      expect(t).toContain(`the ${scope} scope`);
-      expect(html).toContain(phrase);
+  it("shows one sentence and one button, and keeps both commands closed", () => {
+    for (const scope of ["reports", "matches", "gear_talents"] as const) {
+      const html = renderToStaticMarkup(<SyncSteps scope={scope} says={notSent("it", scope)} />);
+      expect(shown(html).trim()).toBe(`${notSent("it", scope)} Set up your computer`);
+      expect(html).toContain(`battlehoned sync scopes --character NAME --on ${scope}`);
       expect(html).toContain(">battlehoned sync --show<");
-      expect(html).not.toContain("char twink");
-      expect(t).toContain("asks for a yes");
+      expect(html.match(/<summary>In a terminal<\/summary>/g)).toHaveLength(1);
+      expect(html).not.toContain("<details open");
+      expect(html.match(/data-testid="shell-switch"/g)).toHaveLength(1);
+      expect(text(html)).toContain("asks for a yes");
+    }
+  });
+
+  it("every kind a panel shows has a name a player knows, and no sentence says there is none", () => {
+    for (const kind of [...PAGE_KINDS, ...PRACTICE_KINDS]) {
+      expect(whatOf(kind), kind).not.toBe("this");
+      expect(notSent(whatOf(kind))).toMatch(/^Your computer has not sent .* yet: /);
+      expect(notSent(whatOf(kind))).not.toMatch(PROJECT_WORDS);
     }
   });
 });
@@ -48,8 +62,10 @@ describe("SyncSteps", () => {
 describe("pages' empty states", () => {
   it("character panel: reports scope, with the character's folder", () => {
     const t = renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} character="Sandgraal-Rizzen" />);
-    expect(text(t)).toContain("Not synced yet.");
+    expect(shown(t)).toContain("Your computer has not sent this character's gear yet");
+    expect(shown(t)).not.toMatch(PROJECT_WORDS);
     expect(t).toContain("--on reports");
+    expect(t).toContain("battlehoned addon install lab");
     expect(t).toContain("Sandgraal-Rizzen");
     expect(t).not.toContain("NAME");
   });
@@ -73,7 +89,8 @@ describe("pages' empty states", () => {
 
   it("practice panel: reports scope", () => {
     const t = renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable={false} />);
-    expect(text(t)).toContain("Nothing here yet.");
+    expect(shown(t)).toContain("has not sent the setup check yet");
+    expect(shown(t)).not.toMatch(PROJECT_WORDS);
     expect(t).toContain("--on reports");
   });
 
@@ -89,6 +106,25 @@ describe("pages' empty states", () => {
     );
     expect(t).toContain("--on matches");
     expect(t).toContain("--on reports");
+  });
+
+  it("the report's own command and the scope share one closed block", () => {
+    const html = renderToStaticMarkup(<EmptyReport words={["battlehoned", "char", "binds"]} label="Keys" />);
+    expect(html.match(/<summary>In a terminal<\/summary>/g)).toHaveLength(1);
+    expect(html.indexOf(">battlehoned char binds<")).toBeLessThan(html.indexOf("sync scopes"));
+    expect(shown(html)).not.toMatch(PROJECT_WORDS);
+    expect(html).not.toContain("addon install");
+  });
+
+  it("an unreadable one shows no command in the open", () => {
+    for (const html of [
+      renderToStaticMarkup(<NotSynced kind="char gear" unreadable />),
+      renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable />),
+      renderToStaticMarkup(<EmptyReport words={["battlehoned", "char", "gear"]} label="x" unreadable />),
+    ]) {
+      expect(shown(html)).toContain("This could not be read. Update Battlehoned");
+      expect(shown(html)).not.toMatch(PROJECT_WORDS);
+    }
   });
 
   it("a read-only report that is not a synced one shows no steps; an unreadable one neither", () => {

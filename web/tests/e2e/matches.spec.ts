@@ -57,7 +57,7 @@ test("the season sits with the opponents, with something to work on", async ({ p
 test("a character with no matches says so, and an unknown one is a 404", async ({ page, request }) => {
   await page.goto("/c/sandgraal-rizzen-13/matches/last");
   const empty = page.getByTestId("no-matches");
-  await expect(empty).toContainText("on your computer sends it");
+  await expect(empty).toContainText("Your computer has not sent a battleground");
   await expect(empty.getByTestId("setup-button")).toHaveText("Set up your computer");
   expect((await request.get("/c/nobody/matches")).status()).toBe(404);
   expect((await request.get(`${BASE}/matches/no-such-match`)).status()).toBe(404);

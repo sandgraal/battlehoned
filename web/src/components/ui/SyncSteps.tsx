@@ -1,43 +1,59 @@
-import { FIRST_SEND, TABLES_WHAT, fedBy, scopeWords, sendWords, tablesWords, type SyncScope } from "@/lib/syncwords";
+import type { ReactNode } from "react";
 
+import { FIRST_SEND, TABLES_WHAT, addonWords, scopeWords, sendWords, tablesWords, type SyncScope } from "@/lib/syncwords";
+
+import { InTerminal } from "./InTerminal";
 import { LocalCommand } from "./LocalCommand";
 import { SetupNote } from "./SetupNote";
 
 /**
- * What to run when a panel has nothing synced: the scope it needs, the two
- * commands, and that the first send asks first. `character` is the folder the
- * page knows (else the command says NAME).
+ * An empty state fed by sync: what is missing, the button that sets the
+ * computer up, and, closed, the commands. `character` is the folder the page
+ * knows (else the command says NAME).
  */
 export function SyncSteps({
   scope,
+  says,
   character = null,
-  subject = "This",
   tables = false,
+  addon = false,
+  children,
 }: {
   scope: SyncScope;
+  /** The one sentence: see `notSent`. */
+  says: ReactNode;
   character?: string | null;
-  subject?: string;
   /** The report is built from game tables: add the one download first. */
   tables?: boolean;
+  /** The report is built from what the addon records: add its install. */
+  addon?: boolean;
+  /** Commands of the section's own, shown first; the first of them has the system switch. */
+  children?: ReactNode;
 }) {
   return (
     <div className="sync-steps" data-testid="sync-steps" data-scope={scope}>
-      <SetupNote adds={`${fedBy(subject, scope)} The companion on your computer sends it, and setting it up also adds the lab-addon.`} />
-      <details className="backup-fold" data-testid="sync-steps-advanced">
-        <summary>Advanced: do it from a terminal</summary>
+      <SetupNote adds={says} />
+      <InTerminal>
+        {children}
         <p className="small">
-          On your computer, turn it on for {character ? "this character" : "your character (replace NAME with its folder name)"}, then send:
+          Turn it on for {character ? "this character" : "your character (replace NAME with its folder name)"}, then send:
         </p>
-        <LocalCommand words={scopeWords(scope, character)} label={`Turn on ${scope}`} />
+        <LocalCommand words={scopeWords(scope, character)} label="Turn it on" switcher={!children} />
         {tables ? (
           <>
             <p className="small">{TABLES_WHAT}</p>
-            <LocalCommand words={tablesWords(character)} label="Run it once" />
+            <LocalCommand words={tablesWords(character)} label="Run it once" switcher={false} />
           </>
         ) : null}
-        <LocalCommand words={sendWords()} label="Send" />
+        {addon ? (
+          <>
+            <p className="small">It also needs the Battlehoned addon in your game. Setup installs it; by hand:</p>
+            <LocalCommand words={addonWords()} label="Install the addon" switcher={false} />
+          </>
+        ) : null}
+        <LocalCommand words={sendWords()} label="Send" switcher={false} />
         <p className="muted small">{FIRST_SEND}</p>
-      </details>
+      </InTerminal>
     </div>
   );
 }

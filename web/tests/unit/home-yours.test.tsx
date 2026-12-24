@@ -322,7 +322,7 @@ describe("what the review of M31-17 found", () => {
   it("says gear that was sent and cannot be read, not that none was sent", async () => {
     tables.reports = [report("char gear", { body: { constructed: true } })];
     const out = await home();
-    expect(out).toContain("This report could not be read.");
+    expect(out).toContain("This could not be read.");
     expect(out).not.toContain("No gear has been sent");
   });
 
