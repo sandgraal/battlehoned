@@ -538,7 +538,9 @@ def _names_line(missing: Sequence[str], command: str) -> str:
     """What doctor and `char list --summary` say when a name table is missing."""
     return (
         f"battlehoned shows ids for {_name_words(missing)} until you download their names "
-        f"once per game version: run `{command}`."
+        f"once per game version: run `{command}`. If your reports are sent to the site and you "
+        "have downloaded the item data before, the companion gets them by itself while the game "
+        "is closed."
     )
 
 

@@ -392,6 +392,10 @@ def test_doctor_names_the_command_when_a_table_is_missing(
         "Names: battlehoned shows ids for races, classes, specs and professions until you "
         f"download their names once per game version: run `{COMMAND}`."
     ) in text
+    assert (
+        "If your reports are sent to the site and you have downloaded the item data before, the "
+        "companion gets them by itself while the game is closed."
+    ) in text
     assert requests == []  # doctor reads the cache only
 
 
