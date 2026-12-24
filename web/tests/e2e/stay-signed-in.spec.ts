@@ -155,6 +155,27 @@ test("`/` fetched ahead is the signed-in page, under its own address, and nothin
   }
 });
 
+test("what was fetched ahead with a run-out token is not what a click shows", async ({ page, context }) => {
+  const s = auth.signIn();
+  await put(context, { wl_access: s.access, wl_refresh: s.refresh });
+  await page.goto(`${one.origin}/privacy`);
+  await hourLater(context, s.session);
+  // The server cannot tell who is asking then, so what it sends ahead must hold no page.
+  const nav = page.getByRole("navigation", { name: "Site" });
+  for (const path of ["/characters", "/characters?view=all", "/me", "/me?signin=ok"]) {
+    for (const headers of AHEAD) {
+      const body = await (await page.request.get(`${one.origin}${path}`, { headers })).text();
+      expect(body, path).not.toContain("Sign in with Battle.net");
+    }
+  }
+  expect(auth.asked).toBe(0);
+  await nav.locator('a[href="/characters"]').first().hover({ force: true });
+  await nav.locator('a[href="/characters"]').first().click({ force: true });
+  await expect(page).toHaveURL(`${one.origin}/characters`);
+  await expect(page.locator("main")).toContainText("Aaron");
+  expect(auth.asked).toBe(1);
+});
+
 for (const [what, start] of [
   ["a refresh token Supabase refuses", () => ({ ...auth.signIn(), refresh: "refresh00000" })],
   ["a sign-in 30 days old", () => auth.signIn(30 * DAY + 1000)],
