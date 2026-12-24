@@ -213,15 +213,15 @@ export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
-      return `Waiting for the app on your computer. The companion applies it as soon as the game is closed; if nothing happens, start the app there (battlehoned companion). A change to your game folder gets a snapshot first, so battlehoned undo can reverse it. Without the companion, run battlehoned sync apply within ${PLAN_HOURS} hours.`;
+      return `Waiting for the app on your computer. The app applies it as soon as the game is closed; if nothing happens, start the app there. A change to your game folder gets a backup first, so you can undo it. The request waits ${PLAN_HOURS} hours.`;
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
       return "Follow \"Set up your computer\" on My account first, then press again.";
     case "too-many":
-      return "You have 20 plans waiting. Let your computer apply them first (close the game, start the companion), or delete some.";
+      return "You have 20 plans waiting. Let your computer apply them first (close the game, start the app), or delete some.";
     default:
-      return "The plan could not be queued. Nothing was changed; try again, or use the command instead.";
+      return "That could not be sent to your computer. Nothing was changed; try again.";
   }
 }
 

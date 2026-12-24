@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// M31-02: what My characters and the character page show a player, with
+// M31-02, M31-04: what My characters, the character page and Backups show a player, with
 // everything on them opened: no placeholder badge, no project word, and no
 // command outside a block titled "In a terminal".
 
@@ -10,7 +10,7 @@ const REGIONS = ["US", "EU", "KR", "TW", "CN"];
 // The keys page shows a command only once there is a change, and its sheet none (M31-03).
 const NO_COMMANDS = ["/c/sandgraal-rizzen/keybinds", "/c/sandgraal-rizzen/keybinds/sheet"];
 
-for (const path of ["/characters", "/c/sandgraal-rizzen", ...NO_COMMANDS]) {
+for (const path of ["/characters", "/c/sandgraal-rizzen", "/backups", ...NO_COMMANDS]) {
   test(`${path} shows no two-letter badge, project word or loose command`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
@@ -42,7 +42,8 @@ for (const path of ["/characters", "/c/sandgraal-rizzen", ...NO_COMMANDS]) {
     expect(seen.text).not.toMatch(/\b\d+\.\d+\.\d+\.\d{4,}\b/);
     expect(seen.text).not.toMatch(/bracket/i);
     expect(seen.text).not.toContain("Weights:");
-    expect(seen.text).not.toMatch(/\$ |battlehoned (char|addon|state|sync|looks|companion|talents|binds|advise|setup|data)\b/);
+    expect(seen.text).not.toMatch(/\$ |battlehoned (char|addon|state|sync|looks|companion|talents|binds|advise|setup|data|snap|profile)\b/);
     expect(seen.text).not.toMatch(/(^|\s)--[a-z]/);
+    if (path === "/backups") expect(seen.text).not.toMatch(/snapshot|manifest|subtree/i);
   });
 }

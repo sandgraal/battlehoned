@@ -10,6 +10,7 @@
  */
 
 import type { Plan } from "@/lib/plans";
+import { plural } from "@/lib/format";
 import { copySafe } from "@/lib/safetext";
 
 /** `syncplan.MAX_SNAP_MESSAGE`, `MAX_RESTORE_PATHS`, `MAX_PATH_CHARS`. */
@@ -80,23 +81,23 @@ export function readListing(
   wantId: string,
 ): { ok: true; listing: Listing } | { ok: false; why: string } {
   if (text.length > MAX_LISTING_CHARS)
-    return { ok: false, why: "That listing is too long to read here." };
+    return { ok: false, why: "That list is too long to read here." };
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     return {
       ok: false,
-      why: "That is not JSON. Paste what snap show --json printed.",
+      why: "That is not the list of files. Paste all of what the command printed.",
     };
   }
   if (typeof data !== "object" || data === null || Array.isArray(data))
-    return { ok: false, why: "That is not a snapshot listing." };
+    return { ok: false, why: "That is not a list of a backup's files." };
   const m = data as Record<string, unknown>;
   if (m.id !== wantId)
-    return { ok: false, why: "That listing is of another snapshot." };
+    return { ok: false, why: "That list is of another backup." };
   if (!Array.isArray(m.entries))
-    return { ok: false, why: "That listing has no entries." };
+    return { ok: false, why: "That list has no files in it." };
   const seen = new Set<string>();
   const paths: string[] = [];
   let skipped = 0;
@@ -143,4 +144,10 @@ export function restorePlan(
   )
     return null;
   return { kind: "snap_restore", body: { snapshot, paths: [...chosen] } };
+}
+
+/** What a pasted list holds, in a sentence. */
+export function listingSaid({ paths, skipped }: Listing): string {
+  const left = skipped ? `; ${plural(skipped, "other")} (links or unusable names) cannot be picked` : "";
+  return `${plural(paths.length, "file")} in the list${left}.`;
 }

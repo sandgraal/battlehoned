@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
+
 import { Status } from "@/components/Art";
 import type { ProfileListReport, VerifyReport } from "@/generated/reports";
 
-import { SyncSteps } from "@/components/ui/SyncSteps";
-import { whenShown } from "@/lib/practice";
+import { InTerminal } from "@/components/ui/InTerminal";
+import { LocalTime } from "@/components/ui/LocalTime";
+import { plural } from "@/lib/format";
 import { visible } from "@/lib/safetext";
 
 /** `snap verify`'s last synced answer, in words. */
@@ -19,12 +22,9 @@ export function VerifyStatus({
       aria-labelledby="verify-title"
       data-testid="verify-status"
     >
-      <h2 id="verify-title">Is the store intact?</h2>
+      <h2 id="verify-title">Are your backups intact?</h2>
       {verify === null ? (
-        <>
-          <p className="muted">No backup check yet.</p>
-          <SyncSteps scope="reports" subject="This result" />
-        </>
+        <p className="muted">Not checked yet. The answer shows here after the app on your computer sends it.</p>
       ) : (
         <>
           {verify.corrupt_objects.length +
@@ -33,21 +33,22 @@ export function VerifyStatus({
           0 ? (
             <p data-testid="verify-ok">
               <Status kind="good" />
-              Every stored object and manifest checked out:{" "}
-              {verify.objects_checked} objects, {verify.manifests_checked}{" "}
-              manifests.
+              Yes: {plural(verify.manifests_checked, "backup")} and {plural(verify.objects_checked, "stored file")}{" "}
+              checked out.
             </p>
           ) : (
             <p className="warn" data-testid="verify-bad">
               <Status kind="problem" />
-              Problems: {verify.corrupt_objects.length} damaged objects,{" "}
-              {verify.missing_objects.length} missing objects,{" "}
-              {verify.invalid_manifests.length} unreadable manifests. Run{" "}
-              <code>battlehoned snap verify</code> on your computer for the detail.
+              Problems: {plural(verify.corrupt_objects.length, "damaged file")},{" "}
+              {plural(verify.missing_objects.length, "missing file")},{" "}
+              {plural(verify.invalid_manifests.length, "unreadable backup")}. The command in &quot;In a
+              terminal&quot; below says which.
             </p>
           )}
           {syncedAt ? (
-            <p className="small muted">As of {whenShown(syncedAt)}.</p>
+            <p className="small muted">
+              As of <LocalTime iso={syncedAt} />.
+            </p>
           ) : null}
         </>
       )}
@@ -65,14 +66,9 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
     >
       <h2 id="profiles-title">Saved profiles</h2>
       {list === null ? (
-        <>
-          <p className="muted">No saved profiles to show yet.</p>
-          <SyncSteps scope="reports" subject="This list" />
-        </>
+        <p className="muted">No saved profiles to show yet.</p>
       ) : list.profiles.length === 0 ? (
-        <p className="muted">
-          No profiles saved. <code>battlehoned profile save</code> keeps one.
-        </p>
+        <p className="muted">No profiles saved.</p>
       ) : (
         <ul>
           {list.profiles.map((p) => (
@@ -82,8 +78,8 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
             >
               <strong>{visible(p.name)}</strong>{" "}
               <span className="small muted">
-                {visible(p.presets.join(", ") || "subtrees")} · {p.files} files
-                · {whenShown(p.created_at)}
+                {visible(p.presets.join(", ") || "chosen folders")} · {plural(p.files, "file")}
+                · <LocalTime iso={p.created_at} />
               </span>
             </li>
           ))}
@@ -93,27 +89,28 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
   );
 }
 
-/** What stays on the command line, and why (`cli.json`'s own words). */
+/** What stays on the command line, and why (`cli.json`'s own words), with the section's other commands. */
 export function CommandLineOnly({
   items,
+  children,
 }: {
   items: { command: string; why: string }[];
+  children?: ReactNode;
 }) {
   return (
-    <section
-      className="panel"
-      aria-labelledby="cli-only-title"
-      data-testid="cli-only"
-    >
-      <h2 id="cli-only-title">Command line only</h2>
-      <ul>
-        {items.map((c) => (
-          <li key={c.command} data-testid="cli-only-item">
-            <code>battlehoned {c.command}</code>{" "}
-            <span className="small muted">{c.why}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <InTerminal>
+      {children}
+      <section aria-labelledby="cli-only-title" data-testid="cli-only">
+        <h3 id="cli-only-title">Only from a terminal</h3>
+        <ul>
+          {items.map((c) => (
+            <li key={c.command} data-testid="cli-only-item">
+              <code>battlehoned {c.command}</code>{" "}
+              <span className="small muted">{c.why}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </InTerminal>
   );
 }

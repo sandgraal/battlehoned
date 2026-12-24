@@ -3,7 +3,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
 import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";

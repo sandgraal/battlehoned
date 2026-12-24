@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { livePlan } from "@/components/ui/PlanAction";
 import { formatDate } from "@/lib/format";

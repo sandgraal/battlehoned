@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";

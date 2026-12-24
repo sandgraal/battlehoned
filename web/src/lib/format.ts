@@ -68,17 +68,24 @@ export function resultLabel(result: MatchResult): string {
   }
 }
 
-function dateAndTime(iso: string, timeZone: string | undefined, timeZoneName?: "short"): string | null {
+function dateAndTime(iso: string, timeZone: string | undefined, seconds: boolean, timeZoneName?: "short"): string | null {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone });
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone, timeZoneName });
+  const time = d.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: seconds ? "2-digit" : undefined,
+    hour12: false,
+    timeZone,
+    timeZoneName,
+  });
   return `${date}, ${time}`;
 }
 
 /** ISO 8601 → "13 Dec 2026, 21:04 UTC", fixed to UTC so the page is stable. */
-export function formatDate(iso: string): string {
-  const text = dateAndTime(iso, "UTC");
+export function formatDate(iso: string, seconds = false): string {
+  const text = dateAndTime(iso, "UTC", seconds);
   return text === null ? iso : `${text} UTC`;
 }
 
@@ -87,6 +94,6 @@ export function formatDate(iso: string): string {
  * it is not mistaken for the UTC other pages show. Only the browser can say it;
  * `timeZone` is for tests.
  */
-export function formatLocalDate(iso: string, timeZone?: string): string {
-  return dateAndTime(iso, timeZone, "short") ?? iso;
+export function formatLocalDate(iso: string, timeZone?: string, seconds = false): string {
+  return dateAndTime(iso, timeZone, seconds, "short") ?? iso;
 }

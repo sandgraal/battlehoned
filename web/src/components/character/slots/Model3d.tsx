@@ -1,7 +1,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import type { ReactNode } from "react";
 
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { ModelViewer } from "@/components/model3d/ModelViewer";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { LocalCommand } from "@/components/ui/LocalCommand";

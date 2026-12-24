@@ -31,6 +31,11 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(1);
 }
 
+/** The commands are in closed "In a terminal" blocks (M31-04): open them to use them. */
+async function openTerminals(page: Page) {
+  for (const t of await page.getByTestId("in-terminal").all()) await t.evaluate((d) => ((d as HTMLDetailsElement).open = true));
+}
+
 async function shot(page: Page, name: string, project: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m26-15-${name}-${project}.png`, fullPage: true });
 }
@@ -125,11 +130,12 @@ test("backups: every snapshot, newest first, with the command that restores it",
   await expect(snaps).toHaveCount(3);
   await expect(snaps.nth(2)).toContainText("before the keybind layout");
   await expect(page.getByTestId("restore-2")).toHaveText("battlehoned snap restore -- 20261214T070233.343067Z-d08d8161");
-  await expect(page.getByTestId("store")).toContainText("0 changes");
+  await expect(page.getByTestId("store")).toContainText("has not changed anything in your game yet");
   // Apply on my PC queues a plan only for a signed-in player (M26-16).
   await expect(page.locator('[data-testid^="apply-profile-"]')).toHaveCount(0);
   if (info.project.name === "desktop") {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openTerminals(page);
     await page.getByTestId("copy-restore-2").click();
     await expect(page.getByTestId("copy-restore-2")).toHaveText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -149,6 +155,7 @@ test("backups: the shell switch rewrites the commands for PowerShell, copies tha
   await page.goto("/backups");
   const restore = page.getByTestId("restore-2");
   await expect(restore).toHaveText("battlehoned snap restore -- 20261214T070233.343067Z-d08d8161");
+  await openTerminals(page);
   await page.getByTestId("shell-powershell").first().check();
   await expect(restore).toHaveText("battlehoned snap restore '--' '20261214T070233.343067Z-d08d8161'");
   await expect(restore).toHaveAttribute("data-shell", "powershell");
@@ -163,6 +170,7 @@ test("backups: the shell switch rewrites the commands for PowerShell, copies tha
   }
   // Kept in this browser only: a reload shows the same form, and no cookie holds it.
   await page.reload();
+  await openTerminals(page);
   await expect(restore).toHaveText("battlehoned snap restore '--' '20261214T070233.343067Z-d08d8161'");
   await expect(page.getByTestId("shell-powershell").first()).toBeChecked();
   expect(await context.cookies()).toEqual([]);

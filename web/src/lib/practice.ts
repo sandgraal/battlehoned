@@ -576,7 +576,8 @@ export interface SnapshotView {
   idShown: string;
   created: string | null;
   label: string;
-  flavor: string;
+  /** The game version in plain words ("Forever"), from its folder's name; empty when unknown. */
+  game: string;
   files: string;
   size: string;
   /**
@@ -622,18 +623,23 @@ function isoOrNull(v: unknown): string | null {
   return s !== null && !Number.isNaN(Date.parse(s)) ? s : null;
 }
 
+/** A game folder's name as words, never the folder name itself: "_classic_beta_" → "Classic beta". */
+function gameWords(folder: string): string {
+  const words = folder.split("_").filter(Boolean).join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function backupsView(snap: SnapListReport, doctor: DoctorReport | null): BackupsView {
   const snapshots: SnapshotView[] = recs(snap.snapshots)
     .map((s, i) => {
       const id = str(s.id) ?? "";
-      const flavor = [str(s.flavor_folder), str(s.flavor_version)].filter((x): x is string => x !== null && x !== "");
       return {
         key: `${i}-${id}`,
         id,
         idShown: visible(id),
         created: isoOrNull(s.created_at),
         label: visible(str(s.label) ?? ""),
-        flavor: visible(flavor.join(" ")),
+        game: visible(gameWords(str(s.flavor_folder) ?? "")),
         files: plural(num(s.files) ?? 0, "file"),
         size: formatBytes(num(s.bytes)),
         restore: snapCommand("restore", id),
