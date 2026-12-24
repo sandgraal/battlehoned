@@ -23,12 +23,15 @@ export type Progress =
   | { phase: "signed-out" };
 
 
+// Not `fetch` itself: the poll calls it as `deps.send`, and a browser refuses fetch called on another object.
+const browserFetch: typeof fetch = (url, init) => fetch(url, init);
+
 /**
  * Queue a read request through this site's own route and poll it until it is
  * answered, refused or expired. No token is ever in the browser: both calls
  * carry the HttpOnly session cookie.
  */
-export function useReadRequest(send: typeof fetch = fetch) {
+export function useReadRequest(send: typeof fetch = browserFetch) {
   const [progress, setProgress] = useState<Progress>({ phase: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const run = useRef(0);
