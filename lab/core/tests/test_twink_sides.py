@@ -302,6 +302,93 @@ def test_with_the_hands_compared_the_first_adds_the_most_constructed() -> None:
     assert "together" not in slot.gap_words
 
 
+# Item 999 has no row in the tables, so a worn one is not scored.
+UNSCORED = 999
+OFF_HAND_UNSCORED = (
+    "your off hand is not scored, so what a two-handed weapon would add is not known"
+)
+
+
+@pytest.mark.parametrize(("top", "listed"), [(1, [4]), (5, [4, 1, 3])])
+def test_an_unscored_off_hand_does_not_let_two_handers_crowd_out_a_known_gain_constructed(
+    top: int, listed: list[int]
+) -> None:
+    items = [_item(1, ONE_HAND, 300), _item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    panel = _panel(items, {16: 1, 17: UNSCORED}, top=top)
+    slot = _slot(panel, 16)
+    assert [c.item_id for c in slot.candidates] == listed
+    assert (slot.gap, slot.verdict) == (7.0, "better")
+    assert next(c.item.item_id for c in twink.next_steps(panel) if c.slot == 16) == 4
+
+
+@pytest.mark.parametrize("top", [1, 5])
+def test_an_unscored_off_hand_still_lists_the_two_handers_and_claims_no_gain_constructed(
+    top: int,
+) -> None:
+    items = [_item(3, TWO_HAND, 1500), _item(5, TWO_HAND, 900)]
+    both_unscored = _panel(items, {16: UNSCORED - 1, 17: UNSCORED}, top=top)
+    empty_main = _panel(items, {17: UNSCORED}, top=top)
+    scored_main = _panel([*items, _item(1, ONE_HAND, 300)], {16: 1, 17: UNSCORED}, top=top)
+    for built, words, listed in (
+        (both_unscored, "the worn item is not scored, so the gap is not known", [3, 5]),
+        (empty_main, OFF_HAND_UNSCORED, [3, 5]),
+        # The worn one-hander is the only known gain (none): it comes first.
+        (scored_main, OFF_HAND_UNSCORED, [1, 3, 5]),
+    ):
+        slot = _slot(built, 16)
+        assert [c.item_id for c in slot.candidates] == listed[:top]
+        assert all(c.score_gain is None for c in slot.candidates if c.two_hand)
+        assert (slot.gap, slot.verdict, slot.gap_words) == (None, "not_scored", words)
+        assert twink.next_steps(built) == []
+
+
+@pytest.mark.parametrize("top", [1, 5])
+@pytest.mark.parametrize("share", [200, 300], ids=["a loss", "no gain"])
+def test_no_known_gain_behind_an_unscored_off_hand_is_not_best_constructed(
+    top: int, share: int
+) -> None:
+    items = [_item(1, ONE_HAND, 300), _item(2, ONE_HAND, share), _item(3, TWO_HAND, 1500)]
+    panel = _panel(items, {16: 1, 17: UNSCORED}, top=top)
+    slot = _slot(panel, 16)
+    assert (slot.gap, slot.verdict, slot.gap_words) == (None, "not_scored", OFF_HAND_UNSCORED)
+    assert twink.next_steps(panel) == []
+
+
+def test_a_closed_two_hander_leaves_the_worn_weapon_best_constructed() -> None:
+    items = [_item(1, ONE_HAND, 300), _item(2, ONE_HAND, 200), _item(3, TWO_HAND, 1500)]
+    panel = _panel(items, {16: 1, 17: UNSCORED}, top=1, closed=lambda item: item == 3)
+    slot = _slot(panel, 16)
+    assert (slot.gap, slot.verdict) == (0.0, "best")
+    assert [c.item_id for c in slot.candidates] == [1]
+
+
+def test_a_known_gain_stays_better_over_a_two_hander_of_unknown_gain_constructed() -> None:
+    items = [_item(1, ONE_HAND, 300), _item(2, ONE_HAND, 400), _item(3, TWO_HAND, 1500)]
+    slot = _slot(_panel(items, {16: 1, 17: UNSCORED}, top=1), 16)
+    assert (slot.gap, slot.verdict) == (1.0, "better")
+    assert slot.gap_words != OFF_HAND_UNSCORED
+
+
+def test_with_neither_hand_scored_the_cut_is_by_score_constructed() -> None:
+    items = [_item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    slot = _slot(_panel(items, {16: UNSCORED - 1, 17: UNSCORED}, top=1), 16)
+    assert [c.item_id for c in slot.candidates] == [3]
+
+
+@pytest.mark.parametrize(
+    ("worn", "gain"),
+    [({16: 1, 17: 2}, 8.0), ({16: 1}, 12.0)],
+    ids=["a scored off hand", "no off hand"],
+)
+def test_the_cut_with_a_scored_or_no_off_hand_constructed(
+    worn: dict[int, int], gain: float
+) -> None:
+    items = [_item(1, ONE_HAND, 300), _item(2, OFF_HAND, 400), _item(3, TWO_HAND, 1500)]
+    items.append(_item(4, ONE_HAND, 1000))
+    slot = _slot(_panel(items, worn, top=1), 16)
+    assert [c.item_id for c in slot.candidates] == [3] and slot.gap == gain
+
+
 @pytest.mark.parametrize(
     ("sources", "needed"),
     [
