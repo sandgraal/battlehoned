@@ -102,7 +102,8 @@ export async function readPeople({ db, userId }: HomeSession): Promise<People> {
     }),
     orNull(async () => rowsOf(await db.from("bnet_listed").select("region,name").eq("player_id", userId), "bnet_listed")),
   ]);
-  return { synced, listed: listed === null ? null : waitingOf(listed, synced ?? []) };
+  const waiting = listed === null ? null : waitingOf(listed, synced ?? []);
+  return { synced, listed: waiting?.sort((a, b) => a.name.localeCompare(b.name)) ?? null };
 }
 
 /** The report rows behind the banner and the cards, for every synced character in one read. */
@@ -115,6 +116,17 @@ export function readCardRows({ db }: HomeSession, characters: Base[]): Promise<u
         .in("character_id", characters.map((c) => c.id))
         .in("kind", CARD_KINDS),
     ),
+  );
+}
+
+/** Which kinds of report each character has, without their bodies; null when unreadable. */
+export function readHeld({ db }: HomeSession): Promise<{ id: string; kind: string }[] | null> {
+  return orNull(async () =>
+    rowsOf(await db.from("reports").select("character_id,kind")).flatMap((row) => {
+      const id = text(obj(row).character_id);
+      const kind = text(obj(row).kind);
+      return id && kind ? [{ id, kind }] : [];
+    }),
   );
 }
 
@@ -150,17 +162,29 @@ export const readKeys = (session: HomeSession, id: string): Promise<Reports | nu
 
 export type LastMatch = { match: LiveRecap; characterId: string } | { match: null };
 
+/** How many of the newest rows are tried for one that reads as a match. */
+const NEWEST = 20;
+
+/** The newest match, in the Matches page's order, past any row that is not a match's shape. */
 export function readLastMatch({ db }: HomeSession): Promise<LastMatch | null> {
   return orNull(async (): Promise<LastMatch> => {
-    const [row] = rowsOf(
-      await db.from("matches").select(`${LIVE_COLUMNS},character_id`).order("started_at", { ascending: false }).range(0, 0),
+    const rows = rowsOf(
+      await db
+        .from("matches")
+        .select(`${LIVE_COLUMNS},character_id`)
+        .order("started_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(0, NEWEST - 1),
       "matches",
     );
-    const match = liveRecapFromRow(row);
-    const characterId = text(obj(row).character_id);
-    // A row that is not a match's shape is not "no match".
-    if (row !== undefined && (!match || !characterId)) throw new Error("matches: a row of another shape");
-    return match && characterId ? { match, characterId } : { match: null };
+    for (const row of rows) {
+      const match = liveRecapFromRow(row);
+      const characterId = text(obj(row).character_id);
+      if (match && characterId) return { match, characterId };
+    }
+    // Rows, none of them a match's shape, are not "no match".
+    if (rows.length) throw new Error("matches: no row of the known shape");
+    return { match: null };
   });
 }
 

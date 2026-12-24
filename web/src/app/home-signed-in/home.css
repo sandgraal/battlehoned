@@ -16,6 +16,19 @@
   text-decoration: underline;
 }
 
+/* The banner keeps the guild's line with or without a guild, so it has one height while it is read. */
+.home-yours .char-who:not(:has(.char-guild))::after {
+  content: "\00a0";
+  display: block;
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+
+/* Words that only hold a part's size while it is read. */
+.home-ghost {
+  visibility: hidden;
+}
+
 .home-part {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -79,6 +92,16 @@
 
 .home-first {
   margin-bottom: 0.75rem;
+}
+
+/* On a phone the header gets the character picker after the page is drawn (it asks
+   for it), on a row of its own: held open from the start where one is coming. */
+@media (max-width: 640px) {
+  body:has(.home-synced) .header-end {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 760px) {

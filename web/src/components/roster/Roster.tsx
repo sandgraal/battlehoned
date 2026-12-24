@@ -50,7 +50,16 @@ function Since({ gains }: { gains: Gains | null }) {
 }
 
 /** One synced character. `compact` (the home page) keeps who it is, its level and item level. */
-export function Card({ card, compact = false }: { card: SyncedCard; compact?: boolean }) {
+export function Card({
+  card,
+  compact = false,
+  failed = false,
+}: {
+  card: SyncedCard;
+  compact?: boolean;
+  /** The reports behind the card could not be read just now. */
+  failed?: boolean;
+}) {
   const Name = compact ? "h3" : "h2";
   return (
     <li className={`panel ${styles.card}`} style={classStyle(card.classToken)} data-testid="roster-card">
@@ -75,7 +84,7 @@ export function Card({ card, compact = false }: { card: SyncedCard; compact?: bo
         </div>
         <div>
           <dt>Item level</dt>
-          <dd data-testid="roster-ilvl">{card.itemLevel ?? "—"}</dd>
+          <dd data-testid="roster-ilvl">{failed ? <span className="small muted">could not be read</span> : (card.itemLevel ?? "—")}</dd>
         </div>
       </dl>
       {compact ? null : (

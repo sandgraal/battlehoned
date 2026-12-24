@@ -226,10 +226,10 @@ describe("signed in with a synced character", () => {
     expect(read[0]?.columns).not.toMatch(/summary|opponents|killers/);
   });
 
-  it("asks the database eight times and nothing else anything", async () => {
+  it("asks the database nine times and nothing else anything", async () => {
     await home();
     expect(reads.map((r) => r.table).sort()).toEqual(
-      ["bnet_listed", "characters", "matches", "plans", "reports", "reports", "reports", "reports"],
+      ["bnet_listed", "characters", "matches", "plans", "reports", "reports", "reports", "reports", "reports"],
     );
     expect(asked).not.toHaveBeenCalled();
   });
@@ -277,6 +277,46 @@ describe("signed in with a synced character", () => {
     const out = await home();
     expect(out).toContain("could not be read");
     expect(out).not.toContain('data-testid="roster-none"');
+  });
+});
+
+describe("what the review of M31-17 found", () => {
+  beforeEach(() => {
+    tables = everything();
+  });
+
+  it("says gear that was sent and cannot be read, not that none was sent", async () => {
+    tables.reports = [report("char gear", { body: { constructed: true } })];
+    const out = await home();
+    expect(out).toContain("This report could not be read.");
+    expect(out).not.toContain("No gear has been sent");
+  });
+
+  it("takes the newest match that reads, in the Matches page's order", async () => {
+    tables.matches = [{ ...match, id: "not-a-uuid" }, match];
+    expect(await home()).toContain("Warsong Gulch");
+    tables.matches = [{ ...match, id: "not-a-uuid" }];
+    expect(await home()).toContain("Your last match cannot be shown now.");
+  });
+
+  it("says on the other cards that they could not be read", async () => {
+    broken = ["reports:char history"];
+    expect(await home()).toMatch(/data-testid="roster-ilvl"><span[^>]*>could not be read/);
+  });
+
+  it("puts the listed characters in a fixed order", async () => {
+    tables = { bnet_listed: [{ region: "us", name: "Listed-Two" }, { region: "us", name: "Listed-One" }] };
+    const out = await home();
+    expect(out.indexOf("Listed One")).toBeLessThan(out.indexOf("Listed Two"));
+  });
+
+  it("says what a part that has nothing yet needs, and reads nothing for what was never sent", async () => {
+    tables = { characters };
+    const out = await home();
+    expect(out).toContain("Log in and out with the app running.");
+    expect(out).toContain("Play one with the app running.");
+    expect(reads.filter((r) => r.table === "reports")).toHaveLength(2);
+    expect(reads.some((r) => r.table === "plans")).toBe(false);
   });
 });
 

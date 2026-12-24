@@ -10,6 +10,7 @@ import { Suspense, type ReactNode } from "react";
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { snapCreatePlan } from "@/components/backups/backupPlans";
 import { CharacterBanner, classStyle } from "@/components/character/Banner";
+import { NotSynced } from "@/components/character/ReportPanel";
 import { STILL_SAVING } from "@/components/matches/shared";
 import { NextSteps, ReadinessSummary } from "@/components/readiness/Readiness";
 import { ResultTag } from "@/components/ResultTag";
@@ -27,6 +28,7 @@ import {
   cardOf,
   readBackups,
   readCardRows,
+  readHeld,
   readKeys,
   readLastMatch,
   readPeople,
@@ -46,14 +48,72 @@ import { readinessView } from "@/lib/readiness";
 import type { Base, ListedCard } from "@/lib/roster";
 import { visible } from "@/lib/safetext";
 
-/** A part still being read. */
-function Waiting({ title }: { title: string }) {
+// ─── what stands in a part's place while it is read ─────────────────────────
+// Each is laid out as the part it stands for, with words of the usual length
+// that are not shown, so nothing moves when the part arrives.
+
+function WaitingNext() {
   return (
-    <section className="panel home-part" aria-label={title} aria-busy="true">
-      <p className="muted">{title}…</p>
+    <section className="panel home-part home-next" aria-label="Do next" aria-busy="true">
+      <div>
+        <div className="ready-summary">
+          <div className="ready-gauge home-ghost" />
+          <div className="ready-summary-text home-ghost">
+            <p className="ready-headline">
+              <strong>50% ready</strong> for level 39
+            </p>
+            <p className="small">Compared on 12 of 17 slots; 3 worn items could not be scored; 2 more cannot be compared.</p>
+          </div>
+        </div>
+        <p className="home-ghost">Every slot</p>
+      </div>
+      <div>
+        <h2 className="ready-h">Do next</h2>
+        <ol className="ready-next home-ghost">
+          {["Choker of the Fire Lord", "Black Slippers", "Ring of Spell Power"].map((item) => (
+            <li key={item}>
+              Finger 1: get {item} <span className="gap-chip">+10.0</span>
+              <span className="small muted"> Can be traded or sold to you.</span>
+            </li>
+          ))}
+        </ol>
+        <p className="small home-ghost">Those take you from 50% to 70% ready.</p>
+      </div>
     </section>
   );
 }
+
+function WaitingCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="panel home-part" aria-label={title} aria-busy="true">
+      <h2>{title}</h2>
+      <div className="home-ghost">{children}</div>
+    </section>
+  );
+}
+
+const waitingMatch = (
+  <WaitingCard title="Last match">
+    <p className="home-fact">Victory Warsong Gulch</p>
+    <p className="small">15:00 long · 5 killing blows · 2 deaths · 20 Dec 2026, 14:00 GMT-6</p>
+  </WaitingCard>
+);
+
+const waitingBackup = (
+  <WaitingCard title="Last backup">
+    <p className="home-fact">14 Dec 2026, 02:52 GMT-6</p>
+    <span className="button button-ghost">Back up now</span>
+    <p className="small">Backups</p>
+  </WaitingCard>
+);
+
+const waitingKeys = (
+  <WaitingCard title="Keys and macros">
+    <p className="home-fact">Something to fix first on your keys</p>
+    <p className="small">and 2 more to fix</p>
+    <p className="small">Keys · Macros</p>
+  </WaitingCard>
+);
 
 function Part({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
   return (
@@ -68,21 +128,58 @@ const cannot = (what: string) => <p className="muted">{what} cannot be shown now
 
 // ─── the character played last ──────────────────────────────────────────────
 
+/** The banner from the character's row alone, in the place of the one still being read. */
+function WaitingHero({ base }: { base: Base }) {
+  const who = cardOf(base, null);
+  return (
+    <CharacterBanner
+      banner={{
+        name: who.name,
+        folder: null,
+        level: who.level,
+        classToken: who.classToken,
+        className: who.cls?.name ?? null,
+        race: null,
+        spec: null,
+        itemLevel: "…",
+        guild: null,
+        guildUrl: null,
+        region: null,
+        savedAt: base.snapshotAt,
+        gearKeptAt: null,
+        line: [who.level === null ? null : `Level ${who.level}`, who.cls?.name].filter(Boolean).join(" · "),
+      }}
+      buttons={[]}
+      synced={null}
+      href={`/c/${base.id}`}
+    />
+  );
+}
+
 async function Hero({ base, rows }: { base: Base; rows: Promise<unknown[] | null> }) {
   const got = await rows;
-  const gear = got ? reportsOf(base.id, got).reports["char gear"]?.body : undefined;
+  const reports = got ? reportsOf(base.id, got) : null;
+  const gear = reports?.reports["char gear"]?.body;
   const made = gear ? attempt(() => banner(gear)) : null;
   if (made?.ok) {
-    return <CharacterBanner banner={made.value} buttons={[]} synced={null} href={`/c/${base.id}`} />;
+    // No region chip here: on a phone it takes a line of its own, which the waiting banner could not hold.
+    return <CharacterBanner banner={{ ...made.value, region: null }} buttons={[]} synced={null} href={`/c/${base.id}`} />;
   }
   const who = cardOf(base, got);
+  const unreadable = made !== null || reports?.unreadable.includes("char gear");
   return (
     <section className="panel home-part" style={classStyle(who.classToken)} aria-label="The character" data-testid="home-character">
       <h1>
         <Link href={`/c/${base.id}`}>{who.name}</Link>
       </h1>
       <p className="muted">{[who.level === null ? null : `Level ${who.level}`, who.cls?.name].filter(Boolean).join(" · ")}</p>
-      {got === null ? cannot("Its gear") : <p className="muted">No gear has been sent for this character yet.</p>}
+      {got === null ? (
+        cannot("Its gear")
+      ) : unreadable ? (
+        <NotSynced kind="char gear" unreadable />
+      ) : (
+        <p className="muted">No gear has been sent for this character yet.</p>
+      )}
     </section>
   );
 }
@@ -118,7 +215,7 @@ async function DoNext({ id, reports }: { id: string; reports: Promise<Reports | 
     return (
       <Part title="Do next" testId="home-next">
         <p className="muted">
-          {made || got.unreadable.includes("char twink") ? "Gear readiness cannot be shown now." : "No gear readiness for this character yet."}{" "}
+          {made || got.unreadable.includes("char twink") ? "Gear readiness cannot be shown now." : "No gear readiness for this character yet. Log in and out with the app running."}{" "}
           <Link href={full}>Gear readiness</Link>
         </p>
       </Part>
@@ -152,7 +249,7 @@ async function Match({ read, names }: { read: Promise<LastMatch | null>; names: 
   const got = await read;
   let body: ReactNode;
   if (got === null) body = cannot("Your last match");
-  else if (got.match === null) body = <p className="muted">No battlegrounds synced yet.</p>;
+  else if (got.match === null) body = <p className="muted">No battlegrounds synced yet. Play one with the app running.</p>;
   else {
     const { match, characterId } = got;
     const name = names.get(characterId);
@@ -239,9 +336,13 @@ async function Keys({ id, reports }: { id: string; reports: Promise<Reports | nu
 
 // ─── the other characters ───────────────────────────────────────────────────
 
+/** The other synced characters; with `waiting`, as their rows alone give them. */
+function syncedCards(others: Base[], rows: unknown[] | null, waiting = false) {
+  return others.map((base) => <Card key={base.id} card={cardOf(base, rows)} compact failed={!waiting && rows === null} />);
+}
+
 async function SyncedOthers({ others, rows }: { others: Base[]; rows: Promise<unknown[] | null> }) {
-  const got = await rows;
-  return others.map((base) => <Card key={base.id} card={cardOf(base, got)} compact />);
+  return syncedCards(others, await rows);
 }
 
 function Others({ synced, rows, listed }: { synced: Base[]; rows: Promise<unknown[] | null>; listed: ListedCard[] | null }) {
@@ -255,7 +356,7 @@ function Others({ synced, rows, listed }: { synced: Base[]; rows: Promise<unknow
       </div>
       {listed === null ? <p className="muted">The characters Blizzard listed could not be read. Reload in a minute.</p> : null}
       <ul className={styles.grid}>
-        <Suspense>
+        <Suspense fallback={syncedCards(synced, null, true)}>
           <SyncedOthers others={synced} rows={rows} />
         </Suspense>
         {(listed ?? []).map((c) => (
@@ -279,8 +380,14 @@ function held(card: ListedCard): LookupView | null {
 
 /** No computer has sent a character: what Blizzard listed, and the one thing to set up. */
 function FromBlizzard({ listed }: { listed: ListedCard[] | null }) {
-  const [first, ...others] = listed ?? [];
-  const view = first ? held(first) : null;
+  // The highest level this server knows of at the top, then by name (`readPeople`).
+  const known = (listed ?? []).map((card) => ({ card, view: held(card) }));
+  const level = (view: LookupView | null) => Number(view?.fields.find((f) => f.key === "level")?.value) || 0;
+  known.sort((a, b) => level(b.view) - level(a.view));
+  const [top, ...rest] = known;
+  const first = top?.card;
+  const others = rest.map((k) => k.card);
+  const view = top?.view ?? null;
   const readiness = view ? lookupReadiness(view) : null;
   return (
     <>
@@ -319,31 +426,39 @@ function FromBlizzard({ listed }: { listed: ListedCard[] | null }) {
   );
 }
 
-function Synced({ session, people, asked }: { session: HomeSession; people: People & { synced: Base[] }; asked: string | null }) {
+async function Synced({ session, people, asked }: { session: HomeSession; people: People & { synced: Base[] }; asked: string | null }) {
   // The one asked for, else the one played last.
   const current = people.synced.find((c) => c.id === asked) ?? people.synced[0];
   if (!current) return null;
+  // What was sent at all: a part with nothing to read is drawn at once, in its own size.
+  const sent = await readHeld(session);
+  const has = (...kinds: string[]) => sent === null || sent.some((r) => r.id === current.id && kinds.includes(r.kind));
+  const nothing = (id: string) => Promise.resolve(reportsOf(id, []));
   const rows = readCardRows(session, people.synced);
-  const twink = readTwink(session, current.id);
-  const keys = readKeys(session, current.id);
+  const twink = has("char twink") ? readTwink(session, current.id) : nothing(current.id);
+  const keys = has("binds coach", "macros list", "macros check") ? readKeys(session, current.id) : nothing(current.id);
+  const backups =
+    sent === null || sent.some((r) => r.kind === "snap list")
+      ? readBackups(session)
+      : Promise.resolve({ practice: { reports: {}, unreadable: [] }, plans: [] });
   const names = new Map(people.synced.filter((c) => c !== current).map((c) => [c.id, visible(c.name.replace("-", " "))]));
   return (
     <>
-      <Suspense fallback={<Waiting title="Your character" />}>
+      <Suspense fallback={<WaitingHero base={current} />}>
         <Hero base={current} rows={rows} />
       </Suspense>
       {people.synced.length > 1 ? <Switch current={current.id} others={people.synced} /> : null}
-      <Suspense fallback={<Waiting title="Do next" />}>
+      <Suspense fallback={has("char twink") ? <WaitingNext /> : null}>
         <DoNext id={current.id} reports={twink} />
       </Suspense>
       <div className="home-cards">
-        <Suspense fallback={<Waiting title="Last match" />}>
+        <Suspense fallback={waitingMatch}>
           <Match read={readLastMatch(session)} names={names} />
         </Suspense>
-        <Suspense fallback={<Waiting title="Last backup" />}>
-          <Backup read={readBackups(session)} />
+        <Suspense fallback={waitingBackup}>
+          <Backup read={backups} />
         </Suspense>
-        <Suspense fallback={<Waiting title="Keys and macros" />}>
+        <Suspense fallback={waitingKeys}>
           <Keys id={current.id} reports={keys} />
         </Suspense>
       </div>
@@ -363,10 +478,10 @@ export async function Yours({ session, asked }: { session: HomeSession; asked: s
         <h1>Your characters</h1>
         <p className="muted">Your characters cannot be shown now. Reload in a minute.</p>
         <div className="home-cards">
-          <Suspense fallback={<Waiting title="Last match" />}>
+          <Suspense fallback={waitingMatch}>
             <Match read={readLastMatch(session)} names={new Map()} />
           </Suspense>
-          <Suspense fallback={<Waiting title="Last backup" />}>
+          <Suspense fallback={waitingBackup}>
             <Backup read={readBackups(session)} />
           </Suspense>
         </div>
@@ -379,7 +494,7 @@ export async function Yours({ session, asked }: { session: HomeSession; asked: s
     body = <Synced session={session} people={{ synced, listed }} asked={asked} />;
   }
   return (
-    <div className="char-page home-yours" data-testid="home-yours">
+    <div className={`char-page home-yours${synced?.length ? " home-synced" : ""}`} data-testid="home-yours">
       {body}
       <p className="private-note" data-testid="private-note">
         <span aria-hidden="true">🔒</span> Only you see this page.
