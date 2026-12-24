@@ -113,7 +113,8 @@ function slotCaveat(s: ReadinessSlot): string | null {
 }
 
 function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
-  const bestIsWorn = s.best !== null && s.worn !== null && s.best.itemId === s.worn.itemId;
+  // The same item with another random suffix is another item to get.
+  const bestIsWorn = s.best !== null && s.worn !== null && s.best.itemId === s.worn.itemId && s.best.suffixId === s.worn.suffixId;
   const other = s.best !== null && !bestIsWorn;
   const caveat = slotCaveat(s);
   return (
