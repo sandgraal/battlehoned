@@ -656,7 +656,7 @@ export const offPairWords = (best: string, one: string, off: string) => `${best}
 export function keptOver(main: TwinkRow | undefined, off: TwinkRow | undefined): TwinkCandidate | null {
   const best = main?.best;
   if (main?.verdict !== "upgrade" || !best || best.twoHand || !off?.worn || off.verdict === "upgrade") return null;
-  const higher = main.candidates.filter((c) => c.twoHand && (c.score ?? 0) > (best.score ?? 0));
+  const higher = main.candidates.filter((c) => c.twoHand && typeof c.gain === "number" && (c.score ?? 0) > (best.score ?? 0));
   return higher.sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0] ?? null;
 }
 

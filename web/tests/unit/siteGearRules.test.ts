@@ -7,7 +7,8 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsOf, handsRows, offPairWords, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsOf, handsRows, keptOver, offPairWords, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import type { TwinkRow } from "@/lib/character";
 import type { TwinkSlot } from "@/generated/reports";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, percentAfter, readinessPercent, readinessView, shownSlot, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
@@ -255,6 +256,14 @@ describe("the total counts only what can be worn together", () => {
   });
   const off = (gap: number) => ({ slot: 17, gap, best: { twoHand: false }, candidates: [] });
   const head = { slot: 1, gap: 1, best: { twoHand: false }, candidates: [] };
+
+  it("names no two-hander whose gain is not known as adding less (constructed)", () => {
+    const row = (twoGain: number | null) =>
+      ({ slot: 16, verdict: "upgrade", best: { twoHand: false, score: 12, gain: 11 }, candidates: [{ twoHand: true, score: 20, gain: twoGain }] }) as unknown as TwinkRow;
+    const off = { slot: 17, verdict: "unknown", worn: {} } as unknown as TwinkRow;
+    expect(keptOver(row(null), off)).toBeNull();
+    expect(keptOver(row(10), off)?.score).toBe(20);
+  });
 
   it("takes the one-hander with the off hand as it is where that adds the most (constructed)", () => {
     const two = { twoHand: true, gain: 10, itemId: 1 };

@@ -2565,7 +2565,11 @@ def hands_notes(panel: TwinkPanel) -> dict[int, str]:
     if not best.two_hand:
         # The one-hander keeps what is worn in the off hand, where a two-hander
         # of a higher score would not.
-        higher = [c for c in main.candidates if c.two_hand and c.score > best.score]
+        higher = [
+            c
+            for c in main.candidates
+            if c.two_hand and c.score > best.score and c.score_gain is not None
+        ]
         if one is None or other is not None or off.worn is None or not higher:
             return {}
         two = max(higher, key=lambda c: c.score)

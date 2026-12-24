@@ -695,6 +695,14 @@ def test_a_one_hander_with_the_off_hand_as_it_is_is_a_choice_constructed(
     }
 
 
+def test_a_two_hander_never_compared_is_not_said_to_add_less_constructed() -> None:
+    # The worn off hand has no score, so the two-hander's gain is not known.
+    items = [_item(1, TWO_HAND, 2000), _item(2, ONE_HAND, 1200), _item(8, ONE_HAND, 100)]
+    panel = _panel(items, {16: 8, 17: UNSCORED})
+    assert [(s.slot, s.item.item_id) for s in twink.next_steps(panel)] == [(16, 2)]
+    assert twink.hands_notes(panel) == {}
+
+
 # ─── steps a player can act on (M31-14) ──────────────────────────────────────
 
 
