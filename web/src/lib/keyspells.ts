@@ -7,10 +7,11 @@
  */
 
 import type { Learned } from "./advice";
-import { num, rec } from "./character";
-import { splitKey } from "./keybinds";
+import { keyCost } from "./keybinds";
 import type { BindsCoachReport } from "./reports";
 import { visible } from "./safetext";
+
+export { keyCost };
 
 export type AnswerKind = "interrupt" | "defensive";
 
@@ -28,18 +29,6 @@ const NAMES: Record<AnswerKind, string[]> = {
     "Shadowmeld",
   ],
 };
-
-/** A key's cost by the coach's table: the key plus its modifiers. */
-export function keyCost(coach: BindsCoachReport | null, key: string): { cost: number; high: number } | null {
-  const table = rec(rec(rec(coach).costs).table);
-  const keys = rec(table.keys);
-  const mods = rec(table.modifiers);
-  const high = num(table.high_cost);
-  const unlisted = num(table.unlisted);
-  if (high === null || unlisted === null) return null;
-  const { mods: held, base } = splitKey(key);
-  return { cost: (num(keys[base]) ?? unlisted) + held.reduce((n, m) => n + (num(mods[m.replace(/^[LR](?=ALT|CTRL|SHIFT|META)/, "")]) ?? 0), 0), high };
-}
 
 export interface Answer {
   name: string;
@@ -59,6 +48,7 @@ export function answers(spells: Learned[], coach: BindsCoachReport | null): Answ
       // Every learned rank counts: a key on any of them casts it.
       const ranks = spells.filter((s) => !s.passive && s.name.toLowerCase() === name.toLowerCase());
       if (!ranks.length) continue;
+      // As `spellKeys` decides it: any rank, on its button, bound to it, or in a macro.
       const keys = ranks.flatMap((s) => [...s.keys, ...s.macroKeys]);
       if (!keys.length) {
         out.push({ name, kind, state: "unbound", key: null });

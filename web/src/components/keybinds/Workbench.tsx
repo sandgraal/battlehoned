@@ -539,7 +539,7 @@ function KeyCap({
 }) {
   const kind = row ? row.kind : "free";
   const what = change ? (change.op === "bind" ? commandWords(change.command) : "unbound") : row ? row.what || row.commandShown : "";
-  const said = `${visible(full)}: ${what || KIND_WORDS.free}${change ? " (your change)" : ""}`;
+  const said = `${visible(full)}: ${what || KIND_WORDS.free}${change ? " (your change)" : row?.isDefault ? ", the game's default" : ""}`;
   const raw = rawName(change ? (change.op === "bind" ? change.command : null) : row?.command);
   return (
     <button
@@ -607,7 +607,10 @@ function KeyDetail({
         <dl className="kb-facts">
           <dt>Holds</dt>
           <dd data-testid="key-holds" title={rawName(row.command)}>
-            {row.what || row.commandShown || "—"} <span className="muted">({KIND_WORDS[row.kind]})</span>
+            {row.what || row.commandShown || "—"}
+            {row.isDefault ? ", the game's default" : ""}
+            {/* "macro OhShit" already says what it is. */}
+            {row.kind === "macro" ? null : <span className="muted"> ({KIND_WORDS[row.kind]})</span>}
           </dd>
           {row.command !== null ? (
             <>
@@ -615,11 +618,12 @@ function KeyDetail({
               <dd title={rawName(row.command)}>{commandWords(row.command)}</dd>
             </>
           ) : null}
-          <dt>Read from</dt>
-          <dd>{row.from.join(" and ")}</dd>
         </dl>
       ) : (
-        <p className="muted">No report names this key: nothing is bound to it, or the game keeps it at a default the file leaves out.</p>
+        <p className="muted">
+          This key is not in the saved file. The game leaves its own defaults out of that file, so the key may still do
+          something.
+        </p>
       )}
       {change ? (
         <p className="kb-your-change" data-testid="key-change">
@@ -692,7 +696,8 @@ function KeyDetail({
           {unknown ? (
             <p className="small warn kb-unknown" data-testid="key-unknown">
               This key is bound, but {UNKNOWN_COMMAND_WORDS}: it cannot be unbound or swapped here, and a copy leaves it
-              alone. Binding it to a command replaces what is on it.
+              alone. Binding it to a command replaces what is on it. To get it: log in on this character with the
+              Battlehoned addon, log out, and let the app sync.
             </p>
           ) : null}
         </div>
@@ -833,10 +838,11 @@ function macroChange(changes: Change[], m: { scope: Scope; id: string }): Change
 const VERDICT: Record<MacroAdvice["level"], string> = {
   broken: "may not work",
   better: "could be better",
+  unsure: "cannot be checked",
   fine: "looks fine",
   unchecked: "not checked",
 };
-const ORDER: MacroAdvice["level"][] = ["broken", "better", "unchecked", "fine"];
+const ORDER: MacroAdvice["level"][] = ["broken", "better", "unsure", "unchecked", "fine"];
 
 function Macros({
   macros,

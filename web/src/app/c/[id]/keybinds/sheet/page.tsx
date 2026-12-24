@@ -10,6 +10,7 @@ import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import { keyLabels } from "@/lib/advice";
 import { characterFolder, cheatSheet, keyRows } from "@/lib/keybinds";
+import { gameKeys } from "@/lib/gamekeys";
 import { visible } from "@/lib/safetext";
 
 import "../../../character.css";
@@ -44,10 +45,11 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
   const b = gear ? attempt(() => banner(gear)) : null;
   const unreadable = result.unreadable.includes("binds list");
   const spells = reports["char spells"]?.body ?? null;
+  const record = await gameKeys(id);
   const sheet =
     binds && !unreadable
       ? attempt(() => {
-          const rows = keyRows(binds.body, coach, keyLabels(spells));
+          const rows = keyRows(binds.body, coach, keyLabels(spells), record);
           // Movement, menus and addon keys are left to "every key".
           if (!all) for (const [key, row] of rows) if (row.kind === "command") rows.delete(key);
           return cheatSheet(rows);
@@ -96,8 +98,9 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
         <details className="explain no-print" data-testid="sheet-about">
           <summary>How this works</summary>
           <p>
-            {all ? "It lists every key saved in your bindings file" : "It lists your spells, macros, items and action bar keys"}
-            , and keys your spellbook or your combat log name. Other keys left at the game&apos;s default are not listed.
+            {all ? "It lists every key in your saved file" : "It lists your spells, macros, items and action bar keys"}
+            , the game&apos;s defaults as the Battlehoned addon last saw them, and keys your spellbook or your combat log
+            name.
             Changes you make on the Keybinds page are not on it until you apply them.
           </p>
         </details>

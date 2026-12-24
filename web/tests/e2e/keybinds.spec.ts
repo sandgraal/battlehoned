@@ -67,12 +67,17 @@ test("the real reports draw every panel", async ({ page }, info) => {
   );
   await expect(page.getByTestId("changes-how")).not.toHaveAttribute("open");
   await expect(page.getByTestId("coach-cannot-judge")).toContainText("bound-never-cast");
-  // 29 character macros; the check's 33 findings; at least 26 on no bar.
-  await page.getByTestId("macros-all").click();
+  // 29 character macros; the check's 33 findings; at least 26 on no bar. They
+  // name spells a warlock's spellbook does not list, so none is called broken.
   await expect(page.getByTestId("macro")).toHaveCount(29);
   await expect(page.getByTestId("macro-check-count")).toHaveText("33 findings");
   await expect(page.getByTestId("no-bar-at-least")).toHaveText("26");
   await expect(page.getByTestId("changes-none")).toBeVisible();
+  await expect(page.getByTestId("macro-verdict").first()).toHaveText("cannot be checked");
+  // The game's defaults, which the file leaves out, from the addon's record.
+  await page.getByTestId("layer-none").click();
+  await expect(page.getByTestId("key-W")).toContainText("Move Forward");
+  await expect(page.getByTestId("key-W")).toHaveAttribute("aria-label", "W: Move Forward, the game's default");
   expect(problems).toEqual([]);
   await expectNoHorizontalScroll(page);
   await shot(page, "real", info.project.name);
@@ -290,20 +295,18 @@ test("a character with no keybinds reports says each is not synced", async ({ pa
   expect(sheet?.status()).toBe(404);
 });
 
-test("a key bound to a command that is not synced is never swapped or unbound", async ({ page }) => {
+test("a main bar key the saved file leaves out can be swapped and unbound", async ({ page }) => {
   await page.route("https://wow.zamimg.com/**", (route) => route.abort());
   await page.goto(REAL);
-  // Q holds Action Bar 2 button 1; 1 holds Corruption, its command not synced.
+  // Q holds Action Bar 2 button 1; 1 holds Corruption, at the game's default.
   await page.getByTestId("key-Q").click();
   await page.getByTestId("swap").click();
   await page.getByTestId("key-1").click();
-  await expect(page.getByTestId("keymap-said")).toContainText("cannot be swapped: 1 is bound, but this key's command isn't synced yet");
-  await expect(page.getByTestId("change")).toHaveCount(0);
-  await expect(page.getByTestId("changes-none")).toBeVisible();
-  // From 1's side: no swap, no unbind, and the reason.
-  await expect(page.getByTestId("key-unknown")).toContainText("this key's command isn't synced yet");
-  await expect(page.getByTestId("swap")).toBeDisabled();
-  await expect(page.getByTestId("unbind")).toBeDisabled();
+  await expect(page.getByTestId("keymap-said")).toContainText("Swapped Q and 1");
+  await expect(page.getByTestId("change")).toHaveCount(2);
+  await expect(page.getByTestId("key-unknown")).toHaveCount(0);
+  await expect(page.getByTestId("unbind")).toBeEnabled();
+  await expect(page.getByTestId("bind-select")).toContainText("Action Bar button 12");
 });
 
 /**

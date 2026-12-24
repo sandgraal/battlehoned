@@ -18,7 +18,8 @@
  */
 
 import BINDING_NAMES from "./bindingNames.json";
-import type { BindsCoachReport, BindsReport, MacrosCheckReport, MacrosReport } from "./reports";
+import type { CharBindsReport } from "@/generated/reports";
+import type { BindsCoachReport, BindsReport, CharSpellsReport, MacrosCheckReport, MacrosReport } from "./reports";
 import { arr, num, rec, str } from "./character";
 import { copySafe, visible } from "./safetext";
 
@@ -181,7 +182,7 @@ export const KIND_WORDS: Record<KeyKind | "free", string> = {
   button: "action button",
   command: "game or addon command",
   cleared: "cleared key",
-  free: "nothing on it",
+  free: "not in the saved file",
 };
 
 const BAR_NAMES: Record<string, string> = {
@@ -237,7 +238,9 @@ export interface KeyRow {
   /** What the key does, short: the spell or item, else the command in words. */
   what: string;
   /** Where the page read it. */
-  from: ("bindings file" | "coach" | "spellbook")[];
+  from: ("bindings file" | "game" | "coach" | "spellbook")[];
+  /** One of the game's own commands on a key no bindings file lists. */
+  isDefault: boolean;
   /** May a change name this key? */
   editable: boolean;
 }
@@ -265,6 +268,7 @@ function newRow(key: string, command: string | null, from: KeyRow["from"][number
     kind: k.kind,
     what: k.what,
     from: [from],
+    isDefault: false,
     editable: proposableKey(key),
   };
 }
@@ -272,7 +276,9 @@ function newRow(key: string, command: string | null, from: KeyRow["from"][number
 /**
  * Every key the reports name, by key: the bindings file's lines first (the
  * file the game loads for this character, `binds list`), then the keys the
- * coach names. A spell the coach found on a key names what it holds; a key
+ * lab-addon saw the game hold (`char binds`, which has the defaults the file
+ * leaves out; the file wins where both name a key), then the keys the coach
+ * names. A spell the coach found on a key names what it holds; a key
  * only the coach names (its record has it at the client's default, which
  * the file leaves out) is listed with its spell and the command the coach
  * gives, if any.
@@ -281,6 +287,7 @@ export function keyRows(
   binds: BindsReport | null,
   coach: BindsCoachReport | null,
   labels: Map<string, { kind: "spell" | "macro"; what: string }> = new Map(),
+  record: CharBindsReport | null = null,
 ): Map<string, KeyRow> {
   const rows = new Map<string, KeyRow>();
   for (const b of recs(binds?.bindings)) {
@@ -288,6 +295,15 @@ export function keyRows(
     const action = str(b.action);
     if (!key || action === null) continue;
     rows.set(key, newRow(key, action, "bindings file"));
+  }
+  for (const k of recs(rec(record).keys)) {
+    const key = str(k.key);
+    const command = str(k.command);
+    if (!key || !command || command === "NONE" || rows.has(key) || !arr(k.sources).includes("record")) continue;
+    const row = newRow(key, command, "game");
+    // An addon's own command is not the game's default.
+    row.isDefault = k.agreement === "not in a file" && k.client_command === true;
+    rows.set(key, row);
   }
   const touch = (key: unknown, command: unknown, spell: unknown) => {
     if (typeof key !== "string" || !key) return;
@@ -466,6 +482,37 @@ export function cheatSheet(rows: Map<string, KeyRow>): SheetTable[] {
   return out;
 }
 
+// ─── has a key ───────────────────────────────────────────────────────────────
+
+/**
+ * The keys that cast each spell of the spellbook, by name in lower case: a key
+ * on its button, a key bound to it, and a key on a macro that casts it (on any
+ * of the macro's branches; `char spells` reads them). Any rank counts. Every
+ * part of the site that says whether a spell has a key asks here.
+ */
+export function spellKeys(report: CharSpellsReport | null): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const s of recs(rec(report).spells)) {
+    const name = str(s.name)?.toLowerCase();
+    if (!name) continue;
+    const keys = [...recs(s.keys), ...recs(s.macro_keys)].map((k) => str(k.key)).filter((k): k is string => k !== null);
+    if (keys.length) out.set(name, [...new Set([...(out.get(name) ?? []), ...keys])]);
+  }
+  return out;
+}
+
+/** A key's cost by the coach's table: the key plus its modifiers. */
+export function keyCost(coach: BindsCoachReport | null, key: string): { cost: number; high: number } | null {
+  const table = rec(rec(rec(coach).costs).table);
+  const keys = rec(table.keys);
+  const mods = rec(table.modifiers);
+  const high = num(table.high_cost);
+  const unlisted = num(table.unlisted);
+  if (high === null || unlisted === null) return null;
+  const { mods: held, base } = splitKey(key);
+  return { cost: (num(keys[base]) ?? unlisted) + held.reduce((n, m) => n + (num(mods[m.replace(/^[LR](?=ALT|CTRL|SHIFT|META)/, "")]) ?? 0), 0), high };
+}
+
 // ─── macros ──────────────────────────────────────────────────────────────────
 
 export const LENGTH_LIMIT = 255;
@@ -629,7 +676,10 @@ export interface MacroCheckView {
   lengthUnit: string;
 }
 
-export function macroCheckView(check: MacrosCheckReport): MacroCheckView {
+/** The classes whose pets cast spells the spellbook record does not hold. */
+export const PET_CLASSES: ReadonlySet<string> = new Set(["HUNTER", "WARLOCK"]);
+
+export function macroCheckView(check: MacrosCheckReport, petClass = false): MacroCheckView {
   const by = new Map<string, MacroCheckView["findings"][number]>();
   const all = recs(check.findings);
   for (const f of all) {
@@ -640,7 +690,11 @@ export function macroCheckView(check: MacrosCheckReport): MacroCheckView {
       group = { scope: m.scope, id: visible(m.id), name: visible(str(f.name) ?? ""), items: [] };
       by.set(at, group);
     }
-    group.items.push(findingView(f));
+    const view = findingView(f);
+    const pet = petClass && f.rule === "spell-not-in-spellbook" ? /^'(.+?)'/.exec(str(f.detail) ?? "")?.[1] : undefined;
+    group.items.push(
+      pet ? { ...view, rule: "cannot be checked", detail: `${visible(pet)} is not in your spellbook. It may be your pet's spell, or one you have not learned.` } : view,
+    );
   }
   return {
     findings: [...by.values()],
@@ -755,7 +809,14 @@ function fixView(fix: unknown): FixView | null {
       usable = false;
     }
   }
-  return { words: visible(str(f.words) ?? ""), changes, usable };
+  // The coach's key costs are its own arithmetic, not a player's words.
+  return { words: visible(str(f.words) ?? "").replace(/ \(cost \d+\)/g, ""), changes, usable };
+}
+
+/** "Cast once", "Cast 3 times". */
+export function castWords(n: number | null): string {
+  if (n === null) return "Cast";
+  return n === 1 ? "Cast once" : `Cast ${n} times`;
 }
 
 const shownOr = (v: unknown, or = ""): string => visible(str(v) ?? or);
@@ -826,20 +887,32 @@ function logWarningDetail(log: Record<string, unknown>): string | null {
  * found": the layout findings (judged from the record alone) first, then
  * the ones judged from the combat log.
  */
-export function coachView(coach: BindsCoachReport): CoachView {
+export function coachView(coach: BindsCoachReport, keyed: Map<string, string[]> = new Map()): CoachView {
   const section = (
     id: CoachSectionId,
     title: string,
     about: string,
     list: unknown,
     item: (r: Record<string, unknown>) => Omit<CoachItem, "id" | "fix" | "noFix">,
+    noFix: (r: Record<string, unknown>) => string | null = (r) => noFixOf(r.no_fix),
   ): CoachSection => ({
     id,
     title,
     about,
-    items: recs(list).map((r, i) => ({ id: `${id}-${i}`, ...item(r), fix: fixView(r.fix), noFix: noFixOf(r.no_fix) })),
+    items: recs(list).map((r, i) => ({ id: `${id}-${i}`, ...item(r), fix: fixView(r.fix), noFix: noFix(r) })),
   });
-  const casts = (r: Record<string, unknown>) => `${num(r.casts) ?? "?"} casts`;
+  const casts = (r: Record<string, unknown>) => castWords(num(r.casts));
+  const keysFor = (r: Record<string, unknown>) => keyed.get((str(r.spell_name) ?? "").toLowerCase()) ?? [];
+  // The coach does not read macros: what a key on one casts is not "without a key".
+  const unkeyed = (list: unknown) => recs(list).filter((r) => keysFor(r).length === 0);
+  // Nor is it hard to reach when another of its keys is within reach.
+  const hard = recs(coach.frequent_on_high_cost).filter(
+    (r) =>
+      !keysFor(r).some((k) => {
+        const c = keyCost(coach, k);
+        return c !== null && c.cost < c.high;
+      }),
+  );
   const sections: CoachSection[] = [
     section("duplicate-keys", "Duplicate keys", "One action button on two or more keys.", coach.duplicate_keys, (d) => ({
       title: commandOf(d.command),
@@ -875,10 +948,10 @@ export function coachView(coach: BindsCoachReport): CoachView {
       "frequent-on-high-cost",
       "Cast often, on a hard key",
       "A spell you cast often, on a key that costs a reach or a modifier.",
-      coach.frequent_on_high_cost,
+      hard,
       (f) => ({
         title: shownOr(f.spell_name),
-        detail: `${casts(f)} (${Math.round((num(f.share) ?? 0) * 100)}% of yours); its cheapest key costs ${num(f.cheapest) ?? "?"}`,
+        detail: `${casts(f)} (${Math.round((num(f.share) ?? 0) * 100)}% of your casts), and its easiest key is a stretch`,
         keys: keysOf(f.keys),
       }),
     ),
@@ -886,15 +959,29 @@ export function coachView(coach: BindsCoachReport): CoachView {
       "cast-without-bind",
       "Cast with no key",
       "A spell you cast from its button with the mouse: no key reaches it.",
-      coach.cast_without_bind,
-      (c) => ({ title: shownOr(c.spell_name), detail: `${casts(c)}; ${shownOr(c.detail)}`, keys: [] }),
+      unkeyed(coach.cast_without_bind),
+      (c) => ({
+        title: shownOr(c.spell_name),
+        detail: `${casts(c)}. ${arr(c.slots).length ? "It is on a button with no key" : "It is on no action bar"}`,
+        keys: [],
+      }),
+      (c) =>
+        !str(c.no_fix)
+          ? null
+          : arr(c.slots).length
+            ? "Give that button a key once in the game's Key Bindings; then it can be moved."
+            : "Put it on an action bar in the game first.",
     ),
     section(
       "on-unfollowed-page",
       "On a bar page the coach does not follow",
       "Not counted as having no key.",
-      coach.on_unfollowed_page,
-      (o) => ({ title: shownOr(o.spell_name), detail: `${casts(o)}; ${shownOr(o.detail)}`, keys: [] }),
+      unkeyed(coach.on_unfollowed_page),
+      (o) => ({
+        title: shownOr(o.spell_name),
+        detail: `${casts(o)}. It is on a bar page shown only by a form, stance, stealth or page turn, which is not checked`,
+        keys: [],
+      }),
     ),
   ];
   // A page the coach does not follow offers no fix.
