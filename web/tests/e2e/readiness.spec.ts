@@ -138,7 +138,9 @@ test("the example answer leaves out every field Blizzard does not return and say
   await page.goto("/search/example");
   await expect(page.getByTestId("lookup-example-note")).toContainText("not a real fetch");
   await expect(page.getByTestId("lookup-name")).toContainText("Sandgraal Rizzen");
-  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched 14 Dec 2026, 12:00 UTC");
+  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched");
+  // Shown in the reader's local time; UTC on hover.
+  await expect(page.getByTestId("lookup-fetched").locator("time")).toHaveAttribute("title", "14 Dec 2026, 12:00 UTC");
   await expect(page.getByTestId("lookup-headline")).toHaveText("Level 29 · Undead · Warlock");
   await expect(page.getByTestId("field-level")).toContainText("29");
   // A field Blizzard did not return has no row: said once, quietly, at the end.

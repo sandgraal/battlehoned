@@ -6,10 +6,10 @@ import { classStyle } from "@/components/character/Banner";
 import { ReportPanel, SyncedLine } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
+import { LocalTime } from "@/components/ui/LocalTime";
 import { attempt, banner } from "@/lib/character";
 import { characterSpec } from "@/lib/keybinds";
 import { getCharacter } from "@/lib/characters";
-import { formatDate } from "@/lib/format";
 import { readinessView } from "@/lib/readiness";
 import { kindSlug } from "@/lib/reports";
 
@@ -63,7 +63,7 @@ export default async function ReadinessPage({ params }: Props) {
         <section id="readiness" className="panel report-panel" aria-label="Your gear against the best for its level" data-testid={`panel-${kindSlug("char twink")}`}>
           {view.keptAt ? (
             <p className="small muted" data-testid="ready-kept">
-              This is gear from {formatDate(view.keptAt)}: a later session ended before the gear was read again.
+              This is gear from <LocalTime iso={view.keptAt} />: a later session ended before the gear was read again.
             </p>
           ) : null}
           <ReadinessBlock
@@ -71,11 +71,13 @@ export default async function ReadinessPage({ params }: Props) {
             how={
               <>
                 <p data-testid="ready-when">
-                  {view.keptAt
-                    ? `From gear the lab-addon kept from ${formatDate(view.keptAt)}`
-                    : view.savedAt
-                      ? `From the game's save of ${formatDate(view.savedAt)}`
-                      : "From the last save"}
+                  {view.keptAt ? (
+                    <>From gear the lab-addon kept from <LocalTime iso={view.keptAt} /></>
+                  ) : view.savedAt ? (
+                    <>From the game&apos;s save of <LocalTime iso={view.savedAt} /></>
+                  ) : (
+                    "From the last save"
+                  )}
                   {view.tablesBuild ? `, scored with the game tables of ${view.tablesBuild}` : ""}.
                 </p>
                 <p>

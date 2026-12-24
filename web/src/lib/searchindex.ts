@@ -103,7 +103,7 @@ async function backupEntries(): Promise<SearchEntry[]> {
     ...(view?.ok ? view.value.snapshots : []).map((s) => ({
       group: "Backups" as const,
       title: s.label || `Backup of ${whenShown(s.created)}`,
-      sub: `${whenShown(s.created)} · ${gameName(s.flavor)} · ${s.files}`,
+      sub: `${whenShown(s.created)} · ${s.size} · ${s.files}`,
       href: "/backups",
     })),
     ...(extras.profiles?.profiles ?? []).map((p) => ({

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { PcSearch } from "@/components/lookupitems/PcSearch";
 import { LookupResultView } from "@/components/readiness/Lookup";

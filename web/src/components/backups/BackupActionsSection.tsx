@@ -1,32 +1,12 @@
 import type { ProfileListReport, VerifyReport } from "@/generated/reports";
 
-import {
-  RestoreForm,
-  TakeBackup,
-  UndoLast,
-  type SnapshotChoice,
-} from "./BackupActions";
+import { LocalCommand } from "@/components/ui/LocalCommand";
+import { BATTLEHONED } from "@/lib/command";
+
+import { RestoreForm, type SnapshotChoice } from "./BackupActions";
 import { CommandLineOnly, ProfileList, VerifyStatus } from "./Status";
 
 type Verify = { body: VerifyReport; syncedAt: string | null } | null;
-
-/** The two things done most, at the top: a backup now, and the last change taken back. */
-export function BackupNow({
-  last,
-  undone = null,
-  newer = null,
-}: {
-  last: { id: string; label: string; state: string } | null;
-  undone?: string | null;
-  newer?: string | null;
-}) {
-  return (
-    <div className="backup-now">
-      <TakeBackup />
-      <UndoLast last={last} undone={undone} newer={newer} />
-    </div>
-  );
-}
 
 /** The rest of what the Backups page can do (M27-20), folded away: every change is a plan or a command. */
 export function BackupActionsSection({
@@ -47,10 +27,14 @@ export function BackupActionsSection({
         <RestoreForm snapshots={snapshots} />
       </details>
       <details className="backup-fold" data-testid="fold-health">
-        <summary>Store check, saved profiles and command-line tools</summary>
+        <summary>Check your backups, and your saved profiles</summary>
         <VerifyStatus verify={verify?.body ?? null} syncedAt={verify?.syncedAt ?? null} />
         <ProfileList list={profiles} />
-        <CommandLineOnly items={commandOnly} />
+        <CommandLineOnly items={commandOnly}>
+          <p className="small muted">Check the backups again, or save a profile:</p>
+          <LocalCommand words={[...BATTLEHONED, "snap", "verify"]} label="Check the backups" switcher={false} />
+          <LocalCommand words={[...BATTLEHONED, "profile", "save"]} label="Save a profile" switcher={false} />
+        </CommandLineOnly>
       </details>
     </div>
   );

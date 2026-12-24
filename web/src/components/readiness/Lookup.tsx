@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
+import { LocalTime } from "@/components/ui/LocalTime";
 import type { LookupView } from "@/lib/blizzard";
 import { OTHER_SIDE_NOTE } from "@/lib/character";
-import { formatDate } from "@/lib/format";
 import type { LookupReadiness } from "@/lib/lookupReadiness";
 
 /** What the companion really adds that a missing public-profile field leaves out. */
@@ -169,7 +169,7 @@ export function LookupResultView({
           </Heading>
           {headline ? <p data-testid="lookup-headline">{headline}</p> : null}
           <p className="small muted" data-testid="lookup-fetched">
-            From Blizzard, fetched <time dateTime={view.fetchedAt}>{formatDate(view.fetchedAt)}</time>
+            From Blizzard, fetched <LocalTime iso={view.fetchedAt} />
           </p>
         </div>
       </div>
@@ -184,7 +184,7 @@ export function LookupResultView({
             .map((f) => (
               <div key={f.key} style={{ display: "contents" }} data-testid={`field-${f.key}`}>
                 <dt>{f.label}</dt>
-                <dd>{f.key === "last_login" && f.value ? formatDate(f.value) : f.value}</dd>
+                <dd>{f.key === "last_login" && f.value ? <LocalTime iso={f.value} /> : f.value}</dd>
               </div>
             ))}
         </dl>

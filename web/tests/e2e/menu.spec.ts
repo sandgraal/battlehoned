@@ -217,21 +217,8 @@ test("signed out, the home page leads with the three and says what needs the app
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test("each main page opens with one sentence of what it gives and needs, in plain words", async ({ page }) => {
-  // My characters and the character page show their own data first (M31-02).
-  for (const path of ["/backups"]) {
-    await page.goto(path);
-    const says = page.getByTestId("page-says");
-    await expect(says, path).toHaveCount(1);
-    const text = (await says.textContent()) ?? "";
-    expect(text.length, path).toBeGreaterThan(40);
-    expect(text, path).not.toMatch(/snapshot|sync packet|\bguard\b|\bscope\b|\blab\b/i);
-    expect(text, path).toMatch(/needs?\b|sign-in|Sign in/);
-  }
-});
-
 test("the character pages show their data first, with how it works closed", async ({ page }) => {
-  for (const [path, first] of [["/characters", "roster-card"], [`/c/${ID}`, "panel-char-gear"], [`/c/${ID}/readiness`, "ready-summary"]] as const) {
+  for (const [path, first] of [["/characters", "roster-card"], [`/c/${ID}`, "panel-char-gear"], [`/c/${ID}/readiness`, "ready-summary"], ["/backups", "snapshot"]] as const) {
     await page.goto(path);
     await expect(page.getByTestId(first).first(), path).toBeVisible();
     await expect(page.getByTestId("page-says"), path).toHaveCount(0);

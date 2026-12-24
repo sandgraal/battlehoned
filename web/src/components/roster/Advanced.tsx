@@ -4,7 +4,7 @@ import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
-import { InTerminal } from "@/components/character/InTerminal";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { livePlan } from "@/components/ui/PlanAction";
 
