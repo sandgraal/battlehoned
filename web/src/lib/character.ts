@@ -560,15 +560,23 @@ function listing(s: TwinkSlot, candidates: TwinkSlot["candidates"], offHand: Twi
 }
 
 /**
- * `twink._cut`: the first `top`, and behind two-handers only the best
- * one-hander where it and the off hand's upgrade add more than the first.
+ * `twink._cut`: the first `top`, and behind two-handers only, the one-hander
+ * that with an off hand it can be worn with adds more than the first.
  */
-function cut(s: TwinkSlot, top: number, offGain: number | null): TwinkSlot["candidates"] {
+function cut(s: TwinkSlot, top: number, offs: TwinkSlot["candidates"]): TwinkSlot["candidates"] {
   const first = s.candidates.slice(0, top);
-  if (s.slot !== 16 || offGain === null || !first.every((c) => c.two_hand)) return first;
-  const one = s.candidates.slice(top).find((c) => !c.two_hand);
   const two = first[0]?.score_gain;
-  if (typeof one?.score_gain === "number" && typeof two === "number" && one.score_gain + offGain > two) first.push(one);
+  if (s.slot !== 16 || typeof two !== "number" || !first.every((c) => c.two_hand)) return first;
+  let found: TwinkSlot["candidates"][number] | null = null;
+  let total = two;
+  for (const one of s.candidates) {
+    if (one.two_hand || !one.score_gain || one.score_gain <= 0) continue;
+    for (const off of offs) {
+      if (!off.score_gain || off.score_gain <= 0 || conflicts(keyed(one), keyed(off))) continue;
+      if (one.score_gain + off.score_gain > total) [found, total] = [one, one.score_gain + off.score_gain];
+    }
+  }
+  if (found && !first.includes(found)) first.push(found);
   return first;
 }
 
@@ -598,10 +606,10 @@ export function sharePairs(slots: TwinkSlot[], offHand: TwinkWorn | null, top: n
     }
   }
   const off = bySlot.get(17);
-  const offGain = off?.verdict === "better" ? off.gap : null;
+  const offs = off?.verdict === "better" ? off.candidates.slice(0, top) : [];
   return slots.map((x) => {
     const s = bySlot.get(x.slot) ?? x;
-    const listed = cut(s, top, offGain);
+    const listed = cut(s, top, offs);
     return listed.length === s.candidates.length ? s : listing(s, listed, offHand);
   });
 }
@@ -626,6 +634,7 @@ export function shareReport(report: CharTwinkReport): CharTwinkReport {
 export const pairWords = (two: string, one: string) => `${two} is the best on its own, but ${one} with an off hand adds more.`;
 export const OFF_LEFT_WORDS = "Not counted: a two-handed weapon in the main hand adds more.";
 export const MAIN_LEFT_WORDS = "Not counted: your off hand upgrade adds more than this two-handed weapon.";
+export const offPairWords = (best: string, one: string, off: string) => `${best} cannot be worn with ${one}, so ${off} is named here.`;
 
 /**
  * The rows with the hands as the total counts them (`handsOf`), so that the
@@ -644,13 +653,36 @@ export function handsRows(rows: TwinkRow[]): TwinkRow[] {
   if (hands.dropOff) return swap({ ...off, gap: null, uncounted: true, words: OFF_LEFT_WORDS });
   const one = hands.oneHand === null ? undefined : main.candidates[hands.oneHand];
   if (!one || typeof one.gain !== "number") return swap({ ...main, gap: null, uncounted: true, words: MAIN_LEFT_WORDS });
-  return swap({
+  const named = swap({
     ...main,
     best: one,
     candidates: [one, ...main.candidates.filter((c) => c !== one)],
     gap: one.gain,
     words: pairWords(main.best?.name ?? "The two-handed weapon", one.name),
   });
+  const other = off.candidates[hands.offHand];
+  const gain = other?.gain;
+  if (hands.offHand === 0 || !other || typeof gain !== "number") return named;
+  return named.map((r) =>
+    r.slot !== 17
+      ? r
+      : {
+          ...off,
+          best: other,
+          candidates: [other, ...off.candidates.filter((c) => c !== other)],
+          gap: gain,
+          words: offPairWords(off.best?.name ?? "The best off hand", one.name, other.name),
+        },
+  );
+}
+
+/** What the hands need of a listed item. */
+export interface UpgradeItem {
+  twoHand: boolean;
+  gain?: number | null;
+  itemId?: number | null;
+  unique?: boolean;
+  limitCategory?: number;
 }
 
 /** What `upgradeTotals` needs of a slot with an upgrade. */
@@ -658,7 +690,7 @@ export interface UpgradeSlot {
   slot: number;
   gap: number;
   best: { twoHand: boolean } | null;
-  candidates: readonly { twoHand: boolean; gain?: number | null }[];
+  candidates: readonly UpgradeItem[];
   /** Nothing is worn in the slot. */
   empty?: boolean;
 }
@@ -670,23 +702,38 @@ export interface Hands {
   /** The one-hander that takes the two-hander's place beside the off hand: its
    *  place among the main hand's candidates, or null. */
   oneHand: number | null;
+  /** The off-hand item that goes with it: its place among the off hand's
+   *  candidates; 0 is the best listed. */
+  offHand: number;
 }
 
 /**
- * A two-handed weapon and an off hand do not go together, so where the main
- * hand's best is a two-hander and the off hand can do better too, one side is
- * chosen: the two-hander when it adds at least as much as the best one-hander
- * and the off hand together, or when both hands are without a weapon and no
- * one-hander is listed (M31-09). Null when there is nothing to choose.
+ * Whether the two hands' upgrades cannot both be had, and if so which side the
+ * total counts: the two-hander when it adds at least as much as the best
+ * one-hander and off hand that can be worn together (`twink._hands`), or when
+ * both hands are without a weapon and there is no such pair.
  */
 export function handsOf(main: UpgradeSlot | undefined, off: UpgradeSlot | undefined): Hands | null {
   if (!main?.best?.twoHand || !off) return null;
-  // The best one-hander with a gain: its place in the list, or -1.
-  const gains = main.candidates.map((c) => (!c.twoHand && typeof c.gain === "number" ? c.gain : 0));
-  const gain = Math.max(0, ...gains);
-  const oneHand = gain > 0 ? gains.indexOf(gain) : null;
-  if ((main.empty === true && oneHand === null) || main.gap >= gain + off.gap) return { dropOff: true, oneHand: null };
-  return { dropOff: false, oneHand };
+  type Side = { c: UpgradeItem | null; i: number | null; gain: number };
+  const none: Side = { c: null, i: null, gain: 0 };
+  const side = (list: readonly UpgradeItem[]): Side[] =>
+    list.flatMap((c, i) => (typeof c.gain === "number" && c.gain > 0 ? [{ c, i, gain: c.gain }] : []));
+  const ones = side(main.candidates).filter((s) => !s.c?.twoHand);
+  let offs = side(off.candidates);
+  if (offs.length === 0) offs = [{ c: null, i: 0, gain: off.gap }];
+  // An empty main hand needs a weapon, so the off hand alone is no choice.
+  if (main.empty !== true) ones.push(none);
+  let best = { one: none, other: none, total: 0 };
+  for (const one of ones) {
+    for (const other of [...offs, none]) {
+      if (one.c && other.c && conflicts({ ...one.c, itemId: one.c.itemId ?? null }, { ...other.c, itemId: other.c.itemId ?? null })) continue;
+      const total = one.gain + other.gain;
+      if (total > best.total) best = { one, other, total };
+    }
+  }
+  if (main.gap >= best.total || best.other.i === null) return { dropOff: true, oneHand: null, offHand: 0 };
+  return { dropOff: false, oneHand: best.one.i, offHand: best.other.i };
 }
 
 /**
@@ -706,6 +753,7 @@ export function upgradeTotals(upgrades: readonly UpgradeSlot[]): { upgrades: num
     } else {
       const gain = hands.oneHand === null ? 0 : (main.candidates[hands.oneHand]?.gain ?? 0);
       total += gain - main.gap;
+      total += (off.candidates[hands.offHand]?.gain ?? off.gap) - off.gap;
       if (hands.oneHand === null) count -= 1;
     }
   }

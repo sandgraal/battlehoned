@@ -132,6 +132,7 @@ __all__ = [
     "MAIN_LEFT_WORDS",
     "NEXT_STEPS",
     "OFF_LEFT_WORDS",
+    "OFF_PAIR_WORDS",
     "ORDER_WORDS",
     "PAIR_WORDS",
     "PARTNER",
@@ -1594,26 +1595,48 @@ def _share_pairs(
             left = [c for c in loser.candidates if not _conflicts(c, taken)]
             by_slot[loser.slot] = _listing(loser, left, off_hand)
     off = by_slot.get(_OFF_HAND_SLOT)
-    off_gain = off.gap if off is not None and off.verdict == "better" else None
+    offs = off.candidates[:top] if off is not None and off.verdict == "better" else []
     out: list[TwinkSlot] = []
     for slot_in in slots:
         s = by_slot[slot_in.slot]
-        cut = _cut(s, top, off_gain)
+        cut = _cut(s, top, offs)
         out.append(s if len(cut) == len(s.candidates) else _listing(s, cut, off_hand))
     return out
 
 
-def _cut(slot: TwinkSlot, top: int, off_gain: float | None) -> list[TwinkCandidate]:
+def _best_pair(
+    ones: Sequence[TwinkCandidate], offs: Sequence[TwinkCandidate], alone: bool
+) -> tuple[TwinkCandidate | None, TwinkCandidate | None, float]:
+    """The one-hander and off-hand item that add the most and can be worn
+    together, and what they add; the first listed wins a tie. With `alone`
+    either may be left out (None)."""
+    left: list[TwinkCandidate | None] = [c for c in ones if _gains(c)]
+    right: list[TwinkCandidate | None] = [c for c in offs if _gains(c)]
+    if alone:
+        left.append(None)
+        right.append(None)
+    best: tuple[TwinkCandidate | None, TwinkCandidate | None, float] = (None, None, 0.0)
+    for one in left:
+        for off in right:
+            if one is not None and off is not None and _conflicts(one, off):
+                continue
+            total = sum((c.score_gain or 0.0) for c in (one, off) if c is not None)
+            if total > best[2]:
+                best = (one, off, total)
+    return best
+
+
+def _cut(slot: TwinkSlot, top: int, offs: Sequence[TwinkCandidate]) -> list[TwinkCandidate]:
     """The first `top` of a slot's list. Where the main hand's are all
-    two-handers, and the best one-hander with the off hand's upgrade adds more
-    than the first of them, that one-hander follows, so that the steps can
-    name the pair (`_hands`)."""
+    two-handers, and a one-hander with an off-hand upgrade it can be worn with
+    adds more than the first of them, that one-hander follows, so that the
+    steps can name the pair (`_hands`)."""
     cut = slot.candidates[:top]
-    if slot.slot != _MAIN_HAND_SLOT or off_gain is None or not all(c.two_hand for c in cut):
+    if slot.slot != _MAIN_HAND_SLOT or not offs or not all(c.two_hand for c in cut):
         return cut
-    one = next((c for c in slot.candidates[top:] if not c.two_hand), None)
     two = cut[0].score_gain if cut else None
-    if one is None or one.score_gain is None or two is None or one.score_gain + off_gain <= two:
+    one, _, total = _best_pair([c for c in slot.candidates if not c.two_hand], offs, False)
+    if one is None or two is None or total <= two:
         return cut
     return [*cut, one]
 
@@ -2462,8 +2485,9 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
     """What each hand's step may name. A two-handed weapon and an off hand do
     not go together, so where the main hand's best is a two-hander and the off
     hand can do better too, one side is chosen: the two-hander when it adds at
-    least as much as the best one-hander and the off hand together, or when
-    both hands are without a weapon and no one-hander is listed (M31-09)."""
+    least as much as the best one-hander and off hand that can be worn
+    together, or when both hands are without a weapon and no such pair is
+    listed (M31-09)."""
     by_slot = {s.slot: s for s in panel.slots}
     out: dict[int, TwinkCandidate | None] = {
         n: s.candidates[0]
@@ -2474,14 +2498,17 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
     off = out.get(_OFF_HAND_SLOT)
     if main is None or off is None or not main.two_hand:
         return out
-    singles = [c for c in by_slot[_MAIN_HAND_SLOT].candidates if not c.two_hand and _gains(c)]
-    one = max(singles, key=lambda c: c.score_gain or 0.0, default=None)
-    together = (off.score_gain or 0.0) + ((one.score_gain or 0.0) if one is not None else 0.0)
-    empty = by_slot[_MAIN_HAND_SLOT].worn is None
-    if (empty and one is None) or (main.score_gain or 0.0) >= together:
+    mains = by_slot[_MAIN_HAND_SLOT]
+    singles = [c for c in mains.candidates if not c.two_hand]
+    # An empty main hand needs a weapon, so the off hand alone is no choice.
+    one, other, together = _best_pair(
+        singles, by_slot[_OFF_HAND_SLOT].candidates, mains.worn is not None
+    )
+    if (main.score_gain or 0.0) >= together:
         out[_OFF_HAND_SLOT] = None
     else:
         out[_MAIN_HAND_SLOT] = one
+        out[_OFF_HAND_SLOT] = other
     return out
 
 
@@ -2489,6 +2516,8 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
 PAIR_WORDS = "{two} is the best on its own, but {one} with an off hand adds more"
 OFF_LEFT_WORDS = "Not counted: a two-handed weapon in the main hand adds more"
 MAIN_LEFT_WORDS = "Not counted: your off hand upgrade adds more than this two-handed weapon"
+# The off hand's best cannot be worn with the chosen one-hander.
+OFF_PAIR_WORDS = "{best} cannot be worn with {one}, so {off} is named here"
 
 
 def _full_name(c: TwinkCandidate) -> str:
@@ -2511,7 +2540,13 @@ def hands_notes(panel: TwinkPanel) -> dict[int, str]:
         return {_OFF_HAND_SLOT: OFF_LEFT_WORDS}
     if one is None:
         return {_MAIN_HAND_SLOT: MAIN_LEFT_WORDS}
-    return {_MAIN_HAND_SLOT: PAIR_WORDS.format(two=_full_name(best), one=_full_name(one))}
+    out = {_MAIN_HAND_SLOT: PAIR_WORDS.format(two=_full_name(best), one=_full_name(one))}
+    other, first = chosen.get(_OFF_HAND_SLOT), off.candidates[0]
+    if other is not None and other is not first:
+        out[_OFF_HAND_SLOT] = OFF_PAIR_WORDS.format(
+            best=_full_name(first), one=_full_name(one), off=_full_name(other)
+        )
+    return out
 
 
 def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:

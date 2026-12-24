@@ -7,7 +7,7 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsRows, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsRows, offPairWords, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
 import type { TwinkSlot } from "@/generated/reports";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, percentAfter, readinessPercent, readinessView, shownSlot, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
@@ -386,6 +386,29 @@ function firstOf(s: ReturnType<typeof slotOf>) {
 }
 
 describe("one side of the hands (M31-09)", () => {
+  it("names a pair that can be worn together, in the steps, rows and total (constructed)", () => {
+    const r = report([]);
+    const main = slotOf(r, 16);
+    const off = slotOf(r, 17);
+    const first = firstOf(main);
+    const one = { ...first, two_hand: false, limit_category: 0, unique: false };
+    const staff = { ...first, item_id: 1, name: "A Staff", two_hand: true, score: 17, score_gain: 17 };
+    const sword = { ...one, item_id: 2, name: "A Sword", score: 10, score_gain: 10, limit_category: 7 };
+    const knife = { ...one, item_id: 4, name: "A Knife", score: 5, score_gain: 5 };
+    const orb = { ...firstOf(off), item_id: 3, name: "An Orb", suffix: null, score: 12, score_gain: 12, limit_category: 7 };
+    const tome = { ...orb, item_id: 5, name: "A Tome", score: 11, score_gain: 11, limit_category: 0 };
+    Object.assign(main, { candidates: [staff, sword, knife], gap: 17, verdict: "better" });
+    Object.assign(off, { candidates: [orb, tome], gap: 12, verdict: "better" });
+    r.twink.slots = [main, off];
+    const v = readinessView(r);
+    expect(nextSteps(v).map((s) => [s.item.name, s.gain])).toEqual([["A Sword", 10], ["A Tome", 11]]);
+    const rows = v.slots.map((s) => shownSlot(v, s));
+    expect(rows.map((x) => [x.slot.best?.name, x.slot.gap])).toEqual([["A Sword", 10], ["A Tome", 11]]);
+    expect(rows[1]?.note).toBe(offPairWords("An Orb", "A Sword", "A Tome"));
+    expect([v.totalGap, percentAfter(v, nextSteps(v))]).toEqual([21, 100]);
+    expect(handsRows(twinkView(r).rows).map((x) => [x.best?.name, x.gap])).toEqual([["A Sword", 10], ["A Tome", 11]]);
+  });
+
   it("keeps the best one-hander behind a list of two-handers only where the pair adds more (constructed)", () => {
     const r = report([]);
     const main = slotOf(r, 16);
@@ -495,6 +518,32 @@ describe("one of a kind (M31-10)", () => {
     expect(html).toContain("if the game lets you wear two");
     const known = renderToStaticMarkup(createElement(NextSteps, { view: readinessView(fingers({ unique: false, limit_category: 0 })) }));
     expect(known).not.toContain("if the game lets you wear two");
+  });
+
+  it("never pairs two of a one-of-a-kind item across the hands, in a step or a row", () => {
+    // Every class and race with lists, every bracket, the newest build, empty hands.
+    let compared = 0;
+    for (const classId of [1, 2, 3, 4, 5, 7, 8, 9, 11]) {
+      for (const level of [19, 29, 39, 49, 59]) {
+        for (const raceId of [1, 2, 3, 4, 5, 6, 7, 8]) {
+          const r = lookupReadiness({ ...view([]), classId, raceId }, level);
+          if (r.status !== "ready") continue;
+          const steps = nextSteps(r.view);
+          const [main, off] = [16, 17].map((n) => steps.find((s) => s.slot === n));
+          const rows = [16, 17].map((n) => r.view.slots.find((s) => s.slot === n)).map((s) => s && shownSlot(r.view, s).slot);
+          const where = `${classId} ${raceId} ${level}`;
+          const two = steps.find((s) => s.also && [16, 17].includes(s.slot));
+          if (two) expect(Boolean(two.item.unique || two.item.limitCategory), where).toBe(false);
+          if (main && off) {
+            compared += 1;
+            expect(conflicts(main.item, off.item), where).toBe(false);
+          }
+          const [a, b] = rows;
+          if (a?.best && b?.best && a.gap !== null && b.gap !== null) expect(conflicts(a.best, b.best), where).toBe(false);
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(20);
   });
 
   it("never lists one unique ring of the site's tables for both fingers", () => {
