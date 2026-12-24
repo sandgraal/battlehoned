@@ -10,6 +10,7 @@
  */
 
 import type { Plan } from "@/lib/plans";
+import { plural } from "@/lib/format";
 import { copySafe } from "@/lib/safetext";
 
 /** `syncplan.MAX_SNAP_MESSAGE`, `MAX_RESTORE_PATHS`, `MAX_PATH_CHARS`. */
@@ -143,4 +144,10 @@ export function restorePlan(
   )
     return null;
   return { kind: "snap_restore", body: { snapshot, paths: [...chosen] } };
+}
+
+/** What a pasted list holds, in a sentence. */
+export function listingSaid({ paths, skipped }: Listing): string {
+  const left = skipped ? `; ${plural(skipped, "other")} (links or unusable names) cannot be picked` : "";
+  return `${plural(paths.length, "file")} in the list${left}.`;
 }

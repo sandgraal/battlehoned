@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BackupList } from "@/components/backups/BackupList";
+import { listingSaid } from "@/components/backups/backupPlans";
+import { Store } from "@/components/practice/Views";
 import { backupsView } from "@/lib/practice";
 import type { SnapListReport } from "@/generated/reports";
 
@@ -35,7 +37,23 @@ describe("a backup in the list", () => {
   });
 
   it("keeps its label, with the date beside it", () => {
-    expect(rows(row(1, "_some_game_", "before raid"))).toMatch(/before raid<\/strong>.*14 Dec 2026, 07:02 UTC · 173 KB/);
+    expect(rows(row(1, "_some_game_", "before raid"))).toMatch(/before raid<\/strong>.*14 Dec 2026, 07:02 UTC<\/time> · 173 KB/);
+  });
+
+  it("adds the seconds to two that would read the same, and only to them", () => {
+    const at = (n: number, created_at: string) => ({ ...row(n, "_some_game_"), created_at });
+    const out = rows(at(1, "2026-12-14T07:02:33Z"), at(2, "2026-12-14T07:02:46Z"), at(3, "2026-12-14T09:00:05Z"));
+    expect(out).toContain("Backup of 14 Dec 2026, 07:02:33 UTC");
+    expect(out).toContain("Backup of 14 Dec 2026, 07:02:46 UTC");
+    expect(out).toContain("Backup of 14 Dec 2026, 09:00 UTC");
+    expect(out.match(/The newest is first/g)).toHaveLength(1);
+  });
+
+  it("says one file and one other in the singular", () => {
+    expect(listingSaid({ id: "x", paths: ["a"], skipped: 1 })).toBe(
+      "1 file in the list; 1 other (links or unusable names) cannot be picked.",
+    );
+    expect(listingSaid({ id: "x", paths: ["a", "b"], skipped: 0 })).toBe("2 files in the list.");
   });
 
   it("names the game in words when there is more than one", () => {
@@ -43,5 +61,21 @@ describe("a backup in the list", () => {
     expect(out).toContain("Some game · 173 KB");
     expect(out).toContain("Other · 173 KB");
     expect(out).not.toMatch(/_some_game_|_other_|45678/);
+  });
+});
+
+describe("the change history", () => {
+  const store = {
+    transactions: "3 changes",
+    last: { label: "constructed change", state: "done", created: "2026-12-14T07:02:00Z" },
+    journalError: null,
+  };
+
+  it("names the last change, unless the text beside it does or a newer one was made", () => {
+    expect(renderToStaticMarkup(<Store store={store} />)).toContain("The last one: ");
+    expect(renderToStaticMarkup(<Store store={store} named />)).not.toContain("constructed change");
+    const behind = renderToStaticMarkup(<Store store={store} behind />);
+    expect(behind).toContain("3 changes made before that.");
+    expect(behind).not.toContain("constructed change");
   });
 });

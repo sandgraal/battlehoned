@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { POSIX_KEPT } from "./shell";
+import { signIn, startStandIn } from "./standin";
 
 // Backups actions (M27-20), on the built app in demo mode: nobody is signed
 // in, so Apply on my PC is not drawn and each action shows its command.
@@ -36,18 +37,35 @@ test("shows the verify status, the profiles and the command-line-only commands",
   await expect(only.nth(2)).toContainText("battlehoned snap import");
 });
 
-test("take a backup shows the command, and refuses a reserved note", async ({
-  page,
-}) => {
+test("signed out, take a backup says what is missing and shows no form", async ({ page }) => {
   await page.goto("/backups");
   const box = page.getByTestId("take-backup");
-  await box.getByTestId("take-message").fill("before raid");
-  await box.getByTestId("take-screenshots").check();
-  await expect(box.getByTestId("local-command-text").first()).toContainText(
-    "snap create '--message=before raid' --screenshots",
-  );
-  await box.getByTestId("take-message").fill("profile:x");
-  await expect(box.getByTestId("take-bad")).toBeVisible();
+  await expect(box.getByTestId("take-needs")).toContainText("to back up from here");
+  await expect(box.getByRole("link", { name: "Sign in and set up your computer" })).toHaveAttribute("href", "/me#setup");
+  await expect(box.getByTestId("take-message")).toHaveCount(0);
+  await expect(box.getByTestId("take-screenshots")).toHaveCount(0);
+  await expect(box.getByTestId("local-command-text")).toHaveText(/snap create$/);
+});
+
+test("signed in, take a backup carries the note into the command, and refuses a reserved one", async ({
+  page,
+  context,
+}) => {
+  const standIn = await startStandIn(() => []);
+  try {
+    await signIn(page, context, standIn.origin);
+    await page.goto(`${standIn.origin}/backups`);
+    const box = page.getByTestId("take-backup");
+    await box.getByTestId("take-message").fill("before raid");
+    await box.getByTestId("take-screenshots").check();
+    await expect(box.getByTestId("local-command-text").first()).toContainText(
+      "snap create '--message=before raid' --screenshots",
+    );
+    await box.getByTestId("take-message").fill("profile:x");
+    await expect(box.getByTestId("take-bad")).toBeVisible();
+  } finally {
+    await standIn.close();
+  }
 });
 
 test("undo with no recorded change is the command alone", async ({ page }) => {

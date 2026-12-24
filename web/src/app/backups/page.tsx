@@ -4,7 +4,8 @@ import Link from "next/link";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { TakeBackup, UndoLast } from "@/components/backups/BackupActions";
 import { BackupActionsSection } from "@/components/backups/BackupActionsSection";
-import { LocalTime } from "@/components/matches/LocalTime";
+import { undoPlan } from "@/components/backups/backupPlans";
+import { LocalTime } from "@/components/ui/LocalTime";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { SetupNote } from "@/components/ui/SetupNote";
 import { attempt } from "@/lib/character";
@@ -63,6 +64,8 @@ export default async function BackupsPage() {
   // A later change from this site: the report's "last change" is no longer the last one.
   const changed = doctor ? changedSince(plans, doctor.synced_at) : null;
   const behind = since !== null || changed !== null;
+  // Whether the undo section's own sentence names the last change already.
+  const named = last !== null && (undone !== null || (changed === null && undoPlan(last.id) !== null));
   const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
     command,
     why:
@@ -137,12 +140,12 @@ export default async function BackupsPage() {
         <PlanSetupProvider setup={setup}>
           <UndoLast
             last={last}
-            undone={undone === null ? null : whenShown(undone)}
-            newer={changed === null ? null : whenShown(changed)}
+            undone={undone === null ? null : <LocalTime iso={undone} />}
+            newer={changed === null ? null : <LocalTime iso={changed} />}
             history={
               view?.store ? (
                 <div data-testid="panel-store">
-                  <Store store={view.store} named={last !== null} />
+                  <Store store={view.store} named={named} behind={changed !== null} />
                 </div>
               ) : null
             }

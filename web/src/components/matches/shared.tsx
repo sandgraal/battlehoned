@@ -8,7 +8,7 @@ import { formatDuration, formatFigure, formatLevels, plural } from "@/lib/format
 import { visible } from "@/lib/safetext";
 import type { MatchSummary, RecapStatus } from "@/lib/types";
 
-import { LocalTime } from "./LocalTime";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export { matchHref, rivalKey };
 

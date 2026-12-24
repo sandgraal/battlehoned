@@ -4,8 +4,8 @@ import { Status } from "@/components/Art";
 import type { ProfileListReport, VerifyReport } from "@/generated/reports";
 
 import { InTerminal } from "@/components/ui/InTerminal";
+import { LocalTime } from "@/components/ui/LocalTime";
 import { plural } from "@/lib/format";
-import { whenShown } from "@/lib/practice";
 import { visible } from "@/lib/safetext";
 
 /** `snap verify`'s last synced answer, in words. */
@@ -46,7 +46,9 @@ export function VerifyStatus({
             </p>
           )}
           {syncedAt ? (
-            <p className="small muted">As of {whenShown(syncedAt)}.</p>
+            <p className="small muted">
+              As of <LocalTime iso={syncedAt} />.
+            </p>
           ) : null}
         </>
       )}
@@ -77,7 +79,7 @@ export function ProfileList({ list }: { list: ProfileListReport | null }) {
               <strong>{visible(p.name)}</strong>{" "}
               <span className="small muted">
                 {visible(p.presets.join(", ") || "chosen folders")} · {plural(p.files, "file")}
-                · {whenShown(p.created_at)}
+                · <LocalTime iso={p.created_at} />
               </span>
             </li>
           ))}

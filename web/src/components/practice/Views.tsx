@@ -5,6 +5,7 @@ import { BackupList } from "@/components/backups/BackupList";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { formatDate, formatRate } from "@/lib/format";
+import { LocalTime } from "@/components/ui/LocalTime";
 import type { PlanRecord } from "@/lib/planstate";
 import type { BackupsView, MarketView, StateView, TrendsView } from "@/lib/practice";
 import { whenShown } from "@/lib/practice";
@@ -64,7 +65,7 @@ export function PracticePanel({
       {has ? (
         <p className="synced" data-testid={`synced-${practiceSlug(kind)}`}>
           <span className="synced-dot" aria-hidden="true" />
-          Synced <time dateTime={synced}>{formatDate(synced)}</time>
+          Synced <LocalTime iso={synced} />
         </p>
       ) : null}
       {has ? children : (empty ?? <PracticeNotSynced kind={kind} unreadable={unreadable} />)}
@@ -485,26 +486,45 @@ export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanR
   );
 }
 
+/** A report's date in the reader's time, or "not recorded". */
+function When({ iso }: { iso: string | null }) {
+  return iso === null ? <>{whenShown(null)}</> : <LocalTime iso={iso} />;
+}
+
 /**
  * The changes made to the game, in a sentence. `named` leaves out the last one
  * where the text beside it already names it.
  */
-export function Store({ store, named = false }: { store: NonNullable<BackupsView["store"]>; named?: boolean }) {
+export function Store({
+  store,
+  named = false,
+  behind = false,
+}: {
+  store: NonNullable<BackupsView["store"]>;
+  named?: boolean;
+  /** A change was made since this was sent: "nothing yet" and "the last one" are no longer known. */
+  behind?: boolean;
+}) {
   const none = store.last === null && (store.transactions === null || store.transactions.startsWith("0 "));
   return (
     <div data-testid="store">
+      {none && behind ? null : (
       <p className="small muted">
         {none ? (
           "Nothing to undo: battlehoned has not changed anything in your game yet."
         ) : (
           <>
-            {store.transactions !== null ? `${store.transactions} made so far.` : null}
-            {store.last && !named
-              ? ` The last one: ${store.last.label || "no label"}, ${store.last.state}, ${whenShown(store.last.created)}.`
-              : null}
+            {store.transactions !== null ? `${store.transactions} made ${behind ? "before that" : "so far"}.` : null}
+            {store.last && !named && !behind ? (
+              <>
+                {" "}
+                The last one: {store.last.label || "no label"}, {store.last.state}, <When iso={store.last.created} />.
+              </>
+            ) : null}
           </>
         )}
       </p>
+      )}
       {store.journalError !== null ? <p className="small warn">{store.journalError}</p> : null}
     </div>
   );

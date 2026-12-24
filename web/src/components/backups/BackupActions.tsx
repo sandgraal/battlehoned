@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { BATTLEHONED } from "@/lib/command";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -17,13 +19,14 @@ import {
   MAX_LISTING_CHARS,
   MAX_RESTORE_PATHS,
   MAX_SNAP_MESSAGE,
+  listingSaid,
   readListing,
   restorePlan,
   snapCreatePlan,
   undoPlan,
   type Listing,
 } from "./backupPlans";
-import { useShownTime } from "./when";
+import { useBackupNames } from "./when";
 
 export interface SnapshotChoice {
   id: string;
@@ -51,6 +54,13 @@ export function TakeBackup() {
       data-testid="take-backup"
     >
       <h2 id="take-title">Take a backup now</h2>
+      {setup.kind === "on" ? null : (
+        <p className="small" data-testid="take-needs">
+          <Link href="/me#setup">Sign in and set up your computer</Link> to back up from here.
+        </p>
+      )}
+      {setup.kind !== "on" ? null : (
+        <>
       <label className="small">
         A note for it (optional){" "}
         <input
@@ -74,7 +84,9 @@ export function TakeBackup() {
         />{" "}
         Keep the Screenshots folder too
       </label>
-      {plan === null ? (
+        </>
+      )}
+      {setup.kind !== "on" ? null : plan === null ? (
         <p className="small" role="alert" data-testid="take-bad">
           A note cannot start with profile: or deleted-profile:, which belong to
           saved profiles.
@@ -88,10 +100,14 @@ export function TakeBackup() {
       <InTerminal>
         <ShellSwitch />
         {plan === null ? null : <LocalCommand words={words} label="Back up now" switcher={false} />}
-        <p className="small muted">The app not running? Start it:</p>
-        <LocalCommand words={[...BATTLEHONED, "companion"]} label="Start the app" switcher={false} />
-        <p className="small muted">Or do what you have pressed here once, without it:</p>
-        <LocalCommand words={[...BATTLEHONED, "sync", "apply"]} label="Apply once" switcher={false} />
+        {setup.kind === "on" ? (
+          <>
+            <p className="small muted">The app not running? Start it:</p>
+            <LocalCommand words={[...BATTLEHONED, "companion"]} label="Start the app" switcher={false} />
+            <p className="small muted">Or do what you have pressed here once, without it:</p>
+            <LocalCommand words={[...BATTLEHONED, "sync", "apply"]} label="Apply once" switcher={false} />
+          </>
+        ) : null}
       </InTerminal>
     </section>
   );
@@ -106,9 +122,9 @@ export function UndoLast({
 }: {
   last: { id: string; label: string; state: string } | null;
   /** When `last` was undone, after the report naming it was sent. */
-  undone?: string | null;
+  undone?: ReactNode;
   /** When a later change from this site was applied, so `last` is not the last one. */
-  newer?: string | null;
+  newer?: ReactNode;
   /** The changes made so far, in a sentence; all there is to say when none can be named. */
   history?: ReactNode;
 }) {
@@ -137,7 +153,7 @@ export function UndoLast({
           The change <strong>{last.label || "with no label"}</strong> was undone on your computer {undone}. There is
           nothing to undo from here until the app sends your reports again.
         </p>
-      ) : last && newer !== null ? (
+      ) : newer !== null ? (
         <>
           <p className="small" data-testid="undo-newer">
             A newer change was made from this site {newer}. You can undo it here once the app has sent your reports
@@ -152,14 +168,14 @@ export function UndoLast({
             made before your computer gets to this, nothing is undone.
           </p>
           {command(plan.body, [...BATTLEHONED, "undo", `--expect=${last.id}`])}
-          {history}
         </>
       ) : (
         <>
-          {history ?? <p className="small muted">Nothing to undo from here: no change is recorded.</p>}
+          {history ? null : <p className="small muted">Nothing to undo from here: no change is recorded.</p>}
           {command(null, [...BATTLEHONED, "undo"])}
         </>
       )}
+      {history}
     </section>
   );
 }
@@ -170,7 +186,7 @@ export function UndoLast({
  */
 export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
   const setup = usePlanSetup();
-  const when = useShownTime();
+  const names = useBackupNames(snapshots);
   const [id, setId] = useState("");
   const [text, setText] = useState("");
   const [filter, setFilter] = useState("");
@@ -228,9 +244,9 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
               }}
             >
               <option value="">Choose one</option>
-              {snapshots.map((s) => (
+              {snapshots.map((s, i) => (
                 <option key={s.id} value={s.id}>
-                  {s.label ? `${when(s.created)} ${s.label}` : `Backup of ${when(s.created)}`}
+                  {s.label ? `${names[i]?.date ?? ""} ${s.label}` : names[i]?.name}
                 </option>
               ))}
             </select>
@@ -269,11 +285,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                       className="small muted"
                       data-testid="restore-listing-said"
                     >
-                      {listing.paths.length} files in the list
-                      {listing.skipped
-                        ? `; ${listing.skipped} others (links or unusable names) cannot be picked`
-                        : ""}
-                      . Pick at most {MAX_RESTORE_PATHS}. {picked.length}{" "}
+                      {listingSaid(listing)} Pick at most {MAX_RESTORE_PATHS}. {picked.length}{" "}
                       picked.
                     </p>
                     <input

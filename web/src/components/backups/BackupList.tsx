@@ -8,34 +8,55 @@ import { CopyButton } from "@/components/character/CopyButton";
 import { ShellCopyLine } from "@/components/shell/ShellCopy";
 import { InTerminal } from "@/components/ui/InTerminal";
 import { PlanStateNote } from "@/components/ui/PlanStateNote";
+import { formatDate } from "@/lib/format";
 import { profilePlan } from "@/lib/plans";
 import { restoresSnapshot, type PlanRecord } from "@/lib/planstate";
 import type { BackupsView, SnapshotView } from "@/lib/practice";
 
 import { restorePlan } from "./backupPlans";
-import { useShownTime } from "./when";
+import { useBackupNames, type BackupName } from "./when";
 
 const PER_PAGE = 6;
+const UNNAMED: BackupName = { name: "Backup", date: "" };
 
-/** What a backup is called: its own label, else its date. */
-function named(s: SnapshotView, when: (iso: string | null) => string): string {
-  return s.label || `Backup of ${when(s.created)}`;
+/** A backup's name or date, with the UTC time kept in the title. */
+function Titled({ created, children }: { created: string | null; children: string }) {
+  return created === null ? (
+    <>{children}</>
+  ) : (
+    <time dateTime={created} title={formatDate(created)}>
+      {children}
+    </time>
+  );
 }
 
 /** One backup: what it is, and the button that puts it back. */
-function Snapshot({ s, i, plans, game }: { s: SnapshotView; i: number; plans: PlanRecord[]; game: boolean }) {
-  const when = useShownTime();
+function Snapshot({ s, i, called, plans, game }: {
+  s: SnapshotView;
+  i: number;
+  called: BackupName;
+  plans: PlanRecord[];
+  game: boolean;
+}) {
   const plan = restorePlan(s.id, null, null);
   const last = plans.find((p) => restoresSnapshot(p, s.id));
-  const meta = [s.label ? when(s.created) : "", game ? s.game : "", s.size, s.files].filter(Boolean).join(" · ");
+  const rest = [game ? s.game : "", s.size, s.files].filter(Boolean).join(" · ");
   return (
     <>
       <div className="snap-head">
-        <strong suppressHydrationWarning>{named(s, when)}</strong>
+        <strong>
+          {s.label ? called.name : <Titled created={s.created}>{called.name}</Titled>}
+        </strong>
         {plan ? <ApplyOnMyPc key={planKey(plan)} plan={plan} label="Restore" testId="restore-now" /> : null}
       </div>
-      <p className="small muted snap-meta" suppressHydrationWarning>
-        {meta}
+      <p className="small muted snap-meta">
+        {s.label ? (
+          <>
+            <Titled created={s.created}>{called.date}</Titled>
+            {" · "}
+          </>
+        ) : null}
+        {rest}
         {s.clientRunning ? " · taken while the game ran, so it may hold the save from before" : ""}
       </p>
       <PlanStateNote plan={last} />
@@ -47,12 +68,11 @@ function Snapshot({ s, i, plans, game }: { s: SnapshotView; i: number; plans: Pl
 }
 
 /** The commands for one backup, inside the list's "In a terminal". */
-function SnapshotCommands({ s, i }: { s: SnapshotView; i: number }) {
-  const when = useShownTime();
+function SnapshotCommands({ s, i, called }: { s: SnapshotView; i: number; called: BackupName }) {
   return (
     <>
-      <p className="small" suppressHydrationWarning>
-        <strong>{named(s, when)}</strong> <span className="muted mono">{s.idShown}</span>
+      <p className="small">
+        <strong>{called.name}</strong> <span className="muted mono">{s.idShown}</span>
       </p>
       <p className="small muted">Put it back:</p>
       <div className="snap-cmd">
@@ -76,12 +96,12 @@ function SnapshotCommands({ s, i }: { s: SnapshotView; i: number }) {
 export function BackupList({ view, plans }: { view: BackupsView; plans: PlanRecord[] }) {
   const [words, setWords] = useState("");
   const [page, setPage] = useState(0);
-  const when = useShownTime();
+  const names = useBackupNames(view.snapshots);
   // The game version tells two backups apart only for a player with more than one.
   const game = new Set(view.snapshots.map((s) => s.game).filter(Boolean)).size > 1;
   const needle = words.trim().toLowerCase();
-  const found = view.snapshots.filter((s) =>
-    `${named(s, when)} ${when(s.created)} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
+  const found = view.snapshots.filter((s, i) =>
+    `${names[i]?.name} ${names[i]?.date} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
   );
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const at = Math.min(page, pages - 1);
@@ -101,10 +121,11 @@ export function BackupList({ view, plans }: { view: BackupsView; plans: PlanReco
           }}
         />
       ) : null}
+      {view.snapshots.length > 1 ? <p className="small muted">The newest is first.</p> : null}
       <ol className="snap-list">
         {view.snapshots.map((s, i) => (
           <li key={s.key} className="snap" data-testid="snapshot" hidden={!onPage.has(s.key)}>
-            <Snapshot s={s} i={i} plans={plans} game={game} />
+            <Snapshot s={s} i={i} called={names[i] ?? UNNAMED} plans={plans} game={game} />
           </li>
         ))}
       </ol>
@@ -125,7 +146,7 @@ export function BackupList({ view, plans }: { view: BackupsView; plans: PlanReco
       <InTerminal>
         {view.snapshots.map((s, i) => (
           <div key={s.key} hidden={!onPage.has(s.key)}>
-            <SnapshotCommands s={s} i={i} />
+            <SnapshotCommands s={s} i={i} called={names[i] ?? UNNAMED} />
           </div>
         ))}
       </InTerminal>

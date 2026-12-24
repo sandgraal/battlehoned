@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { LocalTime } from "@/components/matches/LocalTime";
+import { LocalTime } from "@/components/ui/LocalTime";
 import { RivalNote } from "@/components/matches/RivalNote";
 import { matchHref, MatchesSignedOut, MatchStatus, rivalKey, STILL_SAVING } from "@/components/matches/shared";
 import { PlanSetupProvider } from "@/components/PlanSetup";

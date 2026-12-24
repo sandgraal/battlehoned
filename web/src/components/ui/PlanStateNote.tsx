@@ -1,14 +1,14 @@
 "use client";
 
 import { usePlanFollow } from "@/components/plans/usePlanFollow";
-import { formatDate } from "@/lib/format";
+import { LocalTime } from "@/components/ui/LocalTime";
 import type { Follow } from "@/lib/planfollow";
 import { planState, type PlanRecord, type PlanState } from "@/lib/planstate";
 
 function Note({ state, words, at, more }: { state: PlanState["state"]; words: string; at: string; more?: React.ReactNode }) {
   return (
-    <span className={`plan-state plan-state-${state}`} data-testid="plan-state" data-state={state} suppressHydrationWarning>
-      {words} · {formatDate(at)}
+    <span className={`plan-state plan-state-${state}`} data-testid="plan-state" data-state={state}>
+      {words} · <LocalTime iso={at} />
       {more}
     </span>
   );
