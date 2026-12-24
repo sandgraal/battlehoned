@@ -634,6 +634,75 @@ def test_a_numbered_test_item_is_left_out_constructed() -> None:
     assert not twink._skipped_name("Green Iron Bracers", filters)
 
 
+@pytest.mark.parametrize("top", [1, 5])
+def test_the_pair_the_hands_name_can_be_worn_together_constructed(top: int) -> None:
+    # One-hander 2 and off hand 3 are of one limit category. The next one-hander
+    # with that off hand adds 18, more than the two-hander's 16.
+    items = [
+        _item(1, TWO_HAND, 1700),
+        dataclasses.replace(_item(2, ONE_HAND, 1000), limit_category=7),
+        dataclasses.replace(_item(3, OFF_HAND, 1200), limit_category=7),
+        _item(4, ONE_HAND, 800),
+        _item(8, ONE_HAND, 100),
+        _item(9, OFF_HAND, 100),
+    ]
+    panel = _panel(items, {16: 8, 17: 9}, top=top)
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [3, 4]
+    assert 4 in _listed(panel, 16)
+    assert twink.hands_notes(panel) == {
+        16: "Item 1 is the best on its own, but Item 4 with an off hand adds more"
+    }
+
+
+def test_the_off_hand_gives_way_where_that_pair_is_the_better_one_constructed() -> None:
+    items = [
+        _item(1, TWO_HAND, 1700),
+        dataclasses.replace(_item(2, ONE_HAND, 1000), limit_category=7),
+        dataclasses.replace(_item(3, OFF_HAND, 1200), limit_category=7),
+        _item(4, ONE_HAND, 500),
+        _item(5, OFF_HAND, 1100),
+        _item(8, ONE_HAND, 100),
+        _item(9, OFF_HAND, 100),
+    ]
+    panel = _panel(items, {16: 8, 17: 9})
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [5, 2]
+    assert twink.hands_notes(panel)[17] == (
+        "Item 3 cannot be worn with Item 2, so Item 5 is named here"
+    )
+
+
+@pytest.mark.parametrize(
+    ("worn", "extra"),
+    [({16: 8, 17: 9}, True), ({16: 8, 17: 9}, False), ({17: 9}, False)],
+    ids=["an off-hand upgrade too", "no off-hand upgrade", "an empty main hand"],
+)
+def test_a_one_hander_with_the_off_hand_as_it_is_is_a_choice_constructed(
+    worn: dict[int, int], extra: bool
+) -> None:
+    # Worn weapon 1 and off hand 9: the two-hander adds 10, the one-hander 11
+    # (12 with an empty main hand), the only off-hand upgrade 1, and it is of
+    # the one-hander's limit category.
+    items = [_item(1, TWO_HAND, 2000), _item(9, OFF_HAND, 900)]
+    items.append(dataclasses.replace(_item(2, ONE_HAND, 1200), limit_category=7))
+    if extra:
+        items.append(dataclasses.replace(_item(3, OFF_HAND, 1000), limit_category=7))
+    if 16 in worn:
+        items.append(_item(8, ONE_HAND, 100))
+    panel = _panel(items, worn)
+    assert [(s.slot, s.item.item_id) for s in twink.next_steps(panel)] == [(16, 2)]
+    assert twink.hands_notes(panel) == {
+        16: "With your off hand as it is, Item 2 adds more than Item 1"
+    }
+
+
+def test_a_two_hander_never_compared_is_not_said_to_add_less_constructed() -> None:
+    # The worn off hand has no score, so the two-hander's gain is not known.
+    items = [_item(1, TWO_HAND, 2000), _item(2, ONE_HAND, 1200), _item(8, ONE_HAND, 100)]
+    panel = _panel(items, {16: 8, 17: UNSCORED})
+    assert [(s.slot, s.item.item_id) for s in twink.next_steps(panel)] == [(16, 2)]
+    assert twink.hands_notes(panel) == {}
+
+
 # ─── steps a player can act on (M31-14) ──────────────────────────────────────
 
 

@@ -40,11 +40,11 @@ runs with `--cached-only` (M26-26): it downloads no game table, and when one
 is not cached it is left out and the note says so. `live recap` runs with
 `--character-only`, so nothing of the crew book goes with it.
 
-The game's item data is kept current before the reports are built (M30-23,
-`_item_data_update`): a player who has downloaded it, for any game version,
-gets from wago.tools any item or icon table missing for the installed version
-of a game whose reports are sent (after a game update, or one a newer
-battlehoned wants). `battlehoned sync` run by hand fetches at once;
+The game's data is kept current before the reports are built (M30-23, M31-19,
+`_item_data_update`): a player who has downloaded the item tables, for any game
+version, gets from wago.tools any item, talent, name or icon table missing for
+the installed version of a game whose reports are sent (after a game update, or
+one a newer battlehoned wants). `battlehoned sync` run by hand fetches at once;
 the companion waits until the game is closed, every installed version of it,
 and remembers what it is owed (M30-28). Nothing is fetched while sending
 is paused, by a dry run or by a read request.
@@ -3929,6 +3929,17 @@ def _setup_tables_wanted() -> tuple[str, ...]:
     return (*twink.TABLES, twink.RACE_TABLE)
 
 
+def _setup_tables_more() -> tuple[str, ...]:
+    """The tables the talent tree and the names of classes, specializations
+    and professions are read from (M31-19): what `talents char --fetch` and
+    `names fetch` download, less those already wanted for the items."""
+    from battlehoned import gamedata, talents
+
+    wanted = _setup_tables_wanted()
+    more = (*talents.TABLES, talents.NAME_TABLE, *gamedata.NAME_TABLES)
+    return tuple(dict.fromkeys(t for t in more if t not in wanted))
+
+
 def _setup_missing(root: Path | None, flavor: str | None) -> dict[str, list[str]]:
     """The tables not cached yet, by game version, from the cache alone (no
     request): `char twink` and the like leave a panel empty without them."""
@@ -3944,7 +3955,9 @@ def _setup_missing(root: Path | None, flavor: str | None) -> dict[str, list[str]
         if f.version is None or f.version in out:
             continue
         try:
-            missing = gamedata.missing_tables(_setup_tables_wanted(), f.version)
+            missing = gamedata.missing_tables(
+                (*_setup_tables_wanted(), *_setup_tables_more()), f.version
+            )
         except (ValueError, OSError):
             continue
         if missing:
@@ -3964,7 +3977,7 @@ def _still_downloading(missing: dict[str, list[str]]) -> Generator[None, None, N
         while not over.wait(_PROGRESS_EVERY_S):
             left = sum(len(gamedata.missing_tables(n, v)) for v, n in missing.items())
             total = sum(map(len, missing.values()))
-            _note("Still downloading the item data: {} of {} tables done...", total - left, total)
+            _note("Still downloading the game data: {} of {} tables done...", total - left, total)
 
     thread = threading.Thread(target=beat, daemon=True)
     thread.start()
@@ -4015,18 +4028,18 @@ def _setup_download(
 
 def _item_data_behind(
     root: Path | None, rows: Sequence[sync.CharacterScopes]
-) -> dict[str, tuple[list[str], list[str]]]:
-    """What to fetch by itself, by version: the wanted tables and the item
-    icon tables (`char upgrades`' own list) missing for the installed version
-    of a game folder a character with reports is in, once the player has
-    downloaded the item tables for any version (their choice). A player who
-    never did gets nothing here. No request."""
+) -> dict[str, tuple[list[str], list[str], list[str]]]:
+    """What to fetch by itself, by version: the wanted item tables, the talent
+    and name tables, and the item icon tables (`char upgrades`' own list)
+    missing for the installed version of a game folder a character with reports
+    is in, once the player has downloaded the item tables for any version (their
+    choice). A player who never did gets nothing here. No request."""
     from battlehoned import gamedata, pictures, twink
 
     if not gamedata.cached_any(twink.TABLES):
         return {}
     wanted = _setup_tables_wanted()
-    out: dict[str, tuple[list[str], list[str]]] = {}
+    out: dict[str, tuple[list[str], list[str], list[str]]] = {}
     for folder in sorted({r.flavor for r in rows if "reports" in r.scopes}):
         try:
             inst, _ = _discover(root)
@@ -4034,19 +4047,23 @@ def _item_data_behind(
             if version is None:
                 continue
             tables = gamedata.missing_tables(wanted, version)
+            more = gamedata.missing_tables(_setup_tables_more(), version)
             icons = gamedata.missing_tables(
                 [t for t in pictures.ITEM_ICON_TABLES if t not in wanted], version
             )
         except (BattlehonedError, OSError, ValueError):
             continue  # a game folder that is gone, or a version that cannot be told
-        if tables or icons:
-            out[version] = (tables, icons)
+        if tables or more or icons:
+            out[version] = (tables, more, icons)
     return out
 
 
 # The companion's memory of an icon table that could not be had: it is not asked
 # for again within the wait, and is never a reason to try by itself.
 _ICONS_FAILED = "icons:"
+# And of talent and name tables that could not be had: tried again as the item
+# tables are (M31-19).
+_MORE_FAILED = "more:"
 # And when a later try last found the game running: not a failure.
 _GAME_SEEN = "game:"
 # And that a download was skipped for a running game (M30-28): not a failure
@@ -4088,18 +4105,19 @@ def _item_data_update(
         due = {
             version: (
                 [] if waiting(version) else tables,
+                [] if waiting(version) or waiting(_MORE_FAILED + version) else more,
                 [] if waiting(version) or waiting(_ICONS_FAILED + version) else icons,
             )
-            for version, (tables, icons) in _item_data_behind(root, rows).items()
+            for version, (tables, more, icons) in _item_data_behind(root, rows).items()
         }
-        due = {version: both for version, both in due.items() if any(both)}
+        due = {version: parts for version, parts in due.items() if any(parts)}
         if not due:
             return False
         if failed is not None:
             if not _game_closed(root):
                 if _OWED not in failed:  # said once for as long as it waits
                     _note(
-                        "The missing item data is downloaded once every version of the game is "
+                        "The missing game data is downloaded once every version of the game is "
                         "closed."
                     )
                 failed[_OWED] = failed[_GAME_SEEN] = time.monotonic()
@@ -4110,10 +4128,15 @@ def _item_data_update(
     done = False
     until = None if failed is None else time.monotonic() + _ITEM_DATA_BUDGET_S
     stopped: list[str] = []  # no connection, or too slow: nothing more this pass
-    for version, (tables, icons) in due.items():
+    for version, (tables, more, icons) in due.items():
         if stopped:
             if failed is not None:
-                failed[version] = time.monotonic()
+                if tables or not more:
+                    failed[version] = time.monotonic()
+                if more:
+                    failed[_MORE_FAILED + version] = time.monotonic()
+                if icons:
+                    failed[_ICONS_FAILED + version] = time.monotonic()
             continue
         try:
             if sync.read_state().paused:  # paused while an earlier one was fetched
@@ -4121,37 +4144,85 @@ def _item_data_update(
         except sync.SyncError:
             break
         _note(
-            "Downloading the item data for game version {} from wago.tools (it can take a few "
+            "Downloading the game data for game version {} from wago.tools (it can take a few "
             "minutes)...",
             version,
         )
-        # The item tables first: the pictures' tables never hold them back.
-        for names, optional in ((tables, False), (icons, True)):
-            if not names:
+        # The item tables first, the pictures' last: neither is held back by
+        # what comes after it.
+        items_failed = False
+        for names, key in (
+            (tables, version),
+            (more, _MORE_FAILED + version),
+            (icons, _ICONS_FAILED + version),
+        ):
+            optional = key.startswith(_ICONS_FAILED)
+            if not names or (optional and items_failed):
                 continue
+            if stopped:  # the source went while the talent tables were fetched
+                if failed is not None:
+                    failed[key] = time.monotonic()
+                continue
+            if key.startswith(_MORE_FAILED):
+                _tell_talent_data()
             try:
                 why = _setup_download(
                     {version: names}, optional=optional, until=until, stopped=stopped
                 )
             except Exception as exc:  # the other reports must still go
                 why = [type(exc).__name__]
-            key = _ICONS_FAILED + version if optional else version
             if failed is not None:
                 failed.pop(key, None)
                 if why:
                     failed[key] = time.monotonic()
-            if why and optional:
+            # Talent and name tables that arrived beside one that failed make
+            # the reports due too; the failure still waits its hour.
+            if key.startswith(_MORE_FAILED) and _any_arrived(names, version):
+                done = True
+            if not why:
+                done = done or not optional
+            elif optional:
                 _note("Some item pictures could not be downloaded ({}).", why[0])
-            elif why:
+            elif key == version:
                 _note(
                     "The item data could not be downloaded ({}). The gear upgrades wait for it; "
                     "everything else goes on.",
                     why[0],
                 )
-                break  # the source may be down: the pictures can wait
+                items_failed = True
+                if stopped:
+                    break  # the source is down: the rest can wait
             else:
-                done = done or not optional
+                _note(
+                    "The talent data and names could not be downloaded ({}). The talent tree and "
+                    "profession names on the site wait for them; everything else goes on.",
+                    why[0],
+                )
     return done
+
+
+def _any_arrived(names: Sequence[str], version: str) -> bool:
+    """Whether any of the tables `names`, missing before this try, is cached now."""
+    from battlehoned import gamedata
+
+    try:
+        return len(gamedata.missing_tables(names, version)) < len(names)
+    except (ValueError, OSError):
+        return False
+
+
+def _tell_talent_data() -> None:
+    """Say once, ever, that talent data and names are downloaded too: a player
+    who agreed to the item data before M31-19 was not asked about them."""
+    from battlehoned import gamedata
+
+    try:
+        if gamedata.talent_data_told():
+            return
+        _note("Also downloading talent data and names, so the site can show them")
+        gamedata.note_talent_data_told()
+    except (gamedata.GameDataError, OSError):
+        return  # said again next time rather than a failed sync
 
 
 def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, float]) -> bool:
@@ -4161,7 +4232,7 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
     now = time.monotonic()
     if _GAME_SEEN in failed and now - failed[_GAME_SEEN] < _ITEM_DATA_LOOK_S:
         return False
-    tables = [key for key in failed if ":" not in key]
+    tables = [key for key in failed if ":" not in key or key.startswith(_MORE_FAILED)]
     if _OWED not in failed and not any(now - failed[key] >= _ITEM_DATA_WAIT_S for key in tables):
         return False
     state = sync.read_state()
@@ -4170,7 +4241,8 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
     rows = [r for r in state.characters if flavor is None or r.flavor == flavor]
     behind = _item_data_behind(root, rows)
     for key in tables:
-        if key not in behind or not behind[key][0]:
+        version = key.removeprefix(_MORE_FAILED)
+        if version not in behind or not behind[version][0 if key == version else 1]:
             del failed[key]  # fetched by hand meanwhile, or no longer wanted
     if not behind:
         failed.pop(_OWED, None)
@@ -4186,7 +4258,7 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
 
 def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
     """Before the first send, offer to download the game tables the reports
-    need. Declining sends without the reports that need them; a yes is what
+    and the site's pages need. Declining sends without the reports that need them; a yes is what
     lets a later game update fetch them again (`_item_data_update`). A player
     who has downloaded the item tables before is not asked: the sync brings
     them, and is said so, when it sends reports of a version that lacks them."""
@@ -4202,28 +4274,35 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
         if any(_setup_missing(root, folder) for folder in sorted(folders)):
             _say("")
             _say_prose(
-                "The item data for this game version comes with the next `battlehoned sync` (the "
-                "companion gets it while the game is closed); `battlehoned sync pause` holds it."
+                "The game's data for this game version comes with the next `battlehoned sync` "
+                "(the companion gets it while the game is closed); `battlehoned sync pause` holds "
+                "it."
             )
         return
     _say("")
     _say_prose(
-        "To show the gear upgrades you still miss on the site, battlehoned needs the game's item data. It is "
-        "downloaded from wago.tools, and again after a game update; it is not personal and is kept "
-        "in battlehoned's data folder (it can take a few minutes)."
+        "To show your talents, professions and the gear upgrades you still miss on the site, "
+        "battlehoned needs the game's data: items, talents, and the names of classes and "
+        "professions. It is downloaded from wago.tools (which is sent the game version, nothing "
+        "about you), and again after a game update; it takes about 18 MB of disk space for each "
+        "game version, in battlehoned's data folder (it can take a few minutes)."
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(
-            "Skipped. The gear upgrades you still miss stay empty on the site. `battlehoned char upgrades --character NAME` "
-            "downloads the item data later; then run `battlehoned sync`."
+            "Skipped. Talent trees, profession names and the gear upgrades you still miss stay "
+            "empty on the site. `battlehoned char upgrades --character NAME` downloads the item "
+            "data later; then run `battlehoned sync`, which downloads the rest."
         )
         return
+    with contextlib.suppress(gamedata.GameDataError, OSError):
+        gamedata.note_talent_data_told()  # the question named them
     failed = _setup_download(missing)
     if failed:
         _say_prose(
             "Some of it could not be downloaded: "
             + ", ".join(failed)
-            + ". It goes on without it; `battlehoned char upgrades --character NAME` tries again later."
+            + ". It goes on without it; `battlehoned char upgrades --character NAME` downloads the "
+            "item data later, and `battlehoned sync` the rest."
         )
     else:
         _say("Downloaded.")

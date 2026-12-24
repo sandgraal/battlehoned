@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { CharTwinkReport } from "@/generated/reports";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { lookupReport } from "@/lib/lookupReadiness";
-import { nextSteps, readinessView } from "@/lib/readiness";
+import { nextSteps, readinessView, shownSlot } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
 
 // The site's tables against what the local `battlehoned char upgrades` computes, from
@@ -28,6 +28,7 @@ const NEXT_STEPS = 5;
 interface Steps {
   steps: [number, number, number | null, boolean][];
   hands: Record<string, number | null>;
+  notes?: Record<string, string>;
 }
 
 /** The site's steps in the dump's shape, with the item each upgraded hand's step names. */
@@ -82,6 +83,13 @@ describe("the site's lists are the CLI's, for three constructed characters", () 
   });
 });
 
+/** What the site's two hand rows say, without the final period the CLI leaves off. */
+function notesOf(report: CharTwinkReport) {
+  const view = readinessView(report);
+  const said = view.slots.filter((s) => s.slot === 16 || s.slot === 17).map((s) => [String(s.slot), shownSlot(view, s).note] as const);
+  return Object.fromEntries(said.flatMap(([slot, note]) => (note ? [[slot, note.replace(/\.$/, "")]] : [])));
+}
+
 describe("the site's next steps and hands are Python's, for constructed panels", () => {
   const cases = JSON.parse(readFileSync(path.join(DIR, "steps-cases.json"), "utf8")) as (Steps & {
     name: string;
@@ -90,6 +98,7 @@ describe("the site's next steps and hands are Python's, for constructed panels",
   it.each(cases)("$name", (c) => {
     expect(c.steps.length).toBeGreaterThan(0);
     expect(stepsOf(c.report, c.hands)).toEqual({ steps: c.steps, hands: c.hands });
+    expect(notesOf(c.report)).toEqual(c.notes);
   });
 });
 

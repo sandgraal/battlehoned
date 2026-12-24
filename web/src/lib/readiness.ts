@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { MAIN_LEFT_WORDS, OFF_LEFT_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, pairWords, shareReport, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
+import { MAIN_LEFT_WORDS, OFF_LEFT_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, keepLeftWords, keepWords, keptOver, offPairWords, pairWords, shareReport, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -62,9 +62,12 @@ export interface ReadinessSlot {
   gate: Gate | null;
   /** Where the best item comes from, in the report's words; null when the report read no sources. */
   from: string | null;
-  /** The main hand's one-handed weapon to get with an off hand, where that
-   *  adds more than the two-handed best (`handsOf`); else null. */
+  /** What the steps take for a hand in place of its best: the one-hander that
+   *  with an off hand adds more than the two-handed best, or the off hand that
+   *  can be worn with it (`handsOf`); else null. */
   oneHand: { item: ReadinessItem; gain: number; gate: Gate; from: string | null } | null;
+  /** Said of a one-handed best that stands over a two-hander because the off hand keeps what is worn. */
+  keeps: string | null;
 }
 
 export interface ReadinessView {
@@ -215,6 +218,7 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
       gate: bestRaw === undefined ? null : gateOf(bestRaw),
       from: sourced && best ? best.source : null,
       oneHand: null,
+      keeps: null,
     };
   });
   const upgrades = slots.filter((s) => s.verdict === "upgrade");
@@ -225,21 +229,27 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
     empty: s.worn === null,
   }));
+  const mainSlot = slots.find((s) => s.slot === 16);
+  const over = keptOver(tv.rows.find((r) => r.slot === 16), tv.rows.find((r) => r.slot === 17));
+  if (mainSlot?.best && over) mainSlot.keeps = keepWords(mainSlot.best.name, over.name);
   const main = upgrades.find((s) => s.slot === 16);
   const hands = handsOf(
     totals.find((u) => u.slot === 16),
     totals.find((u) => u.slot === 17),
   );
-  const leftOut = hands === null ? null : hands.dropOff ? 17 : hands.oneHand === null ? 16 : null;
-  if (main && hands && hands.oneHand !== null) {
-    const row = tv.rows.find((r) => r.slot === 16);
-    const view = row?.candidates[hands.oneHand];
-    const rawOne = arr(raw.get(16)?.candidates)[hands.oneHand];
+  const leftOut = hands === null ? null : hands.dropOff ? 17 : hands.oneHand === null ? 16 : hands.offHand === null ? 17 : null;
+  // What the steps take for a hand in place of its best.
+  const instead = (slot: ReadinessSlot, place: number) => {
+    const view = tv.rows.find((r) => r.slot === slot.slot)?.candidates[place];
+    const rawOne = arr(raw.get(slot.slot)?.candidates)[place];
     const item = withWowhead(view ?? null, rawOne);
     if (item && typeof view?.gain === "number") {
-      main.oneHand = { item, gain: view.gain, gate: gateOf(rawOne), from: sourced ? item.source : null };
+      slot.oneHand = { item, gain: view.gain, gate: gateOf(rawOne), from: sourced ? item.source : null };
     }
-  }
+  };
+  const off = upgrades.find((s) => s.slot === 17);
+  if (main && hands && hands.oneHand !== null) instead(main, hands.oneHand);
+  if (off && hands && hands.offHand !== null && hands.offHand > 0) instead(off, hands.offHand);
   return {
     bracket: num(t.bracket),
     level: num(t.level),
@@ -270,12 +280,20 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
  */
 export function shownSlot(view: ReadinessView, s: ReadinessSlot): { slot: ReadinessSlot; note: string | null } {
   const hands = [16, 17].every((n) => view.slots.some((x) => x.slot === n && x.verdict === "upgrade"));
-  if (hands && s.slot === view.leftOut) return { slot: { ...s, gap: null }, note: s.slot === 17 ? OFF_LEFT_WORDS : MAIN_LEFT_WORDS };
-  if (hands && s.slot === 16 && s.oneHand && s.best) {
-    const { item, gain, gate, from } = s.oneHand;
-    return { slot: { ...s, best: item, gap: gain, gate, from, words: null }, note: pairWords(s.best.name, item.name) };
+  const main = view.slots.find((x) => x.slot === 16);
+  // A one-hander over the two-handed best, with the off hand as it is.
+  const alone = hands && view.leftOut === 17 ? (main?.oneHand?.item.name ?? null) : null;
+  if (hands && s.slot === view.leftOut) {
+    const note = s.slot === 16 ? MAIN_LEFT_WORDS : alone === null ? OFF_LEFT_WORDS : keepLeftWords(alone);
+    return { slot: { ...s, gap: null }, note };
   }
-  return { slot: s, note: null };
+  if (hands && s.oneHand && s.best) {
+    const { item, gain, gate, from } = s.oneHand;
+    const slot = { ...s, best: item, gap: gain, gate, from, words: null };
+    if (s.slot === 16) return { slot, note: alone === null ? pairWords(s.best.name, item.name) : keepWords(item.name, s.best.name) };
+    return { slot, note: offPairWords(s.best.name, main?.oneHand?.item.name ?? "the one-hander", item.name) };
+  }
+  return { slot: s, note: s.keeps };
 }
 
 // ─── what to do next ─────────────────────────────────────────────────────────
@@ -367,7 +385,9 @@ export function percentAfter(view: ReadinessView, steps: NextStep[]): number | n
     view.slots.map((s) => {
       // With a one-hander for the step, the slot's top is that weapon's score.
       if (s.slot === 16 && main && !main.item.twoHand) return { ...s, verdict: "best" as const, gap: 0, best: main.item };
-      if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0 };
+      // The step's item, which for a hand need not be the slot's best.
+      const got = steps.find((x) => x.slot === s.slot || x.also?.slot === s.slot);
+      if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0, best: got?.item ?? s.best };
       if (s.slot !== 17 || main === undefined) return s;
       if (main.item.twoHand) return { ...s, verdict: "unknown" as const, gap: null };
       return s.words === ONE_HAND_WORDS ? freedOffHand(s) : s;

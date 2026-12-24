@@ -4,7 +4,9 @@ Flavor _classic_beta_: product wow_classic_beta, version 1.60.1.69913
   Game data: not checked (--check-builds asks wago.tools)
   Names: battlehoned shows ids for races, classes, specs and professions until
     you download their names once per game version: run
-    `battlehoned names fetch`.
+    `battlehoned names fetch`. If your reports are sent to the site and you have
+    downloaded the item data before, the companion gets them by itself while the
+    game is closed.
   Server sync: the three sync settings battlehoned reads are not set in
     WTF/Config.wtf or WTF/Account/90000001#6/config-cache.wtf (when on, the
     server can replace your bindings, macros or settings at login; with no line,

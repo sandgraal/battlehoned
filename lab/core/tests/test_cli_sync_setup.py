@@ -31,7 +31,7 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     user_data,
 )
 
-from battlehoned import cli, sync, syncpacket, twink
+from battlehoned import cli, gamedata, sync, syncpacket, talents, twink
 from battlehoned.cli import _cmd_doctor, _cmd_sync
 
 
@@ -191,7 +191,14 @@ def test_setup_offers_the_missing_game_tables_and_downloads_them_constructed(
     assert done.exit_code == 0, done.output
     assert "Download it now?" in done.output
     assert "wago.tools" in done.output
-    assert {name for name, _ in fake_data.asked} == {*twink.TABLES, twink.RACE_TABLE}
+    assert {name for name, _ in fake_data.asked} == {
+        *twink.TABLES,
+        twink.RACE_TABLE,
+        # M31-19: the talent data and the names, in the same yes.
+        *talents.TABLES,
+        talents.NAME_TABLE,
+        *gamedata.NAME_TABLES,
+    }
     assert len(ingests(site)) == 1
 
 

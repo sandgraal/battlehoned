@@ -636,6 +636,9 @@
    false
   ]
  ],
+ "notes": {
+  "17": "Not counted: a two-handed weapon in the main hand adds more"
+ },
  "hands": {
   "16": 249453,
   "17": null
