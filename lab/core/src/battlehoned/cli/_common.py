@@ -2807,7 +2807,8 @@ def sync_main(
     the packet holds, in short, and asks first; `--dry-run --json` prints the
     whole packet word for word. An item the site already has is not sent
     again. If you have downloaded the item data before, what the installed
-    version lacks of it is downloaded from wago.tools.
+    version lacks of it, and of the talent data and names, is downloaded from
+    wago.tools.
     With a command after it, run that command.
 
     \f

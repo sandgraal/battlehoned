@@ -8,7 +8,8 @@ pass while a match is being logged and a final one once the log has been quiet
 redaction, the site-only token and Pause (`battlehoned sync pause`) are the
 CLI's, unchanged. It makes outgoing requests only and never opens a socket
 to listen: to the site, and, after a game update, to wago.tools for the item
-data of a player who has downloaded it before (M30-23, through `battlehoned
+data, talent data and names of a player who has downloaded the item data
+before (M30-23, M31-19, through `battlehoned
 sync`'s own `_item_data_update`; never while the game runs).
 
 It also applies the plans queued on the site as soon as it can (ADR-0054),
@@ -505,9 +506,10 @@ def companion_main(
     hours. --account and --flavor choose where plans apply, as for `battlehoned
     sync apply`; --flavor also limits the logs watched to one game folder.
 
-    After a game update it downloads the item data again from wago.tools and
-    builds the gear upgrades, if you have downloaded it before; only while the
-    game is not running. It also fetches a table of it that is missing.
+    After a game update it downloads the item data, the talent data and the
+    names of classes and professions again from wago.tools and builds the
+    reports with them, if you have downloaded the item data before; only while
+    the game is not running. It also fetches a table of them that is missing.
 
     It does not start at login unless you run `battlehoned companion login on`.
     With a command after it, run that command."""

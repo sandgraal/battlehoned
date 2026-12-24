@@ -28,7 +28,7 @@ file in an install:
   makes the full pass due again.
 - It never listens on a socket: it makes no network call itself, and the
   passes' requests are the site's (`battlehoned.sync`) and, after a game
-  update, wago.tools' for the item data (`battlehoned.gamedata`).
+  update, wago.tools' for the game data (`battlehoned.gamedata`).
 
 Cost bound: a provisional pass starts only when the logs changed since the
 last pass began, and no sooner than the longer of `PROVISIONAL_EVERY` and 2.5

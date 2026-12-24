@@ -681,6 +681,22 @@ def default_cache_dir() -> Path:
     return platformdirs.user_data_path(names.USER_FOLDER) / "gamedata"
 
 
+_TALENT_DATA_TOLD = "talent-data-told"
+
+
+def talent_data_told() -> bool:
+    """Whether this computer's player has been told that talent data and names
+    are downloaded with the item data (M31-19)."""
+    return (default_cache_dir() / _TALENT_DATA_TOLD).exists()
+
+
+def note_talent_data_told() -> None:
+    """Remember that they have been told: an empty file in the cache."""
+    base = default_cache_dir()
+    _writable_dir(base)
+    (base / _TALENT_DATA_TOLD).touch()
+
+
 def _refuse_install(path: Path) -> None:
     """Raise if ``path``, with every symlink resolved, is inside an install."""
     resolved = path.resolve()

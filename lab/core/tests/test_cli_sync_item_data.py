@@ -20,7 +20,7 @@ import time
 import types
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import httpx
 import pytest
@@ -40,8 +40,9 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
     site,
     user_data,
 )
+from typer.testing import CliRunner
 
-from battlehoned import cli, companion, gamedata, pictures, sync, syncpacket, twink
+from battlehoned import cli, companion, gamedata, pictures, sync, syncpacket, talents, twink
 from battlehoned.cli import _cmd_companion, _cmd_sync
 
 
@@ -104,7 +105,14 @@ def _earlier(version: str) -> str:
 
 WANTED = (*twink.TABLES, twink.RACE_TABLE)  # what `char upgrades` downloads
 ICONS = tuple(t for t in pictures.ITEM_ICON_TABLES if t not in WANTED)  # and its pictures
-ALL = (*WANTED, *ICONS)
+# M31-19: the talent tables and name tables `talents char --fetch` and `names fetch` download.
+MORE = tuple(
+    dict.fromkeys(
+        t for t in (*talents.TABLES, talents.NAME_TABLE, *gamedata.NAME_TABLES) if t not in WANTED
+    )
+)
+ALL = (*WANTED, *MORE, *ICONS)
+TOLD = "Also downloading talent data and names, so the site can show them"
 
 
 def _downloaded_before(version: str) -> None:
@@ -167,7 +175,7 @@ def test_after_an_update_a_sync_downloads_and_sends_the_upgrades_constructed(
     done = run("--yes")
     assert done.exit_code == 0, done.output
     assert data.asked == [(name, version) for name in ALL]
-    assert done.output.count("Downloading the item data") == 1
+    assert done.output.count("Downloading the game data") == 1
     assert "char twink" in sent_kinds(site)
     # L5: the earlier version's tables are as they were.
     for name in twink.TABLES:
@@ -192,7 +200,7 @@ def test_a_missing_wanted_table_is_fetched_where_the_item_tables_are_constructed
         missing = [*twink.TABLES[1:], twink.RACE_TABLE]
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert data.asked == [(name, version) for name in (*missing, *ICONS)]
+    assert data.asked == [(name, version) for name in (*missing, *MORE, *ICONS)]
     assert data.table_path(twink.TABLES[0], version).read_text(encoding="utf-8") == "old"
 
 
@@ -242,7 +250,7 @@ def test_setup_does_not_ask_a_player_who_has_downloaded_before_constructed(
     assert done.exit_code == 0, done.output
     said = " ".join(done.output.split())
     assert "Download it now?" not in said
-    assert said.count("The item data for this game version comes with the next") == 1
+    assert said.count("The game's data for this game version comes with the next") == 1
     assert "`battlehoned sync pause` holds it" in said
     assert data.asked == []
 
@@ -378,7 +386,7 @@ def test_a_long_download_says_it_is_still_working_constructed(
     monkeypatch.setattr(_cmd_sync, "_PROGRESS_EVERY_S", 0.05)
     done = run("--yes")
     assert done.exit_code == 0, done.output
-    assert "Still downloading the item data: " in done.output
+    assert "Still downloading the game data: " in done.output
 
 
 def test_a_retry_held_by_a_running_game_looks_again_only_after_a_minute_constructed(
@@ -438,7 +446,7 @@ def test_a_sync_by_hand_downloads_with_the_game_open_constructed(
     done = run("--yes")
     assert done.exit_code == 0, done.output
     assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
-    assert "item data is downloaded once" not in done.output
+    assert "game data is downloaded once" not in done.output
 
 
 def test_an_unpublished_icon_table_holds_nothing_back_and_is_no_reason_to_retry_constructed(
@@ -738,7 +746,7 @@ def waiting(
     return Waiting(monkeypatch)
 
 
-HELD = "The missing item data is downloaded once every version of the game is closed."
+HELD = "The missing game data is downloaded once every version of the game is closed."
 
 
 @pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
@@ -773,7 +781,7 @@ def test_a_game_left_open_brings_no_download_and_one_line_constructed(
     assert data.asked == []
     assert set(waiting.failed) == {_cmd_sync._OWED, _cmd_sync._GAME_SEEN}
     err = capsys.readouterr().err
-    assert err.count(HELD) == 1 and "item data" not in err.replace(HELD, "")
+    assert err.count(HELD) == 1 and "data" not in err.replace(HELD, "")
 
 
 def test_waiting_looks_at_the_other_game_no_more_than_once_a_minute_constructed(
@@ -826,3 +834,148 @@ def test_a_companion_stopped_while_waiting_leaves_nothing_behind_constructed(
     waiting.loop = waiting.start(fresh)
     waiting.run(2)
     assert len(data.asked) == len(ALL) and fresh == {}
+
+
+# ─── M31-19: talent data and the names of classes and professions ────────────
+
+
+def _items_current(version: str) -> None:
+    """A player who said yes before this release, with this version's item tables."""
+    for name in (*WANTED, *ICONS):
+        _keep(name, version, "old")
+
+
+def _asked(data: Data) -> list[str]:
+    return [name for name, _ in data.asked]
+
+
+def test_the_new_tables_are_fetched_once_and_said_once_constructed(
+    capsys: pytest.CaptureFixture[str], data: Data, built: list[list[str]], version: str
+) -> None:
+    _items_current(version)
+    failed: dict[str, float] = {}
+    for _ in range(3):
+        _cmd_companion._full_pass(None, None, None, failed)
+    assert _asked(data) == list(MORE) and failed == {}
+    assert {"SpellName", "TraitNode", "ChrClasses", "SkillLine"} <= set(MORE)
+    assert capsys.readouterr().err.count(TOLD) == 1
+    # A new build: the tables again, and the line not again.
+    for name in MORE:
+        data.table_path(name, version).unlink()
+    data.asked.clear()
+    _cmd_companion._full_pass(None, None, None, failed)
+    assert _asked(data) == list(MORE)
+    assert TOLD not in capsys.readouterr().err
+
+
+def test_a_player_who_said_no_gets_none_of_it_constructed(
+    data: Data, built: list[list[str]]
+) -> None:
+    done = run("setup", stdin="n\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    again = run("--yes")
+    _cmd_companion._full_pass(None, None, None, {})
+    assert data.asked == [] and TOLD not in done.output + again.output
+
+
+def test_setup_names_all_of_it_downloads_it_and_needs_no_second_line_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    done = run("setup", stdin="y\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    for word in ("items, talents, and the names of classes and professions", "about 18 MB"):
+        assert word in said
+    # The pictures' tables follow with the first sync.
+    assert _asked(data) == [*WANTED, *MORE]
+    for name in MORE:
+        data.table_path(name, version).unlink()
+    assert TOLD not in run("--yes").output
+
+
+def test_the_new_tables_wait_for_the_game_then_keep_the_hour_after_a_failure_constructed(
+    capsys: pytest.CaptureFixture[str], waiting: Waiting, data: Data, version: str
+) -> None:
+    for name in (*WANTED, *ICONS):
+        _keep(name, version, "old")
+    waiting.run(600)
+    assert data.asked == []
+    data.down_after = 0
+    waiting.open[OTHER] = False
+    waiting.run(600)
+    assert _asked(data) == [MORE[0]] and list(waiting.failed) == [f"more:{version}"]
+    waiting.run(600)
+    assert len(data.asked) == 1  # within the hour
+    data.down_after = None
+    waiting.run(_cmd_sync._ITEM_DATA_WAIT_S)
+    assert _asked(data)[1:] == list(MORE) and waiting.failed == {}
+    err = capsys.readouterr().err
+    assert err.count(HELD) == 1 and err.count(TOLD) == 1
+    assert err.count("The talent data and names could not be downloaded") == 1
+    assert "item data could not" not in err
+
+
+def test_an_item_table_that_is_not_published_does_not_hold_the_talent_data_back_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _downloaded_before(version)
+    data.unpublished = {"ItemSparse"}
+    failed: dict[str, float] = {}
+    _cmd_companion._full_pass(None, None, None, failed)
+    assert gamedata.missing_tables(MORE, version) == [] and list(failed) == [version]
+
+
+class Recorded:
+    """The recorded wago.tools tables of 70058 where there is one (served as
+    the installed version's, constructed), else a constructed one-line table."""
+
+    name = "fixtures"
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    def fetch_builds(self, dest: BinaryIO) -> str:
+        raise AssertionError("not needed")
+
+    def fetch_table(self, table: str, build: str, dest: BinaryIO) -> str:
+        self.asked.append(table)
+        wago = Path(__file__).resolve().parent / "fixtures" / "wago"
+        for suffix in (".csv", ".subset.csv"):
+            path = wago / f"{table}.1.60.1.70058{suffix}"
+            if path.is_file():
+                dest.write(path.read_bytes())
+                break
+        else:
+            dest.write(b"ID\n")
+        return f"fixture:{table}.{build}.csv"
+
+
+def test_the_talents_report_built_after_the_download_has_the_tree_constructed(
+    monkeypatch: pytest.MonkeyPatch,
+    root: Path,
+    built: list[list[str]],
+    version: str,
+    user_data: Path,
+) -> None:
+    source = Recorded()
+
+    @contextlib.contextmanager
+    def opened() -> Iterator[gamedata.GameData]:
+        yield gamedata.GameData(source)
+
+    monkeypatch.setattr(cli, "_open_gamedata", opened)
+    row = next(r for r in sync.read_state().characters if r.scopes)
+    argv = _cmd_sync._report_argv("talents char", row, "Sandgraal", root)
+
+    def report() -> dict[str, Any]:
+        done = CliRunner().invoke(cli.app, argv)
+        assert done.exit_code == 0, done.output
+        return json.loads(done.stdout)  # type: ignore[no-any-return]
+
+    before = report()
+    assert before["tree"] is None and before["tables_missing"] and source.asked == []
+    _downloaded_before(version)
+    assert _cmd_companion._full_pass(None, None, None, {}).sent
+    after = report()
+    assert after["tables_missing"] == [] and after["tree"]["nodes"]
+    assert after["class_name"] is not None
