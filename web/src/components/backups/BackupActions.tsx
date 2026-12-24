@@ -113,22 +113,28 @@ export function UndoLast({
           The change <strong>{last.label || "unlabelled"}</strong> was undone on your computer {undone}. There is
           nothing to undo from here until the app sends your reports again.
         </p>
+      ) : last && newer !== null ? (
+        <>
+          <p className="small" data-testid="undo-newer">
+            A newer change was made from this site {newer}. You can undo it from
+            here after the next sync, or now on your computer with the command
+            below.
+          </p>
+          <PlanAction
+            kind="undo"
+            body={null}
+            words={[...BATTLEHONED, "undo"]}
+            label="Undo the last change"
+            setup={setup}
+          />
+        </>
       ) : last && plan ? (
         <>
-          {newer === null ? (
-            <p className="small">
-              The last change was <strong>{last.label || "unlabelled"}</strong> (
-              {last.state}). The plan names it, so if a newer change has been made
-              by the time it is applied, nothing is undone.
-            </p>
-          ) : (
-            <p className="small" data-testid="undo-newer">
-              A newer change was made from this site {newer}; this page names it
-              after the next sync. The button still names the change from the
-              sync before, so if a newer change has been made by the time it is
-              applied, nothing is undone.
-            </p>
-          )}
+          <p className="small">
+            The last change was <strong>{last.label || "unlabelled"}</strong> (
+            {last.state}). The plan names it, so if a newer change has been made
+            by the time it is applied, nothing is undone.
+          </p>
           <PlanAction
             kind="undo"
             body={plan.body}

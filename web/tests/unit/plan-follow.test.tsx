@@ -9,6 +9,7 @@ import { planFollowers, type Run } from "@/lib/planshare";
 import { backupSince, changedSince, readPlanRows, undoneSince } from "@/lib/planstate";
 import { followed } from "@/components/ui/PlanStateNote";
 import { UndoLast } from "@/components/backups/BackupActions";
+import { PlanSetupProvider } from "@/components/PlanSetup";
 import { RateLimiter } from "@/lib/ratelimit";
 
 // Following a queued plan to its end (M30-29). No network, no clock.
@@ -268,11 +269,15 @@ describe("what the Backups page knows is behind", () => {
 
   it("does not name an older change as the last one", () => {
     const last = { id: "0000000001-d08d8161", label: "constructed change", state: "done" };
-    const html = renderToStaticMarkup(<UndoLast last={last} newer="23 Dec 2026" />);
+    const on = (node: React.ReactNode) => renderToStaticMarkup(<PlanSetupProvider setup={{ kind: "on" }}>{node}</PlanSetupProvider>);
+    const html = on(<UndoLast last={last} newer="23 Dec 2026" />);
     expect(html).toContain("A newer change was made from this site 23 Dec 2026");
-    expect(html).toContain("nothing is undone");
+    expect(html).not.toContain("nothing is undone");
     expect(html).not.toContain("constructed change");
-    expect(renderToStaticMarkup(<UndoLast last={last} />)).toContain("constructed change");
+    expect(html).not.toContain('data-testid="apply-on-pc"');
+    expect(html).toMatch(/data-testid="local-command-text">battlehoned undo</);
+    expect(on(<UndoLast last={last} />)).toContain("constructed change");
+    expect(on(<UndoLast last={last} />)).toContain('data-testid="apply-on-pc"');
   });
 
   it("knows the named change was undone since the report", () => {

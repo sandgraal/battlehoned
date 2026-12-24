@@ -113,5 +113,7 @@ test("a later change is not hidden behind the one the report names", async ({ pa
   const undo = page.getByTestId("undo-last");
   await expect(undo.getByTestId("undo-newer")).toContainText("A newer change was made from this site");
   await expect(undo).not.toContainText("constructed change");
+  await expect(undo.getByTestId("apply-on-pc")).toHaveCount(0);
+  await expect(undo.getByTestId("local-command-text")).toContainText("battlehoned undo");
   await expect(page.getByText("Sync now")).toHaveCount(1);
 });
