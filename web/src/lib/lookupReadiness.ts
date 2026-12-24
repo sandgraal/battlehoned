@@ -300,6 +300,9 @@ function slotOf(
     if (c.two_hand && pair !== null) replaced.push(pair);
     return {
       ...c,
+      // The table says these only of a one-of-a-kind item, so they may be absent here.
+      unique: (c as Partial<TwinkCandidate>).unique ?? false,
+      limit_category: (c as Partial<TwinkCandidate>).limit_category ?? 0,
       worn:
         w !== null && w.item_id === c.item_id && (w.suffix?.id ?? null) === (c.suffix?.id ?? null),
       score_gain: effectOnly || needsOneHand ? null : gainOver(c.score, replaced),

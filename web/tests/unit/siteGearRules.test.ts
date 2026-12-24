@@ -444,6 +444,14 @@ describe("one of a kind (M31-10)", () => {
     expect(html.match(/A Ring/g)).toHaveLength(1);
   });
 
+  it("does not promise two where an older app's report does not say whether it may (constructed)", () => {
+    const r = fingers({ unique: undefined, limit_category: undefined });
+    const html = renderToStaticMarkup(createElement(NextSteps, { view: readinessView(r) }));
+    expect(html).toContain("if the game lets you wear two");
+    const known = renderToStaticMarkup(createElement(NextSteps, { view: readinessView(fingers({ unique: false, limit_category: 0 })) }));
+    expect(known).not.toContain("if the game lets you wear two");
+  });
+
   it("never lists one unique ring of the site's tables for both fingers", () => {
     // Every class and race with lists, every level, the newest build.
     let compared = 0;

@@ -224,7 +224,8 @@ function Step({ s }: { s: NextStep }) {
         </>
       ) : null}
       : get {s.also ? "two of " : s.another ? "another " : ""}
-      <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
+      <span className={`q-${s.item.quality}`}>{s.item.name}</span>
+      {s.also && s.item.unique === undefined ? ", if the game lets you wear two" : ""}{" "}
       <span className="gap-chip">{gapLabel(s.gain)}</span>
       <span className="small muted">
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
