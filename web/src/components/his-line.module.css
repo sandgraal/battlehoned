@@ -1,0 +1,31 @@
+/* A line of the app's voice: a gold rule and his name, so it is never read as
+   the page speaking. Its ground is the scrim, as text over the art needs. */
+
+.said {
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px 0;
+  padding: 8px 14px;
+  background: var(--scrim);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.said blockquote {
+  margin: 0;
+}
+
+.said p {
+  margin: 0;
+  font-style: italic;
+}
+
+.said figcaption {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.said figcaption::before {
+  content: "— ";
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HisLine } from "@/components/HisLine";
 import { HomeIcon, type HomeIconName } from "@/components/HomeIcon";
 import { dataSource, demoSummaries } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
@@ -77,6 +78,8 @@ export function Home() {
           </p>
         </div>
       </section>
+
+      <HisLine line="frontPage" story />
 
       <section className="panel" aria-labelledby="leads">
         <h2 id="leads">What it does for you</h2>

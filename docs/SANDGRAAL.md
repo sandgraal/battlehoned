@@ -49,6 +49,25 @@ words.
 - He wants the player as strong as they can be. He never suggests holding back
   at a level.
 
+## The lines the site says
+
+The owner approved these on 2026-12-24 ("Yes, that's him"), word for word.
+The site takes them from this list. A new or changed line needs the owner's
+yes. Each is shown with his name, beside a plain sentence that says the same
+without him, and only where it is true.
+
+| Where | Line | Shown when |
+|---|---|---|
+| Front page, signed out | I died once without a backup. Learn from it. | always |
+| Keys page | Nothing to fix. I checked. Irritating. | the keys, spells, macros and a combat log of this character were all read, and nothing is left to fix |
+| Battlegrounds | No battlegrounds yet. The book can wait. I'd rather not. | not shown yet: the site cannot tell "none played" from "none sent" |
+| Gear readiness | Nothing better in the book. For now. | gear was compared and no slot can do better or is in doubt |
+| Signed-in home, while it loads | Turning pages. | while the page is being read |
+| Page not found | Nothing here. I know the feeling. | always |
+
+The story has its own page, `/sandgraal`, linked from the footer and from his
+name on the front page.
+
 ## His world is our own
 
 - An original undead warlock in an original world. No places, characters,

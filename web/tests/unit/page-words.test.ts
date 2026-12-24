@@ -57,6 +57,11 @@ const EXACT: [string, string, string][] = [
   ["lib/practice-reports.ts", "sandgraal-rizzen", "the demo character's id"],
   ["lib/practice-reports.ts", "sandgraal-rizzen-13", "the demo character's id"],
   ["lib/practice-reports.ts", "sandgraal-rizzen-first-sync", "the demo character's id"],
+  // M30-21: his name as the speaker of his lines, and his story. Nowhere else.
+  ["lib/sandgraal.ts", "Sandgraal", "the speaker of his lines"],
+  ["lib/sandgraal.ts", "/sandgraal", "the address of the story page"],
+  ["lib/sandgraal.ts", "Sandgraal's story", "the story page's title"],
+  ["lib/sandgraal.ts", "Sandgraal died once, and he hadn't backed anything up.", "the story, on its own page"],
   ["app/search/example/page.tsx", "Sandgraal", "the demo character's name"],
   ["components/addons/MergeForm.tsx", "Rizzen/Sandgraal", "a character's folder, as an example"],
 ];

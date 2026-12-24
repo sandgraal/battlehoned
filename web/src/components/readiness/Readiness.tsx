@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
+import { HisLine } from "@/components/HisLine";
+import { nothingBetter } from "@/lib/sandgraal";
 import { EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
 import { levelNote, nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
@@ -371,6 +373,7 @@ export function ReadinessBlock({
   return (
     <>
       <ReadinessSummary view={view} />
+      {nothingBetter(view) ? <HisLine line="nothingBetter" /> : null}
       <NextSteps view={view} />
       {levels}
       {setup && unscored > 0 ? (
