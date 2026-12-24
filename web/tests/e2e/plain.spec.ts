@@ -96,7 +96,8 @@ for (const path of ["", "/simc", "/timeline", "/talents", "/keybinds", "/keybind
     const states = await page.evaluate(() => {
       for (const d of document.querySelectorAll("details")) d.open = true;
       for (const d of document.querySelectorAll("details")) {
-        if (d.querySelector(":scope > summary")?.textContent.trim() === "In a terminal") d.style.display = "none";
+        // Removed, not hidden: in a tab that is not showing, innerText reads hidden text too.
+        if (d.querySelector(":scope > summary")?.textContent.trim() === "In a terminal") d.remove();
       }
       return [...document.querySelectorAll<HTMLElement>('[data-testid^="not-synced-"], [data-testid="empty-report"]')].map(
         (e) => e.innerText,
