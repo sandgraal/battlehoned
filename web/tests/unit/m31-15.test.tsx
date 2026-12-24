@@ -20,6 +20,7 @@ import { explainAnswer } from "@/lib/explainanswer";
 import { treeRows } from "@/lib/exploretree";
 import type { BindsCoachReport, TalentsCharReport } from "@/lib/reports";
 import { professionName, SKILL_LINES } from "@/lib/skillLines";
+import { readTree } from "@/lib/talentplan";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -268,5 +269,25 @@ describe("talent points the character holds (finding 9, second pass)", () => {
     expect(lines(29)).not.toMatch(/not spent|free/);
     expect(lines(null)).not.toMatch(/not spent|free/);
     expect(lines(31)).toContain("2 of your 31 points are free");
+  });
+});
+
+describe("a tree with nodes and no classic trees", () => {
+  // Constructed: what `readTree` draws in the planner, with no side-by-side trees to list.
+  const report = {
+    tree_id: 7,
+    tree: { id: 7, nodes: [{ id: 1, name: "Made-up", row: 1, pos_x: 0, entries: [] }], classic_trees: [] },
+    plan: { spent: 3, pool: 51, points_held: 3, nodes: [] },
+    tables_missing: [],
+  } as unknown as TalentsCharReport;
+
+  it("shows the points and says nothing is missing", () => {
+    expect(readTree(report)).not.toBeNull();
+    const view = talentsView(report);
+    expect(view.noTree).toBeNull();
+    const html = renderToStaticMarkup(<Talents view={view} fetchWords={[]} />);
+    expect(text(html)).toContain("All 3 points you have are spent");
+    expect(html).not.toContain("talents-no-tree");
+    expect(html).not.toContain("talent data");
   });
 });

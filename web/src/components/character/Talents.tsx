@@ -62,9 +62,9 @@ export function Talents({
         ) : null}
       </div>
 
-      {view.trees.length === 0 ? (
+      {view.noTree !== null ? (
         <div data-testid="talents-no-tree">
-          <p>{NO_TREE_WORDS[view.noTree ?? "unsaid"]}</p>
+          <p>{NO_TREE_WORDS[view.noTree]}</p>
           {view.noTree === "tables" ? (
             <>
               <InTerminal>
@@ -83,7 +83,7 @@ export function Talents({
             </>
           ) : null}
         </div>
-      ) : (
+      ) : view.trees.length === 0 ? null : (
         <SavedTrees folded={trees === "folded"}>
         <div className="talent-trees">
           {view.trees.map((t) => (

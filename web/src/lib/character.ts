@@ -23,6 +23,7 @@ import type {
 } from "./reports";
 import { visible, visibleLines } from "./safetext";
 import { professionName } from "./skillLines";
+import { readTree } from "./talentplan";
 
 // ─── small helpers ───────────────────────────────────────────────────────────
 
@@ -684,7 +685,9 @@ export function talentsView(report: TalentsCharReport | null, gear?: CharGearRep
           ? trees.reduce((n, t) => n + (t.spent ?? 0), 0)
           : null
         : num(plan.spent),
-    noTree: trees.length ? null : noTreeReason(r),
+    // The planner's own test of "there is a tree": one with nodes and no
+    // side-by-side trees is drawn there, so nothing is missing.
+    noTree: trees.length || readTree(report) ? null : noTreeReason(r),
     pool: num(plan.pool),
     held: num(plan.points_held),
     loadout,
