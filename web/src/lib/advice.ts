@@ -318,8 +318,13 @@ export interface MacroIdea {
   casts: number;
 }
 
-/** Casts in the log from which a spell counts as one you use often (the coach's own `frequent_min_casts`). */
-const OFTEN = 5;
+/**
+ * Casts in the log from which a spell counts as one you use often: the coach's
+ * own `frequent_min_casts`. Also the fewest before a spell with no key goes
+ * under "Fix first" (M31-20): with fewer than 5 it can be an old spell that a
+ * new one has replaced, or something you only tried.
+ */
+export const OFTEN = 5;
 
 /**
  * Rule: when `macros check` finds three or more of your macros sharing one
@@ -364,9 +369,10 @@ export interface Advice {
 }
 
 /**
- * What to deal with first, most useful first: spells you click, spells on a
+ * What to deal with first, most useful first: spells you cast often by clicking, spells on a
  * hard key, keys that stop you moving or need two modifiers, broken macros,
- * old ranks on your bars. The coach's other sections (duplicate keys, keys
+ * old ranks on your bars. A spell with no key cast fewer than `OFTEN` times
+ * stays in the coach's full list only. The coach's other sections (duplicate keys, keys
  * whose spells the log does not show) stay in its full list: they are not
  * mistakes by themselves.
  */
@@ -376,7 +382,11 @@ export function fixFirst(
   ranks: OldRank[],
 ): Advice[] {
   const out: Advice[] = [];
-  const section = (id: string) => coach?.sections.find((s) => s.id === id)?.items ?? [];
+  // A count the report does not give is not taken for a small one.
+  const section = (id: string) =>
+    (coach?.sections.find((s) => s.id === id)?.items ?? []).filter(
+      (i) => id !== "cast-without-bind" || i.casts == null || i.casts >= OFTEN,
+    );
   const from = (id: string, title: (t: string, keys: string[]) => string, why: (detail: string) => string) => {
     for (const item of section(id)) {
       out.push({ id: item.id, title: title(item.title, item.keys), why: why(item.detail), fix: item.fix, href: null });
