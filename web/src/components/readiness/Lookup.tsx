@@ -60,9 +60,12 @@ function BracketLinks({
 export function LookupReadinessView({
   readiness,
   bracketHref,
+  ownCharacter = false,
 }: {
   readiness: LookupReadiness;
   bracketHref: (bracket: number) => string;
+  /** The player's own character: only then can the app score more of it. */
+  ownCharacter?: boolean;
 }) {
   if (readiness.status === "missing") {
     return (
@@ -77,7 +80,7 @@ export function LookupReadinessView({
       <ReadinessBlock
         view={readiness.view}
         levels={<BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />}
-        setup
+        setup={ownCharacter}
         how={
           <p data-testid="lookup-readiness-source">
             The best items for this level are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
@@ -174,7 +177,7 @@ export function LookupResultView({
         </div>
       </div>
 
-      <LookupReadinessView readiness={readiness} bracketHref={bracketHref} />
+      <LookupReadinessView readiness={readiness} bracketHref={bracketHref} ownCharacter={ownCharacter} />
 
       <details className="lookup-more" data-testid="lookup-details">
         <summary>Character details</summary>

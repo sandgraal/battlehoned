@@ -85,7 +85,7 @@ export default async function ReadinessPage({ params }: Props) {
                   from the game&apos;s own item tables. Links open Wowhead and ForeverTwinking in a new tab; this
                   site sends them nothing. To look up a character without syncing, use <Link href="/search">Search</Link>.
                 </p>
-                <SyncedLine synced={twink.synced_at} kind="char twink" />
+                <SyncedLine synced={twink.synced_at} kind="char twink" local />
               </>
             }
           />

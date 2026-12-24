@@ -100,6 +100,23 @@
   flex-wrap: wrap;
   gap: 0 0.9rem;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ready-h {
+  font-size: 1.05rem;
+  margin: 1rem 0 0.4rem;
+}
+
+/* Read aloud, not shown. */
+.ready-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .ready-caveat {
@@ -156,6 +173,11 @@
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.ready-name,
+.ready-link {
+  position: relative;
 }
 
 .ready-link {

@@ -21,16 +21,33 @@ function levelGroups(text: string): string {
   return text.replace(/\bbracket(s?)\b/g, "level group$1");
 }
 
-function OutLink({ href, children, testId, className = "ready-link" }: { href: string; children: ReactNode; testId?: string; className?: string }) {
+/** A link out of this site: `site` is named in its title and to a screen reader. */
+function OutLink({
+  href,
+  site,
+  label,
+  children,
+  testId,
+  className = "ready-link",
+}: {
+  href: string;
+  site: "Wowhead" | "ForeverTwinking";
+  /** What the link is called, for the title. */
+  label: string;
+  children: ReactNode;
+  testId?: string;
+  className?: string;
+}) {
   return (
-    <a className={className} href={href} target="_blank" rel="noopener noreferrer" data-testid={testId}>
+    <a className={className} href={href} target="_blank" rel="noopener noreferrer" title={`${site}: ${label}, in a new tab`} data-testid={testId}>
       {children}
+      <span className="ready-sr"> on {site}</span>
     </a>
   );
 }
 
 /** One item on one line: its name (the Wowhead link), then its figures. */
-function Item({ item, label, testId }: { item: ReadinessItem | null; label: string; testId?: string }) {
+function Item({ item, label, testId, fromSuffix = false }: { item: ReadinessItem | null; label: string; testId?: string; fromSuffix?: boolean }) {
   return (
     <p className="ready-line">
       <span className="ready-label">{label}</span>
@@ -41,7 +58,7 @@ function Item({ item, label, testId }: { item: ReadinessItem | null; label: stri
         <span className="ready-item-text">
           <span>
             {item.wowheadUrl ? (
-              <OutLink href={item.wowheadUrl} testId={testId} className={`ready-name q-${item.quality}`}>
+              <OutLink href={item.wowheadUrl} site="Wowhead" label={item.name} testId={testId} className={`ready-name q-${item.quality}`}>
                 {item.name}
               </OutLink>
             ) : (
@@ -52,6 +69,7 @@ function Item({ item, label, testId }: { item: ReadinessItem | null; label: stri
               {item.score !== null ? `score ${oneDecimal(item.score)}` : "not scored"}
             </span>
           </span>
+          {fromSuffix ? <span className="small muted">Scored from its suffix</span> : null}
           {item.aboveCap ? (
             <span className="small muted" data-testid="above-cap">
               Needs a level above this list&apos;s, so it counts as nothing
@@ -104,20 +122,21 @@ function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
         <span className="ready-slot-name">{s.slotName}</span>
         <Verdict s={s} />
       </div>
-      <Item item={s.worn} label="Worn" testId={`ready-wowhead-worn-${s.slot}`} />
+      <Item item={s.worn} label="Worn" testId={`ready-wowhead-worn-${s.slot}`} fromSuffix={s.fromSuffix} />
       {other ? <Item item={s.best} label="Best" testId={`ready-wowhead-best-${s.slot}`} /> : null}
-      <p className="ready-meta small muted">
-        {other && s.gate ? requires(s.gate).map((r) => <span key={r}>{r}</span>) : null}
-        {other && s.from ? <span data-testid={`ready-from-${s.slot}`}>{s.from}</span> : null}
-        {s.fromSuffix ? <span>Scored from its suffix</span> : null}
-        {planner ? (
-          <span>
-            <OutLink href={planner} testId={`ready-planner-${s.slot}`}>
-              Planner (outside site)
-            </OutLink>
-          </span>
-        ) : null}
-      </p>
+      {(other && (s.gate || s.from)) || planner ? (
+        <ul className="ready-meta small muted">
+          {other && s.gate ? requires(s.gate).map((r) => <li key={r}>{r}</li>) : null}
+          {other && s.from ? <li data-testid={`ready-from-${s.slot}`}>{s.from}</li> : null}
+          {planner ? (
+            <li>
+              <OutLink href={planner} site="ForeverTwinking" label="Planner (outside site)" testId={`ready-planner-${s.slot}`}>
+                Planner (outside site)
+              </OutLink>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
       {caveat ? <p className="small muted ready-caveat">{caveat}</p> : null}
     </li>
   );
@@ -135,7 +154,23 @@ function counts(view: ReadinessView): string {
   );
 }
 
-/** The percentage, one line of what it means, and the planner for that level. */
+/** How many slots the percentage counts, and what it leaves out, in one line. */
+function compared(view: ReadinessView): string {
+  const empty = view.slots.filter((s) => (s.verdict === "upgrade" || s.verdict === "best") && s.worn === null).length;
+  const notScored = view.slots.filter((s) => s.verdict === "unknown" && s.worn !== null && s.worn.score === null).length;
+  const rest = view.slots.length - view.scored - notScored;
+  return [
+    `Compared on ${view.scored} of ${view.slots.length} slots`,
+    empty > 0 ? `${empty} ${empty === 1 ? "is" : "are"} empty` : null,
+    notScored > 0 ? `${notScored} worn ${notScored === 1 ? "item" : "items"} could not be scored` : null,
+    rest > 0 ? `${rest} ${notScored > 0 ? "more " : ""}cannot be compared` : null,
+  ]
+    .filter((part) => part !== null)
+    .join("; ")
+    .concat(".");
+}
+
+/** The percentage, what it means and counts, and the planner for that level. */
 export function ReadinessSummary({ view }: { view: ReadinessView }) {
   const pct = view.percent;
   return (
@@ -160,9 +195,12 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
             <>Readiness for level {dash(view.bracket)} is not known: no slot could be scored.</>
           )}
         </p>
+        <p className="small" data-testid="ready-compared">
+          {compared(view)}
+        </p>
         {view.planner ? (
           <p className="small">
-            <OutLink href={view.planner} testId="ready-planner">
+            <OutLink href={view.planner} site="ForeverTwinking" label={`Level ${dash(view.bracket)} planner (outside site)`} testId="ready-planner">
               Level {dash(view.bracket)} planner (outside site)
             </OutLink>
           </p>
@@ -197,7 +235,7 @@ export function NextSteps({ view }: { view: ReadinessView }) {
   const after = percentAfter(view, first);
   return (
     <div data-testid="next-steps-ready">
-      <h3>Do next</h3>
+      <h2 className="ready-h">Do next</h2>
       <ol className="ready-next">
         {first.map((s) => (
           <Step key={s.slot} s={s} />
@@ -254,7 +292,7 @@ export function ReadinessSlots({ view }: { view: ReadinessView }) {
       </ol>
       {groups.size > 0 ? (
         <>
-          <h3>Not compared</h3>
+          <h2 className="ready-h">Not compared</h2>
           {[...groups].map(([why, slots]) => (
             <div key={why} data-testid="ready-group">
               <p className="ready-why">{why}</p>
@@ -339,6 +377,7 @@ export function ReadinessBlock({
           <Link className="button" href="/me#setup" data-testid="setup-button">
             Set up the app to score more slots
           </Link>
+          <p className="small muted">It also adds this character&apos;s gear history, talents, matches and backups.</p>
         </div>
       ) : null}
       <ReadinessSlots view={view} />

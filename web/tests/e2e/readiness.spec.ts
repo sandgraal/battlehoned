@@ -199,6 +199,24 @@ test("the example answer is a dressed character: the percentage and Do next, the
   expect(problems).toEqual([]);
 });
 
+test("what the percentage counts is on the first screen (M31-05)", async ({ page }) => {
+  await guard(page);
+  for (const size of [{ width: 1280, height: 720 }, { width: 375, height: 740 }]) {
+    await page.setViewportSize(size);
+    for (const [path, line] of [
+      ["/c/sandgraal-rizzen/readiness", "Compared on 12 of 17 slots; 3 worn items could not be scored; 2 more cannot be compared."],
+      ["/search/example", "Compared on 16 of 17 slots; 1 cannot be compared."],
+      ["/characters/listed/us/Constructed%20Example", "Compared on 14 of 17 slots; 13 are empty; 3 worn items could not be scored."],
+    ] as const) {
+      await page.goto(path);
+      const said = page.getByTestId("ready-compared");
+      await expect(said, path).toHaveText(line);
+      const box = await said.boundingBox();
+      expect((box?.y ?? Infinity) + (box?.height ?? 0), `${path} at ${size.width}`).toBeLessThanOrEqual(size.height);
+    }
+  }
+});
+
 test("the example refuses a bracket the table does not list, and falls back to the level's", async ({ page }) => {
   await page.goto("/search/example?bracket=30");
   await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready for level 29");
