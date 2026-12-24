@@ -74,8 +74,8 @@ SKIPS: tuple[tuple[str, str, str], ...] = (
     (
         "docs/INSTALL.md",
         "uv tool install --python 3.12 https://github.com/sandgraal/battlehoned/releases/download/"
-        "v0.8.1/battlehoned-0.8.1-py3-none-any.whl#sha256="
-        "7ffca33a4e536e95da8e375beac684896b5654a3d229a60cdf057f725915f5ac",
+        "v0.8.2/battlehoned-0.8.2-py3-none-any.whl#sha256="
+        "bc88cd137e7c50d612b02ea098d6880dce78218bf2a651b25fa38bd9d2a5f9e6",
         "an install, from the network",
     ),
     (
