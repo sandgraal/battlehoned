@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AccountControls } from "@/components/account/AccountControls";
 import { LoginCode } from "@/components/account/LoginCode";
+import { SetupFold } from "@/components/account/SetupFold";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import type { Account } from "@/lib/account";
 import type { CompanionSite } from "@/lib/companion";
@@ -11,11 +12,14 @@ export function SignedInPanel({
   account,
   justSignedIn,
   site,
+  connected = false,
 }: {
   account: Account;
   justSignedIn: boolean;
   /** Null when this deployment's settings are ones `battlehoned` refuses. */
   site: CompanionSite | null;
+  /** A connected computer of theirs has sent something: the setup steps are folded away. */
+  connected?: boolean;
 }) {
   const { characters } = account;
   return (
@@ -47,10 +51,16 @@ export function SignedInPanel({
           </ul>
         )}
       </section>
-      <section className="panel" id="setup">
-        <h2>Set up your computer</h2>
-        <LoginCode site={site} />
-      </section>
+      {connected ? (
+        <SetupFold>
+          <LoginCode site={site} />
+        </SetupFold>
+      ) : (
+        <section className="panel" id="setup">
+          <h2>Set up your computer</h2>
+          <LoginCode site={site} />
+        </section>
+      )}
       <section className="panel">
         <h2>Unlink or delete</h2>
         <AccountControls />

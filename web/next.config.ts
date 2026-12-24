@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
     return Promise.resolve([
       { source: "/:path*", headers: securityHeaders(dev) },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: privateHeaders() })),
+      // `/` is public and static, but not once a session cookie draws it (proxy.ts).
+      { source: "/", has: [{ type: "cookie" as const, key: "wl_access" }], headers: privateHeaders() },
     ]);
   },
 };
