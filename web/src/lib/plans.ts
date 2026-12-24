@@ -27,6 +27,7 @@
 
 import { GENERATED_PLAN_KINDS, type GeneratedPlanBodies } from "@/generated/plans";
 
+import type { Follow } from "./planfollow";
 import { MAX_CHANGES, OP_FIELDS, proposalProblems, type Change } from "./proposal";
 import { copySafe } from "./safetext";
 
@@ -212,7 +213,7 @@ export async function postPlan(plan: Plan, send: typeof fetch = fetch): Promise<
 export function queueWords(result: QueueResult): string {
   switch (result.kind) {
     case "queued":
-      return `Queued. The companion applies it on your computer as soon as the game is closed. A change to your game folder gets a snapshot first, so battlehoned undo can reverse it. Without the companion, run battlehoned sync apply within ${PLAN_HOURS} hours.`;
+      return `Waiting for the app on your computer. The companion applies it as soon as the game is closed; if nothing happens, start the app there (battlehoned companion). A change to your game folder gets a snapshot first, so battlehoned undo can reverse it. Without the companion, run battlehoned sync apply within ${PLAN_HOURS} hours.`;
     case "signed-out":
       return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
     case "no-device":
@@ -221,5 +222,33 @@ export function queueWords(result: QueueResult): string {
       return "You have 20 plans waiting. Let your computer apply them first (close the game, start the companion), or delete some.";
     default:
       return "The plan could not be queued. Nothing was changed; try again, or use the command instead.";
+  }
+}
+
+/** The site has no list from after this change until the computer sends one (the companion does not send one for a plan). */
+export const LISTS_LATER =
+  "This page's lists may not show it yet: they change when the app next sends your reports, which it does after you play and close the game, or when the app starts again.";
+
+/** What the page says about a queued plan as it is followed (M30-29). */
+export function followWords(follow: Follow): string {
+  switch (follow.phase) {
+    case "waiting": {
+      const said = follow.claimed
+        ? "Your computer is applying it now."
+        : queueWords({ kind: "queued", id: "", expiresAt: "" });
+      return follow.unreachable ? `${said} The site could not be reached just now; still checking.` : said;
+    }
+    case "applied":
+      return `Done: applied on your computer. ${LISTS_LATER}`;
+    case "not-applied":
+      return "Not done: your computer refused it. The app on that computer says why. You can press again.";
+    case "expired":
+      return `Not done: it expired before your computer applied it (a plan waits ${PLAN_HOURS} hours). Start the app on your computer, then press again.`;
+    case "missing":
+      return "This plan is no longer on the site, so what became of it cannot be shown.";
+    case "gave-up":
+      return "Not done yet, and this page stopped checking. Start the app on your computer if it is not running, then check again or reload the page.";
+    case "signed-out":
+      return "Your sign-in expired, so this page cannot check any more. The plan stays queued: reload and sign in to see it.";
   }
 }

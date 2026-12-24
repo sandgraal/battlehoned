@@ -5,13 +5,19 @@
  * Nothing here queues or changes a plan.
  */
 
-export interface PlanRecord {
-  kind: string;
-  body: Record<string, unknown>;
+/** A plan's status and times: all that following one needs. */
+export interface PlanTimes {
   status: string;
   createdAt: string;
   decidedAt: string | null;
   expiresAt: string | null;
+}
+
+export interface PlanRecord extends PlanTimes {
+  /** Present on rows read from the site, so a waiting one can be followed. */
+  id?: string;
+  kind: string;
+  body: Record<string, unknown>;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -27,7 +33,7 @@ export function readPlanRows(rows: unknown[]): PlanRecord[] {
       const createdAt = isoOrNull(r.created_at);
       return createdAt === null
         ? []
-        : [{ kind: r.kind, body: r.body, status: r.status, createdAt, decidedAt: isoOrNull(r.decided_at), expiresAt: isoOrNull(r.expires_at) }];
+        : [{ ...(typeof r.id === "string" ? { id: r.id } : {}), kind: r.kind, body: r.body, status: r.status, createdAt, decidedAt: isoOrNull(r.decided_at), expiresAt: isoOrNull(r.expires_at) }];
     })
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
@@ -38,7 +44,7 @@ export interface PlanState {
   at: string;
 }
 
-export function planState(plan: PlanRecord, now: number = Date.now()): PlanState {
+export function planState(plan: PlanTimes, now: number = Date.now()): PlanState {
   if (plan.status === "pending" || plan.status === "claimed") {
     // `claimed` (M28-04): one of the player's computers took it and is
     // applying it now, or gave it back to wait for the game to close.

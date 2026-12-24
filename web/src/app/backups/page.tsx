@@ -5,6 +5,7 @@ import { PageBanner } from "@/components/Scenery";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
+import { LISTS_LATER } from "@/lib/plans";
 import { isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { backupsView, whenShown } from "@/lib/practice";
@@ -51,6 +52,11 @@ export default async function BackupsPage() {
   const lastTx = doctor?.body.store.last_transaction ?? null;
   const last =
     lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
+  const made = plans.find((p) => p.kind === "snap_create" || p.kind === "undo");
+  // The companion sends no new list after a plan, so say when this one is older than the change.
+  const behind =
+    made?.status === "applied" && made.decidedAt !== null && snap !== null &&
+    Date.parse(made.decidedAt) > Date.parse(snap.synced_at);
   const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
     command,
     why:
@@ -80,7 +86,12 @@ export default async function BackupsPage() {
             "The backups battlehoned keeps on your computer."
           )}
         </p>
-        <PlanStateNote plan={plans.find((p) => p.kind === "snap_create" || p.kind === "undo")} />
+        <PlanStateNote plan={made} />
+        {behind ? (
+          <p className="small muted" data-testid="backup-behind">
+            That happened after this page&apos;s list was sent. {LISTS_LATER}
+          </p>
+        ) : null}
       </header>
       <PlanSetupProvider setup={setup}>
         <BackupNow last={last} />
