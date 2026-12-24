@@ -89,3 +89,12 @@ export function backupSince(plans: readonly PlanRecord[], sent: string): string 
 export function undoneSince(plans: readonly PlanRecord[], id: string, sent: string): string | null {
   return plans.find((p) => p.kind === "undo" && p.body.expect === id && appliedAfter(p, sent))?.decidedAt ?? null;
 }
+
+/** When the newest change made through the write gate after the report was sent was applied, or null. */
+export function changedSince(plans: readonly PlanRecord[], sent: string): string | null {
+  const times = plans
+    .filter((p) => p.kind !== "snap_create" && p.snapshot === true && appliedAfter(p, sent))
+    .flatMap((p) => (p.decidedAt === null ? [] : [p.decidedAt]))
+    .sort((a, b) => Date.parse(b) - Date.parse(a));
+  return times[0] ?? null;
+}

@@ -14,14 +14,16 @@ type Verify = { body: VerifyReport; syncedAt: string | null } | null;
 export function BackupNow({
   last,
   undone = null,
+  newer = null,
 }: {
   last: { id: string; label: string; state: string } | null;
   undone?: string | null;
+  newer?: string | null;
 }) {
   return (
     <div className="backup-now">
       <TakeBackup />
-      <UndoLast last={last} undone={undone} />
+      <UndoLast last={last} undone={undone} newer={newer} />
     </div>
   );
 }

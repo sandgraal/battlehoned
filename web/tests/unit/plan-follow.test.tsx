@@ -6,8 +6,9 @@ import { handleReadPlan, type PlanReadClient } from "@/lib/authRoutes";
 import { FIRST_MS, followPlan, FOLLOW_LIMIT_MS, planEnded, SLOWEST_MS, type Follow } from "@/lib/planfollow";
 import { followWords, LISTS_HOW, LISTS_LATER } from "@/lib/plans";
 import { planFollowers, type Run } from "@/lib/planshare";
-import { backupSince, readPlanRows, undoneSince } from "@/lib/planstate";
+import { backupSince, changedSince, readPlanRows, undoneSince } from "@/lib/planstate";
 import { followed } from "@/components/ui/PlanStateNote";
+import { UndoLast } from "@/components/backups/BackupActions";
 import { RateLimiter } from "@/lib/ratelimit";
 
 // Following a queued plan to its end (M30-29). No network, no clock.
@@ -258,6 +259,20 @@ describe("what the Backups page knows is behind", () => {
   it("takes the newest backup made after the list was sent", () => {
     expect(backupSince(plans, "2026-12-23T11:00:00Z")).toBe("2026-12-23T13:00:00Z");
     expect(backupSince(plans, "2026-12-23T13:30:00Z")).toBeNull();
+  });
+
+  it("knows a change went through the gate since the report", () => {
+    expect(changedSince(plans, "2026-12-23T12:00:00Z")).toBe("2026-12-23T13:00:00Z");
+    expect(changedSince(plans, "2026-12-23T13:30:00Z")).toBeNull();
+  });
+
+  it("does not name an older change as the last one", () => {
+    const last = { id: "0000000001-d08d8161", label: "constructed change", state: "done" };
+    const html = renderToStaticMarkup(<UndoLast last={last} newer="23 Dec 2026" />);
+    expect(html).toContain("A newer change was made from this site 23 Dec 2026");
+    expect(html).toContain("nothing is undone");
+    expect(html).not.toContain("constructed change");
+    expect(renderToStaticMarkup(<UndoLast last={last} />)).toContain("constructed change");
   });
 
   it("knows the named change was undone since the report", () => {

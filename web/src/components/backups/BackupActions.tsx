@@ -91,10 +91,13 @@ export function TakeBackup() {
 export function UndoLast({
   last,
   undone = null,
+  newer = null,
 }: {
   last: { id: string; label: string; state: string } | null;
   /** When `last` was undone, after the report naming it was sent. */
   undone?: string | null;
+  /** When a later change from this site was applied, so `last` is not the last one. */
+  newer?: string | null;
 }) {
   const setup = usePlanSetup();
   const plan = last ? undoPlan(last.id) : null;
@@ -112,11 +115,20 @@ export function UndoLast({
         </p>
       ) : last && plan ? (
         <>
-          <p className="small">
-            The last change was <strong>{last.label || "unlabelled"}</strong> (
-            {last.state}). The plan names it, so if a newer change has been made
-            by the time it is applied, nothing is undone.
-          </p>
+          {newer === null ? (
+            <p className="small">
+              The last change was <strong>{last.label || "unlabelled"}</strong> (
+              {last.state}). The plan names it, so if a newer change has been made
+              by the time it is applied, nothing is undone.
+            </p>
+          ) : (
+            <p className="small" data-testid="undo-newer">
+              A newer change was made from this site {newer}; this page names it
+              after the next sync. The button still names the change from the
+              sync before, so if a newer change has been made by the time it is
+              applied, nothing is undone.
+            </p>
+          )}
           <PlanAction
             kind="undo"
             body={plan.body}

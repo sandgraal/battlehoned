@@ -6,7 +6,7 @@ import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
 import { LISTS_HOW } from "@/lib/plans";
-import { backupSince, undoneSince } from "@/lib/planstate";
+import { backupSince, changedSince, undoneSince } from "@/lib/planstate";
 import { ListsSaidProvider } from "@/components/plans/ListsSaid";
 import { isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
@@ -58,6 +58,9 @@ export default async function BackupsPage() {
   // The companion sends no new list after a plan, so say when this one is older than a backup.
   const since = snap ? backupSince(plans, snap.synced_at) : null;
   const undone = last && doctor ? undoneSince(plans, last.id, doctor.synced_at) : null;
+  // A later change from this site: the report's "last change" is no longer the last one.
+  const changed = doctor ? changedSince(plans, doctor.synced_at) : null;
+  const behind = since !== null || changed !== null;
   const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
     command,
     why:
@@ -65,7 +68,7 @@ export default async function BackupsPage() {
       "it reads a file from anywhere on your computer, which this site never touches",
   }));
   return (
-    <ListsSaidProvider said={since !== null}>
+    <ListsSaidProvider said={behind}>
       <div className="practice-page" data-testid="backups-page">
         <PageBanner name="banner-backups" />
         <header className="page-head">
@@ -94,14 +97,14 @@ export default async function BackupsPage() {
             )}
           </p>
           <PlanStateNote plan={made} />
-          {since !== null ? (
+          {behind ? (
             <p className="small muted" data-testid="backup-behind">
               To bring the list up to date, {LISTS_HOW}
             </p>
           ) : null}
         </header>
         <PlanSetupProvider setup={setup}>
-          <BackupNow last={last} undone={undone === null ? null : whenShown(undone)} />
+          <BackupNow last={last} undone={undone === null ? null : whenShown(undone)} newer={changed === null ? null : whenShown(changed)} />
         </PlanSetupProvider>
         <PracticePanel
           id="snapshots"

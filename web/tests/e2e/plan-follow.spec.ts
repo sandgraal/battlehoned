@@ -9,7 +9,7 @@ import { signIn, startStandIn, type StandIn } from "./standin";
 // would.
 
 const PLAN = "11111111-1111-4111-8111-111111111111";
-const CHANGE = "constructed-change";
+const CHANGE = "0000000001-d08d8161";
 
 let standIn: StandIn;
 let plan: Record<string, unknown> | null = null;
@@ -104,4 +104,14 @@ test("an applied undo is not offered a second time", async ({ page, context }) =
   const undo = page.getByTestId("undo-last");
   await expect(undo.getByTestId("undo-done")).toContainText("was undone on your computer");
   await expect(undo.getByTestId("apply-on-pc")).toHaveCount(0);
+});
+
+test("a later change is not hidden behind the one the report names", async ({ page, context }) => {
+  plan = { ...queued("cvar_set", {}), status: "applied", decided_at: new Date().toISOString(), snapshot_id: "constructed" };
+  await signIn(page, context, standIn.origin);
+  await page.goto(`${standIn.origin}/backups`);
+  const undo = page.getByTestId("undo-last");
+  await expect(undo.getByTestId("undo-newer")).toContainText("A newer change was made from this site");
+  await expect(undo).not.toContainText("constructed change");
+  await expect(page.getByText("Sync now")).toHaveCount(1);
 });
