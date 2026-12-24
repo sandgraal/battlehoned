@@ -36,6 +36,14 @@ test("the last battleground and all history are one click away", async ({ page }
   await noScroll(page);
 });
 
+test("a long map name stays inside a 320 px screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`${BASE}/matches/demo-wsg-0007`);
+  // No demo match has such a name: put one where the map's name is.
+  await page.locator("h1 .recap-map").evaluate((el) => (el.textContent = "Kriegshymnenschlucht".repeat(2)));
+  await noScroll(page);
+});
+
 test("the season sits with the opponents, with something to work on", async ({ page }) => {
   await page.goto(`${BASE}/opponents`);
   await expect(page.getByTestId("season").getByTestId("season-map")).toContainText("Warsong Gulch");
@@ -48,7 +56,9 @@ test("the season sits with the opponents, with something to work on", async ({ p
 
 test("a character with no matches says so, and an unknown one is a 404", async ({ page, request }) => {
   await page.goto("/c/sandgraal-rizzen-13/matches/last");
-  await expect(page.getByTestId("no-matches")).toBeVisible();
+  const empty = page.getByTestId("no-matches");
+  await expect(empty).toContainText("on your computer sends it");
+  await expect(empty.getByTestId("setup-button")).toHaveText("Set up your computer");
   expect((await request.get("/c/nobody/matches")).status()).toBe(404);
   expect((await request.get(`${BASE}/matches/no-such-match`)).status()).toBe(404);
 });

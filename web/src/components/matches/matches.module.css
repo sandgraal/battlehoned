@@ -3,6 +3,11 @@
 }
 
 /* The match's picture sits beside the result, so the figures stay near the top. */
+/* A long map name with no space breaks rather than pushing the page sideways. */
+.title {
+  overflow-wrap: anywhere;
+}
+
 .headScene {
   float: right;
   margin: 0 0 8px 12px;

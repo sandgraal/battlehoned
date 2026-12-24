@@ -13,5 +13,9 @@ export function LocalTime({ iso }: { iso: string }) {
     () => formatLocalDate(iso),
     () => formatDate(iso),
   );
-  return <time dateTime={iso}>{text}</time>;
+  return (
+    <time dateTime={iso} title={formatDate(iso)}>
+      {text}
+    </time>
+  );
 }

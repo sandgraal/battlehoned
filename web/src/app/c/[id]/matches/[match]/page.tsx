@@ -61,7 +61,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         <div className={styles.headScene}>
           <MatchScene map={m.map} result={m.result} small />
         </div>
-        <h1>
+        <h1 className={styles.title}>
           <ResultTag result={m.result} /> <span className="recap-map">{visible(m.map)}</span>
         </h1>
         <p className="recap-sub">

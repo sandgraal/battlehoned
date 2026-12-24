@@ -68,11 +68,11 @@ export function resultLabel(result: MatchResult): string {
   }
 }
 
-function dateAndTime(iso: string, timeZone: string | undefined): string | null {
+function dateAndTime(iso: string, timeZone: string | undefined, timeZoneName?: "short"): string | null {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone });
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone, timeZoneName });
   return `${date}, ${time}`;
 }
 
@@ -82,7 +82,11 @@ export function formatDate(iso: string): string {
   return text === null ? iso : `${text} UTC`;
 }
 
-/** The same in the reader's own time zone, so only the browser can say it. */
-export function formatLocalDate(iso: string): string {
-  return dateAndTime(iso, undefined) ?? iso;
+/**
+ * The same in the reader's own time zone, with the zone named ("22:04 CET"), so
+ * it is not mistaken for the UTC other pages show. Only the browser can say it;
+ * `timeZone` is for tests.
+ */
+export function formatLocalDate(iso: string, timeZone?: string): string {
+  return dateAndTime(iso, timeZone, "short") ?? iso;
 }

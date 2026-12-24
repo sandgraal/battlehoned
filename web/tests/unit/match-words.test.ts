@@ -23,10 +23,14 @@ describe("the match pages' figures and words", () => {
     expect(formatLevels("unknown")).toBe("unknown");
   });
 
-  it("gives the local time without naming a zone, and an unreadable date as sent", () => {
+  it("names the zone of a local time, in two zones", () => {
     const iso = "2026-12-13T21:04:00Z";
     expect(formatDate(iso)).toBe("13 Dec 2026, 21:04 UTC");
-    expect(formatLocalDate(iso)).toMatch(/^1[34] Dec 2026, \d\d:\d\d$/);
+    expect(formatLocalDate(iso, "Europe/Paris")).toBe("13 Dec 2026, 22:04 CET");
+    expect(formatLocalDate(iso, "America/Chicago")).toBe("13 Dec 2026, 15:04 GMT-6");
+  });
+
+  it("gives an unreadable date as sent", () => {
     expect(formatLocalDate("soon")).toBe("soon");
   });
 });
