@@ -2,7 +2,7 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-23: v0.8.0 is published under the name Battlehoned, and v0.8.1 is being built.*
+*Last updated 2026-12-23: v0.8.1 is published.*
 
 ## The plan
 
@@ -26,7 +26,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Bright tooltip, boss fights logged | Finished because it was under way | M30-08, done |
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15, done |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06, done |
-| v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25 |
+| v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25, done |
 
 ### 2. Test, until 2027-01-26, with no new features
 
@@ -47,11 +47,10 @@ Decided and waiting for the tests to end: Sandgraal's voice and story page (M30-
 
 ## Yours
 
-- [ ] Tag v0.8.1 and approve the two release jobs, when the conductor gives you the commands.
 - [ ] On PyPI, add the trusted publisher again with the environment `release`, then remove the one without it.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch. Ask your brother if he can try it by then, and if he is on Windows.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] When everything has worked for a session, delete the old data folder. Do not press Remove on the site for it.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
-Done on 2026-12-23: v0.8.0 is on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.
+Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.

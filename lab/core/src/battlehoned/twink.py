@@ -77,7 +77,11 @@ The rules, each **[verify]** on Forever:
 - **Trinkets and two hands** (M30-22). Effects are not scored, so a worn
   trinket with no counted stat is never called an upgrade gap. A two-handed
   candidate is compared with the worn main hand and off hand together; while
-  a two-handed weapon is worn, an off hand is not a gain.
+  a two-handed weapon is worn, an off hand is not a gain. With a worn off
+  hand that is not scored, no two-hander's gain is known, so the main hand's
+  list is cut with every candidate of known gain ahead of the two-handers
+  (M30-26); and when no known gain is above 0 while a two-hander is open to
+  the character, the slot's gap is not known.
 - **Sources.** Where an item comes from is `lookup`'s index (M22-08) over
   the QuestieDB addon in the flavor folder: the quests that reward it or
   hand it over, the NPCs that drop it, the objects and items that hold it,
@@ -1346,6 +1350,9 @@ _EFFECTS_TOO = "; effects are not scored"
 _ONE_HAND_WORDS = (
     "you wear a two-handed weapon; an off hand needs a one-handed weapon in the main hand"
 )
+_OFF_HAND_UNSCORED_WORDS = (
+    "your off hand is not scored, so what a two-handed weapon would add is not known"
+)
 
 
 def _gap_words(
@@ -1397,7 +1404,9 @@ def build_panel(
 ) -> TwinkPanel:
     """The panel. `race` is `race_of`'s answer and `closed` says whether an
     item's every known source is closed to the character (`closed_to`); it is
-    asked for the ranked items of each slot only until `top` are kept. `filled` is `gear.rows`' first list; `version` the client's
+    asked for the ranked items of each slot only until `top` are kept (and,
+    behind an off hand that is not scored, for the two-handers until one is
+    open). `filled` is `gear.rows`' first list; `version` the client's
     (it picks the Wowhead and planner room); `hotfix_cache` what the game's hotfix cache
     did to `tables` (the notes and a worn item's words say it); `ignored` the
     keys of the player's own file that no longer apply (`TwinkConfigSource.ignored`,
@@ -1488,13 +1497,21 @@ def build_panel(
     every_slot = sorted({n for slots in config.slots.values() for n in slots})
     for n in every_slot:
         # A two-handed weapon also takes the off hand's score away, so the
-        # main hand's list is cut by what each would add.
+        # main hand's list is cut by what each would add. An off hand that is
+        # not scored leaves every two-hander's gain unknown: those are cut
+        # after the candidates whose gain is known.
         off = 0.0
-        if n == _MAIN_HAND_SLOT and off_hand is not None and off_hand.score is not None:
-            off = off_hand.score
+        two_hand_unknown = False
+        if n == _MAIN_HAND_SLOT and off_hand is not None:
+            if off_hand.score is not None:
+                off = off_hand.score
+            else:
+                main = usable.get(n)
+                two_hand_unknown = main is None or main.score is not None
         ranked = sorted(
             by_slot.get(n, []),
             key=lambda o: (
+                two_hand_unknown and o.item.inventory_type == _TWO_HAND_TYPE,
                 -(o.score - (off if o.item.inventory_type == _TWO_HAND_TYPE else 0.0)),
                 -o.item.item_level,
                 o.item.id,
@@ -1567,7 +1584,22 @@ def build_panel(
         best = candidates[0] if candidates else None
         gap = best.score_gain if best is not None else None
         both = off_hand if n == _MAIN_HAND_SLOT and best is not None and best.two_hand else None
-        if best is not None and needs_one_hand:
+        # No known gain is above 0, but a two-hander, listed or cut, may be
+        # one: the worn weapons are not known to be the best.
+        two_hand_open = (
+            two_hand_unknown
+            and best is not None
+            and (gap is None or gap <= 0)
+            and any(
+                o.item.inventory_type == _TWO_HAND_TYPE
+                and (closed is None or not closed(o.item.id))
+                for o in ranked
+            )
+        )
+        if two_hand_open:
+            gap = None
+            words = _OFF_HAND_UNSCORED_WORDS
+        elif best is not None and needs_one_hand:
             words = _ONE_HAND_WORDS
         elif best is not None and effect_only:
             words = _EFFECT_WORDS

@@ -4361,7 +4361,8 @@ Extend the dev-time script to also emit, from the same pinned commit, read only 
 
 ---
 
-## [ ] M22-19 — Share strings: show, compare and back up addon profile exports
+## [x] M22-19 — Share strings: show, compare and back up addon profile exports
+*Merged earlier (PR 734); ticked 2026-12-23.*
 **Size:** M · **Depends on:** M22-08 (its CBOR reader) · **Sources:** the bookmark review (ElvUI, GSE, GRIP-EMS, Preheat/Pastes)
 
 A reader for pasted share strings, read only, nothing executed: `!E2!` (ElvUI profile, private, global or filters), `!GSE3!` (GSE sequences), `!EMS1!`/`!GRIP1!` (GRIP-EMS), `GEMSCP1` (GRIP CVar profile), `!EUI_` (EllesmereUI, LibDeflate print alphabet), and recognition of `!WA:2!` and other known prefixes ("what is this string?"). Decoding is base64 → raw Deflate (`zlib.decompress(data, -15)`) → CBOR, with Blizzard's own `C_EncodingUtil` limits as caps (M22-18). GSE's encrypted `!GSE3!+` is shown as "protected content, not shown" and never decrypted. A pasted string can be shown, compared with another, and saved as a dated backup under the user data directory; a GRIP CVar profile can be compared with `Config.wtf`. Nothing writes an addon's settings (that would be a later ticket through `guard`). UI: a "Share strings" panel; CLI `wowlab share show|diff|save`.
@@ -5730,7 +5731,8 @@ Opened 2026-12-13 by owner decision in session ("build as much new stuff as you 
 
 **Acceptance:** page tests on fixtures, plus a test that marks a field missing from the API as missing.
 
-## [ ] M26-11 — Report sync: the local reports, privately on the site
+## [x] M26-11 — Report sync: the local reports, privately on the site
+*Merged earlier (PR 894); ticked 2026-12-23.*
 **Size:** M · **Depends on:** M26-05, M26-07 · **ADR:** 0050 (amendment of 2026-12-14)
 
 **The scope:** a fourth sync scope, `reports`. With it, `wowlab sync` sends the `--json` report of each allowlisted read command for each opted-in character:
@@ -5795,7 +5797,8 @@ Each panel says when its report was synced. Built on fixture reports produced by
 
 **Acceptance:** Playwright on fixtures.
 
-## [ ] M26-16 — Apply on my PC: the plan queue
+## [x] M26-16 — Apply on my PC: the plan queue
+*Merged earlier (PR 895); ticked 2026-12-23.*
 **Size:** M · **Depends on:** M26-07, M26-13 · **ADR:** 0050 (amendment of 2026-12-14, "Pull plans")
 
 **The site side:** an **Apply on my PC** button on every editing view (keybinds, macros, addons, profiles) queues the plan in a `plans` table. The table is private to the owner under RLS, and plans expire after 24 hours.
@@ -6589,7 +6592,8 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **Limits:** his lines and the story page do not advertise the owner's games, films or episodes. This is the hub session's cautious reading of Blizzard's API terms 2.8, for the owner to correct.
 - **Acceptance:** the owner approved the sample; every line is true of what the site does; none is in a place `docs/SANDGRAAL.md` rules out, and none says "twink" or calls the app Sandgraal; each page still makes sense with his lines removed; the page-word tests that fail on "Sandgraal" allow his name only on the story page and as the speaker of his lines, never as the app's name; Playwright at phone and desktop widths; reviewed by `code-reviewer`.
 
-## [ ] M30-22 — Gear upgrades a player can trust and read
+## [x] M30-22 — Gear upgrades a player can trust and read
+*Merged 2026-12-23 (PR 1028), in v0.8.1.*
 **Size:** M · **Depends on:** M30-06
 - **Why:** on 2026-12-23 `char upgrades` told the owner's orc hunter to get the reward of an Alliance quest, and listed the other side's battleground vendor. It also scored a PvP trinket 0 and called any stat trinket an upgrade, offered an off hand beside a two-handed staff, and printed over 200 lines. Gear is the first thing Battlehoned offers.
 - **Sides:** read a quest's required races from QuestieDB (the field Questie itself uses; confirm its number in the owner's copy or Questie's source, and write it in the module's docstring) and use the vendor side that `lookup.NpcRef.friendly_to` already has. A source the character's side cannot use is not listed as theirs. An item whose every known source is closed to them leaves the candidates, before the list is cut to its top entries, so the next item takes its place. An item with no known source stays and still says so. An unknown side or race closes nothing. A drop, chest or container is open to both sides. No race, faction or flavor number is hard-coded where the game tables or QuestieDB can say it (L6).
@@ -6599,7 +6603,8 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **Unchanged:** the stored report kind `char twink` and reports already on the site still open there. If the report model changes, the generated files under `web/` change with it.
 - **Acceptance:** tests for an Alliance-only and a Horde-only quest and vendor on each side, a source open to both, no source, an unknown race id, an item with one open and one closed source, the item that moves up, an effect trinket, a two-hander with and without a worn off hand, and the short view; an owner-run `@live` test if QuestieDB's real rows are needed to prove the field; reviewed by `code-reviewer` and `domain-reviewer`.
 
-## [ ] M30-23 — The companion keeps the item data current, and says less
+## [x] M30-23 — The companion keeps the item data current, and says less
+*Merged 2026-12-23 (PR 1029), in v0.8.1.*
 **Size:** M · **Depends on:** M30-06
 - **Why:** after each game update the gear upgrades stop reaching the site until the player runs `battlehoned char upgrades` by hand. One sync also prints about 200 progress lines, and those say `char twink`. Owner, 2026-12-23: the item list updates by itself.
 - **Item data:** when the installed game version has no item data and an earlier version of the same game does (so the player has already chosen to download it), the companion downloads the missing tables by itself with the one existing fetch path, then builds the reports. It does this only while the game is not running, says so in one line, and after a failure waits at least an hour before it tries again. `battlehoned sync` run by hand does the same at once. A player who never downloaded the data is not signed up by this: they still get the hint. A read request from the site (`--cached-only`, M26-26) still downloads nothing, nor does `sync --dry-run`, and `sync pause` holds the download too. No table is ever replaced (L5).
@@ -6608,13 +6613,15 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 - **The move:** `battlehoned move` no longer suggests disconnecting the computer on the site: the old and new copies share one login, so that would end both.
 - **Acceptance:** tests for each case above with recorded or constructed tables and no network, the game open and closed, a pause, a dry run, a failure and its wait, and a player who never downloaded; a test that no printed sync or companion line holds "twink"; reviewed by `code-reviewer` and `security-reviewer`.
 
-## [ ] M30-24 — Setup says whose account the computer is joining
+## [x] M30-24 — Setup says whose account the computer is joining
+*Merged 2026-12-23 (PR 1027), in v0.8.1.*
 **Size:** XS · **Depends on:** M30-06
 - **Why:** the security review of v0.8.0: "your account on battlehoned.com" is not true when somebody else made the setup line.
 - **What:** those words become "the account that made this setup line" wherever a player reads them. Plans are not touched: the companion already applies none before the player has said yes for the login the computer holds (`_agreed` in `_cmd_companion.py`).
 - **Acceptance:** the setup word tests; reviewed by `code-reviewer`.
 
-## [ ] M30-25 — Release v0.8.1
+## [x] M30-25 — Release v0.8.1
+*Published 2026-12-23 to GitHub and PyPI, from `2f109df8` (PRs 1030 and 1031).*
 **Size:** S · **Depends on:** M30-22, M30-23, M30-24
-- **What:** what the owner asked for on 2026-12-23 after using v0.8.0, for the friend test (ADR-0050, amendment of that date). The version, `CHANGELOG.md`, release notes, and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
+- **What:** what the owner asked for on 2026-12-23 after using v0.8.0, for the friend test (ADR-0050, amendment of that date). The version, the release notes (`.github/release-notes.md`), and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
