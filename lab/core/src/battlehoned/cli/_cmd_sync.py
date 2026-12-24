@@ -45,7 +45,8 @@ The game's item data is kept current before the reports are built (M30-23,
 gets from wago.tools any item or icon table missing for the installed version
 of a game whose reports are sent (after a game update, or one a newer
 battlehoned wants). `battlehoned sync` run by hand fetches at once;
-the companion waits until the game is closed. Nothing is fetched while sending
+the companion waits until the game is closed, every installed version of it,
+and remembers what it is owed (M30-28). Nothing is fetched while sending
 is paused, by a dry run or by a read request.
 
 Read requests (M27-23, `syncrequest`) are off until the player runs `battlehoned
@@ -4048,6 +4049,9 @@ def _item_data_behind(
 _ICONS_FAILED = "icons:"
 # And when a later try last found the game running: not a failure.
 _GAME_SEEN = "game:"
+# And that a download was skipped for a running game (M30-28): not a failure
+# either. It is tried once the game is closed.
+_OWED = "owed:"
 
 
 def _game_closed(root: Path | None) -> bool:
@@ -4064,7 +4068,8 @@ def _item_data_update(
 ) -> bool:
     """Fetch what a game update or a new battlehoned left missing
     (`_item_data_behind`), with setup's download. `failed` is the companion's:
-    it then waits for the game to close, and does not ask again within
+    it then waits for the game to close, remembering that it is owed
+    (`_item_data_retry` tries it then), and does not ask again within
     `_ITEM_DATA_WAIT_S` of a failure. None is `battlehoned sync` run by hand,
     which fetches at once, the game open or not. Nothing while sending is
     paused. Whether item tables arrived. Never raises: a download must not
@@ -4090,9 +4095,16 @@ def _item_data_update(
         due = {version: both for version, both in due.items() if any(both)}
         if not due:
             return False
-        if failed is not None and not _game_closed(root):
-            _note("The missing item data is downloaded once the game is closed.")
-            return False
+        if failed is not None:
+            if not _game_closed(root):
+                if _OWED not in failed:  # said once for as long as it waits
+                    _note(
+                        "The missing item data is downloaded once every version of the game is "
+                        "closed."
+                    )
+                failed[_OWED] = failed[_GAME_SEEN] = time.monotonic()
+                return False
+            failed.pop(_OWED, None)
     except Exception:  # not worth a failed sync; the report says what is missing
         return False
     done = False
@@ -4144,24 +4156,31 @@ def _item_data_update(
 
 def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, float]) -> bool:
     """The companion's later try of an item table download that failed, once
-    its wait is over; whether it worked, so the reports are due again."""
+    its wait is over, or that was skipped for a running game (M30-28);
+    whether it worked, so the reports are due again."""
     now = time.monotonic()
     if _GAME_SEEN in failed and now - failed[_GAME_SEEN] < _ITEM_DATA_LOOK_S:
         return False
     tables = [key for key in failed if ":" not in key]
-    if not any(now - failed[key] >= _ITEM_DATA_WAIT_S for key in tables):
+    if _OWED not in failed and not any(now - failed[key] >= _ITEM_DATA_WAIT_S for key in tables):
         return False
-    rows = [r for r in sync.read_state().characters if flavor is None or r.flavor == flavor]
+    state = sync.read_state()
+    if state.paused:
+        return False
+    rows = [r for r in state.characters if flavor is None or r.flavor == flavor]
     behind = _item_data_behind(root, rows)
     for key in tables:
         if key not in behind or not behind[key][0]:
             del failed[key]  # fetched by hand meanwhile, or no longer wanted
-    if not any(key in failed for key in tables):
+    if not behind:
+        failed.pop(_OWED, None)
+    if _OWED not in failed and not any(key in failed for key in tables):
         return False
     if not _game_closed(root):
         failed[_GAME_SEEN] = now  # nothing is said while it waits
         return False
     failed.pop(_GAME_SEEN, None)
+    failed.pop(_OWED, None)  # tried once; a failure has its own wait
     return _item_data_update(root, rows, failed)
 
 
