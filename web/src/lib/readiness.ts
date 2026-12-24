@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { ONE_HAND_WORDS, arr, handsOf, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
+import { ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -273,6 +273,32 @@ export interface NextStep {
   now: boolean;
   gate: Gate | null;
   from: string | null;
+  /** The paired slot that wants the same item: one step, "two of these" (M31-10). */
+  also: { slot: number; slotName: string } | null;
+  /** The paired slot already wears one. */
+  another: boolean;
+}
+
+/** The same item and random suffix. */
+function same(a: ReadinessItem | null, b: ReadinessItem): boolean {
+  return a !== null && a.itemId === b.itemId && a.suffixId === b.suffixId;
+}
+
+/** A pair's two steps for the same item made one, and a step for an item the paired slot wears marked. */
+function twoOf(view: ReadinessView, steps: NextStep[]): NextStep[] {
+  const out: NextStep[] = [];
+  for (const step of [...steps].sort((a, b) => a.slot - b.slot)) {
+    const partner = SLOT_PAIRS.flatMap(([a, b]) => (step.slot === a ? [b] : step.slot === b ? [a] : []))[0];
+    const at = out.findIndex((o) => o.slot === partner && same(o.item, step.item));
+    const first = out[at];
+    if (first) {
+      out[at] = { ...first, gain: Math.round((first.gain + step.gain) * 100) / 100, also: { slot: step.slot, slotName: step.slotName } };
+    } else {
+      const worn = view.slots.find((s) => s.slot === partner)?.worn ?? null;
+      out.push({ ...step, another: same(worn, step.item) });
+    }
+  }
+  return out;
 }
 
 /**
@@ -283,7 +309,7 @@ export interface NextStep {
 export function nextSteps(view: ReadinessView): NextStep[] {
   const weaponFirst = view.slots.some((s) => s.slot === 16 && s.worn === null);
   const first = (s: NextStep) => weaponFirst && s.slot === 16 && s.now;
-  return view.slots
+  const steps = view.slots
     .flatMap((s): NextStep[] => {
       if (s.verdict !== "upgrade" || !s.best || s.gap === null) return [];
       // Only while the hand it gives way to is still among the upgrades.
@@ -291,9 +317,9 @@ export function nextSteps(view: ReadinessView): NextStep[] {
       const { item, gain, gate, from } = s.oneHand ?? { item: s.best, gain: s.gap, gate: s.gate, from: s.from };
       const need = gate?.level ?? null;
       const now = need === null || view.level === null || need <= view.level;
-      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from }];
-    })
-    .sort((a, b) => Number(first(b)) - Number(first(a)) || Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
+      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from, also: null, another: false }];
+    });
+  return twoOf(view, steps).sort((a, b) => Number(first(b)) - Number(first(a)) || Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
 }
 
 /**
@@ -305,7 +331,7 @@ export function nextSteps(view: ReadinessView): NextStep[] {
  * no score.
  */
 export function percentAfter(view: ReadinessView, steps: NextStep[]): number | null {
-  const done = new Set(steps.map((s) => s.slot));
+  const done = new Set(steps.flatMap((s) => (s.also ? [s.slot, s.also.slot] : [s.slot])));
   const main = steps.find((s) => s.slot === 16);
   return readinessPercent(
     view.slots.map((s) => {

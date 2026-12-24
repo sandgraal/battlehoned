@@ -30,7 +30,7 @@
  */
 
 import type { LookupItem, LookupView } from "./blizzard";
-import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS } from "./character";
+import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, conflicts } from "./character";
 import { wowheadItem } from "./links";
 import { readinessView, type ReadinessView } from "./readiness";
 import { loadTable, tableBracketList } from "./twinkTable";
@@ -45,6 +45,9 @@ export interface TableItem {
   unscored: string | null;
   stats_from: "game tables" | "hotfix cache" | null;
   stats: TwinkStat[];
+  /** Said only of a one-of-a-kind item (`twink`, "One of a kind"). */
+  unique?: boolean;
+  limit_category?: number;
   /** Bonus list id: the item scored with that suffix (`score`, `stats`), and the suffix's own part. */
   suffixes: Record<
     string,
@@ -210,6 +213,8 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     source_counts: {},
     // Forever's replies carry no item level: missing, never filled in from the table.
     item_level: item.itemLevel,
+    unique: false,
+    limit_category: 0,
   };
   if (item.itemId === null) return { ...base, unscored: UNSCORED.noId };
   const t = scope.items[String(item.itemId)];
@@ -220,6 +225,8 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     required_level: t.required_level,
     above_cap: t.required_level > bracket,
     stats_from: t.stats_from,
+    unique: t.unique === true,
+    limit_category: t.limit_category ?? 0,
   };
   const suffixIds = Object.keys(t.suffixes);
   if (suffixIds.length > 0) {
@@ -283,7 +290,6 @@ function slotOf(
   w: TwinkWorn | null,
   offHand: TwinkWorn | null,
   twoHandWorn: boolean,
-  top: number,
 ): TwinkSlot {
   const against = usable(w);
   const effectOnly = TRINKETS.includes(s.slot) && against !== null && against.score !== null && against.score <= 0;
@@ -305,7 +311,7 @@ function slotOf(
   const twoHandUnknown = pair !== null && pair.score === null && mainKnown && candidates.some((c) => c.two_hand);
   // With the hands compared as a pair, what adds the most comes first (a gain
   // that is not known, last); else by score. The main hand's list holds both
-  // one-handed and two-handed weapons, so it is cut only now.
+  // one-handed and two-handed weapons; `sharePairs` cuts the lists.
   candidates.sort(
     (a, b) =>
       (pair !== null
@@ -315,7 +321,6 @@ function slotOf(
       b.item_level - a.item_level ||
       a.item_id - b.item_id,
   );
-  candidates.splice(top);
   const best = candidates[0] ?? null;
   let gap = best?.score_gain ?? null;
   // No known gain is above 0, but a two-hander, listed or cut, may be one: the
@@ -330,8 +335,6 @@ function slotOf(
     words = gapWords(best, w, gap, best !== null && best.two_hand ? pair : null);
     if (best !== null && TRINKETS.includes(s.slot) && against !== null) words += EFFECTS_TOO;
   }
-  const verdict: TwinkSlot["verdict"] =
-    best === null ? "no_candidates" : gap === null ? "not_scored" : gap > 0 ? "better" : "best";
   return {
     slot: s.slot,
     slot_name: s.slot_name,
@@ -339,8 +342,54 @@ function slotOf(
     candidates,
     gap,
     gap_words: words,
-    verdict,
+    verdict: verdictOf(best, gap),
   };
+}
+
+function verdictOf(best: TwinkCandidate | null, gap: number | null): TwinkSlot["verdict"] {
+  return best === null ? "no_candidates" : gap === null ? "not_scored" : gap > 0 ? "better" : "best";
+}
+
+const keyed = (c: TwinkCandidate | TwinkWorn) => ({ itemId: c.item_id, unique: c.unique, limitCategory: c.limit_category });
+
+/** `twink._listing`: a slot with its list changed, and the gap that goes with it. */
+function listing(s: TwinkSlot, candidates: TwinkCandidate[], offHand: TwinkWorn | null): TwinkSlot {
+  const best = candidates[0] ?? null;
+  let { gap, gap_words: words } = s;
+  if (words !== OFF_HAND_UNSCORED_WORDS && words !== ONE_HAND_WORDS && words !== EFFECT_WORDS) {
+    gap = best?.score_gain ?? null;
+    const both = s.slot === MAIN_HAND && best?.two_hand ? offHand : null;
+    words = gapWords(best, s.worn, gap, both);
+    if (best !== null && s.gap_words.endsWith(EFFECTS_TOO)) words += EFFECTS_TOO;
+  }
+  return { ...s, candidates, gap, gap_words: words, verdict: verdictOf(best, gap) };
+}
+
+/** `twink._share_pairs`: a one-of-a-kind item is listed for one slot of a pair, the one it adds more to. */
+function sharePairs(slots: TwinkSlot[], offHand: TwinkWorn | null, top: number): TwinkSlot[] {
+  const bySlot = new Map(slots.map((s) => [s.slot, s]));
+  for (const [first, second] of SLOT_PAIRS) {
+    for (const [n, partner] of [[first, second], [second, first]] as const) {
+      const s = bySlot.get(n);
+      const worn = bySlot.get(partner)?.worn;
+      if (!s || !worn) continue;
+      const left = s.candidates.filter((c) => !conflicts(keyed(c), keyed(worn)));
+      if (left.length !== s.candidates.length) bySlot.set(n, listing(s, left, offHand));
+    }
+    let a = bySlot.get(first);
+    let b = bySlot.get(second);
+    while (a?.candidates[0] && b?.candidates[0] && conflicts(keyed(a.candidates[0]), keyed(b.candidates[0]))) {
+      const [winner, loser]: [TwinkSlot, TwinkSlot] = (a.gap ?? -Infinity) >= (b.gap ?? -Infinity) ? [a, b] : [b, a];
+      const taken = keyed(winner.candidates[0] as TwinkCandidate);
+      bySlot.set(loser.slot, listing(loser, loser.candidates.filter((c) => !conflicts(keyed(c), taken)), offHand));
+      a = bySlot.get(first);
+      b = bySlot.get(second);
+    }
+  }
+  return slots.map((x) => {
+    const s = bySlot.get(x.slot) as TwinkSlot;
+    return s.candidates.length > top ? listing(s, s.candidates.slice(0, top), offHand) : s;
+  });
 }
 
 /** A lookup's gear against one scope and bracket of the table, as a `char twink` report. */
@@ -367,7 +416,11 @@ export function lookupReport(
   const main = usable(wornIn(MAIN_HAND));
   const twoHandWorn = main !== null && main.item_id !== null && scope.two_hand.includes(main.item_id);
   const offHand = usable(wornIn(OFF_HAND));
-  const slots = lists.slots.map((s) => slotOf(s, wornIn(s.slot), offHand, twoHandWorn, table.top));
+  const slots = sharePairs(
+    lists.slots.map((s) => slotOf(s, wornIn(s.slot), offHand, twoHandWorn)),
+    offHand,
+    table.top,
+  );
   let words = `Level ${bracket} bracket, weights ${scope.weights_name}`;
   const notes = [...table.notes];
   if (view.level !== null && view.level > bracket) {

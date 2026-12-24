@@ -56,7 +56,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char simc": "a91e2a3b14dc0497",
   "char pvp": "7142e7b049a43687",
   "char history": "342e630e9b7cbd4c",
-  "char twink": "011a1a11ed7ff042",
+  "char twink": "7035a187d23176f3",
   "char binds": "6726b0a225b1c75f",
   "char macros": "62a59154767ff207",
   "talents char": "14349c49ebd4337b",
@@ -4154,6 +4154,8 @@ export interface TwinkCandidate {
   source_counts: Record<string, number>;
   score_gain: number | null;
   stat_changes: TwinkStatChange[] | null;
+  unique: boolean;
+  limit_category: number;
 }
 
 /** The twink panel for one character and bracket. */
@@ -4256,6 +4258,8 @@ export interface TwinkWorn {
   source_counts: Record<string, number>;
   item_level: number | null;
   from_suffix: boolean;
+  unique: boolean;
+  limit_category: number;
 }
 
 export interface UncheckedLocation {

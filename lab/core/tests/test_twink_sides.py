@@ -503,3 +503,91 @@ def test_an_empty_main_hand_with_an_off_hand_constructed() -> None:
 def test_a_two_hander_worn_gets_no_off_hand_step_constructed() -> None:
     items = [_item(2, OFF_HAND, 900), _item(3, TWO_HAND, 700), _item(5, TWO_HAND, 900)]
     assert _hands_steps(_panel(items, {16: 3})) == [(16, 5)]
+
+
+# ─── one of a kind (M31-10) ──────────────────────────────────────────────────
+
+RING = 11
+
+
+def _ring(item_id: int, share: int, **kind: object) -> twink._Item:
+    return dataclasses.replace(_item(item_id, TRINKET, share), inventory_type=RING, **kind)
+
+
+def _listed(panel: twink.TwinkPanel, slot: int) -> list[int]:
+    return [c.item_id for c in _slot(panel, slot).candidates]
+
+
+@pytest.mark.parametrize(
+    "kind", [{"unique": True}, {"limit_category": 5}], ids=["unique", "a limit group"]
+)
+def test_a_one_of_a_kind_ring_is_the_best_of_one_finger_only_constructed(
+    kind: dict[str, object],
+) -> None:
+    items = [_ring(1, 900, **kind), _ring(2, 500)]
+    panel = _panel(items)
+    assert (_listed(panel, 11)[0], _listed(panel, 12)) == (1, [2])
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [1, 2]
+    # It goes to the finger it adds more to: the empty one, not the one with ring 2.
+    panel = _panel(items, {11: 2})
+    assert (_listed(panel, 12)[0], _slot(panel, 12).gap) == (1, 9.0)
+    assert _listed(panel, 11) == [2] and _slot(panel, 11).verdict == "best"
+    assert "as good as" in _slot(panel, 11).gap_words
+    # Worn on one finger, it is not listed for the other.
+    assert _listed(_panel(items, {12: 1}), 11) == [2]
+
+
+def test_two_of_a_group_are_not_both_suggested_constructed() -> None:
+    items = [_ring(1, 900, limit_category=5), _ring(2, 800, limit_category=5), _ring(3, 100)]
+    panel = _panel(items)
+    assert (_listed(panel, 11)[0], _listed(panel, 12)) == (1, [3])
+
+
+def test_a_ring_that_is_not_unique_is_one_step_of_two_constructed() -> None:
+    items = [_ring(1, 900), _ring(2, 500), _item(3, HEAD, 1700)]
+    panel = _panel(items)
+    assert _listed(panel, 11)[0] == _listed(panel, 12)[0] == 1
+    both, head = twink.next_steps(panel)
+    # Together they add more than the head, so they come first.
+    assert (both.slot, both.also_slot, both.item.item_id, both.gain) == (11, 12, 1, 18.0)
+    assert head.slot == 1
+    # Wearing one already, the other finger's step is another of it.
+    (ring,) = twink.next_steps(_panel(items[:2], {11: 1}))
+    assert (ring.slot, ring.also_slot, ring.another, ring.gain) == (12, None, True, 9.0)
+
+
+def test_the_tables_say_which_items_are_one_of_a_kind_constructed() -> None:
+    # MaxCount, Flags_0, LimitCategory.
+    kinds = {
+        1: ("0", "0", "0"),
+        2: ("1", "0", "0"),
+        3: ("0", str(0x80000), "0"),
+        4: ("0", "0", "710"),
+    }
+    base = {f"StatModifier_bonusStat_{n}": "-1" for n in range(10)}
+    base |= {f"StatPercentEditor_{n}": "0" for n in range(10)}
+    base |= {"AllowableRace_0": "-1", "AllowableRace_1": "-1", "AllowableClass": "-1"}
+    for name in ("ItemLevel", "RequiredLevel", "OverallQualityID", "Flags_4", "Bonding"):
+        base[name] = "1"
+    base["MinFactionID"] = "0"
+
+    def rows(table: str) -> list[dict[str, str]]:
+        if table == "Item":
+            return [
+                {"ID": str(i), "ClassID": "4", "SubclassID": "0", "InventoryType": str(RING)}
+                for i in kinds
+            ]
+        if table == "ItemSparse":
+            return [
+                base | {"ID": str(i), "MaxCount": m, "Flags_0": f, "LimitCategory": c}
+                for i, (m, f, c) in kinds.items()
+            ]
+        return []
+
+    found = twink.load_tables("1.0.0.1", rows).items
+    assert [(found[i].unique, found[i].limit_category) for i in kinds] == [
+        (False, 0),
+        (True, 0),
+        (True, 0),
+        (False, 710),
+    ]

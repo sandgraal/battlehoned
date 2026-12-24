@@ -1,3 +1,4 @@
+import { NextSteps } from "@/components/readiness/Readiness";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,7 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, conflicts, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, percentAfter, readinessPercent, readinessView, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
@@ -406,5 +407,47 @@ describe("one side of the hands (M31-09)", () => {
       [17, "An Orb", 10],
     ]);
     expect([v.totalGap, v.upgrades, percentAfter(v, nextSteps(v))]).toEqual([25, 2, 100]);
+  });
+});
+
+describe("one of a kind (M31-10)", () => {
+  /** A lookup with nothing worn, its two finger lists replaced (constructed). */
+  function fingers(extra: Record<string, unknown>) {
+    const r = report([]);
+    const slots = [11, 12].map((n) => r.twink.slots.find((s) => s.slot === n)!);
+    for (const s of slots) {
+      const c = s.candidates[0]!;
+      Object.assign(s, { candidates: [{ ...c, item_id: 1, name: "A Ring", suffix: null, score: 10, score_gain: 10, ...extra }], gap: 10, verdict: "better" });
+    }
+    r.twink.slots = slots;
+    return r;
+  }
+
+  it("says two of a ring that is not unique, once", () => {
+    const v = readinessView(fingers({ unique: false, limit_category: 0 }));
+    expect(nextSteps(v).map((s) => [s.slot, s.also?.slot, s.gain])).toEqual([[11, 12, 20]]);
+    expect(percentAfter(v, nextSteps(v))).toBe(100);
+    const html = renderToStaticMarkup(createElement(NextSteps, { view: v }));
+    expect(html).toContain("two of ");
+    expect(html.match(/A Ring/g)).toHaveLength(1);
+  });
+
+  it("never lists one unique ring of the site's tables for both fingers", () => {
+    // Every class and race with lists, every level, the newest build.
+    let compared = 0;
+    for (const classId of [1, 2, 3, 4, 5, 7, 8, 9, 11]) {
+      for (const level of [19, 29, 39, 49, 59]) {
+        const r = [1, 2, 3, 4, 5, 6, 7, 8]
+          .map((raceId) => lookupReadiness({ ...view([]), classId, raceId }, level))
+          .find((x) => x.status === "ready") as LookupReadinessReady;
+        for (const [a, b] of [[11, 12], [13, 14]]) {
+          const [x, y] = [a, b].map((n) => r.view.slots.find((s) => s.slot === n)?.best);
+          if (!x || !y) continue;
+          compared += 1;
+          expect(conflicts(x, y), `${classId} ${level} ${a}`).toBe(false);
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(40);
   });
 });

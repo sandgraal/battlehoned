@@ -216,7 +216,15 @@ const FIRST_STEPS = 3;
 function Step({ s }: { s: NextStep }) {
   return (
     <li data-testid="next-step">
-      <a href={`#ready-slot-${s.slot}`}>{s.slotName}</a>: get <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
+      <a href={`#ready-slot-${s.slot}`}>{s.slotName}</a>
+      {s.also ? (
+        <>
+          {" "}
+          and <a href={`#ready-slot-${s.also.slot}`}>{s.also.slotName}</a>
+        </>
+      ) : null}
+      : get {s.also ? "two of " : s.another ? "another " : ""}
+      <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
       <span className="gap-chip">{gapLabel(s.gain)}</span>
       <span className="small muted">
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
@@ -269,7 +277,7 @@ function uncomparedReason(s: ReadinessSlot): string {
 
 /** Upgrades in "Do next" order, then the slots at their best, then those not compared, one group per reason. */
 export function ReadinessSlots({ view }: { view: ReadinessView }) {
-  const order = nextSteps(view).map((s) => s.slot);
+  const order = nextSteps(view).flatMap((s) => (s.also ? [s.slot, s.also.slot] : [s.slot]));
   const rank = (s: ReadinessSlot) => {
     const i = order.indexOf(s.slot);
     return i < 0 ? order.length : i;

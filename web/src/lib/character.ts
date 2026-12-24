@@ -392,6 +392,10 @@ export interface TwinkCandidate {
   kinds: string[];
   /** False only when the report says it can be traded. */
   binds: boolean;
+  /** Only one can be carried or worn (`twink`, "One of a kind"). */
+  unique?: boolean;
+  /** The group of items of which a limited number can be worn; 0 or absent for none. */
+  limitCategory?: number;
   suffixId: number | null;
   twoHand: boolean;
   /** What it adds over everything it replaces (the report's `score_gain`); null when not known. */
@@ -463,12 +467,30 @@ function candidate(v: unknown, worn = false): TwinkCandidate {
     amounts: Object.fromEntries(recs(c.stats).flatMap((x) => (str(x.name) && num(x.amount) !== null ? [[str(x.name) as string, num(x.amount) as number]] : []))),
     kinds: recs(c.sources).flatMap((x) => (str(x.kind) ? [str(x.kind) as string] : [])),
     binds: c.binds_on_pickup !== false,
+    ...(c.unique === true ? { unique: true } : {}),
+    ...(num(c.limit_category) ? { limitCategory: num(c.limit_category) as number } : {}),
     suffixId: num(rec(c.suffix).id),
     twoHand: c.two_hand === true,
     gain: num(c.score_gain),
     aboveCap: c.above_cap === true,
   };
 }
+
+/** Whether two items cannot be worn together (`twink._conflicts`). */
+export function conflicts(
+  a: { itemId: number | null; unique?: boolean; limitCategory?: number },
+  b: { itemId: number | null; unique?: boolean; limitCategory?: number },
+): boolean {
+  if (a.limitCategory && a.limitCategory === b.limitCategory) return true;
+  return a.itemId !== null && a.itemId === b.itemId && Boolean(a.unique || a.limitCategory);
+}
+
+/** The pairs of slots an item of one kind cannot fill twice over. */
+export const SLOT_PAIRS: readonly (readonly [number, number])[] = [
+  [11, 12],
+  [13, 14],
+  [16, 17],
+];
 
 /** What `upgradeTotals` needs of a slot with an upgrade. */
 export interface UpgradeSlot {

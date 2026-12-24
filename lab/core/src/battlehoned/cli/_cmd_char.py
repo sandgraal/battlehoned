@@ -3268,13 +3268,21 @@ def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], 
         c = step.item
         name = c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
         level = f"needs level {c.required_level}" if c.required_level > 1 else "needs no level"
+        slot = step.slot_name or f"Slot {step.slot}"
+        now = f"score {step.now:g} now, {c.score:g} with it"
+        if step.also_slot is not None and step.also_now is not None:
+            slot += f" and {step.also_slot_name or f'Slot {step.also_slot}'}"
+            name = f"two of {name}"
+            now = f"score {step.now:g} and {step.also_now:g} now, {c.score:g} each with it"
+        elif step.another:
+            name = f"another {name}"
         if not step.wearable and panel.level is not None:
             level += f" (you are {panel.level})"
-        _say(f"  {n}. {step.slot_name or f'Slot {step.slot}'}: {name}")
+        _say(f"  {n}. {slot}: {name}")
         needs = standing(c.item_id)
         if needs is not None:
             level += f"; {needs}"
-        _say(f"     score {step.now:g} now, {c.score:g} with it; {level}")
+        _say(f"     {now}; {level}")
         if panel.sources_read:
             _say(f"     from: {_twink_from(c)}")
     _say(f"Every slot and candidate: {again}")

@@ -211,7 +211,8 @@ def test_the_lists_are_the_panels(
         weights_name=weights,
         weights_source="default",
         version=WHOLE,
-        top=twink.TOP_DEFAULT,
+        top=twink.TOP_DEFAULT + twink.SPARE,
+        share=False,
     )
     lists = _read(f"{WHOLE}/{class_file}.{weights}.{bracket}.json")
     variant, planner, absent = lists["races"][str(race)]
@@ -220,9 +221,13 @@ def test_the_lists_are_the_panels(
         (s["slot"], [(c["item_id"], c["score"]) for c in s["candidates"]])
         for s in lists["variants"][variant]
     ]
-    want = [(s.slot, [(c.item_id, c.score) for c in s.candidates]) for s in panel.slots]
+    want = [
+        (s.slot, [(c.item_id, c.score) for c in gen._listed(s.slot, s.candidates)])
+        for s in panel.slots
+    ]
     # The main hand's list holds both kinds (M30-27); by score, its first are the panel's.
     got = [(n, c[: twink.TOP_DEFAULT] if n == gen.MAIN_HAND else c) for n, c in got]
+    want = [(n, c[: twink.TOP_DEFAULT] if n == gen.MAIN_HAND else c) for n, c in want]
     assert got == want
     assert any(cands for _, cands in got), "a class with no best item anywhere is a broken table"
 
@@ -249,8 +254,13 @@ def test_the_main_hand_keeps_the_best_of_both_kinds(
             weights_name=weights,
             weights_source="default",
             version=WHOLE,
+            top=twink.TOP_DEFAULT + twink.SPARE,
+            share=False,
         )
-        best = next(s.candidates for s in panel.slots if s.slot == gen.MAIN_HAND)
+        best = gen._listed(
+            gen.MAIN_HAND,
+            next(s.candidates for s in panel.slots if s.slot == gen.MAIN_HAND),
+        )
         assert [c["item_id"] for c in got if c["two_hand"] is two_hand] == [c.item_id for c in best]
     keys = [(-c["score"], -c["item_level"], c["item_id"]) for c in got]
     assert keys == sorted(keys)
