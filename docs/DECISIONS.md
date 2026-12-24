@@ -1275,6 +1275,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 ---
 
+**Amendment (2026-12-23, owner decision in session: "Start phase 1"):** one polish wave is allowed inside the freeze. After v0.8.1 the owner read the README and the wiki and used the site, and found it "still new and not checked". Milestone M31 rewords and reorders the pages a player sees first, including pages of frozen areas (match recaps, the 3D box on the character page), fixes or hides gear slots that come up "Not scored", and has every button pressed with real data. It adds no feature, page or data, and the two tests and their dates are unchanged. The findings and the page rules are in `docs/handoffs/M31-first-five-minutes.md`.
+
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
 **Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").

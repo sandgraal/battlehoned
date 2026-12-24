@@ -24,7 +24,8 @@ file in an install:
   waiting while the game runs.
 - `full_retry`, when given, is asked while the game is closed whether
   something the full pass left out can be had now (M30-23: the item data
-  after a failed download); True makes the full pass due again.
+  after a failed download, or M30-28: one skipped for a running game); True
+  makes the full pass due again.
 - It never listens on a socket: it makes no network call itself, and the
   passes' requests are the site's (`battlehoned.sync`) and, after a game
   update, wago.tools' for the item data (`battlehoned.gamedata`).

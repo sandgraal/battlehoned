@@ -14,8 +14,10 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import shutil
 import threading
 import time
+import types
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -436,7 +438,7 @@ def test_a_sync_by_hand_downloads_with_the_game_open_constructed(
     done = run("--yes")
     assert done.exit_code == 0, done.output
     assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
-    assert "once the game is closed" not in done.output
+    assert "item data is downloaded once" not in done.output
 
 
 def test_an_unpublished_icon_table_holds_nothing_back_and_is_no_reason_to_retry_constructed(
@@ -675,3 +677,152 @@ def test_cached_any_is_a_whole_set_of_one_version_constructed(tmp_path: Path) ->
     assert not gamedata.cached_any(("A", "B"), cache_dir=tmp_path)  # split over two
     assert gamedata.cached_any(("A",), cache_dir=tmp_path)
     assert not gamedata.cached_any(("A",), cache_dir=tmp_path / "none")
+
+
+# ─── M30-28: a download skipped for another open game is tried later ──────────
+
+OTHER = "_other_"  # constructed: a second game folder, under no real name
+
+
+class Waiting:
+    """The companion's real loop on a fake clock, with a fake client state per
+    game folder. The player's folder is closed; the other one starts open."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = 1000.0
+        self.open: dict[str, bool | None] = {FOREVER: False, OTHER: True}
+        self.looked: list[str] = []
+        monkeypatch.setattr(cli, "_client_running", self.client)
+        clock = types.SimpleNamespace(monotonic=lambda: self.now, sleep=time.sleep)
+        monkeypatch.setattr(_cmd_sync, "time", clock)
+        self.failed: dict[str, float] = {}
+        self.loop = self.start(self.failed)
+
+    def client(self, _inst: object, chosen: Any) -> bool | None:
+        self.looked.append(chosen.folder)
+        return self.open[chosen.folder]
+
+    def start(self, failed: dict[str, float]) -> companion.Companion:
+        return companion.Companion(
+            watched=lambda: (),
+            sync_pass=companion.PassResult,
+            paused=lambda: False,
+            set_paused=lambda _: None,
+            saved_watched=lambda: _cmd_companion._saved_watch(None, None),
+            full_pass=lambda: _cmd_companion._full_pass(None, None, None, failed),
+            full_retry=lambda: _cmd_sync._item_data_retry(None, None, failed),
+            clock=lambda: self.now,
+        )
+
+    def run(self, seconds: float) -> None:
+        end = self.now + seconds
+        while self.now < end:
+            self.loop.tick()
+            self.now += self.loop.poll
+
+
+@pytest.fixture
+def waiting(
+    monkeypatch: pytest.MonkeyPatch,
+    root: Path,
+    data: Data,
+    built: list[list[str]],
+    version: str,
+) -> Waiting:
+    other = root / OTHER
+    other.mkdir()
+    shutil.copy2(root / FOREVER / ".flavor.info", other / ".flavor.info")
+    inst, _ = cli._discover(root)
+    assert sorted(f.folder for f in inst.flavors) == [FOREVER, OTHER]
+    _downloaded_before(version)
+    return Waiting(monkeypatch)
+
+
+HELD = "The missing item data is downloaded once every version of the game is closed."
+
+
+@pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
+def test_a_download_skipped_for_another_game_runs_once_when_it_closes_constructed(
+    capsys: pytest.CaptureFixture[str],
+    waiting: Waiting,
+    site: Site,
+    data: Data,
+    running: bool | None,
+) -> None:
+    waiting.open[OTHER] = running
+    waiting.run(30)
+    assert data.asked == [] and "char show" in sent_kinds(site)
+    waiting.open[OTHER] = False
+    waiting.run(_cmd_sync._ITEM_DATA_LOOK_S + 30)
+    assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
+    assert waiting.failed == {}
+    waiting.run(2 * _cmd_sync._ITEM_DATA_WAIT_S)
+    assert len(data.asked) == len(ALL)
+    assert capsys.readouterr().err.count(HELD) == 1
+
+
+def test_a_game_left_open_brings_no_download_and_one_line_constructed(
+    capsys: pytest.CaptureFixture[str], root: Path, waiting: Waiting, data: Data
+) -> None:
+    waiting.run(600)
+    # A logout of the player's own brings another full pass while it waits.
+    saved = next((root / FOREVER / "WTF" / "Account").rglob("SavedVariables"))
+    (saved / "Battlehoned.lua").write_text("", encoding="utf-8")
+    waiting.loop.sync_now()
+    waiting.run(600)
+    assert data.asked == []
+    assert set(waiting.failed) == {_cmd_sync._OWED, _cmd_sync._GAME_SEEN}
+    err = capsys.readouterr().err
+    assert err.count(HELD) == 1 and "item data" not in err.replace(HELD, "")
+
+
+def test_waiting_looks_at_the_other_game_no_more_than_once_a_minute_constructed(
+    waiting: Waiting,
+) -> None:
+    waiting.run(60)
+    before = waiting.looked.count(OTHER)
+    waiting.run(600)
+    assert waiting.looked.count(OTHER) - before <= 10
+
+
+def test_a_download_that_fails_after_the_wait_keeps_the_hour_constructed(
+    waiting: Waiting, data: Data, version: str
+) -> None:
+    waiting.run(30)
+    data.down_after = 0
+    waiting.open[OTHER] = False
+    waiting.run(600)
+    assert len(data.asked) == 1 and list(waiting.failed) == [version]
+    data.down_after = None
+    waiting.run(_cmd_sync._ITEM_DATA_WAIT_S)
+    assert len(data.asked) == 1 + len(ALL) and waiting.failed == {}
+
+
+def test_all_closed_from_the_start_downloads_at_once_and_owes_nothing_constructed(
+    capsys: pytest.CaptureFixture[str], waiting: Waiting, data: Data
+) -> None:
+    waiting.open[OTHER] = False
+    waiting.run(2)
+    assert len(data.asked) == len(ALL) and waiting.failed == {}
+    assert HELD not in capsys.readouterr().err
+
+
+def test_a_companion_stopped_while_waiting_leaves_nothing_behind_constructed(
+    waiting: Waiting, data: Data, user_data: Path, root: Path
+) -> None:
+    def files() -> set[Path]:
+        return {p for top in (user_data, root) for p in top.rglob("*") if p.is_file()}
+
+    before = sync.read_state().model_dump()
+    held_before = {p for p in files() if "tables" in p.parts}
+    waiting.run(120)
+    waiting.loop.quit()
+    assert {p for p in files() if "tables" in p.parts} == held_before
+    assert set(sync.read_state().model_dump()) == set(before)
+    assert not any("owed" in p.read_text(errors="ignore") for p in files() if p.suffix == ".json")
+    # The next start behaves as before: a full pass at once, which skips again.
+    waiting.open[OTHER] = False
+    fresh: dict[str, float] = {}
+    waiting.loop = waiting.start(fresh)
+    waiting.run(2)
+    assert len(data.asked) == len(ALL) and fresh == {}

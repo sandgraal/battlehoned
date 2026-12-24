@@ -15,8 +15,8 @@ export default async function MatchesNeedAppPage() {
   return (
     <NeedsApp
       title="Matches"
-      says="One recap for each battleground you play, with damage, healing and deaths; this needs the app on your computer to read your game's combat log."
-      adds="Setting up the app on your computer sends your battlegrounds, and this page then lists them."
+      says="This needs the app on your computer to send your battlegrounds."
+      adds="Once it is set up, this page lists each battleground with its damage, healing and deaths."
     />
   );
 }

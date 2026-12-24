@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { LocalTime } from "@/components/matches/LocalTime";
 import { RivalNote } from "@/components/matches/RivalNote";
-import { matchHref, MatchesSignedOut, rivalKey } from "@/components/matches/shared";
+import { matchHref, MatchesSignedOut, MatchStatus, rivalKey, STILL_SAVING } from "@/components/matches/shared";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
-import { StatusBadge } from "@/components/StatusBadge";
-import { classColor, className, formatDate, formatDuration, formatNumber } from "@/lib/format";
+import { classColor, className, formatDuration, formatFigure, formatLevels } from "@/lib/format";
 import { getMatchBook } from "@/lib/matchbook";
 import { planSetup } from "@/lib/player";
 import { visible } from "@/lib/safetext";
@@ -30,7 +30,7 @@ const FIGURES: [keyof PlayerStats, string][] = [
 /** The average of the other finished matches on the same battleground, or null. */
 function usual(all: MatchSummary[], m: MatchSummary, key: keyof PlayerStats): number | null {
   const others = all.filter((o) => o.match_id !== m.match_id && o.map === m.map && o.status === "final");
-  return others.length ? Math.round((others.reduce((n, o) => n + o.stats[key], 0) / others.length) * 10) / 10 : null;
+  return others.length ? others.reduce((n, o) => n + o.stats[key], 0) / others.length : null;
 }
 
 /** The uploader's own recap of one battleground: names, deaths and rivals. */
@@ -58,33 +58,24 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         {newer ? <Link href={matchHref(id, newer.match_id)}>Later →</Link> : <span />}
       </nav>
       <header className={`recap-head result-bg-${m.result}`}>
-        <MatchScene map={m.map} result={m.result} />
-        <div className="recap-head-top">
-          <StatusBadge status={m.status} />
-          <span className="muted">{formatDate(m.started_at)}</span>
+        <div className={styles.headScene}>
+          <MatchScene map={m.map} result={m.result} small />
         </div>
-        <h1>
+        <h1 className={styles.title}>
           <ResultTag result={m.result} /> <span className="recap-map">{visible(m.map)}</span>
         </h1>
         <p className="recap-sub">
           <span className={m.player.class ? classColor(m.player.class) : undefined}>{visible(m.player.name)}</span>
           <span className="muted">
             {" "}
-            · {visible(m.bracket)} · {formatDuration(m.duration_s)}
+            · {formatLevels(visible(m.bracket))} · {formatDuration(m.duration_s)} long · <LocalTime iso={m.started_at} />
           </span>
         </p>
-        <p className="private-note" data-testid="private-note">
-          <span aria-hidden="true">🔒</span>
-          <span>
-            Only you see this page.
-            {share ? (
-              <>
-                {" "}
-                <Link href={`/r/${encodeURIComponent(share)}`}>The recap you can share</Link> leaves the names out.
-              </>
-            ) : null}
-          </span>
-        </p>
+        {m.status === "provisional" ? (
+          <p className="small">
+            <MatchStatus status={m.status} /> {STILL_SAVING}
+          </p>
+        ) : null}
       </header>
 
       <section className="panel" aria-labelledby="figures">
@@ -95,13 +86,26 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             return (
               <div className="tile" key={key}>
                 <dt>{label}</dt>
-                <dd>{formatNumber(m.stats[key])}</dd>
-                {mean !== null ? <dt className="small">usual here {formatNumber(mean)}</dt> : null}
+                <dd>{formatFigure(key, m.stats[key])}</dd>
+                {mean !== null ? <dt className="small">usual here {formatFigure(key, mean)}</dt> : null}
               </div>
             );
           })}
         </dl>
       </section>
+
+      <p className="private-note" data-testid="private-note">
+        <span aria-hidden="true">🔒</span>
+        <span>
+          Only you see this page.
+          {share ? (
+            <>
+              {" "}
+              <Link href={`/r/${encodeURIComponent(share)}`}>The recap you can share</Link> leaves the names out.
+            </>
+          ) : null}
+        </span>
+      </p>
 
       <div className="grid-2">
         <section className="panel" aria-labelledby="deaths" data-testid="death-list">
