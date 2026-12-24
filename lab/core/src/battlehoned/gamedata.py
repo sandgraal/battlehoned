@@ -691,10 +691,18 @@ def talent_data_told() -> bool:
 
 
 def note_talent_data_told() -> None:
-    """Remember that they have been told: an empty file in the cache."""
+    """Remember that they have been told: an empty file in the cache. A link
+    at its name is never followed, and one that leads into an install is
+    refused (`CacheLocationError`)."""
     base = default_cache_dir()
     _writable_dir(base)
-    (base / _TALENT_DATA_TOLD).touch()
+    marker = base / _TALENT_DATA_TOLD
+    _refuse_install(marker)
+    # Looked at first: Windows has no `O_NOFOLLOW`. `O_EXCL` covers the rest.
+    if marker.is_symlink():
+        return
+    with contextlib.suppress(FileExistsError):
+        os.close(os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
 
 
 def _refuse_install(path: Path) -> None:

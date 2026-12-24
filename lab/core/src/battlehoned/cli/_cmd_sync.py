@@ -4135,6 +4135,8 @@ def _item_data_update(
                     failed[version] = time.monotonic()
                 if more:
                     failed[_MORE_FAILED + version] = time.monotonic()
+                if icons:
+                    failed[_ICONS_FAILED + version] = time.monotonic()
             continue
         try:
             if sync.read_state().paused:  # paused while an earlier one was fetched
@@ -4267,9 +4269,9 @@ def _setup_game_tables(root: Path | None, flavor: str | None) -> None:
     _say_prose(
         "To show your talents, professions and the gear upgrades you still miss on the site, "
         "battlehoned needs the game's data: items, talents, and the names of classes and "
-        "professions. It is about 18 MB, downloaded from wago.tools (which is sent the game "
-        "version, nothing about you), and again after a game update; it is kept in battlehoned's "
-        "data folder (it can take a few minutes)."
+        "professions. It is downloaded from wago.tools (which is sent the game version, nothing "
+        "about you), and again after a game update; it takes about 18 MB of disk space for each "
+        "game version, in battlehoned's data folder (it can take a few minutes)."
     )
     if not _setup_ask("Download it now?", default=True):
         _say_prose(
