@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 import { PRIVATE_PATHS, privateHeaders, securityHeaders } from "./src/lib/headers";
-import { ACCESS_COOKIE, REFRESH_COOKIE } from "./src/lib/sessioncookies";
-
-const SESSION_COOKIES = [ACCESS_COOKIE, REFRESH_COOKIE];
+import { SESSION_COOKIES } from "./src/lib/sessioncookies";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

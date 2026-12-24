@@ -9,15 +9,11 @@
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import { playerClient } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import type { LiveSetup } from "./live";
 import type { PlanSetup } from "./plans";
-import { ACCESS_COOKIE } from "./sessioncookies";
-
-export { ACCESS_COOKIE };
+import { accessToken } from "./sessiontoken";
 
 const TOKEN = /^[A-Za-z0-9._-]{8,4096}$/;
 
@@ -63,7 +59,7 @@ export async function playerSession<C extends AuthClient = StoreClient>(
   config: SupabaseConfig,
   deps: PlayerDeps<C> = {},
 ): Promise<PlayerSession<C> | null> {
-  const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = deps.accessToken ? await deps.accessToken() : await accessToken();
   if (!token || !TOKEN.test(token)) return null;
   const make =
     deps.client ??

@@ -19,13 +19,11 @@
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import type { CharPvpReport } from "@/generated/reports";
 
 import demoPvp from "../../fixtures/opponents/char-pvp.json";
 import { playerClient } from "./account";
-import { ACCESS_COOKIE } from "./authRoutes";
+import { accessToken } from "./sessiontoken";
 import { num, rec, recs, str } from "./character";
 import { DEMO_CHARACTER } from "./characters";
 import { demoSummaries, supabaseConfig, type SupabaseConfig } from "./data";
@@ -346,7 +344,7 @@ export async function getOpponentBook(id: string, deps: BookDeps = {}): Promise<
   const token = config
     ? deps.accessToken
       ? await deps.accessToken()
-      : (await cookies()).get(ACCESS_COOKIE)?.value
+      : await accessToken()
     : undefined;
   const make =
     deps.client ??

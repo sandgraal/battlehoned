@@ -4,11 +4,15 @@ import { oldHostTarget } from "@/lib/oldhost";
 import { ownOrigin } from "@/lib/origin";
 import { renewSession } from "@/lib/renew";
 import {
-  ACCESS_COOKIE,
-  REFRESH_COOKIE,
   clearedCookies,
   expiresAt,
+  hasPlainNames,
+  heldSession,
+  plainGone,
   sessionCookies,
+  SESSION_COOKIES,
+  SIGNED_IN_S,
+  signedInAt,
   withSession,
 } from "@/lib/sessioncookies";
 import { supabaseConfig } from "@/lib/supabaseconfig";
@@ -35,28 +39,46 @@ interface Session {
 
 /** This request's session, renewed when it ran out (M31-18). */
 async function session(request: NextRequest): Promise<Session> {
-  const access = request.cookies.get(ACCESS_COOKIE)?.value;
-  const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
+  const header = request.headers.get("cookie");
+  const held = heldSession(header);
+  const { access, refresh } = held;
   const path = request.nextUrl.pathname;
   const config = supabaseConfig(process.env);
-  if (!refresh || !config || NO_SESSION.test(path)) return { set: [] };
-  const left = access ? (expiresAt(access) ?? 0) - Date.now() : 0;
-  if (left > SOON_MS) return { set: [] };
-
-  const header = request.headers.get("cookie");
+  if ((!access && !refresh) || !config || NO_SESSION.test(path)) return { set: [] };
   const secure = ownOrigin(process.env, request.headers)?.startsWith("https://") ?? true;
-  const renewed = await renewSession(config, refresh, request.headers);
+  const ends = ENDS_SESSION.includes(path);
+  const until = access ? expiresAt(access) : null;
+  const left = until === null ? 0 : until - Date.now();
+  if (left > SOON_MS || (left > 0 && !refresh)) {
+    // Still good. Under the names from before the prefix, it is moved over.
+    if (!secure || !hasPlainNames(header) || ends || !access) return { set: [] };
+    const moved = { accessToken: access, expiresIn: Math.floor(left / 1000), refreshToken: refresh ?? undefined };
+    const since = signedInAt(access) ?? Date.now() + left - SIGNED_IN_S * 1000;
+    const rest = refresh ? Math.floor((since - Date.now()) / 1000) + SIGNED_IN_S : moved.expiresIn;
+    const has = SESSION_COOKIES.slice(2).some((name) => request.cookies.has(name));
+    return { forward: withSession(header, held, true), set: has ? plainGone() : sessionCookies(moved, rest, true) };
+  }
+  if (!refresh) {
+    // One Supabase will refuse, with nothing to renew it; a token that does not say is left to Supabase.
+    return until === null ? { set: [] } : { forward: withSession(header, { access: null, refresh }, secure), set: clearedCookies(secure) };
+  }
+
+  const renewed = await renewSession(config, held, request.headers);
   switch (renewed.kind) {
     case "renewed":
       return {
-        forward: withSession(header, renewed.accessToken, renewed.refreshToken),
-        set: ENDS_SESSION.includes(path) ? [] : sessionCookies(renewed, renewed.left, secure),
+        forward: withSession(header, { access: renewed.accessToken, refresh: renewed.refreshToken }, secure),
+        set: ends ? [] : sessionCookies(renewed, renewed.left, secure),
       };
+    case "unproved":
+      // A route that ends the session is told there is one it cannot end.
+      if (ends) return { forward: withSession(header, { access: null, refresh }, secure), set: [] };
+      return { forward: withSession(header, { access: null, refresh: null }, secure), set: clearedCookies(secure) };
     case "ended":
-      return { forward: withSession(header, null, null), set: clearedCookies(secure) };
+      return { forward: withSession(header, { access: null, refresh: null }, secure), set: clearedCookies(secure) };
     case "unavailable":
       // Signed out for this request only, unless the old token still has a moment.
-      return { forward: withSession(header, left > 0 ? (access ?? null) : null, refresh), set: [] };
+      return { forward: withSession(header, { access: left > 0 ? access : null, refresh }, secure), set: [] };
   }
 }
 
@@ -83,7 +105,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let response: NextResponse;
   // With a session cookie, `/` is drawn for that visitor under the same address
   // (M31-16). Without one, the static page is served as before.
-  if (request.nextUrl.pathname === "/" && (request.cookies.has(ACCESS_COOKIE) || request.cookies.has(REFRESH_COOKIE))) {
+  if (request.nextUrl.pathname === "/" && SESSION_COOKIES.some((name) => request.cookies.has(name))) {
     const signedIn = request.nextUrl.clone();
     signedIn.pathname = "/home-signed-in";
     response = NextResponse.rewrite(signedIn, init);

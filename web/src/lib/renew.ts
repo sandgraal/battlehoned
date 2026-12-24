@@ -15,10 +15,19 @@
  *
  * Requests that meet in one server share one call as well.
  *
- * What comes back is one of three:
+ * The site's servers share few addresses, and Supabase counts renewals by
+ * address, so a made-up refresh token must not reach it. Every request here
+ * brings the access token too, expired or not, and its signature is checked
+ * first (`jwks.ts`): no signed token, no call. Calls are then counted by that
+ * token's session as well as by address, and an answer for another session than
+ * the token's is not used.
+ *
+ * What comes back is one of four:
  * - `renewed`: the new tokens, and how long the sign-in still lasts;
  * - `ended`: Supabase refuses the token, or the 30 days are over (the session
  *   is then revoked too). The cookies go.
+ * - `unproved`: the two tokens do not show that this browser held a session.
+ *   Supabase was not asked, so nothing is known to have ended. The cookies go.
  * - `unavailable`: no answer, or one that says nothing about the token. The
  *   cookies stay. After an outage nobody is asked for ten seconds, so a slow
  *   auth server costs a request three seconds at most, and most requests none.
@@ -26,8 +35,9 @@
  * No token is ever logged.
  */
 
+import { createVerifier } from "./jwks";
 import { clientKey, RateLimiter } from "./ratelimit";
-import { SIGNED_IN_S, signedInAt } from "./sessioncookies";
+import { SIGNED_IN_S, sessionId, signedInAt, type Held } from "./sessioncookies";
 import type { SupabaseConfig } from "./supabaseconfig";
 
 export type Renewal =
@@ -40,6 +50,7 @@ export type Renewal =
       left: number;
     }
   | { kind: "ended" }
+  | { kind: "unproved" }
   | { kind: "unavailable" };
 
 export interface RenewDeps {
@@ -49,12 +60,15 @@ export interface RenewDeps {
   timeoutMs?: number;
 }
 
-export type Renewer = (config: SupabaseConfig, refreshToken: string, headers: Headers) => Promise<Renewal>;
+export type Renewer = (config: SupabaseConfig, held: Held, headers: Headers) => Promise<Renewal>;
 
 const TIMEOUT_MS = 3000;
 const PAUSE_MS = 10_000;
-/** Calls a minute per address: a browser needs one an hour. */
+/** Calls a minute per address and per session: a browser needs one an hour. */
 const CALLS = 20;
+const SESSION_CALLS = 10;
+/** Calls a minute in all, while the signing keys cannot be had. */
+const UNCHECKED_CALLS = 5;
 
 /** A refresh token's shape (12 characters, or the newer signed form); nothing else is sent on. */
 const REFRESH = /^[A-Za-z0-9_-]{12,512}$/;
@@ -78,7 +92,10 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((line) => { console.error(line); });
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
-  const limiter = new RateLimiter(CALLS, 60_000);
+  const verify = createVerifier({ fetch: send, now });
+  const byAddress = new RateLimiter(CALLS, 60_000);
+  const bySession = new RateLimiter(SESSION_CALLS, 60_000);
+  const unchecked = new RateLimiter(UNCHECKED_CALLS, 60_000);
   const running = new Map<string, Promise<Renewal>>();
   let pausedUntil = 0;
 
@@ -98,7 +115,7 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
     return { kind: "unavailable" };
   }
 
-  async function ask(config: SupabaseConfig, refreshToken: string): Promise<Renewal> {
+  async function ask(config: SupabaseConfig, refreshToken: string, session: string | null): Promise<Renewal> {
     let status: number;
     let body: unknown;
     try {
@@ -135,11 +152,12 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
     }
     const since = signedInAt(access);
     const left = since === null ? 0 : Math.floor((since - now()) / 1000) + SIGNED_IN_S;
-    if (left <= 0) {
+    const other = sessionId(access) !== session;
+    if (left <= 0 || other) {
       if (since === null) log("session renewal: no sign-in time in the token");
       // Over: this session ends at Supabase too, not only in this browser.
       await post(config, "logout?scope=local", { Authorization: `Bearer ${access}` }).catch(() => undefined);
-      return { kind: "ended" };
+      return { kind: other ? "unproved" : "ended" };
     }
     return {
       kind: "renewed",
@@ -150,15 +168,27 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
     };
   }
 
-  return (config, refreshToken, headers) => {
-    if (!REFRESH.test(refreshToken)) return Promise.resolve({ kind: "ended" });
-    const shared = running.get(refreshToken);
+  /** Check the proof, count the call, and make it. */
+  async function renew(config: SupabaseConfig, access: string, refresh: string, address: string): Promise<Renewal> {
+    const proof = await verify(config, access);
+    if (proof.kind === "forged") return { kind: "unproved" };
+    if (proof.kind === "unknown-key") return { kind: "unavailable" };
+    const signed = proof.kind === "signed";
+    const allowed =
+      (signed ? bySession.take(proof.session, now()) : unchecked.take("all", now())).ok &&
+      byAddress.take(address, now()).ok;
+    if (!allowed || now() < pausedUntil) return { kind: "unavailable" };
+    return ask(config, refresh, signed ? proof.session : sessionId(access));
+  }
+
+  return async (config, { access, refresh }, headers) => {
+    if (!access || !ACCESS.test(access) || !refresh || !REFRESH.test(refresh)) return { kind: "unproved" };
+    const key = `${access} ${refresh}`;
+    const shared = running.get(key);
     if (shared) return shared;
-    if (now() < pausedUntil || !limiter.take(clientKey(headers), now()).ok) {
-      return Promise.resolve({ kind: "unavailable" });
-    }
-    const asked = ask(config, refreshToken).finally(() => running.delete(refreshToken));
-    running.set(refreshToken, asked);
+    if (now() < pausedUntil) return { kind: "unavailable" };
+    const asked = renew(config, access, refresh, clientKey(headers)).finally(() => running.delete(key));
+    running.set(key, asked);
     return asked;
   };
 }

@@ -44,9 +44,12 @@ import of a packet type goes through `src/lib/types.ts` so the swap is local.
 
 A sign-in lasts 30 days on one browser, counted from the sign-in. `src/proxy.ts`
 renews the access token (`wl_access`) with the refresh token (`wl_refresh`)
-before any page or `/api/` route reads the session; `src/lib/renew.ts` says how
+before any page or `/api/` route reads the session. It renews only for a
+browser whose access token, run out or not, this project signed; `src/lib/renew.ts` says how
 parallel requests and outages are handled, and `docs/SETUP.md` which Supabase
-settings it relies on. Pages and routes read `wl_access` only. The tests use
+settings it relies on. Pages and routes read
+the access token through `sessiontoken.ts` or `heldSession`; the cookie outlives the
+token, so its presence does not mean signed in. On https both names start with `__Host-`. The tests use
 `tests/authstandin.ts`, which rotates tokens as Supabase documents.
 
 ## The character lookup

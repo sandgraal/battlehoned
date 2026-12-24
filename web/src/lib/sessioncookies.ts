@@ -2,21 +2,31 @@
  * The two cookies a sign-in sets (M26-09, M31-18), and what is read out of an
  * access token. Pure, so the proxy, the routes and the tests share it.
  *
- * - `wl_access`: Supabase's access token, which every read is made with. It
- *   goes when the token does (an hour, by the project's setting).
- * - `wl_refresh`: the key that renews it (`renew.ts`), for 30 days from the
- *   sign-in and never longer.
+ * - `wl_access`: Supabase's access token, which every read is made with. The
+ *   token stops working after an hour; the cookie stays as long as the sign-in,
+ *   because the expired token proves this browser held a session (`renew.ts`).
+ *   So its presence means nothing: a reader asks Supabase, as they all do.
+ * - `wl_refresh`: the key that renews it, for 30 days from the sign-in and
+ *   never longer.
  *
- * Both are HttpOnly, SameSite=Lax, host-only, and Secure on https.
+ * Both are HttpOnly, SameSite=Lax and host-only. On https they are Secure and
+ * carry the `__Host-` prefix, so no other host of the domain can set them. The
+ * names without it are for http on this machine, and for sign-ins from before
+ * the prefix, which `proxy.ts` moves over.
  */
 
 export const ACCESS_COOKIE = "wl_access";
 export const REFRESH_COOKIE = "wl_refresh";
+const HOST = "__Host-";
+const PLAIN = [ACCESS_COOKIE, REFRESH_COOKIE];
+
+/** Every name either cookie may have. */
+export const SESSION_COOKIES = [...PLAIN, ...PLAIN.map((name) => HOST + name)];
 
 /** How long a sign-in lasts, counted from the sign-in and not extended by use. */
 export const SIGNED_IN_S = 30 * 24 * 60 * 60;
 
-/** An access token's cookie never outlives a day, whatever the project's setting says. */
+/** Without a refresh token, an access token's cookie never outlives a day. */
 const ACCESS_MAX_S = 86_400;
 
 export interface CookieTokens {
@@ -26,31 +36,63 @@ export interface CookieTokens {
   refreshToken?: string;
 }
 
+export interface Held {
+  access: string | null;
+  refresh: string | null;
+}
+
+/** The session a request carries: the prefixed pair when it has either of them, never a mix. */
+export function pickSession(get: (name: string) => string | undefined): Held {
+  const pair = (prefix: string) => ({
+    access: get(prefix + ACCESS_COOKIE) || null,
+    refresh: get(prefix + REFRESH_COOKIE) || null,
+  });
+  const own = pair(HOST);
+  return own.access || own.refresh ? own : pair("");
+}
+
+/** The parts of a Cookie header. */
+const parts = (header: string | null): string[] => (header ?? "").split(";").map((p) => p.trim()).filter((p) => p !== "");
+const nameOf = (part: string): string => (part.split("=")[0] ?? "").trim();
+
+/** `pickSession` for a Cookie header. */
+export function heldSession(header: string | null): Held {
+  return pickSession((name) => {
+    const part = parts(header).find((p) => nameOf(p) === name);
+    return part?.slice(part.indexOf("=") + 1).trim();
+  });
+}
+
+/** Whether the request carries a name without the prefix. */
+export const hasPlainNames = (header: string | null): boolean => parts(header).some((p) => PLAIN.includes(nameOf(p)));
+
 const flags = (secure: boolean): string => `Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+const gone = (names: string[], secure: boolean): string[] => names.map((name) => `${name}=; Max-Age=0; ${flags(secure)}`);
 
-/** The cookies of a session whose sign-in ends in `left` seconds. */
+/** The cookies of a session whose sign-in ends in `left` seconds; on https the names without the prefix go. */
 export function sessionCookies(tokens: CookieTokens, left: number, secure: boolean): string[] {
-  const access = Math.max(1, Math.min(Math.max(60, tokens.expiresIn), ACCESS_MAX_S, left));
-  const out = [`${ACCESS_COOKIE}=${tokens.accessToken}; Max-Age=${access}; ${flags(secure)}`];
-  if (tokens.refreshToken) {
-    out.push(`${REFRESH_COOKIE}=${tokens.refreshToken}; Max-Age=${Math.max(1, left)}; ${flags(secure)}`);
-  }
-  return out;
+  const prefix = secure ? HOST : "";
+  const life = Math.max(1, left);
+  const access = tokens.refreshToken ? life : Math.min(Math.max(60, tokens.expiresIn), ACCESS_MAX_S, life);
+  const out = [`${prefix}${ACCESS_COOKIE}=${tokens.accessToken}; Max-Age=${access}; ${flags(secure)}`];
+  if (tokens.refreshToken) out.push(`${prefix}${REFRESH_COOKIE}=${tokens.refreshToken}; Max-Age=${life}; ${flags(secure)}`);
+  return secure ? [...out, ...plainGone()] : out;
 }
 
-/** The session cookies, expired. */
+/** The names without the prefix, expired, on https. */
+export const plainGone = (): string[] => gone(PLAIN, true);
+
+/** The session cookies, expired, under every name. */
 export function clearedCookies(secure: boolean): string[] {
-  return [ACCESS_COOKIE, REFRESH_COOKIE].map((name) => `${name}=; Max-Age=0; ${flags(secure)}`);
+  return gone(secure ? SESSION_COOKIES : PLAIN, secure);
 }
 
-/** The request's Cookie header with other session cookies; what is not given is left out. */
-export function withSession(header: string | null, access: string | null, refresh: string | null): string {
-  const others = (header ?? "")
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part !== "" && ![ACCESS_COOKIE, REFRESH_COOKIE].includes((part.split("=")[0] ?? "").trim()));
-  if (access) others.push(`${ACCESS_COOKIE}=${access}`);
-  if (refresh) others.push(`${REFRESH_COOKIE}=${refresh}`);
+/** The request's Cookie header with another session; what is not given is left out. */
+export function withSession(header: string | null, held: Held, secure: boolean): string {
+  const prefix = secure ? HOST : "";
+  const others = parts(header).filter((p) => !SESSION_COOKIES.includes(nameOf(p)));
+  if (held.access) others.push(`${prefix}${ACCESS_COOKIE}=${held.access}`);
+  if (held.refresh) others.push(`${prefix}${REFRESH_COOKIE}=${held.refresh}`);
   return others.join("; ");
 }
 
@@ -82,4 +124,10 @@ export function signedInAt(token: string): number | null {
     return typeof at === "number" && Number.isFinite(at) && at > 0 ? [at * 1000] : [];
   });
   return times.length > 0 ? Math.min(...times) : null;
+}
+
+/** The session the token names; read only from a token Supabase has just answered with. */
+export function sessionId(token: string): string | null {
+  const id = claims(token)?.session_id;
+  return typeof id === "string" ? id : null;
 }

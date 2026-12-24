@@ -39,13 +39,15 @@ import { readPlan, queuePlan, type PlansClient } from "./plans";
 import { playerSession, type AuthClient } from "./player";
 import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
-import { ACCESS_COOKIE, clearedCookies, REFRESH_COOKIE, sessionCookies, SIGNED_IN_S } from "./sessioncookies";
-
-export { ACCESS_COOKIE, REFRESH_COOKIE };
+import { renewSession, type Renewer } from "./renew";
+import { clearedCookies, heldSession, sessionCookies, SIGNED_IN_S, type Held } from "./sessioncookies";
 
 export interface AuthRouteDeps extends AuthDeps {
   store?: PlayerStore | null;
   limiter?: RateLimiter;
+  renew?: Renewer;
+  /** Runs what the answer does not wait for (`after` in the route). */
+  later?: (work: () => Promise<void>) => void;
 }
 
 /** Ten sign-in starts a minute per address. */
@@ -113,6 +115,17 @@ export async function handleCallback(request: Request, deps: AuthRouteDeps = {})
   );
   if (!result.ok) return fail(result.failure, origin);
   const s = secure(origin);
+  // The session this browser held until now is ended behind the answer: its
+  // cookies are replaced here, and nothing else would ever end it (M31-18).
+  const before = heldSession(request.headers.get("cookie"));
+  if (before.access || before.refresh) {
+    const later = deps.later ?? ((work) => void work());
+    later(async () => {
+      if (!(await endSession(before, request.headers, store, deps))) {
+        (deps.log ?? serverLog)("bnet sign-in: the earlier session was not ended");
+      }
+    });
+  }
   // The player lands on their characters; failures stay on /me (M30-01).
   return redirect("/characters?signin=ok", [
     clearStateCookieHeader(s),
@@ -129,15 +142,41 @@ function json(status: number, body: unknown, cookies: string[] = []): Response {
 /** The session cookies, expired. */
 const clearedSession = (origin: string): string[] => clearedCookies(secure(origin));
 
+/** What the browser's session comes to: whose it is and a token that works, over, or nobody can say. */
+type Live = { kind: "live"; access: string; userId: string } | { kind: "none" } | { kind: "unknown" };
+
 /**
- * The access token of a request, or "unrenewed": it ran out and could not be
- * renewed just now (`proxy.ts` leaves the refresh cookie alone only then), so
- * there may be a session that nobody can name yet.
+ * The browser's session, through the refresh token when the access token is
+ * refused. `proxy.ts` has renewed an expired one by now, or left the refresh
+ * token alone because it could not: that is "unknown", never "none".
  */
-function sessionOf(request: Request): { access: string | null } | "unrenewed" {
-  const cookies = request.headers.get("cookie");
-  const access = cookieValue(cookies, ACCESS_COOKIE);
-  return !access && cookieValue(cookies, REFRESH_COOKIE) ? "unrenewed" : { access };
+async function liveSession(held: Held, headers: Headers, store: PlayerStore, deps: AuthRouteDeps): Promise<Live> {
+  try {
+    const userId = held.access ? await store.userOf(held.access) : null;
+    if (held.access && userId !== null) return { kind: "live", access: held.access, userId };
+    if (!held.refresh) return { kind: "none" };
+    const config = supabaseConfig(deps.env ?? process.env);
+    if (!config) return { kind: "unknown" };
+    const got = await (deps.renew ?? renewSession)(config, held, headers);
+    if (got.kind === "ended") return { kind: "none" };
+    if (got.kind !== "renewed") return { kind: "unknown" };
+    const again = await store.userOf(got.accessToken);
+    return again === null ? { kind: "none" } : { kind: "live", access: got.accessToken, userId: again };
+  } catch {
+    return { kind: "unknown" };
+  }
+}
+
+/** End the browser's session at Supabase; false when it may still be there. */
+async function endSession(held: Held, headers: Headers, store: PlayerStore, deps: AuthRouteDeps): Promise<boolean> {
+  const live = await liveSession(held, headers, store, deps);
+  if (live.kind !== "live") return live.kind === "none";
+  try {
+    await store.signOut(live.access);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The site's origin when the POST names exactly it, else the refusal. */
@@ -160,22 +199,19 @@ function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: st
 }
 
 /**
- * Revoke this session and clear its cookies. With no valid session there is
- * nothing to revoke, and the cookies are cleared all the same. When the
- * revocation fails the cookies stay, so the player can try again.
+ * Revoke this session and clear its cookies. With no session there is nothing
+ * to revoke, and the cookies are cleared all the same. When it cannot be
+ * revoked the cookies stay, so the player can try again, or ask with
+ * `?anyway=1` to have them cleared: `ended` then says whether the session is
+ * over at Supabase too.
  */
 export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const session = sessionOf(request);
-  if (session === "unrenewed") return json(502, { error: "unavailable" });
-  const { access } = session;
-  try {
-    if (access && (await own.store.userOf(access)) !== null) await own.store.signOut(access);
-  } catch {
-    return json(502, { error: "unavailable" });
-  }
-  return json(200, { signedOut: true }, clearedSession(own.origin));
+  const ended = await endSession(heldSession(request.headers.get("cookie")), request.headers, own.store, deps);
+  const anyway = new URL(request.url).searchParams.get("anyway") === "1";
+  if (!ended && !anyway) return json(502, { error: "unavailable" });
+  return json(200, { signedOut: true, ended }, clearedSession(own.origin));
 }
 
 /**
@@ -187,16 +223,10 @@ export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}):
 export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const session = sessionOf(request);
-  if (session === "unrenewed") return json(502, { error: "unavailable" });
-  const { access } = session;
-  let userId: string | null;
-  try {
-    userId = access ? await own.store.userOf(access) : null;
-  } catch {
-    return json(502, { error: "unavailable" });
-  }
-  if (userId === null) return json(401, { error: "signed-out" });
+  const live = await liveSession(heldSession(request.headers.get("cookie")), request.headers, own.store, deps);
+  if (live.kind === "unknown") return json(502, { error: "unavailable" });
+  if (live.kind === "none") return json(401, { error: "signed-out" });
+  const { userId } = live;
   // The pictures go first, through the Storage API, for the id of the
   // verified session. When they cannot be removed the account is kept and the
   // player is told to retry. The alternative, deleting anyway and leaving the
@@ -232,7 +262,7 @@ export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}
   if (own instanceof Response) return own;
   const config = supabaseConfig(env);
   if (!config) return json(503, { error: "not-configured" });
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
   const made = await (deps.invite ?? createInvite)(config, access);
   if (made.kind === "code") return json(200, { code: made.code });
   if (made.kind === "signed-out") return json(401, { error: "signed-out" });
@@ -258,7 +288,7 @@ export interface PlayerRouteDeps<C> extends AuthRouteDeps {
 
 /** This request's player, from its own cookie, asking with the publishable key only. */
 async function cookiePlayer<C extends AuthClient>(request: Request, config: SupabaseConfig, deps: PlayerRouteDeps<C>) {
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
   return playerSession<C>(config, {
     accessToken: () => Promise.resolve(access),
     client:

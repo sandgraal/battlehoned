@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-
 import { SignedInPanel } from "@/components/account/SignedInPanel";
 import { SignInButton, SignInFailure } from "@/components/account/SignIn";
 import { HistoryView } from "@/components/HistoryView";
@@ -10,7 +8,8 @@ import { companionSite } from "@/lib/companion";
 import { computerSends } from "@/lib/connected";
 import { dataSource, supabaseConfig, type HistoryResult } from "@/lib/data";
 import { liveRecapFromSummary, type LiveSetup } from "@/lib/live";
-import { ACCESS_COOKIE, liveSetup } from "@/lib/player";
+import { liveSetup } from "@/lib/player";
+import { accessToken } from "@/lib/sessiontoken";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +25,7 @@ export default async function MePage({ searchParams }: Props) {
   // The session's pages are sent `private, no-store`.
   const config = supabaseConfig(process.env);
   if (config) {
-    const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+    const token = await accessToken();
     const account = await readAccount(config, token);
     if (account && token) {
       return (

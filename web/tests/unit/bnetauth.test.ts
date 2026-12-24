@@ -6,7 +6,7 @@ import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
 import userinfo from "../../fixtures/blizzard/userinfo.json";
 import token from "../../fixtures/blizzard/token.json";
-import { handleCallback, handleDeleteAccount, handlePurge, handlePurgeArt, handleSignOut, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import { handleCallback, handleDeleteAccount, handlePurge, handlePurgeArt, handleSignOut, handleStart } from "@/lib/authRoutes";
 import {
   accountEmail,
   pepper,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/bnetauth";
 import { playerStore } from "@/lib/playerstore";
 import { RateLimiter } from "@/lib/ratelimit";
+import { ACCESS_COOKIE } from "@/lib/sessioncookies";
 
 // Every Blizzard answer is constructed (fixtures/blizzard/README.md). Nothing
 // reaches Blizzard or Supabase: fetch and the store are stand-ins.
@@ -200,7 +201,7 @@ describe("callback", () => {
     expect(cookies).toContain("wl_access=ACCESSTOKEN123");
     expect(cookies).toMatch(/wl_access=[^\n]*HttpOnly/);
     // The renewal key, for 30 days, out of the page's reach (M31-18).
-    expect(cookies).toContain("wl_refresh=refreshtok01; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure");
+    expect(cookies).toContain("__Host-wl_refresh=refreshtok01; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure");
     // The Battle.net token is in no cookie and no redirect.
     expect(cookies + (res.headers.get("location") ?? "")).not.toContain(token.access_token);
     const profile = asked.find((a) => a.url.startsWith("https://us.api.blizzard.com/profile/user/wow"));
@@ -449,6 +450,41 @@ describe("delete account (unlink)", () => {
     expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
     expect(c.art).toEqual([]);
+  });
+});
+
+describe("signing in over an earlier session (M31-18)", () => {
+  const over = async (st: Partial<PlayerStore>, c: Calls) => {
+    const s = startThenCookie();
+    const work: (() => Promise<void>)[] = [];
+    const lines: string[] = [];
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}; __Host-${ACCESS_COOKIE}=EARLIER-TOKEN` },
+      }),
+      {
+        env: ENV,
+        fetch: blizzard(),
+        store: { ...store(c), userOf: () => Promise.resolve("user-0"), ...st },
+        later: (w) => work.push(w),
+        log: (l) => lines.push(l),
+      },
+    );
+    expect(res.headers.get("location")).toBe("/characters?signin=ok");
+    expect(c.revoked).toEqual([]);
+    for (const w of work) await w();
+    return lines;
+  };
+
+  it("ends the earlier one, after the answer", async () => {
+    const c = calls();
+    expect(await over({}, c)).toEqual([]);
+    expect(c.revoked).toEqual(["EARLIER-TOKEN"]);
+  });
+
+  it("signs in all the same when that fails, and says so in the log", async () => {
+    const lines = await over({ signOut: () => Promise.reject(new Error("signOut")) }, calls());
+    expect(lines).toEqual(["bnet sign-in: the earlier session was not ended"]);
   });
 });
 

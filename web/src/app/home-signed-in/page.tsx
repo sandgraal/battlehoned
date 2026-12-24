@@ -1,9 +1,8 @@
-import { cookies } from "next/headers";
-
 import { Home, type Visitor } from "@/components/Home";
 import { computerSends } from "@/lib/connected";
 import { supabaseConfig } from "@/lib/data";
-import { ACCESS_COOKIE, playerSession, type AuthClient } from "@/lib/player";
+import { playerSession, type AuthClient } from "@/lib/player";
+import { accessToken } from "@/lib/sessiontoken";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +18,7 @@ export default async function SignedInHomePage() {
 /** Null for no session, a refused one, or one that could not be checked. */
 async function visitor(): Promise<Visitor | null> {
   const config = supabaseConfig(process.env);
-  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = await accessToken();
   if (!config || !token) return null;
   try {
     if (!(await playerSession<AuthClient>(config, { accessToken: () => Promise.resolve(token) }))) return null;

@@ -205,7 +205,8 @@ repository; set each in Vercel (and `.env` for local runs).
 
 6. Staying signed in for 30 days (M31-18; `web/src/lib/renew.ts`) relies on
    these settings of the Supabase project (Authentication, Sessions and Rate
-   Limits). The defaults are right; check that nobody changed them:
+   Limits). The time-box has to be set; the other defaults are right, so check
+   that nobody changed them:
    - **Access token (JWT) expiry:** 3600 seconds. Under two minutes, most
      requests would renew; a long one keeps a copied token good after Sign out.
    - **Detect and revoke compromised refresh tokens:** on. Off, a stolen old
@@ -213,9 +214,22 @@ repository; set each in Vercel (and `.env` for local runs).
    - **Refresh token reuse interval:** 10 seconds. At 0, only
      the token before the newest is still accepted, so a request that is two
      renewals behind ends the session.
-   - **Time-box user sessions:** 0 (never), or 30 days or more. Shorter signs
-     players out sooner than the privacy page says.
-   - **Inactivity timeout:** 0 (never), or 30 days or more, for the same reason.
+   - **Time-box user sessions:** exactly **720** hours (30 days), set at
+     `https://supabase.com/dashboard/project/_/auth/sessions`, under User
+     Sessions (Pro plan). The default, 0, is never. The site ends its own
+     sign-ins after 30 days, but someone who copied a refresh token could use
+     it directly against Supabase for ever; only this setting stops them. It
+     counts from the sign-in and is checked at each renewal, so the last
+     access token may work for up to an hour more. Shorter signs players out
+     sooner than the privacy page says. It applies to sessions that exist
+     already: one older than 30 days ends at its next renewal.
+   - **Inactivity timeout:** 0 (never), or more than 720 hours.
+   - **JWT signing key:** ES256 (`/auth/v1/.well-known/jwks.json` lists it).
+     The site checks a token's signature with these keys before it asks for a
+     renewal. With the old shared secret (HS256) or an RSA key nothing would
+     be renewed. Rotate through a standby key, made at least 20 minutes
+     before, and revoke the previous key no sooner than 30 days after:
+     a player who was away has to sign in again if their key is gone.
    - **Single session per user:** off. On, signing in on a phone signs the
      computer out within the hour.
    - **Token refreshes rate limit:** counted by address, and the site's servers

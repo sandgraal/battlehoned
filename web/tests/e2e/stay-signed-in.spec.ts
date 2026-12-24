@@ -35,16 +35,21 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-/** The browser as it is an hour after signing in: the access cookie has run out. */
-async function idle(context: BrowserContext, refresh: string): Promise<void> {
-  await context.addCookies([{ name: "wl_refresh", value: refresh, url: one.origin, httpOnly: true, sameSite: "Lax" }]);
-}
+const put = (context: BrowserContext, cookies: Record<string, string>) =>
+  context.addCookies(
+    Object.entries(cookies).map(([name, value]) => ({ name, value, url: one.origin, httpOnly: true, sameSite: "Lax" as const })),
+  );
+/** The browser as it is an hour after signing in: the access token has run out. */
+const idle = (context: BrowserContext, s: { session: string; refresh: string }) =>
+  put(context, { wl_access: auth.access(s.session, -5), wl_refresh: s.refresh });
+/** The same, an hour later: the access token the browser holds now has run out. */
+const hourLater = (context: BrowserContext, session: string) => put(context, { wl_access: auth.access(session, -5) });
 const cookie = async (context: BrowserContext, name: string) => (await context.cookies()).find((c) => c.name === name);
 const signedOut = (page: Page) => expect(page.getByTestId("signed-out")).toBeVisible();
 
 test("a page is drawn signed in on the same request, and both cookies are renewed", async ({ page, context }) => {
   const s = auth.signIn(10 * DAY);
-  await idle(context, s.refresh);
+  await idle(context, s);
   const res = await page.request.get(`${one.origin}/`);
   const html = await res.text();
   expect(html).toContain('data-testid="home-characters"');
@@ -70,21 +75,22 @@ test("a page is drawn signed in on the same request, and both cookies are renewe
 });
 
 test("an API call renews too, and a post keeps its body", async ({ page, context }) => {
-  await idle(context, auth.signIn().refresh);
+  const s = auth.signIn();
+  await idle(context, s);
   const shell = await page.request.get(`${one.origin}/api/shell`);
   expect(await shell.text()).toContain("Aaron");
   expect(shell.headers()["cache-control"]).toBe("private, no-store");
   expect(shell.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie")).toHaveLength(2);
-  await context.clearCookies({ name: "wl_access" });
+  await hourLater(context, s.session);
   const post = await page.request.post(`${one.origin}/api/plans`, { headers: { origin: one.origin }, data: { not: "a plan" } });
   expect([post.status(), await post.json()]).toEqual([400, { error: "bad-plan" }]);
-  await context.clearCookies({ name: "wl_access" });
+  await hourLater(context, s.session);
   const recent = await page.request.get(`${one.origin}/api/me/recent`);
   expect([recent.status(), recent.headers()["cache-control"]]).toEqual([200, "private, no-store"]);
 });
 
 test("a static page that renews is not kept by a cache, and stays static for visitors", async ({ page, context, playwright }) => {
-  await idle(context, auth.signIn().refresh);
+  await idle(context, auth.signIn());
   const res = await page.request.get(`${one.origin}/privacy`);
   expect(res.headers()["cache-control"]).toBe("private, no-store");
   expect(res.headers()["set-cookie"]).toContain("wl_refresh=");
@@ -100,11 +106,11 @@ test("a static page that renews is not kept by a cache, and stays static for vis
 
 test("ten requests at once on two servers end signed in, with one session", async ({ page, context }) => {
   const s = auth.signIn();
-  await idle(context, s.refresh);
-  await page.goto(`${one.origin}/robots.txt`);
+  await idle(context, s);
+  const cookies = `wl_access=${auth.access(s.session, -5)}; wl_refresh=${s.refresh}`;
   const all = await Promise.all(
     Array.from({ length: 10 }, (_, i) =>
-      page.request.get(`${i % 2 ? one.origin : two.origin}/api/me/recent`, { headers: { cookie: `wl_refresh=${s.refresh}` } }),
+      page.request.get(`${i % 2 ? one.origin : two.origin}/api/me/recent`, { headers: { cookie: cookies } }),
     ),
   );
   expect(all.map((r) => r.status())).toEqual(Array(10).fill(200));
@@ -113,14 +119,14 @@ test("ten requests at once on two servers end signed in, with one session", asyn
   // What the browser kept works for the next request, and an hour later.
   for (let i = 0; i < 2; i++) {
     expect((await page.request.get(`${one.origin}/api/me/recent`)).status()).toBe(200);
-    await context.clearCookies({ name: "wl_access" });
+    await hourLater(context, s.session);
   }
   expect(auth.sessions.size).toBe(1);
 });
 
 test("a link fetched ahead does not renew, and `/` ahead is the signed-in page", async ({ page, context }) => {
   const s = auth.signIn();
-  await idle(context, s.refresh);
+  await idle(context, s);
   const headers = { rsc: "1", "next-router-prefetch": "1" };
   for (const path of ["/characters", "/"]) {
     const res = await page.request.get(`${one.origin}${path}`, { headers });
@@ -132,28 +138,41 @@ test("a link fetched ahead does not renew, and `/` ahead is the signed-in page",
 });
 
 for (const [what, start] of [
-  ["a refresh token Supabase refuses", () => "refresh00000"],
-  ["a sign-in 30 days old", () => auth.signIn(30 * DAY + 1000).refresh],
+  ["a refresh token Supabase refuses", () => ({ ...auth.signIn(), refresh: "refresh00000" })],
+  ["a sign-in 30 days old", () => auth.signIn(30 * DAY + 1000)],
 ] as const) {
   test(`${what} signs out cleanly, once`, async ({ page, context }) => {
     await idle(context, start());
     await page.goto(`${one.origin}/me`);
     await signedOut(page);
     expect(await context.cookies()).toEqual([]);
-    expect(auth.sessions.size).toBe(0);
     await page.goto(`${one.origin}/`);
     await expect(page.getByTestId("home-signin")).toBeVisible();
     expect(auth.asked).toBe(1);
   });
 }
 
-test("Sign out with only the refresh cookie ends the session, and Back shows nothing", async ({ page, context }) => {
-  await idle(context, auth.signIn().refresh);
+test("made-up cookies cost Supabase nothing, and go", async ({ page, context }) => {
+  const s = auth.signIn();
+  const forged = new AuthStandIn().access(s.session, -5);
+  const tries: Record<string, string>[] = [{ wl_refresh: s.refresh }, { wl_access: forged, wl_refresh: s.refresh }];
+  for (const cookies of tries) {
+    await put(context, cookies);
+    await page.goto(`${one.origin}/me`);
+    await signedOut(page);
+    expect(await context.cookies()).toEqual([]);
+  }
+  expect(auth.asked).toBe(0);
+});
+
+test("Sign out with a run-out access token ends the session, and Back shows nothing", async ({ page, context }) => {
+  const s = auth.signIn();
+  await idle(context, s);
   await page.goto(`${one.origin}/characters`);
   await expect(page.getByText("Aaron").first()).toBeAttached();
   await page.goto(`${one.origin}/me`);
   await expect(page.getByTestId("signout")).toBeVisible();
-  await context.clearCookies({ name: "wl_access" });
+  await hourLater(context, s.session);
   await page.getByTestId("signout").click();
   await signedOut(page);
   expect(auth.sessions.size).toBe(0);
@@ -165,10 +184,25 @@ test("Sign out with only the refresh cookie ends the session, and Back shows not
   await expect(page.getByText("Aaron")).toHaveCount(0);
 });
 
+test("when the session cannot be ended, the sign-in can still be removed from this browser", async ({ page, context }) => {
+  const s = auth.signIn();
+  await idle(context, s);
+  await page.goto(`${one.origin}/me`);
+  // The access token still works for the page; ending the session does not.
+  auth.mode = "down";
+  await page.getByTestId("signout").click();
+  await expect(page.getByTestId("signout-failed")).toContainText("you are still signed in");
+  expect(await cookie(context, "wl_refresh")).toBeDefined();
+  await page.getByTestId("signout-anyway").click();
+  await signedOut(page);
+  expect(await context.cookies()).toEqual([]);
+  expect(auth.sessions.size).toBe(1);
+});
+
 // Last, because each leaves its server not asking for ten seconds.
 test("an auth server that is down or silent costs one short wait, and keeps the cookies", async ({ page, context }) => {
   const s = auth.signIn();
-  await idle(context, s.refresh);
+  await idle(context, s);
   for (const [site, mode] of [[one, "down"], [two, "silent"]] as const) {
     auth.mode = mode;
     const from = Date.now();

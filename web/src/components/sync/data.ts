@@ -8,10 +8,8 @@
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import { playerClient } from "@/lib/account";
-import { ACCESS_COOKIE } from "@/lib/authRoutes";
+import { accessToken } from "@/lib/sessiontoken";
 import { supabaseConfig, type SupabaseConfig } from "@/lib/data";
 
 import { DEMO_DEVICES, DEMO_LOG } from "./demo";
@@ -58,7 +56,7 @@ async function read(query: () => PromiseLike<Answer>): Promise<unknown[] | null>
 export async function loadSyncData(deps: SyncDeps = {}): Promise<SyncData> {
   const config = supabaseConfig(deps.env ?? process.env);
   if (!config) return { kind: "ok", demo: true, devices: deviceRows(DEMO_DEVICES), log: syncRows(DEMO_LOG) };
-  const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = deps.accessToken ? await deps.accessToken() : await accessToken();
   if (!token || !TOKEN.test(token)) return { kind: "signed-out" };
   const make =
     deps.client ??

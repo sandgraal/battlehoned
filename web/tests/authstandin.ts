@@ -9,8 +9,11 @@
  * - any other used token is answered within the reuse interval (10 s) of its
  *   first use, with a new token, and after it ends the whole session.
  *
- * Tokens are constructed; the access token's signature is a word.
+ * Access tokens are signed ES256 with a key made for the run, and the key set is
+ * published as Supabase's is.
  */
+
+import { generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 
 export const STANDIN_USER = "99999999-9999-4999-8999-999999999999";
 
@@ -24,6 +27,17 @@ interface Refresh {
 export interface Reply {
   status: number;
   body: unknown;
+}
+
+interface Key {
+  kid: string;
+  secret: KeyObject;
+  open: KeyObject;
+}
+
+function makeKey(kid: string): Key {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  return { kid, secret: privateKey, open: publicKey };
 }
 
 const REUSE_MS = 10_000;
@@ -40,6 +54,11 @@ export class AuthStandIn {
   /** Calls to the token endpoint, and how many replaced a token. */
   asked = 0;
   rotated = 0;
+  /** The published keys; the last one signs. */
+  keys: Key[] = [makeKey("key-1")];
+  /** Fetches of the key set, and whether it answers. */
+  keyFetches = 0;
+  keysUp = true;
   private tokens: Refresh[] = [];
   private n = 0;
 
@@ -55,11 +74,19 @@ export class AuthStandIn {
   }
 
   access(session: string, life = this.accessLife): string {
+    const key = this.keys.at(-1);
+    if (!key) throw new Error("no key");
     const part = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
     const at = Math.floor(this.now() / 1000);
     const since = Math.floor((this.sessions.get(session)?.signedIn ?? this.now()) / 1000);
     const claims = { sub: STANDIN_USER, session_id: session, iat: at, exp: at + life, jti: ++this.n, amr: [{ method: "otp", timestamp: since }] };
-    return `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}.constructed`;
+    const text = `${part({ alg: "ES256", kid: key.kid, typ: "JWT" })}.${part(claims)}`;
+    return `${text}.${sign("sha256", Buffer.from(text), { key: key.secret, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+  }
+
+  /** A new signing key takes over; the old one stays published. */
+  rotateKey(kid: string): void {
+    this.keys = [...this.keys, makeKey(kid)];
   }
 
   private issue(session: string, parent: string | null): string {
@@ -113,6 +140,11 @@ export class AuthStandIn {
 
   /** What `/auth/v1/<path>` answers; null for no answer. */
   answer(path: string, bearer: string, body: string): Reply | null {
+    if (path === ".well-known/jwks.json") {
+      this.keyFetches += 1;
+      if (!this.keysUp) return { status: 503, body: { message: "constructed outage" } };
+      return { status: 200, body: { keys: this.keys.map((k) => ({ ...k.open.export({ format: "jwk" }), kid: k.kid, alg: "ES256", use: "sig" })) } };
+    }
     if (this.mode === "silent") return null;
     if (this.mode === "down") return { status: 503, body: { message: "constructed outage" } };
     if (path === "token") return this.refresh((JSON.parse(body) as { refresh_token: string }).refresh_token);

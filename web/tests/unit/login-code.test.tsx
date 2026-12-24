@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { LoginCode, SetupSteps } from "@/components/account/LoginCode";
 import { createInvite, type Invite } from "@/lib/account";
-import { ACCESS_COOKIE, handleLoginCode } from "@/lib/authRoutes";
+import { handleLoginCode } from "@/lib/authRoutes";
 import { companionSite } from "@/lib/companion";
+import { ACCESS_COOKIE } from "@/lib/sessioncookies";
 import { setupLine } from "@/lib/setupline";
 
 // Constructed values and stand-ins: nothing reaches Supabase.

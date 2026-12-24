@@ -3,6 +3,7 @@
 import { usePlanFollow } from "@/components/plans/usePlanFollow";
 import { LocalTime } from "@/components/ui/LocalTime";
 import type { Follow } from "@/lib/planfollow";
+import { followWords } from "@/lib/plans";
 import { planState, type PlanRecord, type PlanState } from "@/lib/planstate";
 
 function Note({ state, words, at, more }: { state: PlanState["state"]; words: string; at: string; more?: React.ReactNode }) {
@@ -32,7 +33,7 @@ function Following({ id, plan }: { id: string; plan: PlanRecord }) {
             </button>
           </>
         ) : follow?.phase === "signed-out" ? (
-          ". Reload this page and sign in to see what became of it."
+          `. ${followWords(follow)}`
         ) : now.state === "waiting" && !applying ? (
           ". Start the app on your computer if it is not running."
         ) : null

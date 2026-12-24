@@ -1,10 +1,13 @@
 import { NextRequest } from "next/server";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SignOutFailed } from "@/components/account/SignOutButton";
 import { handleDeleteAccount, handleSignOut } from "@/lib/authRoutes";
 import type { PlayerStore } from "@/lib/bnetauth";
 import { createRenewer, type Renewer } from "@/lib/renew";
-import { expiresAt, sessionCookies, SIGNED_IN_S, signedInAt, withSession } from "@/lib/sessioncookies";
+import { expiresAt, heldSession, pickSession, sessionCookies, SIGNED_IN_S, signedInAt, withSession, type Held } from "@/lib/sessioncookies";
 
 import { AuthStandIn } from "../authstandin";
 
@@ -40,18 +43,31 @@ afterEach(() => {
 });
 
 const H = new Headers();
-const jar = (access?: string, refresh?: string) => withSession("theme=dark", access ?? null, refresh ?? null);
+/** A server whose token endpoint answers this; the signing keys are the stand-in's. */
+const answering = (reply: Response) =>
+  createRenewer({
+    log: (l) => lines.push(l),
+    fetch: (input, init) =>
+      new URL(input instanceof Request ? input.url : input).pathname.endsWith("jwks.json")
+        ? auth.fetch(input, init)
+        : Promise.resolve(reply.clone()),
+  });
+const jar = (access?: string, refresh?: string) =>
+  withSession("theme=dark", { access: access ?? null, refresh: refresh ?? null }, true);
+/** The browser an hour after signing in: its access token has run out. */
+const old = (s: { session: string; refresh: string }): Held => ({ access: auth.access(s.session, -5), refresh: s.refresh });
+const idle = (s: { session: string; refresh: string }) => withSession("theme=dark", old(s), true);
 const go = (path: string, cookie: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
   proxy(new NextRequest(`https://site.example${path}`, { method: init.method, headers: { ...init.headers, cookie } }));
 /** The Cookie header the page or route is given; null when it is the browser's own. */
 const given = (res: Response) => res.headers.get("x-middleware-request-cookie");
 const maxAge = (cookies: string[], name: string) =>
-  Number(/Max-Age=(\d+)/.exec(cookies.find((c) => c.startsWith(`${name}=`)) ?? "")?.[1]);
+  Number(/Max-Age=(\d+)/.exec(cookies.find((c) => c.startsWith(`__Host-${name}=`)) ?? "")?.[1]);
 
 describe("a renewal", () => {
   it("answers with new tokens and what is left of the 30 days", async () => {
     const s = auth.signIn(10 * DAY);
-    const r = await server()(CONFIG, s.refresh, H);
+    const r = await server()(CONFIG, old(s), H);
     expect(r).toMatchObject({ kind: "renewed", expiresIn: 3600 });
     if (r.kind !== "renewed") return;
     expect(r.refreshToken).not.toBe(s.refresh);
@@ -61,25 +77,26 @@ describe("a renewal", () => {
   it("keeps the end the sign-in set, however often it is renewed", async () => {
     const s = auth.signIn();
     let token = s.refresh;
+    let access = s.access;
     for (let day = 1; day < 30; day++) {
       auth.ahead = day * DAY;
-      const r = await server()(CONFIG, token, H);
+      const r = await server()(CONFIG, { access, refresh: token }, H);
       if (r.kind !== "renewed") throw new Error(`day ${day}: ${r.kind}`);
       expect(Math.abs(r.left - (30 - day) * 86_400)).toBeLessThan(3);
       token = r.refreshToken;
+      access = r.accessToken;
     }
     auth.ahead = 30 * DAY + 1000;
     // A visitor who kept the cookie past its Max-Age gets nothing, and the session is gone.
-    expect(await server()(CONFIG, token, H)).toEqual({ kind: "ended" });
+    expect(await server()(CONFIG, { access, refresh: token }, H)).toEqual({ kind: "ended" });
     expect(auth.sessions.size).toBe(0);
   });
 
   it("ends a session whose token does not say when it began", async () => {
-    const strange = createRenewer({
-      log: (l) => lines.push(l),
-      fetch: () => Promise.resolve(Response.json({ access_token: "no.claims.here", refresh_token: "refresh99999", expires_in: 3600 })),
-    });
-    expect(await strange(CONFIG, "refresh00001", H)).toEqual({ kind: "ended" });
+    const s = auth.signIn();
+    const claims = Buffer.from(JSON.stringify({ session_id: s.session })).toString("base64url");
+    const strange = answering(Response.json({ access_token: `head.${claims}.sig`, refresh_token: "refresh99999", expires_in: 3600 }));
+    expect(await strange(CONFIG, old(s), H)).toEqual({ kind: "ended" });
     expect(lines).toEqual(["session renewal: no sign-in time in the token"]);
   });
 
@@ -95,13 +112,12 @@ describe("a renewal", () => {
     [500, { error_code: "session_not_found" }, "unavailable"],
     [200, { access_token: "x; Path=/evil", refresh_token: "refresh99999" }, "unavailable"],
   ])("takes %i %j as %s", async (status, body, kind) => {
-    const r = createRenewer({ log: () => undefined, fetch: () => Promise.resolve(Response.json(body, { status })) });
-    expect((await r(CONFIG, "refresh00001", H)).kind).toBe(kind);
+    expect((await answering(Response.json(body, { status }))(CONFIG, old(auth.signIn()), H)).kind).toBe(kind);
   });
 
   it("never sends on what is no refresh token", async () => {
     for (const bad of ["short", "has spaces in it", "a".repeat(600)]) {
-      expect(await server()(CONFIG, bad, H)).toEqual({ kind: "ended" });
+      expect(await server()(CONFIG, { access: auth.signIn().access, refresh: bad }, H)).toEqual({ kind: "unproved" });
     }
     expect(auth.asked).toBe(0);
   });
@@ -110,26 +126,33 @@ describe("a renewal", () => {
     const s = auth.signIn();
     const one = server();
     auth.mode = "down";
-    expect((await one(CONFIG, s.refresh, H)).kind).toBe("unavailable");
+    expect((await one(CONFIG, old(s), H)).kind).toBe("unavailable");
     auth.mode = "up";
-    expect((await one(CONFIG, s.refresh, H)).kind).toBe("unavailable");
+    expect((await one(CONFIG, old(s), H)).kind).toBe("unavailable");
     expect(auth.asked).toBe(0);
     auth.ahead = 10_001;
-    expect((await one(CONFIG, s.refresh, H)).kind).toBe("renewed");
+    expect((await one(CONFIG, old(s), H)).kind).toBe("renewed");
     expect(lines).toEqual(["session renewal: status=503"]);
   });
 
   it("gives up on one that does not answer", async () => {
     auth.mode = "silent";
     const from = Date.now();
-    expect((await server(30)(CONFIG, "refresh00001", H)).kind).toBe("unavailable");
+    expect((await server(30)(CONFIG, old(auth.signIn()), H)).kind).toBe("unavailable");
     expect(Date.now() - from).toBeLessThan(1000);
   });
 
-  it("asks for one address only so often", async () => {
+  it("asks for one session and for one address only so often", async () => {
     const one = server();
-    for (let i = 0; i < 40; i++) await one(CONFIG, `unknown${String(i).padStart(5, "0")}`, H);
+    const s = auth.signIn();
+    const made = (i: number) => `unknown${String(i).padStart(5, "0")}`;
+    for (let i = 0; i < 40; i++) await one(CONFIG, { ...old(s), refresh: made(i) }, H);
+    expect(auth.asked).toBe(10);
+    for (let i = 0; i < 40; i++) await one(CONFIG, { ...old(auth.signIn()), refresh: made(i) }, H);
     expect(auth.asked).toBe(20);
+    // Another address is not held back by this one.
+    const elsewhere = new Headers({ "x-real-ip": "203.0.113.9" });
+    expect((await one(CONFIG, old(auth.signIn()), elsewhere)).kind).toBe("renewed");
   });
 });
 
@@ -137,14 +160,15 @@ describe("requests that arrive together", () => {
   it("share one call in one server", async () => {
     const s = auth.signIn();
     const one = server();
-    const all = await Promise.all(Array.from({ length: 10 }, () => one(CONFIG, s.refresh, H)));
+    const held = old(s);
+    const all = await Promise.all(Array.from({ length: 10 }, () => one(CONFIG, held, H)));
     expect(all.every((r) => r.kind === "renewed")).toBe(true);
     expect(auth.asked).toBe(1);
   });
 
   it("end with one session and one refresh token across ten servers", async () => {
     const s = auth.signIn();
-    const all = await Promise.all(Array.from({ length: 10 }, () => server()(CONFIG, s.refresh, H)));
+    const all = await Promise.all(Array.from({ length: 10 }, () => server()(CONFIG, old(s), H)));
     expect(new Set(all.map((r) => (r.kind === "renewed" ? r.refreshToken : r.kind))).size).toBe(1);
     expect(auth).toMatchObject({ asked: 10, rotated: 1 });
     expect([...auth.sessions.keys()]).toEqual([s.session]);
@@ -152,43 +176,132 @@ describe("requests that arrive together", () => {
 
   it("lose nothing when the answer never reached the browser", async () => {
     const s = auth.signIn();
-    const lost = await server()(CONFIG, s.refresh, H);
+    const lost = await server()(CONFIG, old(s), H);
     auth.ahead = 5 * HOUR;
-    const again = await server()(CONFIG, s.refresh, H);
+    const again = await server()(CONFIG, old(s), H);
     if (lost.kind !== "renewed" || again.kind !== "renewed") throw new Error("not renewed");
     expect(again.refreshToken).toBe(lost.refreshToken);
   });
 
   it("the stand-in does end a session for a token reused late", async () => {
     const s = auth.signIn();
-    const b = await server()(CONFIG, s.refresh, H);
+    const b = await server()(CONFIG, old(s), H);
     if (b.kind !== "renewed") throw new Error("not renewed");
-    await server()(CONFIG, b.refreshToken, H);
+    await server()(CONFIG, { access: b.accessToken, refresh: b.refreshToken }, H);
     auth.ahead = HOUR;
-    expect(await server()(CONFIG, s.refresh, H)).toEqual({ kind: "ended" });
+    expect(await server()(CONFIG, old(s), H)).toEqual({ kind: "ended" });
     expect(auth.sessions.size).toBe(0);
+  });
+});
+
+describe("proof that this browser held a session", () => {
+  const forged = () => new AuthStandIn().signIn(); // The right shape and key name, signed by somebody else.
+
+  it("is a signed access token, expired or not", async () => {
+    const s = auth.signIn();
+    expect((await server()(CONFIG, { access: auth.access(s.session, -20 * 86_400), refresh: s.refresh }, H)).kind).toBe("renewed");
+  });
+
+  it("is asked for before Supabase is: made-up cookies make no call", async () => {
+    const one = server();
+    const s = auth.signIn();
+    const [head = "", body = "", sig = ""] = s.access.split(".");
+    const none = Buffer.from(JSON.stringify({ alg: "none", kid: "key-1" })).toString("base64url");
+    const access = [null, "stand.in.token", forged().access, `${head}.${body}.`, `${none}.${body}.${sig}`];
+    for (const a of access) expect(await one(CONFIG, { access: a, refresh: s.refresh }, H)).toEqual({ kind: "unproved" });
+    expect([auth.asked, auth.keyFetches]).toEqual([0, 1]);
+    const res = await go("/me", jar(undefined, "refresh00001"));
+    expect(res.headers.getSetCookie().every((c) => c.includes("Max-Age=0"))).toBe(true);
+    expect(auth.asked).toBe(0);
+  });
+
+  it("does not work with another session's refresh token, which then ends", async () => {
+    const [mine, other] = [auth.signIn(), auth.signIn()];
+    expect(await server()(CONFIG, { ...old(mine), refresh: other.refresh }, H)).toEqual({ kind: "unproved" });
+    expect([...auth.sessions.keys()]).toEqual([mine.session]);
+  });
+
+  it("follows a new signing key with one more fetch, and unknown keys with one a minute", async () => {
+    const one = server();
+    await one(CONFIG, old(auth.signIn()), H);
+    expect(auth.keyFetches).toBe(1);
+    auth.rotateKey("key-2");
+    auth.ahead = 61_000;
+    const both = await Promise.all([auth.signIn(), auth.signIn()].map((s) => one(CONFIG, old(s), H)));
+    expect(both.map((r) => r.kind)).toEqual(["renewed", "renewed"]);
+    expect(auth.keyFetches).toBe(2);
+    const asked = auth.asked;
+    const stranger = new AuthStandIn();
+    for (let i = 0; i < 20; i++) {
+      stranger.rotateKey(`stranger-${i}`);
+      // Kept, not cleared: Supabase's own copy of its keys may be minutes old.
+      const got = await one(CONFIG, { access: stranger.signIn().access, refresh: "refresh00001" }, H);
+      expect(got.kind).toBe("unavailable");
+    }
+    expect([auth.keyFetches, auth.asked]).toEqual([2, asked]);
+    auth.ahead = 122_000;
+    await one(CONFIG, { access: stranger.signIn().access, refresh: "refresh00001" }, H);
+    expect(auth.keyFetches).toBe(3);
+  });
+
+  it("is skipped while the keys cannot be had, for five calls a minute in all", async () => {
+    auth.keysUp = false;
+    const one = server();
+    expect((await one(CONFIG, old(auth.signIn()), H)).kind).toBe("renewed");
+    for (let i = 0; i < 20; i++) {
+      const from = new Headers({ "x-real-ip": `203.0.113.${i}` });
+      await one(CONFIG, { access: forged().access, refresh: `unknown${String(i).padStart(5, "0")}` }, from);
+    }
+    expect([auth.asked, auth.keyFetches]).toEqual([5, 1]);
+  });
+});
+
+describe("the names from before the prefix", () => {
+  it("are moved over once, with the time the token has left, and cleared", async () => {
+    const s = auth.signIn();
+    const res = await go("/me", `theme=dark; wl_access=${s.access}`);
+    const set = res.headers.getSetCookie();
+    expect(set.map((c) => c.split("=")[0])).toEqual(["__Host-wl_access", "wl_access", "wl_refresh"]);
+    expect(maxAge(set, "wl_access")).toBeGreaterThan(3590);
+    expect(maxAge(set, "wl_access")).toBeLessThanOrEqual(3600);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(given(res)).toBe(`theme=dark; __Host-wl_access=${s.access}`);
+    expect((await go("/me", jar(s.access))).headers.getSetCookie()).toEqual([]);
+    expect(auth.asked).toBe(0);
+  });
+
+  it("never win over the prefixed ones", async () => {
+    const [mine, planted] = [auth.signIn(), auth.signIn()];
+    const res = await go("/me", `wl_access=${planted.access}; __Host-wl_access=${mine.access}`);
+    expect(given(res)).toBe(`__Host-wl_access=${mine.access}`);
+    expect(res.headers.getSetCookie().map((c) => c.split(";")[0])).toEqual(["wl_access=", "wl_refresh="]);
+  });
+
+  it("go when their token ran out and nothing renews it", async () => {
+    const res = await go("/me", `wl_access=${auth.access(auth.signIn().session, -5)}`);
+    expect(given(res)).toBe("");
+    expect(res.headers.getSetCookie()).toHaveLength(4);
   });
 });
 
 describe("the proxy", () => {
   it.each(["/characters", "/api/shell"])("renews for %s, for this request and for the browser", async (path) => {
     const s = auth.signIn();
-    const res = await go(path, jar(undefined, s.refresh));
+    const res = await go(path, idle(s));
     const set = res.headers.getSetCookie();
-    expect(set).toHaveLength(2);
+    // The two, and the names from before the prefix, which go.
+    expect(set.map((c) => c.split("=")[0])).toEqual(["__Host-wl_access", "__Host-wl_refresh", "wl_access", "wl_refresh"]);
     for (const c of set) expect(c).toMatch(/; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
-    expect(maxAge(set, "wl_access")).toBe(3600);
+    expect(maxAge(set, "wl_access")).toBeGreaterThan(SIGNED_IN_S - 5);
     expect(maxAge(set, "wl_refresh")).toBeGreaterThan(SIGNED_IN_S - 5);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    const pairs = set.map((c) => c.split(";")[0] ?? "");
+    const pairs = set.slice(0, 2).map((c) => c.split(";")[0] ?? "");
     expect(given(res)).toBe(["theme=dark", ...pairs].join("; "));
   });
 
-  it("renews a token in its last minute or one it cannot read, and leaves a good one", async () => {
+  it("renews a token in its last minute, and leaves a good one", async () => {
     const s = auth.signIn();
-    for (const access of [auth.access(s.session, 30), "stand.in.token"]) {
-      expect((await go("/me", jar(access, s.refresh))).headers.getSetCookie()).toHaveLength(2);
-    }
+    expect((await go("/me", jar(auth.access(s.session, 30), s.refresh))).headers.getSetCookie()).toHaveLength(4);
     const asked = auth.asked;
     const res = await go("/me", jar(s.access, s.refresh));
     expect(res.headers.getSetCookie()).toEqual([]);
@@ -208,21 +321,23 @@ describe("the proxy", () => {
   it("does not renew for files, the sign-in itself or the scheduled jobs", async () => {
     const s = auth.signIn();
     for (const path of ["/robots.txt", "/icon.png", "/api/auth/bnet/start", "/api/auth/bnet/callback", "/api/cron/purge-art"]) {
-      expect((await go(path, jar(undefined, s.refresh))).headers.getSetCookie(), path).toEqual([]);
+      expect((await go(path, idle(s))).headers.getSetCookie(), path).toEqual([]);
     }
     expect(auth.asked).toBe(0);
   });
 
-  it("draws the signed-in home page when only the refresh cookie is left", async () => {
-    const res = await go("/", jar(undefined, auth.signIn().refresh));
+  it("draws the signed-in home page when the access token has run out", async () => {
+    const res = await go("/", idle(auth.signIn()));
     expect(res.headers.get("x-middleware-rewrite")).toBe("https://site.example/home-signed-in");
-    expect(given(res)).toContain("wl_access=");
+    expect(given(res)).toContain("__Host-wl_access=");
   });
 
   it("clears both cookies of a refused token, and does not come back", async () => {
-    const res = await go("/me", jar(undefined, "refresh00000"));
+    const res = await go("/me", jar(auth.access(auth.signIn().session, -5), "refresh00000"));
     const set = res.headers.getSetCookie();
-    expect(set.map((c) => c.split(";").slice(0, 2).join(";"))).toEqual(["wl_access=; Max-Age=0", "wl_refresh=; Max-Age=0"]);
+    expect(set.map((c) => c.split(";").slice(0, 2).join(";"))).toEqual(
+      ["wl_access", "wl_refresh", "__Host-wl_access", "__Host-wl_refresh"].map((name) => `${name}=; Max-Age=0`),
+    );
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(given(res)).toBe("theme=dark");
     expect(res.headers.get("location")).toBeNull();
@@ -233,7 +348,7 @@ describe("the proxy", () => {
     auth.mode = "down";
     const gone = await go("/me", jar(auth.access(s.session, -5), s.refresh));
     expect(gone.headers.getSetCookie()).toEqual([]);
-    expect(given(gone)).toBe(`theme=dark; wl_refresh=${s.refresh}`);
+    expect(given(gone)).toBe(`theme=dark; __Host-wl_refresh=${s.refresh}`);
     const last = auth.access(s.session, 30);
     expect(given(await go("/me", jar(last, s.refresh)))).toContain(`wl_access=${last}`);
   });
@@ -241,7 +356,7 @@ describe("the proxy", () => {
   it("moves a visitor of the old address without touching a cookie", async () => {
     vi.stubEnv("REDIRECT_OLD_SITE_ADDRESS", "1");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://battlehoned.com");
-    const res = await go("/me", jar(undefined, auth.signIn().refresh), { headers: { host: "wowlab-peach.vercel.app" } });
+    const res = await go("/me", idle(auth.signIn()), { headers: { host: "wowlab-peach.vercel.app" } });
     expect(res.headers.get("location")).toBe("https://battlehoned.com/me");
     expect(res.headers.getSetCookie()).toEqual([]);
     expect(auth.asked).toBe(0);
@@ -249,14 +364,14 @@ describe("the proxy", () => {
 
   it("puts a token in no header but the cookies, and in no log line", async () => {
     const s = auth.signIn();
-    const res = await go("/me", jar(undefined, s.refresh));
+    const res = await go("/me", idle(s));
     const secrets = res.headers.getSetCookie().map((c) => /=([^;]+)/.exec(c)?.[1] ?? "");
     for (const [name, value] of res.headers) {
       if (/^(set-cookie|x-middleware-(request-|set-)cookie)$/.test(name)) continue;
       for (const t of [...secrets, s.refresh]) expect(value, name).not.toContain(t);
     }
     auth.mode = "down";
-    await go("/me", jar(undefined, s.refresh));
+    await go("/me", idle(s));
     expect(lines.join("\n")).not.toContain(s.refresh);
   });
 });
@@ -280,21 +395,64 @@ describe("ending it", () => {
     "%s gets a renewed session, and only the route sets cookies",
     async (path) => {
       const s = auth.signIn();
-      const res = await go(path, jar(undefined, s.refresh), { method: "POST" });
+      const res = await go(path, idle(s), { method: "POST" });
       expect(res.headers.getSetCookie()).toEqual([]);
       const cookie = given(res) ?? "";
       const { s: st, revoked } = store();
       const done = await (path.endsWith("signout") ? handleSignOut : handleDeleteAccount)(post(path, cookie), { store: st });
       expect(done.status).toBe(200);
-      expect(done.headers.getSetCookie().filter((c) => c.includes("Max-Age=0"))).toHaveLength(2);
+      expect(done.headers.getSetCookie().filter((c) => c.includes("Max-Age=0"))).toHaveLength(4);
       if (path.endsWith("signout")) expect(revoked).toEqual([/wl_access=([^;]+)/.exec(cookie)?.[1]]);
     },
   );
 
+  /** A store that asks the stand-in, as the real one asks Supabase. */
+  const real = () =>
+    store({
+      userOf: (t) => Promise.resolve(auth.answer("user", t, "")?.status === 200 ? "user-1" : null),
+      signOut: (t) => (auth.answer("logout", t, ""), Promise.resolve()),
+    }).s;
+
+  it("goes through the refresh token when the access token is refused", async () => {
+    const s = auth.signIn();
+    const res = await handleSignOut(post("/api/auth/signout", idle(s)), { store: real(), renew: server() });
+    expect([res.status, await res.json()]).toEqual([200, { signedOut: true, ended: true }]);
+    expect(auth.sessions.size).toBe(0);
+  });
+
+  it("does not say it worked when it did not, and forgets the sign-in here when asked to", async () => {
+    const s = auth.signIn();
+    auth.mode = "down";
+    const cookie = given(await go("/api/auth/signout", idle(s), { method: "POST" })) ?? "";
+    const deps = { store: real(), renew: server() };
+    const kept = await handleSignOut(post("/api/auth/signout", cookie), deps);
+    expect([kept.status, kept.headers.getSetCookie()]).toEqual([502, []]);
+    const anyway = await handleSignOut(post("/api/auth/signout?anyway=1", cookie), deps);
+    expect([anyway.status, await anyway.json()]).toEqual([200, { signedOut: true, ended: false }]);
+    expect(anyway.headers.getSetCookie()).toHaveLength(4);
+    const foreign = new Request("https://site.example/api/auth/signout?anyway=1", { method: "POST", headers: { cookie } });
+    expect((await handleSignOut(foreign, deps)).status).toBe(403);
+  });
+
+  it("keeps an unproved refresh token for the route, which says it cannot end it", async () => {
+    const cookie = jar(undefined, "refresh00001");
+    const res = await go("/api/auth/signout", cookie, { method: "POST" });
+    expect(res.headers.getSetCookie()).toEqual([]);
+    const done = await handleSignOut(post("/api/auth/signout", given(res) ?? ""), { store: real(), renew: server() });
+    expect(done.status).toBe(502);
+    expect(auth.asked).toBe(0);
+  });
+
+  it("offers it in words", () => {
+    const out = renderToStaticMarkup(createElement(SignOutFailed, { busy: false, onAnyway: () => undefined }));
+    expect(out).toContain("Remove from this browser anyway");
+    expect(out).toContain("it ends by itself within 30 days");
+  });
+
   it("says it did not work while the session cannot be named or checked", async () => {
     const { s } = store({ userOf: () => Promise.reject(new Error("getUser")) });
     for (const run of [handleSignOut, handleDeleteAccount]) {
-      for (const cookie of ["wl_refresh=refresh00001", "wl_access=ACCESSTOKEN"]) {
+      for (const cookie of ["__Host-wl_refresh=refresh00001", "__Host-wl_access=ACCESSTOKEN"]) {
         const res = await run(post("/x", cookie), { store: s });
         expect(res.status).toBe(502);
         expect(res.headers.getSetCookie()).toEqual([]);
@@ -307,6 +465,18 @@ describe("the cookies", () => {
   it("never outlive the sign-in", () => {
     const set = sessionCookies({ accessToken: "a", expiresIn: 3600, refreshToken: "r" }, 120, true);
     expect([maxAge(set, "wl_access"), maxAge(set, "wl_refresh")]).toEqual([120, 120]);
+  });
+
+  it("have the plain names, and no Secure, on http only", () => {
+    const set = sessionCookies({ accessToken: "a", expiresIn: 3600, refreshToken: "r" }, 120, false);
+    const flags = "Max-Age=120; Path=/; HttpOnly; SameSite=Lax";
+    expect(set).toEqual([`wl_access=a; ${flags}`, `wl_refresh=r; ${flags}`]);
+  });
+
+  it("are read as a pair, the prefixed one first, never mixed", () => {
+    expect(heldSession("wl_access=planted; wl_refresh=planted; __Host-wl_refresh=mine")).toEqual({ access: null, refresh: "mine" });
+    expect(heldSession("wl_access=a")).toEqual({ access: "a", refresh: null });
+    expect(pickSession((n) => (n === "__Host-wl_access" ? "b" : undefined))).toEqual({ access: "b", refresh: null });
   });
 
   it("read a token's times, or say they are not there", () => {

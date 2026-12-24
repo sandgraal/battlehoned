@@ -12,10 +12,10 @@
 
 import "server-only";
 
-import { cookieValue } from "./bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { ownOrigin } from "./origin";
-import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
+import { heldSession } from "./sessioncookies";
+import { playerSession, type AuthClient } from "./player";
 import { playerClient } from "./account";
 import { clientKey, RateLimiter } from "./ratelimit";
 import { queueRequest, readRequest, readRequestBody, ARGS_MAX_BYTES, type RequestsClient } from "./requests";
@@ -43,7 +43,7 @@ function json(status: number, body: unknown): Response {
 }
 
 async function session(request: Request, config: SupabaseConfig, deps: RequestRouteDeps) {
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
   return playerSession<AuthClient & RequestsClient>(config, {
     accessToken: () => Promise.resolve(access),
     client:

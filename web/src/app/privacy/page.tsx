@@ -65,8 +65,8 @@ export default function PrivacyPage() {
       </p>
       <p>
         When you sign in, you stay signed in on this browser for 30 days, then you sign in again.
-        Two cookies do that: <code>wl_access</code> shows the site it is you, and{" "}
-        <code>wl_refresh</code> renews it while you use the site. Scripts on the page cannot read
+        Two cookies do that: <code>__Host-wl_access</code> shows the site it is you, and{" "}
+        <code>__Host-wl_refresh</code> renews it while you use the site. Scripts on the page cannot read
         either one. <strong>Sign out</strong> on My account ends the sign-in at once and removes
         both. A third cookie, <code>wl_bnet_oauth</code>, lasts ten minutes at most, while you
         sign in at Battle.net.
