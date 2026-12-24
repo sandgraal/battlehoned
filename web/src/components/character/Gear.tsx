@@ -3,6 +3,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { InTerminal } from "@/components/character/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
 import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
@@ -10,6 +11,17 @@ import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
 import { AIMS, DEFAULT_CHOICE, SLOT_GROUPS, aimsOf, planTwink, sourcesOf, type TwinkChoice } from "@/lib/twinkplan";
 
 import { ItemIcon } from "./ItemIcon";
+
+/** A weight set's name as words: "feral_tank" reads "Feral tank". */
+function setName(name: string): string {
+  const words = name.replace(/_+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The report's sentences say "bracket"; a player reads "level group". */
+function levelGroups(text: string): string {
+  return text.replace(/\bbracket(s?)\b/g, "level group$1");
+}
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
@@ -94,16 +106,14 @@ function Slot({ s, side, planning }: { s: DollSlot; side: "left" | "right" | "bo
   );
 }
 
-/** The gear slots around the centre panel, where the character's model is. */
+/** The gear slots around the centre panel, which holds the item level. */
 export function Paperdoll({
   doll,
   banner,
-  model = null,
   planning = null,
 }: {
   doll: PaperdollData;
   banner: Banner;
-  model?: ReactNode;
   planning?: Planning | null;
 }) {
   const column = (list: DollSlot[], side: "left" | "right" | "bottom") =>
@@ -114,7 +124,6 @@ export function Paperdoll({
         {column(doll.left, "left")}
       </ol>
       <div className="doll-centre">
-        {model}
         <p className="doll-ilvl">
           <span>{doll.itemLevel}</span>
           <small>equipped item level</small>
@@ -148,7 +157,7 @@ function ItemName({ c }: { c: TwinkCandidate }) {
 function TwinkDetail({ r }: { r: TwinkRow }) {
   return (
     <div className="twink-detail">
-      {r.words ? <p className="muted small">{sentence(r.words)}</p> : null}
+      {r.words ? <p className="muted small">{sentence(levelGroups(r.words))}</p> : null}
       {r.candidates.length === 0 ? (
         <p className="muted small">No candidate in the game tables for this slot.</p>
       ) : (
@@ -191,7 +200,7 @@ export function TwinkSummary({ view, unit = "score" }: { view: TwinkView; unit?:
         ) : (
           <>No shown slot has a better listed item for level {dash(view.bracket)} under these choices.</>
         )}
-        {view.weights ? <span className="muted"> Weights: {view.weights}.</span> : null}
+        {view.weights ? <span className="muted"> Scored for {setName(view.weights)}.</span> : null}
         {view.planner ? (
           <>
             {" "}
@@ -261,7 +270,7 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
       <summary>How the scores are worked out</summary>
       <ul>
         {view.notes.map((n) => (
-          <li key={n}>{n}</li>
+          <li key={n}>{levelGroups(n)}</li>
         ))}
       </ul>
     </details>
@@ -298,11 +307,15 @@ export function BracketChoice({
       {!onGear ? (
         <div data-testid="bracket-command">
           <p className="small muted">
-            The gear shows level {dash(view.bracket)}, the one your computer synced. To plan the gear for level {picked},
-            run this on your computer; its answer prints there. Add <code>--weights</code> to score with another set of
-            weights.
+            The gear shows level {dash(view.bracket)}, the one your computer synced. To see the gear for level {picked},
+            run the command below on your computer; its answer prints there.
           </p>
-          <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the gear for level ${picked}`} />
+          <InTerminal>
+            <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the gear for level ${picked}`} />
+            <p className="small muted">
+              Add <code>--weights</code> to score with another set of weights.
+            </p>
+          </InTerminal>
         </div>
       ) : picked !== view.bracket ? (
         <p className="small muted" data-testid="bracket-from-table">
@@ -375,13 +388,12 @@ function Suggestions({ row, close }: { row: TwinkRow; close: () => void }) {
 }
 
 /**
- * The gear around the model, with twink gaps planned in place: one link marks
+ * The gear, with twink gaps planned in place: one link marks
  * the gaps on the slots, and a slot shows its suggestions.
  */
 export function GearBoard({
   doll,
   banner,
-  model,
   view,
   twinkStatus,
   character,
@@ -390,7 +402,6 @@ export function GearBoard({
 }: {
   doll: PaperdollData | null;
   banner: Banner | null;
-  model: ReactNode;
   view: TwinkView | null;
   /** When the twink report was synced, or that it was not. */
   twinkStatus: ReactNode;
@@ -470,12 +481,9 @@ export function GearBoard({
         <Paperdoll
           doll={doll}
           banner={banner}
-          model={model}
           planning={open && shown ? { rows, selected, select: setSelected } : null}
         />
-      ) : (
-        <div className="doll-alone">{model}</div>
-      )}
+      ) : null}
       {row ? (
         <Suggestions
           row={row}

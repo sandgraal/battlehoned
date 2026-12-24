@@ -7,6 +7,7 @@
  * adds its page and no line in this file.
  */
 
+import { SETTINGS_CHECK } from "./settingsCheck";
 import { SHOW_ECONOMY } from "./features";
 
 export interface Tab {
@@ -80,7 +81,7 @@ export function sections(path: string, state: ShellState): Section[] {
       key: "backups",
       label: "Backups",
       href: "/backups",
-      tabs: [{ href: "/backups", label: "Your backups" }, ...of("/state", "Desired state")],
+      tabs: [{ href: "/backups", label: "Your backups" }, ...of("/state", SETTINGS_CHECK)],
     },
     {
       key: "matches",

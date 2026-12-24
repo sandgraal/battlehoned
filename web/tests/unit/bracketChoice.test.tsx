@@ -35,6 +35,9 @@ describe("the bracket picker", () => {
     const m = html(49, false);
     expect(m).toContain('data-testid="bracket-command"');
     expect(m).toContain("--bracket");
+    // The command waits in a closed block of its own.
+    expect(m).toContain("<summary>In a terminal</summary>");
+    expect(m.indexOf("--bracket")).toBeGreaterThan(m.indexOf("In a terminal"));
     expect(m).not.toContain('data-testid="bracket-from-table"');
   });
 });

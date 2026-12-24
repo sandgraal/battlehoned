@@ -1,5 +1,4 @@
 import type { Banner as BannerData, SiteButton } from "@/lib/character";
-import { siteMark } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import { classBackdrop } from "@/lib/scenery";
 
@@ -47,10 +46,8 @@ export function SiteButtons({ buttons }: { buttons: SiteButton[] }) {
                 rel="noopener noreferrer"
                 title={`${b.siteName}: ${b.label}, in a new tab`}
               >
-                <span className="site-mark" aria-hidden="true">
-                  {siteMark(b.siteName)}
-                </span>
                 <span className="site-label">{b.label}</span>
+                {b.key === "tools:planner" ? <span aria-hidden="true">↗</span> : null}
               </a>
             ))}
           </div>

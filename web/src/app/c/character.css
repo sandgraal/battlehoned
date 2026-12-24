@@ -274,7 +274,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px 5px 5px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.03);
@@ -290,19 +290,6 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
   background: color-mix(in srgb, var(--site) 14%, transparent);
   color: var(--text);
   transform: translateY(-1px);
-}
-
-.site-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--site) 30%, #111);
-  border: 1px solid color-mix(in srgb, var(--site) 70%, transparent);
-  font: 700 0.66rem/1 var(--sans);
-  color: #fff;
-  letter-spacing: 0.02em;
 }
 
 .site-btn[data-site="blizzard"] { --site: #148eff; }
@@ -435,7 +422,7 @@ a.q-uncommon:hover, a.q-rare:hover, a.q-epic:hover, a.q-common:hover, a.q-poor:h
 
 .doll {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) minmax(0, 1fr);
   grid-template-areas:
     "left centre right"
     "bottom bottom bottom"
@@ -630,9 +617,19 @@ a.gap-chip:hover {
   min-width: 0;
 }
 
-.doll-alone {
+/* The 3D view, closed below the gear. */
+.model-fold {
+  margin-top: 16px;
+}
+
+.model-fold > summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.model-fold .model-slot {
   max-width: 360px;
-  margin: 0 auto;
+  margin: 8px auto 0;
 }
 
 .gear-plan {

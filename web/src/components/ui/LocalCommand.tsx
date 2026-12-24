@@ -8,11 +8,20 @@ import { commandForms } from "@/lib/shellquote";
  * One command for the player's own computer, as words: quoted for the shell
  * the switch names, with a Copy button. The site never runs it.
  */
-export function LocalCommand({ words, label }: { words: readonly string[]; label: string }) {
+export function LocalCommand({
+  words,
+  label,
+  switcher = true,
+}: {
+  words: readonly string[];
+  label: string;
+  /** False where a command above already has the operating-system switch. */
+  switcher?: boolean;
+}) {
   const forms = commandForms(words);
   return (
     <div className="local-command">
-      <ShellSwitch />
+      {switcher ? <ShellSwitch /> : null}
       <CopyCommand
         label={label}
         command={forms.posix.refused ? forms.posix.shown : forms.posix.text}

@@ -11,6 +11,7 @@
  * (`num`, `str`, `arr`, `rec`) are the character page's.
  */
 
+import { SETTINGS_CHECK } from "./settingsCheck";
 import { BATTLEHONED } from "./command";
 import { profileOfLabel } from "./plans";
 import { arr, num, rec, str } from "./character";
@@ -492,7 +493,7 @@ export function stateView(report: StatePlanReport): StateView {
   let title: string;
   let tone: StateView["tone"];
   if (!files.length) {
-    title = "No desired state kept yet";
+    title = `${SETTINGS_CHECK}: nothing saved to compare with yet`;
     tone = "wait";
     detail.push(
       "battlehoned state import --character <name> keeps a character's key bindings, macros and addons, and the CVars " +
@@ -502,20 +503,20 @@ export function stateView(report: StatePlanReport): StateView {
   } else {
     if (items) {
       const people = compared.filter((f) => f.drift > 0).map((f) => f.who);
-      title = `${plural(items, "setting")} ${items === 1 ? "differs" : "differ"} from your desired state`;
+      title = `${SETTINGS_CHECK}: ${plural(items, "setting")} ${items === 1 ? "differs" : "differ"}`;
       detail.push(`For ${people.join(", ")}.`);
     } else if (compared.length) {
       title =
         compared.length === 1
-          ? "Your settings match your desired state"
-          : `Your settings match your desired state for all ${formatNumber(compared.length)} characters`;
+          ? `${SETTINGS_CHECK}: your settings match`
+          : `${SETTINGS_CHECK}: your settings match for all ${formatNumber(compared.length)} characters`;
     } else {
-      title = "battlehoned could not compare your desired state";
+      title = `${SETTINGS_CHECK}: your settings could not be compared`;
     }
     if (compared.length) {
       detail.push("As the game last saved them, when it last exited; only the settings each file lists are compared.");
     }
-    if (failed) detail.push(`${plural(failed, "desired-state file")} could not be compared.`);
+    if (failed) detail.push(`${plural(failed, "saved settings file")} could not be compared.`);
     if (unread) detail.push("Some of the game's settings could not be read, so they were not compared.");
     if (report.more) detail.push("The report was cut short: battlehoned state plan lists everything.");
     tone = items || failed || unread || !compared.length ? "warn" : "ok";

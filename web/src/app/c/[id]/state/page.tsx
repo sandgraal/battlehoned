@@ -8,13 +8,14 @@ import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
 import { stateView } from "@/lib/practice";
 import { getCharacterPractice } from "@/lib/practice-reports";
+import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 
 import "../../character.css";
 import "../../../practice.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Desired state" };
+export const metadata: Metadata = { title: SETTINGS_CHECK };
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -36,7 +37,7 @@ export default async function StatePage({ params }: Props) {
 
   return (
     <div className="practice-page" data-testid="state-page">
-      <Subhead id={id} title="Desired state" name={name} current="state" demo={isDemo()} />
+      <Subhead id={id} title={SETTINGS_CHECK} name={name} current="state" demo={isDemo()} />
       <PracticePanel
         id="drift"
         title="Where the game differs"
