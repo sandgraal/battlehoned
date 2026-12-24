@@ -12,7 +12,8 @@ import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
-import { bindingNotes, characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, PET_CLASSES, spellKeys, unusedView } from "@/lib/keybinds";
+import { bindingNotes, characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, currentSpells, keysSentSince, PET_CLASSES, spellKeys, unusedView } from "@/lib/keybinds";
+import { recentPlans } from "@/lib/planstate-server";
 import { gameKeys } from "@/lib/gamekeys";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
@@ -61,13 +62,16 @@ export default async function KeybindsPage({ params }: Props) {
   const check = reports["macros check"]?.body ?? null;
   const gear = reports["char gear"]?.body ?? null;
 
-  const spellsBody = reports["char spells"]?.body ?? null;
+  const record = await gameKeys(id);
+  const savedSpells = reports["char spells"]?.body ?? null;
+  const spellsBody =
+    view("char spells", () => (savedSpells ? currentSpells(savedSpells, binds, record) : null)) ?? null;
   const keyed = view("char spells", () => spellKeys(spellsBody)) ?? undefined;
   const coachV = view("binds coach", () => (coach ? coachView(coach, keyed) : null));
-  const record = await gameKeys(id);
+  const sent = keysSentSince(await recentPlans(), characterSpec(binds, list, coach, check), record);
   const labels = view("char spells", () => keyLabels(spellsBody)) ?? undefined;
   const learned = (spellsBody ? view("char spells", () => learnedSpells(spellsBody)) : null) ?? [];
-  const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels, record).values()] : null));
+  const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels, record, sent).values()] : null));
   const macros = view("macros list", () => (list ? macroViews(list, check) : null));
   const b = view("char gear", () => (gear ? banner(gear) : null));
   const petClass = PET_CLASSES.has(b?.classToken ?? "");

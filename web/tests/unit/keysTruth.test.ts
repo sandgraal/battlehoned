@@ -4,7 +4,18 @@ import { describe, expect, it } from "vitest";
 
 import type { CharBindsReport } from "../../src/generated/reports";
 import { fixFirst, keyLabels, learnedSpells, macroAdvice, unboundSpells } from "../../src/lib/advice";
-import { coachView, keyRows, KIND_WORDS, macroCheckView, macroViews, spellKeys } from "../../src/lib/keybinds";
+import {
+  coachView,
+  commandChoices,
+  commandWords,
+  currentSpells,
+  keyRows,
+  keysSentSince,
+  KIND_WORDS,
+  macroCheckView,
+  macroViews,
+  spellKeys,
+} from "../../src/lib/keybinds";
 import { answers, answerWords } from "../../src/lib/keyspells";
 import { commandUnknown, effectiveCommand, proposalProblems, swapChanges } from "../../src/lib/proposal";
 import type { BindsCoachReport, BindsReport, CharSpellsReport, MacrosCheckReport, MacrosReport } from "../../src/lib/reports";
@@ -107,19 +118,41 @@ describe("the main bar's default keys can be changed (finding 2)", () => {
     expect(commandUnknown({ key: "3", command: null, known: false }, [])).toBe(true);
   });
 
-  it("lets the saved file win over the addon's older record", () => {
+  it("shows the saved file's value over the addon's older record, and marks the difference", () => {
     const moved = { bindings: [{ key: "3", action: "NONE" }] } as unknown as BindsReport;
-    expect(keyRows(moved, null, undefined, record).get("3")?.command).toBe("NONE");
+    const row = keyRows(moved, null, keyLabels(currentSpells(spells, moved, record)), record).get("3");
+    expect(row).toMatchObject({ command: "NONE", what: "off", gameHeld: ["ACTIONBUTTON3"], sentSince: false });
+  });
+
+  it("gives the spell lists the same answer as the keyboard", () => {
+    const moved = { bindings: [{ key: "3", action: "NONE" }] } as unknown as BindsReport;
+    const now = currentSpells(spells, moved, record);
+    expect(spellKeys(now).has("will of the forsaken")).toBe(false);
+    expect(unboundSpells(now, null).map((s) => s.name)).toContain("Will of the Forsaken");
+    expect(answers(learnedSpells(now), null).map((a) => `${a.name}: ${answerWords(a)}`)).toContain("Will of the Forsaken: no key");
+  });
+
+  it("says a change the site sent was applied after the record", () => {
+    const saved = { ...record, record_mtime_ns: Date.parse("2026-12-20T10:00:00Z") * 1e6 } as CharBindsReport;
+    const plan = (decidedAt: string) => ({
+      kind: "proposal",
+      status: "applied",
+      body: { character: "1/Sam-Example", changes: [{ op: "unbind", key: "3" }] },
+      createdAt: decidedAt,
+      decidedAt,
+      expiresAt: null,
+    });
+    expect([...keysSentSince([plan("2026-12-21T10:00:00Z")], "1/Sam-Example", saved)]).toEqual(["3"]);
+    expect(keysSentSince([plan("2026-12-19T10:00:00Z")], "1/Sam-Example", saved).size).toBe(0);
+    expect(keysSentSince([plan("2026-12-21T10:00:00Z")], "1/Other-Example", saved).size).toBe(0);
   });
 });
 
 describe("a default is not nothing (finding 3)", () => {
-  it("shows W as the game's default", () => {
+  it("shows W as held by the game, not in the saved file", () => {
     const rows = keyRows(binds, null, undefined, record);
-    expect(rows.get("W")).toMatchObject({ what: "Move Forward", isDefault: true });
-    expect(rows.get("Q")?.isDefault).toBe(false);
-    // An addon's command is not the game's default.
-    expect(rows.get("CTRL-F12")?.isDefault).toBe(false);
+    expect(rows.get("W")).toMatchObject({ what: "Move Forward", inGameOnly: true, gameHeld: null });
+    expect(rows.get("Q")?.inGameOnly).toBe(false);
   });
 
   it("says a key no report names is not in the saved file", () => {
@@ -179,5 +212,30 @@ describe("the coach in plain words (finding 5)", () => {
     } as unknown as BindsCoachReport;
     const items = coachView(moved).sections.find((s) => s.id === "cast-without-bind")?.items ?? [];
     expect(items[0]?.fix?.words).toBe("bind T to Action Button 9");
+  });
+});
+
+describe("the Bind to list", () => {
+  const words = (c: string) => commandWords(c);
+  const commands = ["ACTIONBUTTON10", "ACTIONBUTTON2", "BONUSACTIONBUTTON1", "MOVEFORWARD", "TARGETSELF", "OPENCHAT", "SOMEADDON_TOGGLE"];
+
+  it("is grouped, with numbers in number order", () => {
+    const groups = commandChoices(commands, words);
+    expect(groups.map((g) => g.group)).toEqual(["Action bars", "Pet bar", "Movement", "Targeting", "Interface", "Addons and macros"]);
+    expect(groups[0]?.items.map((i) => i.command)).toEqual(["ACTIONBUTTON2", "ACTIONBUTTON10"]);
+  });
+
+  it("keeps what is typed, and the chosen command", () => {
+    const groups = commandChoices(commands, words, "forward", "OPENCHAT");
+    expect(groups.flatMap((g) => g.items.map((i) => i.command))).toEqual(["MOVEFORWARD", "OPENCHAT"]);
+  });
+});
+
+describe("a turned-off key", () => {
+  it("is not the same as a key the saved file does not list", () => {
+    const off = keyRows({ bindings: [{ key: "N", action: "NONE" }] } as unknown as BindsReport, null);
+    expect(off.get("N")?.what).toBe("off");
+    expect(KIND_WORDS.cleared).toBe("Turned off: this key does nothing in the game, so it is free to use");
+    expect(KIND_WORDS.cleared).not.toBe(KIND_WORDS.free);
   });
 });

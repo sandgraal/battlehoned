@@ -68,7 +68,10 @@ test("the real reports draw every panel", async ({ page }, info) => {
   await expect(page.getByTestId("changes-how")).not.toHaveAttribute("open");
   await expect(page.getByTestId("coach-cannot-judge")).toContainText("bound-never-cast");
   // 29 character macros; the check's 33 findings; at least 26 on no bar. They
-  // name spells a warlock's spellbook does not list, so none is called broken.
+  // name spells a warlock's spellbook does not list, so none is called broken
+  // and the list shows the first few.
+  await expect(page.getByTestId("macro")).toHaveCount(3);
+  await page.getByTestId("macros-all").click();
   await expect(page.getByTestId("macro")).toHaveCount(29);
   await expect(page.getByTestId("macro-check-count")).toHaveText("33 findings");
   await expect(page.getByTestId("no-bar-at-least")).toHaveText("26");
@@ -77,7 +80,14 @@ test("the real reports draw every panel", async ({ page }, info) => {
   // The game's defaults, which the file leaves out, from the addon's record.
   await page.getByTestId("layer-none").click();
   await expect(page.getByTestId("key-W")).toContainText("Move Forward");
-  await expect(page.getByTestId("key-W")).toHaveAttribute("aria-label", "W: Move Forward, the game's default");
+  await expect(page.getByTestId("key-W")).toHaveAttribute("aria-label", "W: Move Forward, in game, not in the saved file");
+  await page.getByTestId("key-W").click();
+  await expect(page.getByTestId("key-story")).toHaveText("Not in the saved file; the game held it when you last played.");
+  await page.getByTestId("unbind").click();
+  await expect(page.getByTestId("unbind-default")).toHaveText("After you unbind W, the game may put its default back.");
+  await page.getByTestId("key-NUMPADPLUS").click();
+  await expect(page.getByTestId("key-NUMPADPLUS")).toContainText("off");
+  await expect(page.getByTestId("key-holds")).toHaveText("Turned off: this key does nothing in the game, so it is free to use");
   expect(problems).toEqual([]);
   await expectNoHorizontalScroll(page);
   await shot(page, "real", info.project.name);
@@ -172,8 +182,9 @@ test("bind, unbind and swap build a proposal file to download", async ({ page },
 
 test("macro edits, a new macro and a removal from the no-bar list", async ({ page }, info) => {
   await page.goto(BUILT);
-  // The ones that need a look first; the rest on request.
-  await expect(page.getByTestId("macro")).toHaveCount(5);
+  // The ones that need a look first (one that only cannot be checked is not
+  // among them); the rest on request.
+  await expect(page.getByTestId("macro")).toHaveCount(4);
   await page.getByTestId("macros-all").click();
   await expect(page.getByTestId("macro")).toHaveCount(7);
   const wave = page.getByTestId("macro").filter({ hasText: "Wave" });
@@ -245,7 +256,7 @@ test("the cheat sheet prints the keys by modifier", async ({ page }, info) => {
   const captions = await sheet.locator("caption").allInnerTexts();
   expect(captions).toEqual(["No modifier", "Shift", "Ctrl", "Alt", "More than one modifier"]);
   await expect(sheet).toContainText("Shadow Bolt");
-  await expect(sheet).not.toContainText("cleared key");
+  await expect(sheet).not.toContainText("Turned off");
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".site-header")).toBeHidden();
   await expect(page.getByTestId("print")).toBeHidden();
@@ -306,7 +317,17 @@ test("a main bar key the saved file leaves out can be swapped and unbound", asyn
   await expect(page.getByTestId("change")).toHaveCount(2);
   await expect(page.getByTestId("key-unknown")).toHaveCount(0);
   await expect(page.getByTestId("unbind")).toBeEnabled();
-  await expect(page.getByTestId("bind-select")).toContainText("Action Bar button 12");
+  const bind = page.getByTestId("bind-select");
+  await expect(bind).toContainText("Action Bar button 12");
+  await expect(bind.locator("optgroup").first()).toHaveAttribute("label", "Action bars");
+  // Typed, by keyboard: only the matches stay, and one can be chosen.
+  await page.getByTestId("bind-find").fill("move forward");
+  await expect(bind.locator("option")).toHaveText(["1 command found…", "Move Forward"]);
+  await bind.selectOption("MOVEFORWARD");
+  await page.getByTestId("bind").click();
+  // It replaces the change already made to this key.
+  await expect(page.getByTestId("change")).toHaveCount(2);
+  await expect(page.getByTestId("change-list")).toContainText("Bind 1 to Move Forward");
 });
 
 /**

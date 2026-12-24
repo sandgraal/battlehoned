@@ -9,7 +9,7 @@ import { attempt, banner } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import { keyLabels } from "@/lib/advice";
-import { characterFolder, cheatSheet, keyRows } from "@/lib/keybinds";
+import { characterFolder, cheatSheet, currentSpells, keyRows } from "@/lib/keybinds";
 import { gameKeys } from "@/lib/gamekeys";
 import { visible } from "@/lib/safetext";
 
@@ -44,8 +44,10 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
   const gear = reports["char gear"]?.body ?? null;
   const b = gear ? attempt(() => banner(gear)) : null;
   const unreadable = result.unreadable.includes("binds list");
-  const spells = reports["char spells"]?.body ?? null;
   const record = await gameKeys(id);
+  const saved = reports["char spells"]?.body ?? null;
+  const current = saved ? attempt(() => currentSpells(saved, binds?.body ?? null, record)) : null;
+  const spells = current?.ok ? current.value : saved;
   const sheet =
     binds && !unreadable
       ? attempt(() => {

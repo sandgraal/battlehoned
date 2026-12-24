@@ -16,6 +16,8 @@ import {
   heldLayer,
   KEY_GROUPS,
   KIND_WORDS,
+  TURNED_OFF,
+  commandChoices,
   LAYERS,
   layerOf,
   LENGTH_LIMIT,
@@ -149,6 +151,7 @@ export function Workbench(props: WorkbenchProps) {
         characterSpec={props.characterSpec}
         planSetup={props.planSetup}
         notes={props.bindNotes.how}
+        rows={rows}
         changes={changes}
         setChanges={setChanges}
       />
@@ -518,6 +521,27 @@ function Legend() {
   );
 }
 
+/** What a key says about the game beside what the saved file has: a short word and the spoken one. */
+function keyMark(row: KeyRow): { short: string; said: string } | null {
+  if (row.sentSince) return { short: "updated", said: "changed since you last played" };
+  if (row.gameHeld !== null) return { short: "differs", said: "the game had something else when you last played" };
+  if (row.inGameOnly) return { short: "in game", said: "in game, not in the saved file" };
+  return null;
+}
+
+/** The same in a sentence, for the key's detail. */
+function keyStory(row: KeyRow): string | null {
+  if (row.sentSince) return "A change you sent was applied after you last played; this shows what the saved file says now.";
+  if (row.gameHeld !== null) {
+    const file = row.kind === "cleared" ? "it is turned off" : commandWords(row.command ?? "");
+    const had = row.gameHeld.length
+      ? `The game had ${row.gameHeld.map(commandWords).join(" and ")} here`
+      : "The game did not have this here";
+    return `${had} when you last played; the file says ${file}.`;
+  }
+  return row.inGameOnly ? "Not in the saved file; the game held it when you last played." : null;
+}
+
 function KeyCap({
   full,
   label,
@@ -539,7 +563,9 @@ function KeyCap({
 }) {
   const kind = row ? row.kind : "free";
   const what = change ? (change.op === "bind" ? commandWords(change.command) : "unbound") : row ? row.what || row.commandShown : "";
-  const said = `${visible(full)}: ${what || KIND_WORDS.free}${change ? " (your change)" : row?.isDefault ? ", the game's default" : ""}`;
+  const mark = change || !row ? null : keyMark(row);
+  const spoken = !change && row?.kind === "cleared" ? TURNED_OFF : what || KIND_WORDS.free;
+  const said = `${visible(full)}: ${spoken}${change ? " (your change)" : ""}${mark ? `, ${mark.said}` : ""}`;
   const raw = rawName(change ? (change.op === "bind" ? change.command : null) : row?.command);
   return (
     <button
@@ -555,6 +581,7 @@ function KeyCap({
     >
       <span className="kb-cap">{label}</span>
       <span className="kb-what">{what}</span>
+      {mark ? <span className="kb-mark">{mark.short}</span> : null}
     </button>
   );
 }
@@ -578,7 +605,7 @@ function KeyDetail({
   const commands = useMemo(() => {
     const all = new Set<string>();
     for (const r of rows.values()) if (r.command && bindableCommand(r.command)) all.add(r.command);
-    return [...all].sort();
+    return [...all];
   }, [rows]);
   const holds = useMemo(() => {
     const out = new Map<string, string>();
@@ -586,12 +613,15 @@ function KeyDetail({
     return out;
   }, [rows]);
   const [target, setTarget] = useState<string>("");
+  const [typed, setTyped] = useState("");
   const change = keyChange(changes, keyName);
   const current = effectiveCommand(row?.command ?? null, changes, keyName);
   const editable = row ? row.editable : true;
   // Bound, by the coach's spell list, to a command the reports do not give.
   const unknown = row ? commandUnknown({ key: keyName, command: row.command, known: row.command !== null }, changes) : false;
   const shown = visible(keyName);
+  const groups = commandChoices(commands, (c) => commandWithContent(c, holds.get(c)), typed, target);
+  const found = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
     <div className="kb-detail" data-testid="key-detail" aria-live="polite">
@@ -607,12 +637,17 @@ function KeyDetail({
         <dl className="kb-facts">
           <dt>Holds</dt>
           <dd data-testid="key-holds" title={rawName(row.command)}>
-            {row.what || row.commandShown || "—"}
-            {row.isDefault ? ", the game's default" : ""}
-            {/* "macro OhShit" already says what it is. */}
-            {row.kind === "macro" ? null : <span className="muted"> ({KIND_WORDS[row.kind]})</span>}
+            {row.kind === "cleared" ? (
+              TURNED_OFF
+            ) : (
+              <>
+                {row.what || row.commandShown || "—"}
+                {/* "macro OhShit" already says what it is. */}
+                {row.kind === "macro" ? null : <span className="muted"> ({KIND_WORDS[row.kind]})</span>}
+              </>
+            )}
           </dd>
-          {row.command !== null ? (
+          {row.command !== null && row.kind !== "cleared" ? (
             <>
               <dt>Command</dt>
               <dd title={rawName(row.command)}>{commandWords(row.command)}</dd>
@@ -625,6 +660,11 @@ function KeyDetail({
           something.
         </p>
       )}
+      {row && keyStory(row) ? (
+        <p className="small" data-testid="key-story">
+          {keyStory(row)}
+        </p>
+      ) : null}
       {change ? (
         <p className="kb-your-change" data-testid="key-change">
           Your change: {changeWords(change, commandWords)}.{" "}
@@ -646,6 +686,17 @@ function KeyDetail({
       ) : (
         <div className="kb-actions">
           <label className="kb-bind">
+            <span>Find a command</span>
+            <input
+              type="search"
+              value={typed}
+              data-testid="bind-find"
+              onChange={(e) => {
+                setTyped(e.target.value);
+              }}
+            />
+          </label>
+          <label className="kb-bind">
             <span>Bind to</span>
             <select
               value={target}
@@ -654,11 +705,15 @@ function KeyDetail({
                 setTarget(e.target.value);
               }}
             >
-              <option value="">a command…</option>
-              {commands.map((c) => (
-                <option key={c} value={c} title={rawName(c)}>
-                  {commandWithContent(c, holds.get(c))}
-                </option>
+              <option value="">{typed.trim() ? `${words(found, "command")} found…` : "a command…"}</option>
+              {groups.map((g) => (
+                <optgroup key={g.group} label={g.group}>
+                  {g.items.map((c) => (
+                    <option key={c.command} value={c.command} title={rawName(c.command)}>
+                      {c.words}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -844,6 +899,8 @@ const VERDICT: Record<MacroAdvice["level"], string> = {
 };
 const ORDER: MacroAdvice["level"][] = ["broken", "better", "unsure", "unchecked", "fine"];
 
+const FIRST_MACROS = 3;
+
 function Macros({
   macros,
   verdicts,
@@ -862,9 +919,14 @@ function Macros({
   const levelOf = (m: MacroView) => verdicts[`${m.scope}:${m.id}`]?.level ?? "unchecked";
   const flagged = macros.filter((m) => levelOf(m) === "broken" || levelOf(m) === "better").length;
   const [all, setAll] = useState(false);
-  const shown = [...macros]
-    .sort((a, b) => ORDER.indexOf(levelOf(a)) - ORDER.indexOf(levelOf(b)))
-    .filter((m) => all || !flagged || levelOf(m) !== "fine" || macroChange(changes, m) !== null);
+  const ordered = [...macros].sort((a, b) => ORDER.indexOf(levelOf(a)) - ORDER.indexOf(levelOf(b)));
+  // With something to look at: those. With nothing: the first few, the rest a press away.
+  const shown = ordered.filter(
+    (m, i) =>
+      all ||
+      (flagged ? levelOf(m) === "broken" || levelOf(m) === "better" : i < FIRST_MACROS) ||
+      macroChange(changes, m) !== null,
+  );
   const added = changes.filter((c): c is Extract<Change, { op: "macro add" }> => c.op === "macro add");
   const account = macros.filter((m) => m.scope === "account").length;
   return (
@@ -881,6 +943,20 @@ function Macros({
             All <span className="seg-n">{macros.length}</span>
           </button>
         </div>
+      ) : macros.length > FIRST_MACROS ? (
+        <p>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            aria-pressed={all}
+            data-testid="macros-all"
+            onClick={() => {
+              setAll(!all);
+            }}
+          >
+            {all ? "Show fewer" : `All ${macros.length}`}
+          </button>
+        </p>
       ) : null}
       <ul className="macro-list">
         {shown.map((m) => {
@@ -1220,9 +1296,18 @@ function ChangesPanel({
   characterSpec,
   planSetup,
   notes,
+  rows,
   changes,
   setChanges,
-}: { character: string | null; characterSpec: string | null; planSetup: PlanSetup; notes: string[] } & Edit) {
+}: {
+  character: string | null;
+  characterSpec: string | null;
+  planSetup: PlanSetup;
+  notes: string[];
+  rows: Map<string, KeyRow>;
+} & Edit) {
+  // Whether a cleared line overrides a default the file never listed is not confirmed.
+  const mayReturn = changes.flatMap((c) => (c.op === "unbind" && rows.get(c.key)?.inGameOnly ? [visible(c.key)] : []));
   const problems = proposalProblems(character, changes);
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
@@ -1297,6 +1382,11 @@ function ChangesPanel({
           ))}
         </ol>
       )}
+      {mayReturn.length ? (
+        <p className="note small" data-testid="unbind-default">
+          After you unbind {mayReturn.join(", ")}, the game may put its default back.
+        </p>
+      ) : null}
       {changes.length && problems.length ? (
         <ul className="warn small" data-testid="changes-problems">
           {problems.map((p, i) => (
