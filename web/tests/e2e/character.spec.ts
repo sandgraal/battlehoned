@@ -66,7 +66,7 @@ test("the character page draws every panel from its synced report", async ({ pag
   await page.getByTestId("plan-twink").click();
   for (const kind of ["char-gear", "char-twink", "char-spells"]) {
     await expect(page.getByTestId(`panel-${kind}`).first()).toBeVisible();
-    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Last sent");
     await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
   }
 
@@ -112,17 +112,17 @@ test("talents, the timeline and SimulationCraft have pages of their own", async 
   await page.goto(FULL);
   await page.getByTestId("talents-link").click();
   await expect(page).toHaveURL(/\/talents$/);
-  await expect(page.getByTestId("synced-talents-char")).toContainText("Synced");
+  await expect(page.getByTestId("synced-talents-char")).toContainText("Last sent");
   await expect(page.getByTestId("loadout")).toHaveText("CIdBa0K/6fjlwoPQnhZ43PxtUAAAAAAgZmLwcBMzFcB");
   await expectNoHorizontalScroll(page);
   await page.goto(FULL);
   await page.getByTestId("timeline-link").click();
-  await expect(page.getByTestId("synced-char-history")).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-history")).toContainText("Last sent");
   await expect(page.getByTestId("timeline-entry")).toHaveCount(2);
   await expectNoHorizontalScroll(page);
   await page.goto(FULL);
   await page.getByTestId("simc-link").click();
-  await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-simc")).toContainText("Last sent");
   await expect(page.getByTestId("simc-text")).toContainText('warlock="Sandgraal"');
   await expectNoHorizontalScroll(page);
   expect(problems).toEqual([]);
@@ -177,7 +177,7 @@ test("panels whose report is not synced say so", async ({ page }) => {
   await stubIcons(page);
   await page.goto(FIRST_SYNC);
   await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
-  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Last sent");
   for (const kind of ["char-twink", "char-spells"]) {
     // The first is the page's own panel; the timeline's look back says it again, folded.
     await expect(page.getByTestId(`not-synced-${kind}`).first()).toContainText("Not synced yet");
@@ -193,7 +193,7 @@ test("panels whose report is not synced say so", async ({ page }) => {
     await expect(page.getByTestId(`synced-${kind}`)).toHaveCount(0);
   }
   await page.goto(`${FIRST_SYNC}/talents`);
-  await expect(page.getByTestId("empty-report").first()).toContainText("Not synced yet");
+  await expect(page.getByTestId("empty-report").first()).toContainText("Your talent tree shows here once");
   await page.goto(FIRST_SYNC);
   // Without the twink report the paperdoll claims no gap.
   await expect(page.locator(".gap-chip")).toHaveCount(0);
@@ -245,7 +245,7 @@ test("M26-11's report rows draw, every panel synced", async ({ page }) => {
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("char-banner")).toContainText("Level 13");
   for (const kind of ["char-gear", "char-twink", "char-spells"]) {
-    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Synced");
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Last sent");
   }
   await expect(page.getByTestId("twink")).toContainText("19");
   await expect(page.getByTestId("bags")).toContainText("Syndicator");
@@ -253,7 +253,7 @@ test("M26-11's report rows draw, every panel synced", async ({ page }) => {
   await expect(page.getByTestId("simc-left-out")).toContainText("Left out: name: the record holds none");
   for (const [path, kind] of [["talents", "talents-char"], ["timeline", "char-history"]] as const) {
     await page.goto(`${M2611}/${path}`);
-    await expect(page.getByTestId(`synced-${kind}`)).toContainText("Synced");
+    await expect(page.getByTestId(`synced-${kind}`)).toContainText("Last sent");
   }
   expect(problems).toEqual([]);
 });
@@ -288,7 +288,7 @@ test("a damaged report says it could not be read, and the page still renders", a
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("not-synced-char-gear").first()).toContainText("This report could not be read");
   await page.goto(`${DAMAGED}/simc`);
-  await expect(page.getByTestId("synced-char-simc")).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-simc")).toContainText("Last sent");
   const codex = await page.goto(`${DAMAGED}/codex`);
   expect(codex?.status()).toBe(200);
   await expect(page.getByTestId("codex").getByTestId("not-synced-char-gear").first()).toContainText(
@@ -305,7 +305,7 @@ test("a same-item upgrade shows in the Timeline and the codex; a gear report wit
   const res = await page.goto("/c/constructed-edge-cases");
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId("char-name")).toHaveText("Sandgraal Rizzen");
-  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-gear").first()).toContainText("Last sent");
   await page.goto("/c/constructed-edge-cases/timeline");
   await expect(page.getByTestId("timeline-entry").first()).toContainText(
     "Feet: Spidersilk Boots, item level 25 → 30",

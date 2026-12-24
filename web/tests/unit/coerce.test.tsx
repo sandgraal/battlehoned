@@ -147,7 +147,7 @@ function render(kind: PageKind, body: ReportBodies[PageKind]): string {
       views.push(<CharacterBanner banner={b} buttons={siteButtons(gear, okTwink)} synced={null} />);
       views.push(<Paperdoll doll={paperdoll(gear, okTwink)} banner={b} />);
       views.push(<Today view={todayView(gear)} />);
-      views.push(<Talents view={talentsView(null, gear)} />);
+      views.push(<Talents view={talentsView(null, gear)} fetchWords={[]} />);
       break;
     }
     case "char twink": {
@@ -159,7 +159,7 @@ function render(kind: PageKind, body: ReportBodies[PageKind]): string {
       break;
     }
     case "talents char":
-      views.push(<Talents view={talentsView(body as ReportBodies["talents char"], okGear)} />);
+      views.push(<Talents view={talentsView(body as ReportBodies["talents char"], okGear)} fetchWords={[]} />);
       break;
     case "char spells":
       views.push(<Spells report={body as ReportBodies["char spells"]} />);

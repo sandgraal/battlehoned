@@ -28,7 +28,10 @@ export function treeRows(result: Record<string, unknown>): { rows: TreeRow[]; to
     if (!isObj(i)) return [];
     const path = str(i.path);
     if (path === null) return [];
-    const verdict = isObj(i.verdict) ? (str(i.verdict.level, 40) ?? str(i.verdict.words, 80)) : str(i.verdict, 40);
+    // The player's words first ("battlehoned can edit"), never the level's code.
+    const verdict = isObj(i.verdict)
+      ? (str(i.verdict.label, 80) ?? str(i.verdict.words, 80) ?? str(i.verdict.level, 40))
+      : str(i.verdict, 40);
     const explained = isObj(i.explained) ? i.explained : null;
     const plain = explained && isObj(explained.plain) ? str(explained.plain.what, 200) : null;
     return [{ path, kind: str(i.kind, 20) ?? "?", size: num(i.size), verdict, what: plain }];

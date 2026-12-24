@@ -1,8 +1,23 @@
 import { dash, type TalentsView } from "@/lib/character";
+import { BATTLEHONED } from "@/lib/command";
+import { pointsWords } from "@/lib/talentpoints";
 
 import { TalentGlyph } from "@/components/talents/TalentGlyph";
 
+import { LocalCommand } from "@/components/ui/LocalCommand";
+import { InTerminal } from "@/components/ui/InTerminal";
+
 import { CopyButton } from "./CopyButton";
+
+const NO_TREE_WORDS = {
+  tables:
+    "Your computer read this character before it had the game's talent data. Download it there once, and the tree and your points show after the next sync.",
+  "not-recorded":
+    "The Battlehoned addon saved no talents for this character. Log in on them, then log out or type /reload, with the game's addon on.",
+  "not-in-data":
+    "The talent data on your computer does not hold this character's talent tree, so it cannot be drawn.",
+  unsaid: "Your computer sent no talent tree for this character.",
+} as const;
 
 function SavedTrees({ folded, children }: { folded: boolean; children: React.ReactNode }) {
   if (!folded) return children;
@@ -15,17 +30,31 @@ function SavedTrees({ folded, children }: { folded: boolean; children: React.Rea
 }
 
 /** `trees: "folded"` when the planner beside it already draws them. */
-export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "open" | "folded" }) {
+export function Talents({
+  view,
+  trees = "open",
+  fetchWords,
+}: {
+  view: TalentsView;
+  trees?: "open" | "folded";
+  /** The command that downloads the talent tables for this character. */
+  fetchWords: readonly string[];
+}) {
   return (
     <div className="talents" data-testid="talents">
       <div className="talent-top">
-        <p>
-          <strong className="gold">{dash(view.spent)}</strong>
-          {view.pool !== null ? <span className="muted"> of {view.pool}</span> : null} points spent
-          {view.trees.length ? (
-            <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
-          ) : null}
-        </p>
+        {view.spent === null ? (
+          <p data-testid="talents-unknown">
+            <strong className="gold">Points spent: unknown</strong>
+          </p>
+        ) : (
+          <p data-testid="talents-points">
+            <strong className="gold">{pointsWords(view.spent, view.held, view.pool)}</strong>
+            {view.trees.length ? (
+              <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
+            ) : null}
+          </p>
+        )}
         {view.link ? (
           <a className="button button-ghost" href={view.link} target="_blank" rel="noopener noreferrer">
             Open in a talent planner
@@ -33,18 +62,28 @@ export function Talents({ view, trees = "open" }: { view: TalentsView; trees?: "
         ) : null}
       </div>
 
-      {view.trees.length === 0 ? (
-        <p className="muted">
-          The tree is not drawn: the companion read this character without the game&apos;s talent tables
-          {view.missing.length ? ` (${view.missing.join(", ")} missing)` : ""}.
-          {view.ranks ? (
+      {view.noTree !== null ? (
+        <div data-testid="talents-no-tree">
+          <p>{NO_TREE_WORDS[view.noTree]}</p>
+          {view.noTree === "tables" ? (
             <>
-              {" "}
-              The ranks, tree by tree: <span className="mono">{view.ranks}</span>.
+              <InTerminal>
+                <LocalCommand words={fetchWords} label="Download the talent data" />
+                <p className="small muted">
+                  Then, with the game closed, choose Sync now in the app&apos;s menu, or run:
+                </p>
+                <LocalCommand words={[...BATTLEHONED, "sync"]} label="Send" switcher={false} />
+              </InTerminal>
+              <details className="explain">
+                <summary>How this works</summary>
+                <p className="small muted">
+                  The talent data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
+                </p>
+              </details>
             </>
           ) : null}
-        </p>
-      ) : (
+        </div>
+      ) : view.trees.length === 0 ? null : (
         <SavedTrees folded={trees === "folded"}>
         <div className="talent-trees">
           {view.trees.map((t) => (

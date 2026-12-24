@@ -18,12 +18,12 @@ test.beforeEach(async ({ page, baseURL }) => {
 test("the tree is drawn, edited, compared and turned into a command", async ({ page }) => {
   await page.goto(`/c/${ID}/talents`);
   await expect(page.getByTestId("talent-tree").filter({ visible: true })).toHaveCount(3);
-  await expect(page.getByTestId("talent-spent")).toContainText("21 of 51");
+  await expect(page.getByTestId("talent-spent")).toContainText("21 points spent; the most at the top level is 51");
   await expect(page.getByTestId("talent-same")).toBeVisible();
 
   const free = page.getByRole("button", { name: /^Add a rank to .*: 0\// }).and(page.locator(":enabled"));
   await free.first().click();
-  await expect(page.getByTestId("talent-spent")).toContainText("22 of 51");
+  await expect(page.getByTestId("talent-spent")).toContainText("22 points spent; the most at the top level is 51");
   await expect(page.getByTestId("talent-differences").locator("tbody tr")).toHaveCount(1);
 
   await page.getByTestId("talent-name").fill("my-plan");

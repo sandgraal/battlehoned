@@ -267,7 +267,7 @@ describe("Today", () => {
     const view = todayView(gear);
     expect(view.note).toMatch(/^Level 30 now/);
     expect(view.professions.find((p) => p.name === "Tailoring")).toMatchObject({ rank: 133, max: 150, pct: 89 });
-    expect(view.professions.some((p) => p.name === "Skill line 356")).toBe(true);
+    expect(view.professions.some((p) => p.name === "A profession")).toBe(true);
     expect(view.absent.length).toBe(1);
     // Constructed bags in the fixture (its README): 1 of 20 general slots free.
     expect(view.bags).toEqual({ free: 1, slots: 20, scope: "in general bags", nearlyFull: true });

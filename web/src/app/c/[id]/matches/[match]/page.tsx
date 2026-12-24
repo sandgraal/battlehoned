@@ -68,7 +68,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <span className={m.player.class ? classColor(m.player.class) : undefined}>{visible(m.player.name)}</span>
           <span className="muted">
             {" "}
-            · {formatLevels(visible(m.bracket))} · {formatDuration(m.duration_s)} long · <LocalTime iso={m.started_at} />
+            · {m.bracket ? `${formatLevels(visible(m.bracket))} · ` : null}{formatDuration(m.duration_s)} long · <LocalTime iso={m.started_at} />
           </span>
         </p>
         {m.status === "provisional" ? (

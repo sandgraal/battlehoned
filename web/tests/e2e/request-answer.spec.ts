@@ -47,3 +47,11 @@ test("Share strings shows the answer", async ({ page, context }) => {
   await page.getByTestId("share-show").click();
   await expect(page.getByTestId("request-result")).toContainText("constructed answer", { timeout: 20_000 });
 });
+
+test("an empty path lists the settings folder, without descriptions", async ({ page, context }) => {
+  await signIn(page, context, standIn.origin);
+  await page.goto(`${standIn.origin}/explorer`);
+  const sent = page.waitForRequest((r) => r.method() === "POST" && (r.postData() ?? "").includes('"tree"'));
+  await page.getByTestId("explorer-list").click();
+  expect((await sent).postData()).toContain('"path":"WTF","explain":false');
+});

@@ -105,7 +105,8 @@ export function buildHistory(all: MatchSummary[]): History {
     matches,
     overall: tally("All battlegrounds", counted),
     byMap: groupBy(counted, (m) => m.map),
-    byBracket: groupBy(counted, (m) => m.bracket),
+    // A match with no level group has no row of its own (M31-15).
+    byBracket: groupBy(counted.filter((m) => m.bracket !== ""), (m) => m.bracket),
     opponents: [...opponents.values()].sort(
       (a, b) =>
         b.kills + b.deaths - (a.kills + a.deaths) || a.name.localeCompare(b.name),

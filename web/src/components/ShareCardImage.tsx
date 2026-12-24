@@ -66,7 +66,7 @@ export function ShareCardImage({ card }: { card: ShareCard }) {
           {card.headline}
         </div>
         <div style={{ display: "flex", fontSize: 48, marginTop: 8 }}>
-          {[card.map, card.bracket, card.levelNote].filter((p): p is string => p !== null).join(" · ")}
+          {[card.map, card.bracket].filter((p): p is string => p !== null).join(" · ")}
         </div>
         <div style={{ display: "flex", fontSize: 32, marginTop: 10, color: COLORS.muted }}>
           {card.name ?? "An unclaimed character"}
