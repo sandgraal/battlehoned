@@ -64,7 +64,7 @@ instead; `battlehoned companion login on` then starts it at each login with no c
 what it would print goes to `companion.log` in `%LOCALAPPDATA%\battlehoned\battlehoned\` (`battlehoned companion
 login show` says why it last stopped). To upgrade, first right-click the companion's tray icon and choose Quit (Windows
 does not replace a program while it runs, so the upgrade would stop with
-"Access is denied"), then run `uv tool upgrade battlehoned`,
+"Access is denied"), then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"`,
 then `battlehoned setup` to start it again. battlehoned reads only; it changes your game folder only through the
 steps it asks you to confirm, and never while the game is running.
 

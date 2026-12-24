@@ -13,24 +13,26 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-A small release: what the first days with v0.8.0 showed.
+Better gear advice, and an app that keeps the site up to date by itself.
 
-**If you have v0.8.0**, quit the companion first (Quit on its icon, or Control-C in its terminal). Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
+**If you have v0.8.0 or v0.8.1**, quit the companion first (Quit on its icon, or Control-C in its terminal). Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
 
 **If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
 
 **Your gear**
 
-- **Less gear you cannot get.** With the QuestieDB addon installed, `battlehoned char upgrades` leaves out an item when the only known ways to get it are quests or vendors for other races or the other side, and the next best item takes its place. An item with no known source stays, and says so.
-- **The best next steps first.** The command opens with at most five steps: the slot, the item, where it comes from (this needs QuestieDB too), your score now and with it, the level it needs, and whether it asks for a reputation standing. What you can wear now and know where to get comes first. `--all` prints every slot.
-- **Fairer comparisons.** A two-handed weapon is compared with your main hand and off hand together. While you wear one, an off hand is not offered as a gain. If the trinket you wear has no stat the score counts, such as a battleground insignia, no other trinket is called an upgrade over it.
+- **A weapon first.** With nothing in your main hand, `battlehoned char upgrades` puts a weapon you can wear now at the top of its next steps.
+- **Both hands make sense together.** It weighs three choices: a two-handed weapon, a one-hander with a new off hand, and a one-hander with the off hand you have. The best one wins, and the total counts only that one.
+- **No two of a one-of-a-kind item.** It no longer suggests the same unique item for both rings, both trinkets or both hands. Two of an item you can have twice is one step.
+- **What to do when the source is unknown.** The step says so, and says when the item can be traded, so that you can try the auction house. This needs the QuestieDB addon, as before.
+- **Worn greens "of the Bear" and the like are scored** from their random suffix when the public game data lacks the item, and the slot says so.
+- **Better one-handers show.** Two-handed weapons no longer push them out of the list when your off hand cannot be scored.
 
 **The companion and sync**
 
-- **The item data keeps itself current.** Gear upgrades need the game's item data, and each game update used to stop them until you ran a command. If you have downloaded that data before, the companion now fetches what is missing for your game version, after an update of the game or of Battlehoned, from wago.tools, while the game is closed. `battlehoned sync` does it when you run it. Only games whose characters' reports you send are included. The request holds the table and the game version, nothing about you. `battlehoned sync pause` holds this too.
-- **Setup does not ask again after a yes.** If you have downloaded the item data before, setup no longer asks about it. If you have not, it still asks, and after a No nothing downloads it by itself.
-- **Less to read.** A sync no longer prints a line for every report: one for each character, and a summary.
-- **Setup names the right account.** It says that your data goes to the account that made the setup line, which matters if somebody else sent you one.
+- **Talent data and names download by themselves.** The talent tree on the site needs them. If you have said yes to downloading the game's data before, the companion and `battlehoned sync` now fetch them too, from wago.tools, with the game closed. The request holds the table and the game version, nothing about you.
+- **The site updates right after a change.** When the companion has made a backup, an undo or another change you asked for on the site, it sends the new lists at once instead of after your next play session.
+- **Item data is not forgotten.** If another version of the game was open when an update of the item data was due, it is fetched once every version is closed.
 
 v0.8.0 was the first release under the name Battlehoned. If you come from v0.7.0, read the next part.
 
@@ -103,7 +105,12 @@ The `#sha256=` at the end of the install line is the wheel's hash from `SHA256SU
 
 Scripts that read `battlehoned … --json` depend on the models behind it. Each release lists here every model whose shape changed, what changed, and what a script reading it has to do.
 
-Since v0.8.0:
+Since v0.8.1, in `CharTwinkReport`:
+
+- **Fields added:** each candidate and worn item has `unique` (true when you can have or wear only one) and `limit_category` (0 for none; you can wear only a limited number of items that share one). A worn item has `from_suffix`, true when it was scored from its random suffix alone. Each of a candidate's sources has `several_zones`; when it is true, `zone` is null.
+- **Values changed:** an item you can have only one of is a candidate for one of two paired slots, not for both. `binds_on_pickup` is also true for quest items. A two-handed candidate comes last when your worn off hand cannot be scored.
+
+From v0.8.0 to v0.8.1:
 
 - **Field added:** in `LookupReport`, each quest has `required_races`, QuestieDB's race mask; null or 0 when any race may take it.
 - **Values changed:** `CharTwinkReport` (its shape is the same):
