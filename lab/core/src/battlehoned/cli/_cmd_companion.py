@@ -16,7 +16,8 @@ It also applies the plans queued on the site as soon as it can (ADR-0054),
 through `battlehoned sync apply`'s own path (`_take_plans`): no question is
 asked, so it runs the same with no terminal (a login item). Every install
 change goes through the write gate, with the game closed, a snapshot first
-and `battlehoned undo`; while the game runs, or the companion is paused, plans
+and `battlehoned undo`; once a plan is applied, everything opted into is sent
+again in the same pass (M31-11); while the game runs, or the companion is paused, plans
 wait on the site, and they still expire there after 24 hours.
 
 `battlehoned companion login on|off|show` (M26-41, ADR-0053) is the opt-in entry
@@ -58,6 +59,7 @@ from battlehoned.cli._cmd_sync import (
     _answer_requests,
     _item_data_retry,
     _plans_blocked,
+    _PlanTally,
     _sync_send,
     _take_plans,
 )
@@ -451,23 +453,37 @@ def _plans_pass(
         )
     if not _agreed():
         return companion.PassResult()  # nothing happens before this login is agreed to
+    tally = _PlanTally()
+
+    def result(**kw: Any) -> companion.PassResult:
+        # What was applied before a later step failed is still sent (M31-11).
+        return companion.PassResult(applied=tally.applied > 0, **kw)
+
     try:
         inst, _ = _discover(root)
         if _given_flavor(flavor) is not None:
             _select_flavor(inst, flavor)
         if _plans_blocked(inst) is not None:
             return companion.PassResult()
-        tally = _take_plans(
-            site, token, account=account, root=root, flavor=flavor, seen=seen, gate=_plan_gate
+        _take_plans(
+            site,
+            token,
+            account=account,
+            root=root,
+            flavor=flavor,
+            seen=seen,
+            gate=_plan_gate,
+            tally=tally,
         )
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
-        return companion.PassResult(message="Stopped: {}", values=(exc,), stop=True)
+        return result(message="Stopped: {}", values=(exc,), stop=True)
     except sync.SyncUnavailableError as exc:
-        return companion.PassResult(message=_UNREACHABLE, values=(exc,), retry=True)
+        return result(message=_UNREACHABLE, values=(exc,), retry=True)
     except (sync.SyncError, BattlehonedError, OSError) as exc:
-        return companion.PassResult(message="No plan was applied: {}", values=(exc,), retry=True)
+        failed = "Plans stopped part way: {}" if tally.applied else "No plan was applied: {}"
+        return result(message=failed, values=(exc,), retry=True)
     if tally.applied or tally.refused:
-        return companion.PassResult(
+        return result(
             message="Plans from the site: {} applied, {} refused.",
             values=(tally.applied, tally.refused),
         )

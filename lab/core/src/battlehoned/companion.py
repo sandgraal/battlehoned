@@ -22,6 +22,12 @@ file in an install:
   with no question asked: the button pressed on the site is the player's
   yes. Pause holds them as it holds sending; the pass itself leaves them
   waiting while the game runs.
+- After a plan is applied (`PassResult.applied`) the full pass is due at
+  once, in the same tick (M31-11), so the site does not go on showing the
+  state from before: the backups, the store check and whatever the plan
+  changed. It is the same pass, so it sends only the opted-in scopes and only
+  what differs from what the site has, waits for the game to be closed and
+  is retried as any full pass is.
 - `full_retry`, when given, is asked while the game is closed whether
   something the full pass left out can be had now (M30-23: the item data
   after a failed download, or M30-28: one skipped for a running game); True
@@ -103,6 +109,8 @@ class PassResult:
     values: tuple[object, ...] = ()  # text from elsewhere: never part of `message`
     stop: bool = False
     retry: bool = False
+    applied: bool = False
+    """A plan from the site was applied: the full pass is due (M31-11)."""
     idle: bool = False
     """Nothing may be sent yet (a login waits for its first yes): say so once,
     stay running, look again soon, and send by itself once it is given."""
@@ -227,9 +235,9 @@ class Companion:
         self._idle_told = True
         self._retry_at = end + IDLE_RECHECK
 
-    def _plans(self, now: float) -> None:
+    def _plans(self, now: float) -> bool:
         """Fetch and apply the site's plans and answer its read requests, if
-        it is time (or Sync now)."""
+        it is time (or Sync now). True when a plan was applied."""
         passes = [
             (name, fn)
             for name, fn in (
@@ -238,8 +246,9 @@ class Companion:
             )
             if fn is not None
         ]
+        applied = False
         if not passes:
-            return
+            return applied
         self._plans_at = now + self.plans_every
         for failed, fn in passes:
             try:
@@ -248,11 +257,15 @@ class Companion:
                 result = PassResult(message=failed, values=(exc,), retry=True)
             if result.message:
                 self.say(result.message, *result.values)
+            if result.applied:
+                # Due until it is sent, whatever holds it back now.
+                applied = self._saved_dirty = True
             if result.stop:
                 self._quit.set()
-                return
+                break
             if result.retry:
                 self._plans_at = self.clock() + max(self.plans_every, RETRY_FIRST)
+        return applied
 
     def _run_full(self) -> None:
         """Send everything opted into (M30-10); a failure backs off as a
@@ -280,8 +293,8 @@ class Companion:
 
     def _saved(self, now: float, wanted: bool) -> None:
         """Run the full pass when the saved data changed (or at the start, or
-        on Sync now), has stayed unchanged for `saved_settle` seconds and the
-        game is closed."""
+        when `wanted`: Sync now, or an applied plan), has stayed unchanged for
+        `saved_settle` seconds and the game is closed."""
         if self.full_pass is None or self.saved_watched is None:
             return
         current, running = self.saved_watched()
@@ -339,13 +352,18 @@ class Companion:
             if wanted:
                 self.say("Paused: resume before syncing.")
             return
+        applied = False
         if wanted or now >= self._plans_at:
-            self._plans(now)
+            applied = self._plans(now)
             if self._quit.is_set():
                 return
+            if applied and self.paused():
+                return  # paused while plans ran: the send stays due
         if now < self._retry_at and not wanted:
             return
-        self._saved(now, wanted)
+        # An applied plan's writes are whole (the write gate), with the game
+        # closed: there is nothing to wait for to settle.
+        self._saved(now, wanted or applied)
         if self._quit.is_set():
             return
         if wanted:
