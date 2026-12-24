@@ -133,6 +133,9 @@ skip_words = [
     "dnd", "monster",
 ]
 skip_prefixes = ["OLD"]
+# A name that starts with a number and then one of these words is a test item,
+# such as "63 Green Warrior Axe".
+skip_numbered = ["green", "epic"]
 # An item with no required level (0 or 1) is left out when its item level is
 # more than this many levels above the bracket's top level: most such items
 # are quest rewards, and the quest's level is the real gate (M22-08 will give

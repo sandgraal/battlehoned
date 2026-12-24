@@ -12,7 +12,8 @@ never ships them to a browser):
   a build's entry is never replaced by another's) each class's weight sets,
   weights, planner words and the races it has lists for;
 - `<build>/items.json`: per item id, what does not depend on the weights: name,
-  required level, where its stats came from, and the names of its suffixes;
+  required level, where its stats came from, the names of its suffixes and,
+  for a one-of-a-kind item, that it is (`twink`, "One of a kind");
 - `<build>/stats.json`: each item's stat amounts (what a stat aim sets a worn
   item's figure against), the stats' names, and the ids of the two-handed
   weapons, from the whole `Item` table so that one without an `ItemSparse` row
@@ -169,6 +170,10 @@ def _candidate(c: twink.TwinkCandidate) -> dict[str, Any]:
     out = c.model_dump(mode="json")
     for key in _SITE_FILLS:
         out.pop(key)
+    # Said only of the few items that are one of a kind (M31-10).
+    for key in ("unique", "limit_category"):
+        if not out[key]:
+            out.pop(key)
     return out
 
 
@@ -227,6 +232,9 @@ def _item_rows(
         if plain.stats:
             stats.items[str(item_id)] = _flat(plain.stats, stats.names)
         facts[str(item_id)] = [plain.name, plain.required_level, plain.stats_from, suffix_names]
+        if plain.unique or plain.limit_category:
+            # A fifth entry, only for the few items that are one of a kind (M31-10).
+            facts[str(item_id)].append([int(plain.unique), plain.limit_category])
         scores[str(item_id)] = [plain.score, plain.unscored, suffix_scores]
     return facts, scores, stats
 
@@ -259,6 +267,14 @@ def _hands(
     )
 
 
+def _listed(slot: int, found: list[twink.TwinkCandidate]) -> list[twink.TwinkCandidate]:
+    """`found` cut as the table keeps it. A paired slot holds a few more than
+    it shows where one of those shown is one of a kind, for the site to fall
+    back on; the other slots, and a list it cannot take from, hold `TOP`."""
+    kinds = any(c.unique or c.limit_category for c in found[:TOP])
+    return found[: TOP + twink.SPARE if kinds and slot in twink.PARTNER else TOP]
+
+
 def _bracket_file(
     tables: twink.TwinkTables,
     hands: tuple[twink.TwinkTables, twink.TwinkTables],
@@ -289,7 +305,10 @@ def _bracket_file(
                 weights_name=weights,
                 weights_source="default",
                 version=build,
-                top=TOP,
+                # The site shares a one-of-a-kind item out itself, so a paired
+                # slot holds a few more than it shows.
+                top=TOP + twink.SPARE,
+                share=False,
             )
 
         panel = panel_of(tables)
@@ -298,7 +317,7 @@ def _bracket_file(
             for of in hands
             for s in panel_of(of).slots
             if s.slot == MAIN_HAND
-            for c in s.candidates
+            for c in _listed(MAIN_HAND, s.candidates)
         ]
         # The panel's order: score, then item level, then id.
         main.sort(key=lambda c: (-c.score, -c.item_level, c.item_id))
@@ -307,7 +326,8 @@ def _bracket_file(
                 "slot": s.slot,
                 "slot_name": s.slot_name,
                 "candidates": [
-                    _candidate(c) for c in (main if s.slot == MAIN_HAND else s.candidates)
+                    _candidate(c)
+                    for c in (main if s.slot == MAIN_HAND else _listed(s.slot, s.candidates))
                 ],
             }
             for s in panel.slots

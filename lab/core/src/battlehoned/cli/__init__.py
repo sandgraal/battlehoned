@@ -1080,6 +1080,9 @@ if TYPE_CHECKING:
         _folded as _folded,
     )
     from battlehoned.cli._cmd_char import (
+        _from_line as _from_line,
+    )
+    from battlehoned.cli._cmd_char import (
         _gear_change_words as _gear_change_words,
     )
     from battlehoned.cli._cmd_char import (

@@ -5,7 +5,7 @@
  * hand back the same `TwinkView` the gear draws. Pure functions.
  */
 
-import { OFF_HAND_UNSCORED_WORDS, upgradeTotals, type TwinkCandidate, type TwinkRow, type TwinkView } from "./character";
+import { OFF_HAND_UNSCORED_WORDS, SLOT_PAIRS, conflicts, upgradeTotals, type TwinkCandidate, type TwinkRow, type TwinkView, bestPair } from "./character";
 
 export const AIMS = [
   { id: "score", label: "Best score", unit: "score", stats: null },
@@ -122,16 +122,53 @@ function rowFor(row: TwinkRow, offHand: TwinkRow | null, choice: TwinkChoice, le
     : { ...row, candidates, best, gap: null, verdict: "best", words: "nothing listed beats what you wear under these choices" };
 }
 
+/** As `twink._share_hands`, over the rows the choice made. */
+function shareHands(bySlot: Map<number, TwinkRow>, offHand: TwinkRow | null, choice: TwinkChoice, level: number | null): void {
+  const main = bySlot.get(16);
+  const off = bySlot.get(17);
+  if (!main?.best || !off?.best || main.best.twoHand || !conflicts(main.best, off.best)) return;
+  const { one, other } = bestPair(main.candidates.filter((c) => !c.twoHand), off.candidates, main.worn !== null);
+  if (other) bySlot.set(16, rowFor({ ...main, candidates: main.candidates.filter((c) => !conflicts(c, other)) }, offHand, choice, level));
+  if (one) bySlot.set(17, rowFor({ ...off, candidates: off.candidates.filter((c) => !conflicts(c, one)) }, null, choice, level));
+}
+
+/** A one-of-a-kind item that is the best of both slots of a pair stays with the one it adds more to (`twink._share_pairs`). */
+function sharePairs(rows: TwinkRow[], offHand: TwinkRow | null, choice: TwinkChoice, level: number | null): TwinkRow[] {
+  const bySlot = new Map(rows.map((r) => [r.slot, r]));
+  for (const [first, second] of SLOT_PAIRS) {
+    if (first === 16) shareHands(bySlot, offHand, choice, level);
+    let a = bySlot.get(first);
+    let b = bySlot.get(second);
+    while (a?.best && b?.best && !a.best.twoHand && conflicts(a.best, b.best)) {
+      const [winner, loser]: [TwinkRow, TwinkRow] = (a.gap ?? -Infinity) >= (b.gap ?? -Infinity) ? [a, b] : [b, a];
+      const taken = winner.best as TwinkCandidate;
+      const left = loser.candidates.filter((c) => !conflicts(c, taken));
+      const again = rowFor({ ...loser, candidates: left }, loser.slot === 16 ? offHand : null, choice, level);
+      bySlot.set(loser.slot, again);
+      // With the default choice `rowFor` keeps the report's own best, which the report already shared.
+      if (again.best && conflicts(again.best, taken)) break;
+      a = bySlot.get(first);
+      b = bySlot.get(second);
+    }
+  }
+  return rows.map((r) => bySlot.get(r.slot) as TwinkRow);
+}
+
 export function planTwink(view: TwinkView, choice: TwinkChoice, level: number | null): TwinkView {
   const only: readonly number[] | null = SLOT_GROUPS.find((g) => g.id === choice.slots)?.slots ?? null;
   const offHand = view.rows.find((r) => r.slot === 17) ?? null;
-  const rows = view.rows
-    .filter((r) => only === null || only.includes(r.slot))
-    .map((r) => rowFor(r, r.slot === 16 ? offHand : null, choice, level));
+  const rows = sharePairs(
+    view.rows
+      .filter((r) => only === null || only.includes(r.slot))
+      .map((r) => rowFor(r, r.slot === 16 ? offHand : null, choice, level)),
+    offHand,
+    choice,
+    level,
+  );
   const upgrades = rows.filter((r) => r.verdict === "upgrade");
   return {
     ...view,
     rows,
-    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0 }))),
+    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0, empty: r.worn === null }))),
   };
 }

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InTerminal } from "@/components/ui/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
-import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
+import { OTHER_SIDE_NOTE, dash, handsRows, oneDecimal, sentence } from "@/lib/character";
 
 import { AIMS, DEFAULT_CHOICE, SLOT_GROUPS, aimsOf, planTwink, sourcesOf, type TwinkChoice } from "@/lib/twinkplan";
 
@@ -36,6 +36,7 @@ export interface Planning {
 
 /** An unknown verdict's short word: the worn item has no score, or the slot cannot be compared. */
 function uncompared(row: TwinkRow): string {
+  if (row.uncounted) return "Not counted";
   return row.worn && row.worn.score === null ? "Not scored" : "Not compared";
 }
 
@@ -428,7 +429,9 @@ export function GearBoard({
   const [choice, setChoice] = useState<TwinkChoice>(DEFAULT_CHOICE);
   const onGear = bracket === null || bracket === view?.bracket || others[bracket] !== undefined;
   const base = view && bracket !== null && bracket !== view.bracket && others[bracket] ? others[bracket] : view;
-  const shown = base ? planTwink(base, choice, level) : null;
+  const planned = base ? planTwink(base, choice, level) : null;
+  // The hands as the total counts them, so the gaps on screen add up to it.
+  const shown = planned ? { ...planned, rows: handsRows(planned.rows) } : null;
   const unit = AIMS.find((a) => a.id === choice.aim)?.unit ?? "score";
   const change = (part: Partial<TwinkChoice>) => {
     setChoice({ ...choice, ...part });

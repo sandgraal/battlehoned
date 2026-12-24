@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "011a1a11ed7ff042",
+  "schema_version": "1d775d4e89055136",
   "synced_at": "2026-12-01T02:06:14Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -85,7 +85,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 32,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -133,7 +135,9 @@
                   "amount": -3,
                   "worth": -3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 10502,
@@ -175,7 +179,9 @@
                   "amount": -17,
                   "worth": -17.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253955,
@@ -222,7 +228,9 @@
                   "amount": -6,
                   "worth": -6.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 271812,
@@ -286,7 +294,9 @@
                   "amount": -17,
                   "worth": -17.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253975,
@@ -350,7 +360,9 @@
                   "amount": -17,
                   "worth": -17.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 6.6,
@@ -413,7 +425,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 32,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -478,7 +492,9 @@
                   "amount": 12,
                   "worth": 12.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 23169,
@@ -536,7 +552,9 @@
                   "amount": 4,
                   "worth": 4.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 272074,
@@ -595,7 +613,9 @@
                   "amount": -3,
                   "worth": -3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 271807,
@@ -654,7 +674,9 @@
                   "amount": -3,
                   "worth": -3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 272075,
@@ -713,7 +735,9 @@
                   "amount": -3,
                   "worth": -3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 11.6,
@@ -756,7 +780,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 30,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -810,7 +836,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 7057,
@@ -863,7 +891,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 215365,
@@ -916,7 +946,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 254033,
@@ -980,7 +1012,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4314,
@@ -1033,7 +1067,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 1.6,
@@ -1076,7 +1112,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 30,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -1130,7 +1168,9 @@
                   "amount": 21,
                   "worth": 21.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253967,
@@ -1205,7 +1245,9 @@
                   "amount": 13,
                   "worth": 13.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 7054,
@@ -1263,7 +1305,9 @@
                   "amount": 1,
                   "worth": 1.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15455,
@@ -1304,7 +1348,9 @@
                   "amount": 8,
                   "worth": 6.4
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 270082,
@@ -1345,7 +1391,9 @@
                   "amount": 11,
                   "worth": 4.4
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 9.05,
@@ -1371,7 +1419,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 27,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -1416,7 +1466,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 20164,
@@ -1460,7 +1512,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 16975,
@@ -1494,7 +1548,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 280306,
@@ -1931,7 +1987,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4329,
@@ -1965,7 +2023,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": null,
@@ -2012,7 +2072,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 25,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -2072,7 +2134,9 @@
                   "amount": 10,
                   "worth": 10.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253993,
@@ -2141,7 +2205,9 @@
                   "amount": 3,
                   "worth": 3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 10009,
@@ -2206,7 +2272,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253943,
@@ -2250,7 +2318,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": 0.0,
-              "stat_changes": []
+              "stat_changes": [],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 270056,
@@ -2320,7 +2390,9 @@
                   "amount": -11,
                   "worth": -11.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 7.8,
@@ -2362,7 +2434,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 25,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -2438,7 +2512,9 @@
                   "amount": 13,
                   "worth": 13.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 20161,
@@ -2507,7 +2583,9 @@
                   "amount": 60,
                   "worth": 0.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 254001,
@@ -2593,7 +2671,9 @@
                   "amount": -7,
                   "worth": -7.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 20162,
@@ -2651,7 +2731,9 @@
                   "amount": 50,
                   "worth": 0.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 4320,
@@ -2690,7 +2772,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": 0.0,
-              "stat_changes": []
+              "stat_changes": [],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 9.4,
@@ -2727,7 +2811,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 24,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -2775,7 +2861,9 @@
                   "amount": 4,
                   "worth": 4.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4744,
@@ -2822,7 +2910,9 @@
                   "amount": 6,
                   "worth": 6.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4545,
@@ -2875,7 +2965,9 @@
                   "amount": 1,
                   "worth": 1.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 271740,
@@ -2928,7 +3020,9 @@
                   "amount": 3,
                   "worth": 3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4979,
@@ -2975,7 +3069,9 @@
                   "amount": -3,
                   "worth": -3.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 5.6,
@@ -3012,7 +3108,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 29,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -3077,7 +3175,9 @@
                   "amount": 5,
                   "worth": 5.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 254021,
@@ -3158,7 +3258,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 10003,
@@ -3206,7 +3308,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 253919,
@@ -3270,7 +3374,9 @@
                   "amount": -2,
                   "worth": -2.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 254023,
@@ -3340,7 +3446,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 14.25,
@@ -3413,7 +3521,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 33,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -3474,7 +3584,9 @@
                   "amount": 16,
                   "worth": 16.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 19520,
@@ -3544,7 +3656,9 @@
                   "amount": 9,
                   "worth": 9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 19524,
@@ -3614,7 +3728,9 @@
                   "amount": 9,
                   "worth": 9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 288930,
@@ -3683,7 +3799,9 @@
                   "amount": 5,
                   "worth": 5.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 281635,
@@ -3748,7 +3866,9 @@
                   "amount": 10,
                   "worth": 10.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 8.8,
@@ -3774,7 +3894,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 29,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -3804,7 +3926,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 19520,
@@ -3843,7 +3967,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 19524,
@@ -3882,7 +4008,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 288930,
@@ -3926,7 +4054,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 281635,
@@ -3960,7 +4090,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": null,
@@ -3986,38 +4118,11 @@
             "sources": [],
             "source_counts": {},
             "item_level": 30,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": true,
+            "limit_category": 0
           },
           "candidates": [
-            {
-              "item_id": 21116,
-              "name": "Defiler's Talisman",
-              "quality": 3,
-              "item_level": 43,
-              "required_level": 38,
-              "inventory_type": 12,
-              "two_hand": false,
-              "suffix": null,
-              "other_suffixes": [],
-              "score": 6.4,
-              "stats": [
-                {
-                  "stat": 7,
-                  "name": "stamina",
-                  "amount": 8
-                }
-              ],
-              "wowhead": "https://www.wowhead.com/forever/item=21116",
-              "source": "Not known: this game folder has no QuestieDB addon",
-              "worn": false,
-              "binds_on_pickup": true,
-              "stats_from": "game tables",
-              "icon": "https://wow.zamimg.com/images/wow/icons/medium/inv_jewelry_talisman_05.jpg",
-              "sources": [],
-              "source_counts": {},
-              "score_gain": null,
-              "stat_changes": null
-            },
             {
               "item_id": 18706,
               "name": "Arena Master",
@@ -4045,7 +4150,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 718
             },
             {
               "item_id": 272059,
@@ -4074,7 +4181,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 715
             },
             {
               "item_id": 272062,
@@ -4103,36 +4212,40 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 715
             },
             {
-              "item_id": 21120,
-              "name": "Defiler's Talisman",
-              "quality": 3,
-              "item_level": 33,
-              "required_level": 28,
+              "item_id": 744,
+              "name": "Thunderbrew's Boot Flask",
+              "quality": 2,
+              "item_level": 44,
+              "required_level": 0,
               "inventory_type": 12,
               "two_hand": false,
               "suffix": null,
               "other_suffixes": [],
-              "score": 4.8,
+              "score": 1.2,
               "stats": [
                 {
-                  "stat": 7,
-                  "name": "stamina",
-                  "amount": 6
+                  "stat": 6,
+                  "name": "spirit",
+                  "amount": 8
                 }
               ],
-              "wowhead": "https://www.wowhead.com/forever/item=21120",
+              "wowhead": "https://www.wowhead.com/forever/item=744",
               "source": "Not known: this game folder has no QuestieDB addon",
               "worn": false,
               "binds_on_pickup": true,
               "stats_from": "game tables",
-              "icon": "https://wow.zamimg.com/images/wow/icons/medium/inv_jewelry_talisman_05.jpg",
+              "icon": null,
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": true,
+              "limit_category": 0
             }
           ],
           "gap": null,
@@ -4164,7 +4277,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 25,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 714
           },
           "candidates": [
             {
@@ -4201,7 +4316,9 @@
                   "amount": 4,
                   "worth": 3.2
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 716
             },
             {
               "item_id": 18706,
@@ -4237,7 +4354,9 @@
                   "amount": 3,
                   "worth": 2.4
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 718
             },
             {
               "item_id": 272059,
@@ -4273,7 +4392,9 @@
                   "amount": 3,
                   "worth": 2.4
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 715
             },
             {
               "item_id": 272062,
@@ -4309,7 +4430,9 @@
                   "amount": 3,
                   "worth": 2.4
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 715
             },
             {
               "item_id": 21120,
@@ -4345,7 +4468,9 @@
                   "amount": 2,
                   "worth": 1.6
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 716
             }
           ],
           "gap": 3.2,
@@ -4388,7 +4513,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 28,
-            "from_suffix": true
+            "from_suffix": true,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -4464,7 +4591,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 19532,
@@ -4539,7 +4668,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 277206,
@@ -4603,7 +4734,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 19529,
@@ -4678,7 +4811,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             },
             {
               "item_id": 19533,
@@ -4753,7 +4888,9 @@
                   "amount": -9,
                   "worth": -9.0
                 }
-              ]
+              ],
+              "unique": true,
+              "limit_category": 0
             }
           ],
           "gap": 4.15,
@@ -4795,7 +4932,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 25,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -4877,7 +5016,9 @@
                   "amount": -34,
                   "worth": -34.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15106,
@@ -4952,7 +5093,9 @@
                   "amount": 5,
                   "worth": 5.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 249392,
@@ -5022,7 +5165,9 @@
                   "amount": -34,
                   "worth": -34.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15109,
@@ -5061,7 +5206,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": 0.0,
-              "stat_changes": []
+              "stat_changes": [],
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 249393,
@@ -5131,7 +5278,9 @@
                   "amount": -34,
                   "worth": -34.0
                 }
-              ]
+              ],
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": 21.3,
@@ -5175,7 +5324,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 9882,
@@ -5779,7 +5930,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15979,
@@ -6383,7 +6536,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 276897,
@@ -6422,7 +6577,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15978,
@@ -7026,7 +7183,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": null,
@@ -7052,7 +7211,9 @@
             "sources": [],
             "source_counts": {},
             "item_level": 29,
-            "from_suffix": false
+            "from_suffix": false,
+            "unique": false,
+            "limit_category": 0
           },
           "candidates": [
             {
@@ -7082,7 +7243,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 274919,
@@ -7111,7 +7274,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 15692,
@@ -7145,7 +7310,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 4547,
@@ -7179,7 +7346,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             },
             {
               "item_id": 249144,
@@ -7208,7 +7377,9 @@
               "sources": [],
               "source_counts": {},
               "score_gain": null,
-              "stat_changes": null
+              "stat_changes": null,
+              "unique": false,
+              "limit_category": 0
             }
           ],
           "gap": null,
@@ -7220,8 +7391,8 @@
       "planner_absent": null,
       "gear_without_details": 11157,
       "gear_in_item": 19083,
-      "no_level_left_out": 323,
-      "by_name_left_out": 20,
+      "no_level_left_out": 321,
+      "by_name_left_out": 22,
       "config_file": "<path>",
       "other_side_left_out": 14,
       "hotfix_cache": {
@@ -7242,9 +7413,9 @@
         "Where each item comes from is not known: this game folder has no QuestieDB addon. battlehoned reads the quests, drops and vendors of each item from that addon when it is installed in this game folder. Items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession.",
         "The weights, the brackets and each class's gear types can be edited: put the values to change in <path> (create the folder if it is missing); a value there replaces the shipped one, and a weight set replaces the whole set.",
         "14 items that need standing with the other side's factions (such as the other side's battleground rewards) were left out.",
-        "20 items named as a test, placeholder or retired item were left out.",
+        "22 items named as a test, placeholder or retired item were left out.",
         "11157 of the 19083 weapons and armour pieces the game tables list have no stats in the copy battlehoned downloads, so they are never candidates. A worn green with a random suffix can still be scored from the suffix, when the character is at or below the list's level. Most of those in this game's range are sent by the server as hotfixes; the rest are other games' items or removed. This game folder has no hotfix cache, which can hold such items.",
-        "323 items with no required level were left out because the item level is more than 5 above the bracket's top level: most are quest rewards, and the quest's level is the real gate.",
+        "321 items with no required level were left out because the item level is more than 5 above the bracket's top level: most are quest rewards, and the quest's level is the real gate.",
         "6 worn items with a random suffix have no stats of their own in the game tables, so they are scored from the suffix alone, at the item level your game recorded."
       ],
       "sources_read": false,
