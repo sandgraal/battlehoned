@@ -1279,6 +1279,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-24, owner decision in session: "Build it now"):** one addition to the polish wave M31. Signed in, the home page shows the player's own characters, their next gear steps, their last match and last backup, and links to their keys (M31-17). It uses only data the site already holds and stores nothing new. The rest of the freeze, the two tests and their dates are unchanged.
 
+**Amendment (2026-12-24, owner decision in session: "Yes, 30 days"):** a sign-in on the site lasts 30 days instead of one hour. The session is renewed in the background with a refresh token kept in a cookie that page scripts cannot read, and Sign out ends it at once. The accepted cost: on a shared computer someone could open the site while the player is still signed in. What the site keeps about a player, and Blizzard's 30-day limit on its data, are unchanged (M31-18).
+
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
 **Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").
