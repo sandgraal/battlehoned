@@ -538,7 +538,7 @@ def test_the_text_answer(served: Tables, root: Path) -> None:
     )
     assert "    best: Durable Rod of Shadow Wrath (requires level 29): score 10" in out
     assert "    also: Durable Rod of Shadow Wrath (requires level 29): score 10" not in out
-    assert "  slot  6 Waist: Aboriginal Sash of the Sorcerer: score 2.6" in out
+    assert "Aboriginal Sash of the Sorcerer: score 2.6, scored from its suffix\n" in out
     assert "  slot  5 Chest: Barbaric Linen Vest: score 3.6" in out
     assert "    gap: the best candidate scores 17.6 more" in out
     assert f"Plan on ForeverTwinking: {PLANNER}" in out

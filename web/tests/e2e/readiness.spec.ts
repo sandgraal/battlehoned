@@ -68,6 +68,8 @@ test("readiness shows the percentage, each slot's gap, gate and links, from the 
   // Waist: not scored, with the report's reason. Head: a suffix green, scored.
   await expect(page.getByTestId("ready-6")).toContainText("Not scored: the public game data has no stats for this item");
   await expect(page.getByTestId("ready-1")).not.toContainText("Not scored");
+  await expect(page.getByTestId("ready-1")).toContainText("Scored from its suffix");
+  await expect(page.getByTestId("ready-7")).not.toContainText("Scored from its suffix");
   // Off hand: empty, the best item has no level gate.
   await expect(page.getByTestId("ready-17")).toContainText("Empty");
   await expect(page.getByTestId("ready-17")).toContainText("No level required");

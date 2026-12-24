@@ -59,8 +59,11 @@ The rules, each **[verify]** on Forever:
   `ItemNameDescription` row), WoWSims' rule. Each suffix is scored on its
   own; a candidate is the item with its best suffix, the others listed.
 - **Worn items.** Each filled slot's item is scored the same way, with the
-  link's bonus id that is a suffix list as its suffix. An item without an
-  `ItemSparse` row is listed unscored.
+  link's bonus id that is a suffix list as its suffix. One without an
+  `ItemSparse` row is listed unscored, except a green with a suffix from its
+  own tree (M31-01): when the game recorded its item level, that level has a
+  stat budget and the character is at or below the list's level, the suffix
+  is scored alone (`from_suffix`; the required level stays unknown).
 - **Score.** The sum of each stat's amount times its weight (`upgrades.toml`,
   `[weights.<class>.<set>]`; a stat without a weight counts 0). Weapon
   damage and armour are not scored.
@@ -889,6 +892,9 @@ class TwinkWorn(_Model):
     # The client's item level as the record holds it (`gear.GearSlot.item_level`),
     # None when it recorded none (M25-12).
     item_level: int | None = None
+    # The item has no row of its own, and `score` is its random suffix's
+    # alone, at `item_level` (M31-01).
+    from_suffix: bool = False
 
 
 # What a slot's gap comes to (M25-12): `better` a candidate scores more
@@ -1180,8 +1186,10 @@ def _usable(
     return _admits(item.allowable_class, class_id) and _admits(item.allowable_race, race_row)
 
 
-# The slot table's word for a green. Classic greens with a random suffix have
-# no stats of their own in any item row recorded: the suffix is all of them.
+# The slot table's word for a green. Of the 88 greens with suffixes that have
+# an `ItemSparse` row in the recorded tables of 1.60.1.71542, 87 have no stats
+# of their own: the suffix is all of them. Multicolored Band (20692) is the
+# exception; scored from its suffix alone it would be low, never high.
 _GREEN_WORD, _GREEN = "Uncommon", 2
 
 
@@ -1235,12 +1243,24 @@ def _worn(
     level: int | None,
 ) -> TwinkWorn:
     # Above the bracket's top level, or with no level known, whether the item
-    # needs more than that level is not known, so it stays unscored.
+    # needs more than that level is not known, so it stays unscored, and says so.
     bare = (
         _from_suffix(tables, slot.item_id, slot.bonus_ids, slot.item_level, slot.quality)
-        if slot.item_id in tables.bare and level is not None and level <= bracket
+        if slot.item_id in tables.bare
         else None
     )
+    why_not = None
+    if bare is not None and (level is None or level > bracket):
+        who = (
+            "this character's level is not known"
+            if level is None
+            else f"this character is above level {bracket}"
+        )
+        why_not = (
+            f"only its random suffix can be scored, and {who}, so whether it could be worn "
+            f"at level {bracket} is not known"
+        )
+        bare = None
     return _scored_worn(
         tables,
         slot.item_id,
@@ -1253,6 +1273,7 @@ def _worn(
         version,
         cache_read,
         bare,
+        why_not,
     )
 
 
@@ -1298,6 +1319,7 @@ def _scored_worn(
     version: str | None,
     cache_read: bool,
     bare: _Item | None = None,
+    why_not: str | None = None,
 ) -> TwinkWorn:
     item = tables.items.get(item_id, bare) if item_id is not None else None
     suffix_id = next((b for b in bonus_ids if b in tables.suffixes), None)
@@ -1305,8 +1327,13 @@ def _scored_worn(
     if item is None:
         if item_id is None:
             why = "the link has no item id"
+        elif why_not is not None:
+            why = why_not
         elif cache_read:
-            why = "neither the public game data nor your game's saved copy has its stats"
+            why = (
+                "neither the public game data nor the game's own cache of item data on this "
+                "computer has its stats"
+            )
         else:
             why = "the public game data has no stats for this item"
 
@@ -1349,6 +1376,7 @@ def _scored_worn(
         above_cap=item.required_level > bracket,
         wowhead=link,
         stats_from=_stats_from(item),
+        from_suffix=item is bare,
         item_level=item_level,
     )
 
@@ -1690,14 +1718,13 @@ def build_panel(
         hotfix_cache,
         ignored,
     )
-    from_suffix = sum(
-        1 for w in worn_by_slot.values() if w.item_id in tables.bare and w.score is not None
-    )
+    from_suffix = sum(1 for w in worn_by_slot.values() if w.from_suffix and w.score is not None)
     if from_suffix:
+        one = from_suffix == 1
         notes.append(
             f"{_plural(from_suffix, 'worn item', 'worn items')} with a random suffix "
-            f"{'has' if from_suffix == 1 else 'have'} no item data in the game tables, so "
-            f"{'it is' if from_suffix == 1 else 'they are'} scored from the suffix alone, at the "
+            f"{'has no stats of its' if one else 'have no stats of their'} own in the game "
+            f"tables, so {'it is' if one else 'they are'} scored from the suffix alone, at the "
             "item level your game recorded."
         )
     words = f"Level {bracket} bracket, weights {weights_name}"
@@ -1837,8 +1864,8 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats even with the hotfix cache read, so they "
-            "are never candidates, and a worn one is scored only if its random suffix says enough. "
-            "Some are other games' items or "
+            "are never candidates. A worn green with a random suffix is still scored from the "
+            "suffix. Some are other games' items or "
             "removed ones; others may be items your game has not shown you yet."
         )
     elif tables.gear_without_details:
@@ -1853,7 +1880,7 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats in the copy battlehoned downloads, so they are "
-            "never candidates, and a worn one is scored only if its random suffix says enough. "
+            "never candidates. A worn green with a random suffix is still scored from the suffix. "
             "Most of those in this game's range "
             "are sent by the server as hotfixes; the rest are other games' items or removed."
             f"{unread}"

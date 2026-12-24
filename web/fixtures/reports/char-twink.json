@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "aa4db17fa39ae3cc",
+  "schema_version": "011a1a11ed7ff042",
   "synced_at": "2026-12-14T12:00:00Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -520,7 +520,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 14
+            "item_level": 14,
+            "from_suffix": false
           },
           "candidates": [
             {
@@ -925,7 +926,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 15
+            "item_level": 15,
+            "from_suffix": true
           },
           "candidates": [
             {
@@ -1287,7 +1289,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 14
+            "item_level": 14,
+            "from_suffix": false
           },
           "candidates": [
             {
@@ -1605,7 +1608,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 15
+            "item_level": 15,
+            "from_suffix": true
           },
           "candidates": [
             {
@@ -1967,7 +1971,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 15
+            "item_level": 15,
+            "from_suffix": true
           },
           "candidates": [
             {
@@ -2301,7 +2306,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 16
+            "item_level": 16,
+            "from_suffix": true
           },
           "candidates": [
             {
@@ -3194,7 +3200,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 12
+            "item_level": 12,
+            "from_suffix": false
           },
           "candidates": [
             {
@@ -3527,7 +3534,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 14
+            "item_level": 14,
+            "from_suffix": true
           },
           "candidates": [
             {
@@ -3878,7 +3886,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 15
+            "item_level": 15,
+            "from_suffix": false
           },
           "candidates": [
             {
@@ -5867,7 +5876,8 @@
             "source": "Not known: this game folder has no QuestieDB addon",
             "sources": [],
             "source_counts": {},
-            "item_level": 15
+            "item_level": 15,
+            "from_suffix": false
           },
           "candidates": [
             {
@@ -6061,9 +6071,9 @@
         "Where each item comes from is not known: this game folder has no QuestieDB addon. battlehoned reads the quests, drops and vendors of each item from that addon when it is installed in this game folder. Items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession.",
         "The weights, the brackets and each class's gear types can be edited: put the values to change in <path> (create the folder if it is missing); a value there replaces the shipped one, and a weight set replaces the whole set.",
         "1 item named as a test, placeholder or retired item was left out.",
-        "5 of the 157 weapons and armour pieces the game tables list have no stats in the copy battlehoned downloads, so they are never candidates, and a worn one is scored only if its random suffix says enough. Most of those in this game's range are sent by the server as hotfixes; the rest are other games' items or removed. This game folder has no hotfix cache, which can hold such items.",
+        "5 of the 157 weapons and armour pieces the game tables list have no stats in the copy battlehoned downloads, so they are never candidates. A worn green with a random suffix is still scored from the suffix. Most of those in this game's range are sent by the server as hotfixes; the rest are other games' items or removed. This game folder has no hotfix cache, which can hold such items.",
         "33 items with no required level were left out because the item level is more than 5 above the bracket's top level: most are quest rewards, and the quest's level is the real gate.",
-        "5 worn items with a random suffix have no item data in the game tables, so they are scored from the suffix alone, at the item level your game recorded."
+        "5 worn items with a random suffix have no stats of their own in the game tables, so they are scored from the suffix alone, at the item level your game recorded."
       ],
       "sources_read": false,
       "sources_absent": "this game folder has no QuestieDB addon",

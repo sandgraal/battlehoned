@@ -203,6 +203,7 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     above_cap: false,
     wowhead: item.wowhead ?? wowheadItem(item.itemId),
     stats_from: null,
+    from_suffix: false,
     icon: null,
     source: null,
     sources: [],

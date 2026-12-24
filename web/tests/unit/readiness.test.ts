@@ -48,6 +48,8 @@ describe("readinessView on the level 30 report", () => {
     const head = slot(view, 1);
     expect(head.worn?.score).toBe(17);
     expect(head.unscored).toBeNull();
+    expect(head.fromSuffix).toBe(true);
+    expect(legs.fromSuffix).toBe(false);
     // Waist: no suffix and no item row, so it stays unscored, and says why.
     const waist = slot(view, 6);
     expect(waist.verdict).toBe("unknown");
