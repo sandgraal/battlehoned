@@ -56,10 +56,16 @@ test("the real reports draw every panel", async ({ page }, info) => {
   await expect(page.getByTestId("key-BUTTON3")).toContainText("Drain Life");
   await expect(page.getByTestId("key-NUMPADPLUS")).toHaveClass(/kind-cleared/);
   await page.getByTestId("layer-alt").click();
-  await expect(page.getByTestId("key-ALT-I")).toContainText("ITEMTREE_OPEN");
+  await expect(page.getByTestId("key-ALT-I")).toContainText("Itemtree: open");
+  await expect(page.getByTestId("key-ALT-I")).toHaveAttribute("title", /\[ITEMTREE_OPEN\]$/);
   // The coach: no finding, its warning, and what it withheld.
   await expect(page.getByTestId("coach-count")).toHaveText("0 findings");
-  await expect(page.getByTestId("coach-warning")).toContainText("may be about another character");
+  // The advice shown rests on no cast, so the log's owner is said only in the coach's own list.
+  await expect(page.getByTestId("advice-warning")).toHaveCount(0);
+  await expect(page.getByTestId("coach-warning")).toHaveText(
+    "The combat log used here has no casts by Sandgraal, so what it says you cast may be about Labchard.",
+  );
+  await expect(page.getByTestId("changes-how")).not.toHaveAttribute("open");
   await expect(page.getByTestId("coach-cannot-judge")).toContainText("bound-never-cast");
   // 29 character macros; the check's 33 findings; at least 26 on no bar.
   await page.getByTestId("macros-all").click();
@@ -84,7 +90,7 @@ test("modifier layers, mouse buttons and each key's action", async ({ page }) =>
   await page.goto(BUILT);
   await expect(page.getByTestId("key-1")).toContainText("Shadow Bolt");
   await expect(page.getByTestId("key-1")).toHaveClass(/kind-spell/);
-  await expect(page.getByTestId("key-W")).toContainText("MOVEFORWARD");
+  await expect(page.getByTestId("key-W")).toContainText("Move Forward");
   await expect(page.getByTestId("key-BUTTON4")).toContainText("Fear");
   await expect(page.getByTestId("key-BUTTON4")).toHaveClass(/kind-spell/);
   await expect(page.getByTestId("key-BUTTON5")).toHaveClass(/kind-item/);

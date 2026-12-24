@@ -7,7 +7,10 @@ import { expect, test } from "@playwright/test";
 /** Two capitals that are the game's own: a region. */
 const REGIONS = ["US", "EU", "KR", "TW", "CN"];
 
-for (const path of ["/characters", "/c/sandgraal-rizzen"]) {
+// The keys page shows a command only once there is a change, and its sheet none (M31-03).
+const NO_COMMANDS = ["/c/sandgraal-rizzen/keybinds", "/c/sandgraal-rizzen/keybinds/sheet"];
+
+for (const path of ["/characters", "/c/sandgraal-rizzen", ...NO_COMMANDS]) {
   test(`${path} shows no two-letter badge, project word or loose command`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
@@ -34,7 +37,7 @@ for (const path of ["/characters", "/c/sandgraal-rizzen"]) {
       return { badges, terminals, text: document.querySelector("main")?.innerText ?? "" };
     });
     expect(seen.badges.filter((b) => !REGIONS.includes(b))).toEqual([]);
-    expect(seen.terminals).toBeGreaterThan(0);
+    if (!NO_COMMANDS.includes(path)) expect(seen.terminals).toBeGreaterThan(0);
     expect(seen.text).not.toMatch(/_(retail|classic|forever|ptr|beta)[a-z_]*_/i);
     expect(seen.text).not.toMatch(/\b\d+\.\d+\.\d+\.\d{4,}\b/);
     expect(seen.text).not.toMatch(/bracket/i);

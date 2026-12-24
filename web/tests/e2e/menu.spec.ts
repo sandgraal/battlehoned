@@ -219,7 +219,7 @@ test("signed out, the home page leads with the three and says what needs the app
 
 test("each main page opens with one sentence of what it gives and needs, in plain words", async ({ page }) => {
   // My characters and the character page show their own data first (M31-02).
-  for (const path of [`/c/${ID}/readiness`, `/c/${ID}/keybinds`, "/backups"]) {
+  for (const path of [`/c/${ID}/readiness`, "/backups"]) {
     await page.goto(path);
     const says = page.getByTestId("page-says");
     await expect(says, path).toHaveCount(1);

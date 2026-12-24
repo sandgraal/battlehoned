@@ -24,11 +24,14 @@ export function Answers({ list }: { list: Answer[] }) {
           </li>
         ))}
       </ul>
-      <p className="small muted">
-        Which spells count is this site&apos;s own list, matched by name against your spellbook; pet abilities are not
-        in it. Reach is scored with the coach&apos;s key table. A key on a macro counts, though a macro with conditions
-        may not cast the spell every time.
-      </p>
+      <details className="explain">
+        <summary>How this works</summary>
+        <p>
+          Which spells count is this site&apos;s own list, matched by name against your spellbook; pet abilities are not
+          in it. A key is hard to reach when it needs a long stretch or a modifier. A key on a macro counts, though a
+          macro with conditions may not cast the spell every time.
+        </p>
+      </details>
     </section>
   );
 }
