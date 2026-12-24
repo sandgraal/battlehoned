@@ -2,7 +2,7 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-23: v0.8.1 is published.*
+*Last updated 2026-12-24: v0.8.2 is published.*
 
 ## The plan
 
@@ -27,6 +27,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15, done |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06, done |
 | v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25, done |
+| The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M30-21, done |
 
 ### 2. Test, until 2027-01-26, with no new features
 
@@ -43,14 +44,13 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 These keep working and get bug fixes only: match recaps, the crew book, 3D, looks, market, practice, the coach's further parts, new addon sources, and macro failure counts (built, parked on PR 998).
 
-Decided and waiting for the tests to end: Sandgraal's voice and story page (M30-21), unless the owner asks for them sooner.
+Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the Windows laptop test.
 
 ## Yours
 
-- [ ] On PyPI, add the trusted publisher again with the environment `release`, then remove the one without it.
+- [ ] Go through `docs/handoffs/M31-22-windows-test.md` on the Windows laptop, and say which steps went wrong.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch. Ask your brother if he can try it by then, and if he is on Windows.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
-- [ ] When everything has worked for a session, delete the old data folder. Do not press Remove on the site for it.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
-Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.
+Done on 2026-12-24: v0.8.2 is on GitHub and PyPI, and Sandgraal speaks on the site. Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.

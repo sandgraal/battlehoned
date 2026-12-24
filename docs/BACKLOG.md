@@ -6760,7 +6760,8 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** the home page and the keys page of a level 38 warlock say "Demon Skin has no key. Cast once. It is on no action bar." Demon Armor replaced Demon Skin and is on the action bar. The advice comes from one cast in the combat log. A spell the log holds only once or twice is no reason for a "fix first"; it may stay in the coach's full list. The least number of casts is written down with its reason, and "How this works" says it. A spell cast often and without a key stays first.
 - **Acceptance:** a spell cast once is not under "Fix first" on either page; one cast often is; the page says "Nothing to fix first" when that leaves nothing; the two pages still agree.
 
-## [ ] M31-21 — Release v0.8.2
+## [x] M31-21 — Release v0.8.2
+*Published 2026-12-24 to GitHub and PyPI, from `e5718a08` (PR 1063).*
 **Size:** S · **Depends on:** M31-09, M31-10, M31-11, M31-14, M31-19
 - **What:** the app side of M31, for the owner's test on a real Windows PC and the friend test. The version, the release notes (`.github/release-notes.md`), the README and setup page's words on the game's data, and after publishing `docs/INSTALL.md` with the new hashes and the wiki pages the PRs name.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
@@ -6783,3 +6784,18 @@ The next four come from the click-through with the owner's real data (`docs/hand
   - an old self-buff cast five times or more over many sessions still counts as a spell to fix, though a newer spell replaced it;
   - a next step can name a quest far above the character's level.
 - **Acceptance:** each item fixed or shown to need no change, with a test.
+
+## [x] M31-24 — The site says what v0.8.2 does, in the same words everywhere (#1064)
+**Size:** S · **Depends on:** M31-21 · found while the guide was updated, 2026-12-24
+- **What:** five places where the site contradicts the app or itself:
+  - after a backup, undo or restore, the page says the lists may be old until Sync now or the next play session (`web/src/lib/plans.ts`, `LISTS_HOW`, and the Backups page). A companion from v0.8.2 on sends them right away; an older one does not. The words are true for both;
+  - the Talents page says to download the talent data once (`components/character/Talents.tsx`). The companion does it by itself from v0.8.2 on;
+  - a report the site cannot read is explained in two ways: "Update Battlehoned on your computer, and it shows again after the next send" and "Update battlehoned on your computer and sync again";
+  - "Not synced yet" is still on the "Last sent" line with no date and on the addons page, where empty panels say "Your computer has not sent…";
+  - the keys page's heading reads "Fix these first" and the link to it "Fix first".
+- **Acceptance:** one wording per meaning, kept in one place; unit tests hold the words; the guide's quotes are listed for the wiki.
+
+## [ ] M31-25 — Two speed limits are too tight for GitHub's Mac machines
+**Size:** XS
+- **What:** the Mac suite failed on 2026-12-23 and on 2026-12-24 only on time budgets, and passed when run again: `test_compositor_constructed.py`, 6.64 s and 6.49 s of CPU against 6.0, and `test_crewbook_constructed.py`, 1.056 s against 1.0. The code had not changed.
+- **Acceptance:** the budgets the plan sets stay as they are on the machine they were measured on; on a shared CI machine the test has a stated margin; the reason is written beside it.
