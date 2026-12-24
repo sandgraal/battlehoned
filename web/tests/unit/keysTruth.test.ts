@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CharBindsReport } from "../../src/generated/reports";
-import { fixFirst, keyLabels, learnedSpells, macroAdvice, unboundSpells } from "../../src/lib/advice";
+import { fixFirst, keyLabels, learnedSpells, macroAdvice, OFTEN, unboundSpells } from "../../src/lib/advice";
 import {
   coachView,
   commandChoices,
@@ -69,7 +69,7 @@ const coach = {
       detail: "on no action slot: cast from a macro, the spellbook or an addon's button",
       no_fix: "it is on no action button",
     },
-    { spell_name: "Drain Life", casts: 3, slots: [9], detail: "on action slot(s) no key reaches", fix: null, no_fix: "no key" },
+    { spell_name: "Drain Life", casts: 7, slots: [9], detail: "on action slot(s) no key reaches", fix: null, no_fix: "no key" },
   ],
 } as unknown as BindsCoachReport;
 
@@ -204,10 +204,27 @@ describe("the coach in plain words (finding 5)", () => {
     const items = view.sections.find((s) => s.id === "cast-without-bind")?.items ?? [];
     expect(items.map((i) => i.detail)).toEqual([
       "Cast once. It is on no action bar",
-      "Cast 3 times. It is on a button with no key",
+      "Cast 7 times. It is on a button with no key",
     ]);
-    expect(fixFirst(view, [], [])[0]?.why).toBe("Cast once. It is on no action bar.");
+    expect(fixFirst(view, [], [])[0]?.why).toBe("Cast 7 times. It is on a button with no key.");
     expect(items[0]?.noFix).toBe("Put it on an action bar in the game first.");
+  });
+
+  it("keeps a spell cast once or twice out of Fix first, and in the full list (M31-20)", () => {
+    const log = (rows: { spell_name: string; casts?: number }[]) =>
+      coachView({ cast_without_bind: rows.map((r) => ({ slots: [], ...r })) } as unknown as BindsCoachReport);
+    const titles = (rows: { spell_name: string; casts?: number }[]) => fixFirst(log(rows), [], []).map((a) => a.title);
+    const old = [{ spell_name: "Demon Skin", casts: 1 }];
+    expect(titles(old)).toEqual([]);
+    expect(titles([{ spell_name: "Demon Skin", casts: OFTEN - 1 }])).toEqual([]);
+    expect(log(old).findings).toBe(1);
+    expect(titles([...old, { spell_name: "Drain Life", casts: OFTEN }])).toEqual(["Drain Life has no key"]);
+    // Two ranks of one spell are one spell; a count not given is not a small one.
+    expect(titles([{ spell_name: "Bolt", casts: 3 }, { spell_name: "Bolt", casts: 2 }])).toHaveLength(2);
+    expect(titles([{ spell_name: "Bolt" }])).toEqual(["Bolt has no key"]);
+    // A rank with no count stays unknown, not the sum of the other ranks.
+    expect(log([{ spell_name: "Bolt", casts: 1 }, { spell_name: "Bolt" }]).sections.flatMap((s) => s.items.map((i) => i.casts))).toEqual([1, null]);
+    expect(titles([{ spell_name: "Bolt", casts: 1 }, { spell_name: "Bolt" }])).toEqual(["Bolt has no key"]);
   });
 
   it("drops the key cost from a fix's words", () => {
