@@ -126,17 +126,33 @@ test("ten requests at once on two servers end signed in, with one session", asyn
   expect(auth.sessions.size).toBe(1);
 });
 
-test("a link fetched ahead does not renew, and `/` ahead is the signed-in page", async ({ page, context }) => {
-  const s = auth.signIn();
-  await idle(context, s);
-  const headers = { rsc: "1", "next-router-prefetch": "1" };
-  for (const path of ["/characters", "/"]) {
-    const res = await page.request.get(`${one.origin}${path}`, { headers });
+const AHEAD: Record<string, string>[] = [
+  { rsc: "1", "next-router-prefetch": "1" },
+  { rsc: "1", "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree" },
+];
+
+test("a link fetched ahead does not renew", async ({ page, context }) => {
+  await idle(context, auth.signIn());
+  for (const headers of AHEAD) {
+    const res = await page.request.get(`${one.origin}/characters`, { headers });
     expect(res.headers()["set-cookie"]).toBeUndefined();
   }
   expect(auth.asked).toBe(0);
-  const ahead = await page.request.get(`${one.origin}/`, { headers });
-  expect(ahead.headers()["x-nextjs-cache"]).toBeUndefined();
+});
+
+test("`/` fetched ahead is the signed-in page, under its own address, and nothing fetched ahead holds a token", async ({ page, context }) => {
+  const s = auth.signIn();
+  await put(context, { wl_access: s.access, wl_refresh: s.refresh });
+  for (const headers of [{ rsc: "1" }, ...AHEAD]) {
+    for (const path of ["/", "/?c=00000001-0000-4000-8000-000000000000", "/characters", "/me", "/privacy"]) {
+      const res = await page.request.get(`${one.origin}${path}`, { headers });
+      const sent = JSON.stringify(res.headers()) + (await res.text());
+      for (const t of [s.access, s.refresh]) expect(sent, path).not.toContain(t);
+      // A rewritten query is what the router takes for the address's: it must not lose `c`.
+      expect(res.headers()["x-nextjs-rewritten-query"], path).toBeUndefined();
+      if (path.startsWith("/?") || path === "/") expect(res.headers()["x-nextjs-cache"], path).toBeUndefined();
+    }
+  }
 });
 
 for (const [what, start] of [

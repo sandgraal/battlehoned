@@ -119,11 +119,16 @@ export const config = {
     {
       // Not run for the files the pages load or the images in public/, nor for a
       // link the router fetches ahead: that must not renew a session, and Next
-      // hides the header from the function itself (`/` ahead: next.config.ts). A
-      // page the browser itself loads ahead (Sec-Purpose) is renewed for: it is
-      // the page shown when the visitor goes there.
+      // hides the header from the function itself. A page the browser itself
+      // loads ahead (Sec-Purpose) is renewed for: it is the page shown when the
+      // visitor goes there.
       source: "/((?!_next/|art/|fonts/).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
+    // `/` always, or one fetched ahead would be the signed-out page. The links to
+    // it are not fetched ahead (`prefetch={false}`). Never choose it with a
+    // `has: cookie` rewrite in next.config.ts instead: Next puts the cookie's
+    // value in the rewritten query, which is sent to the page.
+    "/",
   ],
 };

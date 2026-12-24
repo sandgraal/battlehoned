@@ -28,22 +28,6 @@ const nextConfig: NextConfig = {
       { source: "/lookup/example", destination: "/search/example", permanent: false },
     ]);
   },
-  // `/` fetched ahead by the router, which proxy.ts does not see: the same
-  // choice between the static page and the signed-in one.
-  rewrites() {
-    return Promise.resolve({
-      beforeFiles: SESSION_COOKIES.map((key) => ({
-        source: "/",
-        has: [
-          { type: "cookie" as const, key },
-          { type: "header" as const, key: "next-router-prefetch" },
-        ],
-        destination: "/home-signed-in",
-      })),
-      afterFiles: [],
-      fallback: [],
-    });
-  },
   headers() {
     const dev = process.env.NODE_ENV === "development";
     return Promise.resolve([

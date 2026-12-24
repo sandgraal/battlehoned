@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, startStandIn, type StandIn } from "./standin";
+import { placed, signIn, startStandIn, type StandIn } from "./standin";
 
 // M31-16 on the built app with a signed-in player (the stand-in for Supabase;
 // every row is constructed): `/` is drawn for them by the server, the menu
@@ -56,6 +56,7 @@ test("the server draws `/` for the player, and no cache may keep it", async ({ p
 
   await page.goto(`${site.origin}/`);
   await expect(page).toHaveURL(`${site.origin}/`);
+  await placed(page);
   await expect(page.getByTestId("home-characters")).toHaveAttribute("href", "/characters");
   await expect(page.locator('main a[href="/me#setup"]')).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -65,6 +66,7 @@ test("the server draws `/` for the player, and no cache may keep it", async ({ p
   await page.getByTestId("home-characters").click();
   await expect(page).toHaveURL(/\/characters$/);
   await page.locator("header .brand").click();
+  await placed(page);
   await expect(page.getByTestId("home-characters")).toBeVisible();
 });
 
@@ -79,8 +81,7 @@ test("without a session cookie `/` is the static page", async ({ playwright }) =
 
 test("`/` opens on the player's own things, and switches character", async ({ page }) => {
   await page.goto(`${site.origin}/`);
-  // The page streams: React holds each part hidden until it puts it in place.
-  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+  await placed(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zed");
   for (const part of ["home-next", "home-match", "home-backup", "home-keys", "home-others"]) {
     await expect(page.getByTestId(part)).toBeVisible();
@@ -92,6 +93,32 @@ test("`/` opens on the player's own things, and switches character", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aaron");
   const switched = await page.request.get(`${site.origin}/?c=${OLD}`);
   expect(switched.headers()["cache-control"]).toContain("no-store");
+});
+
+test("another character's `/` is its own page, from the brand link, from another page and back", async ({ page }) => {
+  const heading = page.getByRole("heading", { level: 1 });
+  const ahead: string[] = [];
+  page.on("request", (r) => {
+    if (r.headers()["next-router-prefetch"] !== undefined && new URL(r.url()).pathname === "/") ahead.push(r.url());
+  });
+  await page.goto(`${site.origin}/characters`);
+  await page.locator("header .brand").click();
+  await expect(page).toHaveURL(`${site.origin}/`);
+  await expect(heading).toHaveText("Zed");
+  await page.getByText("Switch character").click();
+  await page.getByTestId("home-switch").getByRole("link", { name: /Aaron/ }).click();
+  await expect(page).toHaveURL(`${site.origin}/?c=${OLD}`);
+  await expect(heading).toHaveText("Aaron");
+  await placed(page);
+  await page.getByTestId("home-characters").click();
+  await expect(page).toHaveURL(/\/characters$/);
+  await page.goBack();
+  await expect(page).toHaveURL(`${site.origin}/?c=${OLD}`);
+  await expect(heading).toHaveText("Aaron");
+  await page.locator("header .brand").click();
+  await expect(page).toHaveURL(`${site.origin}/`);
+  await expect(heading).toHaveText("Zed");
+  expect(ahead).toEqual([]);
 });
 
 test("the menu opens the character played last", async ({ page }) => {

@@ -104,6 +104,11 @@ export async function startStandIn(tables: Tables, auth?: AuthStandIn, beside?: 
   };
 }
 
+/** A page that streams is whole: React holds each part hidden, beside what stands in for it, until it puts it in place. */
+export async function placed(page: Page): Promise<void> {
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+}
+
 /** A signed-in visitor of the stand-in, with everything off this machine refused. */
 export async function signIn(page: Page, context: BrowserContext, origin: string): Promise<void> {
   await context.addCookies([{ name: "wl_access", value: "stand.in.token", url: origin }]);
