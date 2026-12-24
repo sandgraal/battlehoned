@@ -7,7 +7,7 @@ import { BackupList } from "@/components/backups/BackupList";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { BATTLEHONED } from "@/lib/command";
-import { UNREADABLE, notSent, whatOf } from "@/lib/syncwords";
+import { UNREADABLE, whatOf } from "@/lib/syncwords";
 import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { formatDate, formatRate } from "@/lib/format";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -29,7 +29,7 @@ export function PracticeNotSynced({ kind, unreadable }: { kind: PracticeKind; un
           <strong>This could not be read.</strong> {UNREADABLE}
         </p>
       ) : (
-        <SyncSteps scope="reports" says={notSent(whatOf(kind))}>
+        <SyncSteps scope="reports" what={whatOf(kind)}>
           <p className="small">To see it on your computer now:</p>
           <LocalCommand words={[...BATTLEHONED, ...kind.split(" ")]} label="See it" />
         </SyncSteps>

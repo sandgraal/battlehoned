@@ -13,7 +13,6 @@ import { EmptyReport } from "@/components/ui/EmptyReport";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { notSent } from "@/lib/syncwords";
 import { mapAnchor, matchHref, opponentAnchor } from "@/lib/anchors";
 import { STILL_SAVING, formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
 import type { LiveRecap } from "@/lib/live";
@@ -80,7 +79,7 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
       {match === null ? (
         <>
           <EmptyArt name="offline" />
-          <SyncSteps scope="matches" says={<span data-testid="live-no-match">{notSent("a match", "matches")}</span>} />
+          <SyncSteps scope="matches" what="a match" testId="live-no-match" />
         </>
       ) : (
         <div data-testid="live-match" data-status={match.status}>

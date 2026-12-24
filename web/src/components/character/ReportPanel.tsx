@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { UNREADABLE, needsAddon, needsTables, notSent, whatOf } from "@/lib/syncwords";
+import { UNREADABLE, needsAddon, needsTables, whatOf } from "@/lib/syncwords";
 import { kindSlug, type PageKind } from "@/lib/reports";
 
 /** When a report was last sent (an unchanged one is not sent again), or nothing with none. */
@@ -36,7 +36,7 @@ export function NotSynced({
       ) : (
         <SyncSteps
           scope="reports"
-          says={notSent(whatOf(kind))}
+          what={whatOf(kind)}
           character={character}
           tables={needsTables(kind)}
           addon={needsAddon(kind)}

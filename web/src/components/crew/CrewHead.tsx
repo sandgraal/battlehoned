@@ -3,7 +3,6 @@ import Link from "next/link";
 import { EmptyArt } from "@/components/Art";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { notSent } from "@/lib/syncwords";
 
 import type { Owners } from "@/lib/crew";
 import { isDemo } from "@/lib/characters";
@@ -98,7 +97,7 @@ export function NothingSynced({ what }: { what: string }) {
   return (
     <div className="empty-report" data-testid="crew-empty">
       <EmptyArt name="crew" />
-      <SyncSteps scope="crew" says={notSent(what || "your crew book", "crew")} />
+      <SyncSteps scope="crew" what={what || "your crew book"} />
     </div>
   );
 }

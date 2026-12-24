@@ -629,7 +629,7 @@ function gameWords(folder: string): string {
   const words = folder
     .split("_")
     .filter(Boolean)
-    .map((w) => (/^x?ptr$/i.test(w) ? "PTR" : w))
+    .map((w) => (/^ptr$/i.test(w) ? "PTR" : /^xptr$/i.test(w) ? "Second PTR" : w))
     .join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

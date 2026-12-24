@@ -1,14 +1,16 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { NotSynced } from "@/components/character/ReportPanel";
 import { OpponentBook } from "@/components/opponents/OpponentBook";
 import { PracticeNotSynced } from "@/components/practice/Views";
+import { ComputerProvider } from "@/components/ui/ComputerContext";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { PAGE_KINDS } from "@/lib/reports";
 import { PRACTICE_KINDS } from "@/lib/practice-reports";
-import { characterArg, needsTables, notSent, scopeWords, sendWords, whatOf } from "@/lib/syncwords";
+import { characterArg, needsTables, notSent, scopeWords, sendWords, whatOf, type Computer } from "@/lib/syncwords";
 
 /** The text of a rendered node, tags dropped. */
 function text(html: string): string {
@@ -36,11 +38,16 @@ function shown(html: string): string {
 
 const PROJECT_WORDS = /\bscope|gear_talents|--|battlehoned [a-z]|lab-addon|game tables/;
 
+/** A node as a page renders it, with what the site knows of the computer. */
+function on(computer: Computer, node: ReactNode): string {
+  return renderToStaticMarkup(<ComputerProvider computer={computer}>{node}</ComputerProvider>);
+}
+
 describe("SyncSteps", () => {
   it("shows one sentence and one button, and keeps both commands closed", () => {
     for (const scope of ["reports", "matches", "gear_talents"] as const) {
-      const html = renderToStaticMarkup(<SyncSteps scope={scope} says={notSent("it", scope)} />);
-      expect(shown(html).trim()).toBe(`${notSent("it", scope)} Set up your computer`);
+      const html = on("none", <SyncSteps scope={scope} what="it" />);
+      expect(shown(html).trim().replace(/&quot;/g, '"')).toBe(`${notSent("it", scope, "none")} Set up your computer`);
       expect(html).toContain(`battlehoned sync scopes --character NAME --on ${scope}`);
       expect(html).toContain(">battlehoned sync --show<");
       expect(html.match(/<summary>In a terminal<\/summary>/g)).toHaveLength(1);
@@ -53,15 +60,52 @@ describe("SyncSteps", () => {
   it("every kind a panel shows has a name a player knows, and no sentence says there is none", () => {
     for (const kind of [...PAGE_KINDS, ...PRACTICE_KINDS]) {
       expect(whatOf(kind), kind).not.toBe("this");
-      expect(notSent(whatOf(kind))).toMatch(/^Your computer has not sent .* yet: /);
-      expect(notSent(whatOf(kind))).not.toMatch(PROJECT_WORDS);
+      for (const computer of ["none", "sends", "unknown"] as const) {
+        expect(notSent(whatOf(kind), "reports", computer)).toMatch(/^Your computer has not sent .* yet[.:,]/);
+        expect(notSent(whatOf(kind), "reports", computer)).not.toMatch(PROJECT_WORDS);
+      }
+    }
+  });
+});
+
+describe("a player whose computer already sends", () => {
+  it("is told of the addon, with the site's install place, where the report needs it", () => {
+    for (const kind of ["char gear", "talents char", "char spells"] as const) {
+      const html = on("sends", <NotSynced kind={kind} unreadable={false} />);
+      expect(shown(html)).toContain("it needs the Battlehoned addon in your game. Install the addon");
+      expect(html).toContain('href="/characters#lab-addon"');
+      expect(html).not.toContain('data-testid="setup-button"');
+    }
+  });
+
+  it("is told the condition and offered no button elsewhere", () => {
+    const html = on("sends", <NotSynced kind="binds list" unreadable={false} />);
+    expect(shown(html).trim()).toBe(
+      "Your computer has not sent this character&#x27;s keys yet: that happens after you next play, log out and close the game, if this character is one you chose to send.".replace("&#x27;", "'"),
+    );
+    expect(html).not.toContain('class="button');
+    expect(notSent("a match", "matches", "sends")).toContain("while you play with the app running, if you chose to send it");
+  });
+
+  it("never gets the setup button for the crew book, which setup does not turn on", () => {
+    const html = on("sends", <SyncSteps scope="crew" what="the crew book" />);
+    expect(shown(html)).toContain("setting up does not turn the crew book on");
+    expect(html).not.toContain('data-testid="setup-button"');
+  });
+
+  it("is promised nothing when the state cannot be told", () => {
+    for (const html of [
+      renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} />),
+      on("unknown", <SyncSteps scope="matches" what="a match" />),
+    ]) {
+      expect(shown(html)).toMatch(/yet\. Set up your computer/);
     }
   });
 });
 
 describe("pages' empty states", () => {
   it("character panel: reports scope, with the character's folder", () => {
-    const t = renderToStaticMarkup(<NotSynced kind="char gear" unreadable={false} character="Sandgraal-Rizzen" />);
+    const t = on("none", <NotSynced kind="char gear" unreadable={false} character="Sandgraal-Rizzen" />);
     expect(shown(t)).toContain("Your computer has not sent this character's gear yet");
     expect(shown(t)).not.toMatch(PROJECT_WORDS);
     expect(t).toContain("--on reports");
@@ -88,7 +132,7 @@ describe("pages' empty states", () => {
   });
 
   it("practice panel: reports scope", () => {
-    const t = renderToStaticMarkup(<PracticeNotSynced kind="doctor" unreadable={false} />);
+    const t = on("none", <PracticeNotSynced kind="doctor" unreadable={false} />);
     expect(shown(t)).toContain("has not sent the setup check yet");
     expect(shown(t)).not.toMatch(PROJECT_WORDS);
     expect(t).toContain("--on reports");

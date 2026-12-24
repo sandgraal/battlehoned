@@ -1,38 +1,72 @@
+"use client";
+
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { FIRST_SEND, TABLES_WHAT, addonWords, scopeWords, sendWords, tablesWords, type SyncScope } from "@/lib/syncwords";
+import {
+  FIRST_SEND,
+  TABLES_WHAT,
+  addonWords,
+  notSent,
+  scopeWords,
+  sendWords,
+  tablesWords,
+  type SyncScope,
+} from "@/lib/syncwords";
 
+import { useComputer } from "./ComputerContext";
 import { InTerminal } from "./InTerminal";
+import { LAB_ADDON_HREF } from "./LabAddonLink";
 import { LocalCommand } from "./LocalCommand";
 import { SetupNote } from "./SetupNote";
 
 /**
- * An empty state fed by sync: what is missing, the button that sets the
- * computer up, and, closed, the commands. `character` is the folder the page
+ * An empty state fed by sync: what is missing, at most one button, and,
+ * closed, the commands. A player with no computer set up gets the button that
+ * sets one up; one whose computer sends gets the addon's install where that is
+ * what is missing, and no button elsewhere. `character` is the folder the page
  * knows (else the command says NAME).
  */
 export function SyncSteps({
   scope,
-  says,
+  what,
   character = null,
   tables = false,
   addon = false,
+  testId,
   children,
 }: {
   scope: SyncScope;
-  /** The one sentence: see `notSent`. */
-  says: ReactNode;
+  /** What is missing, in a player's words: see `notSent`. */
+  what: string;
   character?: string | null;
   /** The report is built from game tables: add the one download first. */
   tables?: boolean;
-  /** The report is built from what the addon records: add its install. */
+  /** The report is built from what the addon records. */
   addon?: boolean;
+  /** A name for the sentence itself, where a page's tests need one. */
+  testId?: string;
   /** Commands of the section's own, shown first; the first of them has the system switch. */
   children?: ReactNode;
 }) {
+  const computer = useComputer();
+  const says = <span data-testid={testId}>{notSent(what, scope, computer, addon)}</span>;
   return (
     <div className="sync-steps" data-testid="sync-steps" data-scope={scope}>
-      <SetupNote adds={says} />
+      {computer === "sends" ? (
+        <div className="setup-note" data-testid="sent-note">
+          <p>{says}</p>
+          {addon && scope !== "crew" ? (
+            <p>
+              <Link className="button" href={LAB_ADDON_HREF} data-testid="addon-button">
+                Install the addon
+              </Link>
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <SetupNote adds={says} />
+      )}
       <InTerminal>
         {children}
         <p className="small">

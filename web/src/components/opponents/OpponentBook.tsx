@@ -4,7 +4,6 @@ import type { CharPvpReport, PvpMatchTally } from "@/generated/reports";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { notSent } from "@/lib/syncwords";
 import { dash, num, recs, str } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import { classByToken } from "@/lib/gamenames";
@@ -236,10 +235,7 @@ export function OpponentBook({ book, pvp, synced_at, unreadable, more }: Opponen
           </>
         ) : (
           <>
-            <SyncSteps
-              scope="matches"
-              says={<span data-testid="no-opponents">{notSent("a fight against another player", "matches")}</span>}
-            />
+            <SyncSteps scope="matches" what="a fight against another player" testId="no-opponents" />
           </>
         )}
         {total !== null && total > sent ? (

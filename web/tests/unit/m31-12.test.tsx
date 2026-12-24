@@ -43,6 +43,6 @@ describe("the game a backup names (M31-12)", () => {
       { snapshots: [snap("_ptr_", 1), snap("_classic_ptr_", 2), snap("_xptr_", 3)], damaged: [] } as unknown as SnapListReport,
       null,
     );
-    expect(view.snapshots.map((s) => s.game).sort()).toEqual(["Classic PTR", "PTR", "PTR"]);
+    expect(view.snapshots.map((s) => s.game).sort()).toEqual(["Classic PTR", "PTR", "Second PTR"]);
   });
 });

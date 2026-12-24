@@ -6,7 +6,6 @@ import { EmptyArt } from "@/components/Art";
 import { MatchCard, MatchesSignedOut, STILL_SAVING } from "@/components/matches/shared";
 import { characterName } from "@/components/practice/Subhead";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { notSent } from "@/lib/syncwords";
 import { plural, resultLabel } from "@/lib/format";
 import { getMatchBook } from "@/lib/matchbook";
 import { visible } from "@/lib/safetext";
@@ -72,7 +71,7 @@ export default async function MatchesPage({ params, searchParams }: Props) {
       {book.matches.length === 0 ? (
         <section className="panel" data-testid="no-matches">
           <EmptyArt name="matches" />
-          <SyncSteps scope="matches" says={notSent("a battleground for this character", "matches")} />
+          <SyncSteps scope="matches" what="a battleground for this character" />
         </section>
       ) : (
         <section className="panel" aria-label="All history">

@@ -60,7 +60,7 @@ const WHAT: Record<string, string> = {
   "char spells": "this character's spells",
   "char twink": "gear suggestions for this character",
   doctor: "the setup check",
-  "live recap": "your latest match",
+  "live recap": "the combat log's recap of your latest match",
   "log practice": "your practice fights",
   "log practice-trends": "your practice figures",
   "looks list": "your saved looks",
@@ -82,17 +82,35 @@ export function whatOf(command: string | readonly string[]): string {
 }
 
 /**
- * The one sentence of an empty state: what has not arrived, and when it does.
- * It never says the player has none of it: the site only knows it was not sent.
+ * What the site knows of the player's computer: none has sent, one sends, or
+ * it cannot be told (signed out, or the read failed).
  */
-export function notSent(what: string, scope: SyncScope = "reports"): string {
-  const when = {
-    reports: "it does after you play, log out and close the game",
-    gear_talents: "it does after you play, log out and close the game",
-    matches: "with the app running, it does while you play",
-    crew: "turn your crew book on first, under \"In a terminal\"",
-  }[scope];
-  return `Your computer has not sent ${what} yet: ${when}.`;
+export type Computer = "none" | "sends" | "unknown";
+
+/**
+ * The one sentence of an empty state: what has not arrived, and the one thing
+ * that most likely brings it. It never says the player has none of it: the
+ * site only knows it was not sent. It says when something arrives only where
+ * the state of the computer is known.
+ */
+export function notSent(what: string, scope: SyncScope = "reports", computer: Computer = "unknown", addon = false): string {
+  const missing = `Your computer has not sent ${what} yet`;
+  if (computer === "unknown") return `${missing}.`;
+  if (computer === "none") {
+    const when = {
+      reports: "it does after you play, log out and close the game",
+      gear_talents: "it does after you play, log out and close the game",
+      matches: "with the app running, it does while you play",
+      crew: "turn your crew book on first, under \"In a terminal\"",
+    }[scope];
+    return `${missing}: ${when}.`;
+  }
+  if (scope === "crew") return `${missing}, and setting up does not turn the crew book on: turn it on under "In a terminal".`;
+  if (addon) return `${missing}: it needs the Battlehoned addon in your game.`;
+  const when =
+    scope === "matches" ? "while you play with the app running" : "after you next play, log out and close the game";
+  const chosen = what.includes("this character") ? "this character is one you chose to send" : "you chose to send it";
+  return `${missing}: that happens ${when}, if ${chosen}.`;
 }
 
 /** Said where something arrived that this page cannot read. */

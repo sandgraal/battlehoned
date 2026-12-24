@@ -49,7 +49,7 @@ test("live: a pushed match shows as provisional, then as final", async ({ page }
     await expect(page.getByTestId("live-match")).toContainText("Arathi Basin", { timeout: 1_000 });
   }).toPass();
   await expect(page.getByTestId("live-match")).toHaveAttribute("data-status", "provisional");
-  await expect(page.getByTestId("empty-report")).toContainText("Your computer has not sent your latest match");
+  await expect(page.getByTestId("empty-report")).toContainText("Your computer has not sent the combat log's recap of your latest match");
   status = "final";
   await expect(async () => {
     await page.clock.runFor(16_000);

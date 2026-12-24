@@ -12,6 +12,7 @@ export function EmptyReport({
   scope = "reports",
   character = null,
   what = whatOf(words),
+  sends = false,
 }: {
   words: readonly string[];
   label: string;
@@ -22,10 +23,12 @@ export function EmptyReport({
   character?: string | null;
   /** What is missing, where the command's own name for it would be wrong. */
   what?: string;
+  /** The command sends the report rather than printing it: it is not offered as a way to see it. */
+  sends?: boolean;
 }) {
   const own = (
     <>
-      <p className="small">To see it on your computer now:</p>
+      {sends ? null : <p className="small">To see it on your computer now:</p>}
       <LocalCommand words={words} label={label} />
     </>
   );
@@ -37,8 +40,9 @@ export function EmptyReport({
           <InTerminal>{own}</InTerminal>
         </>
       ) : (
-        <SyncSteps scope={scope} says={notSent(what, scope)} character={character} addon={needsAddon(words)}>
-          {own}
+        <SyncSteps scope={scope} what={what} character={character} addon={needsAddon(words)}>
+          {/* The steps below end with the send: it is not printed twice. */}
+          {sends ? null : own}
         </SyncSteps>
       )}
     </div>

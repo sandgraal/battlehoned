@@ -8,7 +8,6 @@ import { usePlanSetup } from "@/components/PlanSetup";
 import { ShellText } from "@/components/shell/ShellSwitch";
 import { PlanStateNote } from "@/components/ui/PlanStateNote";
 import { SyncSteps } from "@/components/ui/SyncSteps";
-import { notSent } from "@/lib/syncwords";
 import { ViewTabs } from "@/components/ui/Tabs";
 import type { AddonRow, FlavorView } from "@/lib/addons";
 import { updatesFolder, type PlanRecord } from "@/lib/planstate";
@@ -382,7 +381,7 @@ export function AddonsExplorer({
     return (
       <section className="panel">
         <EmptyArt name="addons" />
-        <SyncSteps scope="reports" says={notSent("anything about your addons")} />
+        <SyncSteps scope="reports" what="anything about your addons" />
       </section>
     );
   }

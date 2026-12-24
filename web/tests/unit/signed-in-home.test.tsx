@@ -58,7 +58,7 @@ const Home = (await import("@/app/page")).default;
 const SignedInHome = (await import("@/app/home-signed-in/page")).default;
 const { SignedInPanel } = await import("@/components/account/SignedInPanel");
 const { menuCharacter } = await import("@/lib/firstcharacter");
-const { computerSends } = await import("@/lib/connected");
+const { computerHere, computerSends, computerState } = await import("@/lib/connected");
 const { proxy } = await import("@/proxy");
 const config = { url: "https://example.supabase.co", publishableKey: "sb_publishable_constructed" };
 
@@ -108,6 +108,19 @@ describe("whether a computer is connected", () => {
     tables = computer(true);
     broken = "devices";
     expect(await computerSends(config, TOKEN)).toBe(false);
+    // The empty states then say nothing about when anything arrives (M31-08).
+    expect(await computerState(config, TOKEN)).toBe("unknown");
+  });
+
+  it("tells the empty states apart: sends, none, signed out and the demo", async () => {
+    tables = computer(true);
+    cookie = TOKEN;
+    expect(await computerHere()).toBe("sends");
+    tables = {};
+    expect(await computerHere()).toBe("none");
+    cookie = undefined;
+    expect(await computerHere()).toBe("unknown");
+    expect(await computerHere({})).toBe("none");
   });
 });
 
