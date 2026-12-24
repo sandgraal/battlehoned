@@ -50,8 +50,14 @@ const PAGES = [
   `${C}/state`,
 ];
 
-/** What may stay, each with its reason: somebody else's site, by its own name. */
-const ALLOWED = [/forevertwinking/gi];
+/**
+ * What may stay, each with its reason: somebody else's site, by its own name;
+ * and two macros the demo's real capture holds under these names
+ * (macros-cache.txt of the lab fixtures). A macro's name is the player's own
+ * text, shown as they wrote it, and the Keybinds page lists every macro when
+ * none needs a look.
+ */
+const ALLOWED = [/forevertwinking/gi, /\baa wowlab two\b/g, /\bzz wowlab one\b/g];
 /** The first name, the word, and the working name before this one. Sandgraal is a character in the demo, so it is not here: the app's name is `Battlehoned`, pinned below. */
 const OLD = /twink|wow[-_ ]?lab|BG Companion/i;
 /** The app called Sandgraal, in any of the ways a sentence would. */
