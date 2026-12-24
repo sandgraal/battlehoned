@@ -404,7 +404,15 @@ export function bindingNotes(notes: unknown): { beside: string[]; how: string[] 
     if (note.includes("binding sync")) {
       how.push("If key binding sync is on in the game, the server can replace your keys when you log in.");
     } else if (!account) {
-      const bare = note.replace(/^\((.*)\)$/s, "$1");
+      // The spec's marker is not shown to a player: said once, in words.
+      let marked = false;
+      const bare = note
+        .replace(/^\((.*)\)$/s, "$1")
+        .replace(/\s*\[verify\]/g, () => {
+          if (marked) return "";
+          marked = true;
+          return " (not yet confirmed)";
+        });
       beside.push(visible(bare.charAt(0).toUpperCase() + bare.slice(1)));
     }
   }
@@ -718,6 +726,8 @@ export interface CoachView {
   sections: CoachSection[];
   findings: number;
   warning: string | null;
+  /** The rest of what the warning says, for "How this works". */
+  warningDetail: string | null;
   recordError: string | null;
   cannotJudge: string[];
   caveats: string[];
@@ -757,9 +767,12 @@ const keysOf = (keys: unknown): string[] =>
 const noFixOf = (v: unknown): string | null => (str(v) ? visible(str(v) ?? "") : null);
 const commandOf = (v: unknown): string => commandWords(str(v) ?? "");
 
+/** A name's letters as one each: macOS can store an accent as a separate mark, as the CLI's `_first_name` allows for. */
+const composed = (v: unknown): string => (str(v) ?? "").normalize("NFC");
+
 /** A character's first name as a log writes it ("Name-Realm-"), or null when it is longer than a real name is. */
 function firstName(v: unknown): string | null {
-  const first = (str(v) ?? "").split("-", 1)[0] ?? "";
+  const first = composed(v).split("-", 1)[0] ?? "";
   return /^\p{L}{2,12}$/u.test(first) ? first : null;
 }
 
@@ -768,13 +781,44 @@ function logWarning(log: Record<string, unknown>): string | null {
   if (!str(log.warning)) return null;
   const me = firstName(log.character_name);
   if (log.caster_match === "first name shared") {
-    return `Another of your characters is also called ${me ?? "this"}, so what the combat log says you cast may be theirs.`;
+    const who = me ? `is also called ${me}` : "has the same first name as this one";
+    return `Another of your characters ${who}, so what the combat log says you cast may be theirs.`;
   }
   if (log.caster_match === "does not match" && me) {
     const other = firstName(arr(log.casters)[0]) ?? "another character";
     return `The combat log used here has no casts by ${me}, so what it says you cast may be about ${other}.`;
   }
   return "The combat log used here may be another character's, so what it says you cast may be about them.";
+}
+
+/** One "<realm folder>/<character folder>" of the report's warning, in words. */
+function namesake(spec: string): string {
+  const at = spec.indexOf("/");
+  const realm = spec.slice(0, Math.max(at, 0));
+  const name = spec.slice(at + 1);
+  if (!/^\p{L}{2,12}(-\p{L}{2,12})?$/u.test(name)) return "another character";
+  if (!realm || realm.length > 32) return name;
+  return /^\d+$/.test(realm) ? `${name} (realm folder ${realm})` : `${name} on ${visible(realm)}`;
+}
+
+/**
+ * What the warning says beyond the short sentence: which of the player's
+ * characters share the first name, or how many logs were looked through. The
+ * report holds these only in its sentence; null when it says neither.
+ */
+function logWarningDetail(log: Record<string, unknown>): string | null {
+  const warning = composed(log.warning);
+  const me = firstName(log.character_name) ?? "this character";
+  const shared = /^(.+?) also ha(?:s|ve) the first name /.exec(warning)?.[1];
+  if (log.caster_match === "first name shared" && shared) {
+    return `Also with that first name: ${shared.split(", ").map(namesake).join(", ")}.`;
+  }
+  const several = /^none of the (\d+) combat logs read has casts by /.exec(warning)?.[1];
+  if (several) return `None of the ${several} combat logs read has casts by ${me}, so the newest one is used.`;
+  if (warning.startsWith("the newest combat log, the only one read,")) {
+    return `Only the newest combat log was read, and it has no casts by ${me}.`;
+  }
+  return null;
 }
 
 /**
@@ -863,6 +907,7 @@ export function coachView(coach: BindsCoachReport): CoachView {
     sections,
     findings: sections.reduce((n, s) => n + s.items.length, 0),
     warning: logWarning(log),
+    warningDetail: logWarningDetail(log),
     recordError: str(coach.record_error) ? shownOr(coach.record_error) : null,
     cannotJudge: cannot,
     caveats: arr(coach.caveats)

@@ -69,6 +69,53 @@ describe("the combat log's warning", () => {
   });
 });
 
+describe("the combat log's warning, the rest of it", () => {
+  const view = (log: Record<string, unknown>) => coachView({ log } as unknown as BindsCoachReport);
+  // Constructed: the CLI's sentences, with a name stored as letter plus mark.
+  const decomposed = "Ae\u0301lin";
+
+  it("reads a decomposed name as the name, in both sentences", () => {
+    const other = view({
+      warning: "x",
+      caster_match: "does not match",
+      character_name: decomposed,
+      casters: [`${decomposed}-Realm-`],
+    });
+    expect(other.warning).toBe(
+      "The combat log used here has no casts by A\u00e9lin, so what it says you cast may be about A\u00e9lin.",
+    );
+    const shared = view({ warning: "x", caster_match: "first name shared", character_name: decomposed });
+    expect(shared.warning).toContain("is also called A\u00e9lin,");
+  });
+
+  it("reads right with no usable name", () => {
+    expect(view({ warning: "x", caster_match: "first name shared" }).warning).toBe(
+      "Another of your characters has the same first name as this one, so what the combat log says you cast may be theirs.",
+    );
+  });
+
+  it("keeps which characters share the first name", () => {
+    const warning =
+      "1/Sandgraal-Other, Rizzen/Sandgraal also have the first name Sandgraal, and the coach matches a log to a character by first name only: these casts may be another of your characters'.";
+    expect(view({ warning, caster_match: "first name shared", character_name: "Sandgraal" }).warningDetail).toBe(
+      "Also with that first name: Sandgraal-Other (realm folder 1), Sandgraal on Rizzen.",
+    );
+  });
+
+  it("keeps how many logs were looked through", () => {
+    const log = { caster_match: "does not match", character_name: "Sandgraal", casters: ["Other-Realm-"] };
+    const tail = "; its casts are by Other-Realm-: the findings below may be about another character.";
+    const several = `none of the 3 combat logs read has casts by Sandgraal, the character judged, so the newest is read${tail}`;
+    expect(view({ ...log, warning: several }).warningDetail).toBe(
+      "None of the 3 combat logs read has casts by Sandgraal, so the newest one is used.",
+    );
+    const one = `the newest combat log, the only one read, has no casts by Sandgraal, the character judged${tail}`;
+    expect(view({ ...log, warning: one }).warningDetail).toContain("Only the newest combat log was read");
+    const only = `the only combat log has no casts by Sandgraal, the character judged${tail}`;
+    expect(view({ ...log, warning: only }).warningDetail).toBeNull();
+  });
+});
+
 describe("the bindings report's notes", () => {
   it("puts the server caveat away, in plain words", () => {
     const server = "(the server can replace this file at login when binding sync is on; see battlehoned doctor)";
@@ -83,6 +130,7 @@ describe("the bindings report's notes", () => {
       "(a character has its own bindings-cache.wtf only when character-specific key bindings are on [verify]; without one it uses the account bindings)";
     expect(bindingNotes([none]).beside).toEqual(["This character has no keys of its own here, so it uses your account's."]);
     expect(bindingNotes(["(something new)", 3]).beside).toEqual(["Something new"]);
+    expect(bindingNotes(["(new [verify], and again [verify])"]).beside).toEqual(["New (not yet confirmed), and again"]);
     expect(bindingNotes(undefined)).toEqual({ beside: [], how: [] });
   });
 });

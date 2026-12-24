@@ -139,7 +139,7 @@ export function Workbench(props: WorkbenchProps) {
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes.beside} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} changes={changes} setChanges={setChanges} />
+      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} detail={props.coach?.warningDetail ?? null} changes={changes} setChanges={setChanges} />
 
       {props.answers}
 
@@ -195,7 +195,13 @@ type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
 
 const SHOWN_FIRST = 5;
 
-function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[]; warning: string | null } & Edit) {
+function AdvicePanel({
+  advice,
+  warning,
+  detail,
+  changes,
+  setChanges,
+}: { advice: Advice[]; warning: string | null; detail: string | null } & Edit) {
   const item = (a: Advice) => (
     <li key={a.id} className="coach-item" data-testid="advice-item">
       <p className="coach-title">
@@ -246,6 +252,12 @@ function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[
         <details data-testid="advice-more">
           <summary>{words(rest.length, "more thing", "more things")}</summary>
           <ul className="coach-list">{rest.map(item)}</ul>
+        </details>
+      ) : null}
+      {warning && fromLog && detail ? (
+        <details className="explain" data-testid="advice-how">
+          <summary>How this works</summary>
+          <p>{detail}</p>
         </details>
       ) : null}
     </section>
@@ -779,9 +791,10 @@ function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
           </ul>
         </div>
       ) : null}
-      {view.caveats.length || view.notes.length ? (
+      {view.caveats.length || view.notes.length || view.warningDetail ? (
         <details className="explain">
           <summary>How this works</summary>
+          {view.warningDetail ? <p>{view.warningDetail}</p> : null}
           <ul>
             {[...view.caveats, ...view.notes].map((n, i) => (
               <li key={i}>{n}</li>
