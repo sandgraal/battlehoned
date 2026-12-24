@@ -97,3 +97,6 @@ export function formatDate(iso: string, seconds = false): string {
 export function formatLocalDate(iso: string, timeZone?: string, seconds = false): string {
   return dateAndTime(iso, timeZone, seconds, "short") ?? iso;
 }
+
+/** What a match that is not finished means, in the player's words. */
+export const STILL_SAVING = "The game has not finished saving this match, so these figures may still change.";

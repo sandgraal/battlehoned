@@ -625,7 +625,12 @@ function isoOrNull(v: unknown): string | null {
 
 /** A game folder's name as words, never the folder name itself: "_classic_beta_" → "Classic beta". */
 function gameWords(folder: string): string {
-  const words = folder.split("_").filter(Boolean).join(" ");
+  // The test realm is "PTR" to a player, not "Ptr".
+  const words = folder
+    .split("_")
+    .filter(Boolean)
+    .map((w) => (/^x?ptr$/i.test(w) ? "PTR" : w))
+    .join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

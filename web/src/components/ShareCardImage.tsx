@@ -46,19 +46,21 @@ export function ShareCardImage({ card }: { card: ShareCard }) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", color: COLORS.gold, fontSize: 30 }}>{card.siteName}</div>
-        <div
-          data-status={card.status}
-          style={{
-            display: "flex",
-            padding: "6px 18px",
-            borderRadius: 999,
-            fontSize: 26,
-            color: provisional ? COLORS.provisional : COLORS.muted,
-            border: `2px solid ${provisional ? COLORS.provisional : COLORS.line}`,
-          }}
-        >
-          {card.statusLabel}
-        </div>
+        {card.statusLabel ? (
+          <div
+            data-status={card.status}
+            style={{
+              display: "flex",
+              padding: "6px 18px",
+              borderRadius: 999,
+              fontSize: 26,
+              color: provisional ? COLORS.provisional : COLORS.muted,
+              border: `2px solid ${provisional ? COLORS.provisional : COLORS.line}`,
+            }}
+          >
+            {card.statusLabel}
+          </div>
+        ) : null}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column" }}>

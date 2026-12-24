@@ -7,7 +7,7 @@ import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { SetupNote } from "@/components/ui/SetupNote";
 import { StatusBadge } from "@/components/StatusBadge";
-import { classColor, formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
+import { classColor, formatDate, formatDuration, formatLevels, formatNumber, plural } from "@/lib/format";
 import {
   pollRecent,
   readRecent,
@@ -74,7 +74,7 @@ function MatchRow({ r }: { r: LiveRecap }) {
             ) : null}
             {r.bracket ? `${formatLevels(visible(r.bracket))} · ` : ""}
             {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
-            {r.stats.killing_blows} KB · {r.stats.deaths} deaths · {formatDate(r.started_at)}
+            {plural(r.stats.killing_blows, "killing blow")} · {plural(r.stats.deaths, "death")} · {formatDate(r.started_at)}
           </span>
         </span>
       </Link>
@@ -125,7 +125,7 @@ export function LiveMatches({ setup, initial }: { setup: LiveSetup; initial: Liv
         </ul>
       )}
       <p className="muted small">
-        Provisional matches are listed but not counted until their final recap arrives.
+        A match still being saved is listed, and counted once it is finished.
       </p>
       {list.changed ? (
         <p className="muted small" data-testid="live-reload-note">

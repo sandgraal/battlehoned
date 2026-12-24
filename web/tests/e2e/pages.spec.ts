@@ -104,18 +104,18 @@ test("the landing page's pictures load and are described, with no sideways scrol
   if (shots) await page.screenshot({ path: `${shots}/m28-01-home-${info.project.name}.png`, fullPage: true });
 });
 
-test("a final recap shows the final badge and the player's figures", async ({ page }) => {
+test("a finished recap shows no badge and the player's figures", async ({ page }) => {
   await page.goto(`/r/${finalMatch.match_id}`);
-  await expect(page.getByTestId("status-badge")).toHaveAttribute("data-status", "final");
-  await expect(page.getByTestId("status-badge")).toHaveText("Final");
+  await expect(page.getByTestId("public-recap")).toBeVisible();
+  await expect(page.getByTestId("status-badge")).toHaveCount(0);
   await expect(page.getByTestId("public-recap")).toContainText(finalMatch.player.name);
   await expect(page.getByTestId("stat-damage")).not.toBeEmpty();
 });
 
-test("a provisional recap shows the provisional badge", async ({ page }) => {
+test("a recap of a match still being saved says so", async ({ page }) => {
   await page.goto(`/r/${provisionalMatch.match_id}`);
   await expect(page.getByTestId("status-badge")).toHaveAttribute("data-status", "provisional");
-  await expect(page.getByTestId("status-badge")).toHaveText("Provisional");
+  await expect(page.getByTestId("status-badge")).toHaveText("Still being saved");
 });
 
 for (const m of matches) {

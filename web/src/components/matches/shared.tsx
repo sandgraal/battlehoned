@@ -4,16 +4,13 @@ import { SignInButton } from "@/components/account/SignIn";
 import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { matchHref, rivalKey } from "@/lib/anchors";
-import { formatDuration, formatFigure, formatLevels, plural } from "@/lib/format";
+import { STILL_SAVING, formatDuration, formatFigure, formatLevels, plural } from "@/lib/format";
 import { visible } from "@/lib/safetext";
 import type { MatchSummary, RecapStatus } from "@/lib/types";
 
 import { LocalTime } from "@/components/ui/LocalTime";
 
-export { matchHref, rivalKey };
-
-/** What a match that is not finished means, in the player's words. */
-export const STILL_SAVING = "The game has not finished saving this match, so these figures may still change.";
+export { matchHref, rivalKey, STILL_SAVING };
 
 /** Said only of a match still being saved: a finished one needs no badge. */
 export function MatchStatus({ status }: { status: RecapStatus }) {
