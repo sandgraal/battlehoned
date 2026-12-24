@@ -18,7 +18,7 @@ import { SyncedAt } from "@/components/ui/SyncedAt";
 import type { CharBindsReport } from "@/generated/reports";
 import { ACCESS_COOKIE } from "@/lib/authRoutes";
 import { demoRoster } from "@/lib/characters";
-import { characterFolder } from "@/lib/keybinds";
+import { characterFolder, rawName } from "@/lib/keybinds";
 import { diffBinds, diffMacros, SKIP_WORDS, type MacroCopy } from "@/lib/copybinds";
 import { supabaseConfig } from "@/lib/data";
 import { getCharacterReports, loadRows, type LoadedReports } from "@/lib/reportstore";
@@ -86,10 +86,14 @@ export function CopyFromView({ mine, sources }: { mine: LoadedReports<Kinds>; so
         <p data-testid="copy-from-none">None of your other characters has synced its keys yet.</p>
       ) : (
         <div data-testid="copy-from-panel">
-          <p className="muted small">
-            Pick a character to see what would change here. A copy binds keys to the same commands; it moves nothing on the
-            action bars. What you add joins Your changes above, and replaces a change you already made to the same key.
-          </p>
+          <p className="muted small">Pick a character to see what would change here.</p>
+          <details className="explain">
+            <summary>How this works</summary>
+            <p>
+              A copy binds keys to the same commands; it moves nothing on the action bars. What you add joins Your changes
+              above, and replaces a change you already made to the same key.
+            </p>
+          </details>
           {sources.map((s) => (
             <details key={s.id} name="copy-from" data-testid={`copy-source-${s.id}`}>
               <summary>
@@ -157,7 +161,7 @@ function Source({ mine, source }: { mine: LoadedReports<Kinds>; source: CopySour
                       {d.here}
                       {d.hereDoes ? <div className="small muted">{d.hereDoes}</div> : null}
                     </td>
-                    <td>
+                    <td title={d.change.op === "bind" ? rawName(d.change.command) : undefined}>
                       {d.theirs}
                       {d.willDo ? <div className="small muted">{d.willDo}</div> : null}
                     </td>
@@ -199,10 +203,14 @@ function Source({ mine, source }: { mine: LoadedReports<Kinds>; source: CopySour
         <p className="muted small">None.</p>
       ) : (
         <>
-          <p className="muted small">
-            Add each one after you have read it. battlehoned checks your changes against this character and refuses the file if
-            a macro names a spell it does not have: remove that one and download again. The icon is not copied.
-          </p>
+          <p className="muted small">Add each one after you have read it. The icon is not copied.</p>
+          <details className="explain">
+            <summary>How this works</summary>
+            <p>
+              battlehoned checks your changes against this character and refuses the file if a macro names a spell it does
+              not have: remove that one and download again.
+            </p>
+          </details>
           <ul className="macro-list">
             {macros.map((m, i) => (
               <Macro key={i} macro={m} />

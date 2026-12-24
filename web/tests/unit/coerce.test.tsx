@@ -95,7 +95,7 @@ function keybinds(
       characterSpec="1/Sandgraal-Rizzen"
       sources={[{ id: "other", folder: "Other-Rizzen", bindings: [{ key: "Q", action: "JUMP" }] }]}
       keys={[...rows.values()]}
-      bindNotes={[]}
+      bindNotes={{ beside: [], how: [] }}
       macros={macroViews(list, check)}
       check={macroCheckView(check)}
       coach={coachView(coach)}
