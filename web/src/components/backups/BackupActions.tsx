@@ -141,6 +141,35 @@ export function UndoLast({
       switcher={false}
     />
   );
+  // What this section says, and the command that goes with it.
+  let undoSays: ReactNode = null;
+  let undoCommand: ReactNode = null;
+  if (last && undone !== null) {
+    undoSays = (
+      <p className="small" data-testid="undo-done">
+        The change <strong>{last.label || "with no label"}</strong> was undone on your computer {undone}. There is
+        nothing to undo from here until the app sends your reports again.
+      </p>
+    );
+  } else if (newer !== null) {
+    undoSays = (
+      <p className="small" data-testid="undo-newer">
+        A newer change was made from this site {newer}. You can undo it here once the app has sent your reports again.
+      </p>
+    );
+    undoCommand = command(null, [...BATTLEHONED, "undo"]);
+  } else if (last && plan) {
+    undoSays = (
+      <p className="small">
+        The last change was <strong>{last.label || "with no label"}</strong> ({last.state}). If a newer change is made
+        before your computer gets to this, nothing is undone.
+      </p>
+    );
+    undoCommand = command(plan.body, [...BATTLEHONED, "undo", `--expect=${last.id}`]);
+  } else {
+    undoSays = history ? null : <p className="small muted">Nothing to undo from here: no change is recorded.</p>;
+    undoCommand = command(null, [...BATTLEHONED, "undo"]);
+  }
   return (
     <section
       className="panel"
@@ -148,34 +177,10 @@ export function UndoLast({
       data-testid="undo-last"
     >
       <h2 id="undo-title">Undo the last change</h2>
-      {last && undone !== null ? (
-        <p className="small" data-testid="undo-done">
-          The change <strong>{last.label || "with no label"}</strong> was undone on your computer {undone}. There is
-          nothing to undo from here until the app sends your reports again.
-        </p>
-      ) : newer !== null ? (
-        <>
-          <p className="small" data-testid="undo-newer">
-            A newer change was made from this site {newer}. You can undo it here once the app has sent your reports
-            again.
-          </p>
-          {command(null, [...BATTLEHONED, "undo"])}
-        </>
-      ) : last && plan ? (
-        <>
-          <p className="small">
-            The last change was <strong>{last.label || "with no label"}</strong> ({last.state}). If a newer change is
-            made before your computer gets to this, nothing is undone.
-          </p>
-          {command(plan.body, [...BATTLEHONED, "undo", `--expect=${last.id}`])}
-        </>
-      ) : (
-        <>
-          {history ? null : <p className="small muted">Nothing to undo from here: no change is recorded.</p>}
-          {command(null, [...BATTLEHONED, "undo"])}
-        </>
-      )}
+      {undoSays}
       {history}
+      {/* The command comes last in the section; an undo just applied leaves none to offer. */}
+      {undoCommand}
     </section>
   );
 }
