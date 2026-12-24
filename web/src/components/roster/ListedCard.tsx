@@ -84,12 +84,24 @@ function wayIn(profile: ListedProfile | null): { name: boolean; more: string | n
   }
 }
 
-function Shell({ card, profile, loading = false }: { card: ListedCard; profile: ListedProfile | null; loading?: boolean }) {
+type Heading = "h1" | "h2" | "h3";
+
+function Shell({
+  card,
+  profile,
+  loading = false,
+  heading: Name = "h2",
+}: {
+  card: ListedCard;
+  profile: ListedProfile | null;
+  loading?: boolean;
+  heading?: Heading;
+}) {
   const cls = classOf(profile, card.region);
   const way = wayIn(profile);
   return (
     <li className={`panel ${styles.card}`} style={classStyle(cls?.token ?? null)} data-testid="roster-listed">
-      <h2 className={styles.name}>{way.name ? <Link href={listedHref(card)}>{card.name}</Link> : card.name}</h2>
+      <Name className={styles.name}>{way.name ? <Link href={listedHref(card)}>{card.name}</Link> : card.name}</Name>
       <p className="muted">{card.region.toUpperCase()}</p>
       {loading ? (
         <p className="muted" data-testid="listed-loading">
@@ -107,8 +119,8 @@ function Shell({ card, profile, loading = false }: { card: ListedCard; profile: 
   );
 }
 
-async function Answer({ card, answer }: { card: ListedCard; answer: Promise<ListedProfile> }) {
-  return <Shell card={card} profile={await answer} />;
+async function Answer({ card, answer, heading }: { card: ListedCard; answer: Promise<ListedProfile>; heading?: Heading }) {
+  return <Shell card={card} profile={await answer} heading={heading} />;
 }
 
 /**
@@ -118,15 +130,17 @@ async function Answer({ card, answer }: { card: ListedCard; answer: Promise<List
 export function ListedCardView({
   card,
   answers,
+  heading,
 }: {
   card: ListedCard;
   answers?: Map<string, Promise<ListedProfile>>;
+  heading?: Heading;
 }) {
   const answer = answers?.get(listedKey(card));
-  if (!answer) return <Shell card={card} profile={null} />;
+  if (!answer) return <Shell card={card} profile={null} heading={heading} />;
   return (
-    <Suspense fallback={<Shell card={card} profile={null} loading />}>
-      <Answer card={card} answer={answer} />
+    <Suspense fallback={<Shell card={card} profile={null} loading heading={heading} />}>
+      <Answer card={card} answer={answer} heading={heading} />
     </Suspense>
   );
 }
