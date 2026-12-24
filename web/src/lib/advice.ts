@@ -14,7 +14,7 @@
  */
 
 import { arr, num, rec, str } from "./character";
-import { codePoints, commandWords, type CoachView, type FixView, type MacroView } from "./keybinds";
+import { codePoints, commandWords, spellKeys, type CoachView, type FixView, type MacroView } from "./keybinds";
 import { NAME_LIMIT } from "./proposal";
 import type { BindsCoachReport, CharSpellsReport, MacrosCheckReport } from "./reports";
 import { copySafe, visible } from "./safetext";
@@ -125,6 +125,20 @@ export function logCasts(coach: BindsCoachReport | null): Map<string, number> | 
   return out;
 }
 
+/**
+ * The fewest of your casts before "bound but not used" says anything: the key
+ * coach's own minimum (`never_cast_min_casts`, binds_coach_costs.toml).
+ */
+export const NEVER_CAST_MIN_CASTS = 200;
+
+/** The casts in a log too short to say what you never use, or null when it is long enough. */
+export function tooShortToTell(coach: BindsCoachReport | null, casts: Map<string, number>): number | null {
+  const counts = rec(rec(rec(coach).log).counts);
+  const mine = num(counts.mine) ?? [...casts.values()].reduce((n, c) => n + c, 0);
+  // The report's own flag too: a player may have set a higher minimum than the shipped one.
+  return mine < NEVER_CAST_MIN_CASTS || rec(coach).never_cast_withheld === true ? mine : null;
+}
+
 /** Spells on a key, macro or bar that the newest combat log never shows you casting. */
 export function boundNotCast(spells: Learned[], casts: Map<string, number>): string[] {
   const found = new Set<string>();
@@ -147,8 +161,9 @@ export interface UnboundSpell {
 export function unboundSpells(report: CharSpellsReport, coach: BindsCoachReport | null): UnboundSpell[] {
   const none = new Set(arr(rec(report).no_key).map(num));
   const casts = castsByName(coach);
+  const keyed = spellKeys(report);
   return learnedSpells(report)
-    .filter((s) => none.has(s.slot))
+    .filter((s) => none.has(s.slot) && !keyed.has(s.name.toLowerCase()))
     .map((s) => ({ name: visible(s.name), casts: casts.get(s.name.toLowerCase()) ?? 0, onBar: s.actionSlots.length > 0 }))
     .sort((a, b) => b.casts - a.casts || Number(b.onBar) - Number(a.onBar) || a.name.localeCompare(b.name));
 }
@@ -175,7 +190,8 @@ export function keyLabels(report: CharSpellsReport | null): Map<string, { kind: 
 
 // ─── macros ──────────────────────────────────────────────────────────────────
 
-export type MacroLevel = "broken" | "better" | "fine" | "unchecked";
+/** `unsure`: something in it cannot be checked from what is synced. */
+export type MacroLevel = "broken" | "better" | "unsure" | "fine" | "unchecked";
 
 export interface MacroProblem {
   words: string;
@@ -222,7 +238,7 @@ export function suggestionsOf(check: MacrosCheckReport | null): Map<string, Sugg
   return out;
 }
 
-export function macroAdvice(macro: MacroView, checked: boolean, suggested?: Suggested): MacroAdvice {
+export function macroAdvice(macro: MacroView, checked: boolean, suggested?: Suggested, petClass = false): MacroAdvice {
   const problems: MacroProblem[] = [];
   let level: MacroLevel = checked ? "fine" : "unchecked";
   const add = (l: "broken" | "better", words: string, detail: string) => {
@@ -232,6 +248,12 @@ export function macroAdvice(macro: MacroView, checked: boolean, suggested?: Sugg
     else if (!same.detail.includes(detail)) same.detail = `${same.detail} ${detail}`;
     if (l === "broken" || level !== "broken") level = l;
   };
+  // A pet's spells are not in the spellbook record, so a name that is not there proves nothing.
+  const unsure = (names: string) => {
+    const words = `Cannot be checked: your spellbook does not list ${names}. It may be your pet's spell, or one you have not learned.`;
+    if (!problems.some((p) => p.words === words)) problems.push({ words, detail: "Pet spells are not in the synced spellbook." });
+    if (level === "fine" || level === "unchecked") level = "unsure";
+  };
   // The names a spellbook finding quotes go in its one line, each once.
   const missing = new Set<string>();
   for (const f of macro.findings) {
@@ -239,6 +261,10 @@ export function macroAdvice(macro: MacroView, checked: boolean, suggested?: Sugg
     if (name) missing.add(name);
   }
   for (const f of macro.findings) {
+    if (petClass && f.rule === "spell-not-in-spellbook") {
+      unsure(missing.size ? [...missing].join(", ") : "a name in it");
+      continue;
+    }
     const rule = RULES[f.rule];
     const words =
       f.rule === "spell-not-in-spellbook" && missing.size
@@ -356,7 +382,7 @@ export function fixFirst(
       out.push({ id: item.id, title: title(item.title, item.keys), why: why(item.detail), fix: item.fix, href: null });
     }
   };
-  from("cast-without-bind", (t) => `${t} has no key`, (d) => `You click it: ${d}.`);
+  from("cast-without-bind", (t) => `${t} has no key`, (d) => `${d}.`);
   from("frequent-on-high-cost", (t, k) => `${t} is hard to reach (${k.join(", ")})`, (d) => `${d}.`);
   from("movement-conflicts", (t) => `${t} stops you moving`, (d) => d);
   from("modifier-overload", (t) => `${t} needs two modifiers at once`, (d) => d);

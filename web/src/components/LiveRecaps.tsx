@@ -7,7 +7,7 @@ import { ResultTag } from "@/components/ResultTag";
 import { MatchScene } from "@/components/Scenery";
 import { SetupNote } from "@/components/ui/SetupNote";
 import { StatusBadge } from "@/components/StatusBadge";
-import { classColor, formatDate, formatDuration, formatNumber } from "@/lib/format";
+import { classColor, formatDate, formatDuration, formatLevels, formatNumber } from "@/lib/format";
 import {
   pollRecent,
   readRecent,
@@ -72,7 +72,7 @@ function MatchRow({ r }: { r: LiveRecap }) {
                 <span className={r.player.class ? classColor(r.player.class) : undefined}>{visible(r.player.name)}</span> ·{" "}
               </>
             ) : null}
-            {r.bracket !== null ? `${visible(r.bracket)} · ` : ""}
+            {r.bracket ? `${formatLevels(visible(r.bracket))} · ` : ""}
             {formatDuration(r.duration_s)} · {formatNumber(r.stats.damage)} dmg ·{" "}
             {r.stats.killing_blows} KB · {r.stats.deaths} deaths · {formatDate(r.started_at)}
           </span>

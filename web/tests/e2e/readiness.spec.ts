@@ -43,7 +43,7 @@ test("readiness shows the percentage, each slot's gap, gate and links, from the 
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByTestId("ready-title")).toContainText("Sandgraal Rizzen");
-  await expect(page.getByTestId("synced-char-twink")).toContainText("Synced");
+  await expect(page.getByTestId("synced-char-twink")).toContainText("Last sent");
   await expect(page.getByTestId("ready-percent")).toHaveText("60%");
   await expect(page.getByTestId("ready-summary")).toContainText("60% ready for level 39");
   await expect(page.getByTestId("ready-counts")).toContainText("0 of 12 scored slots");
