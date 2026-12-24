@@ -69,10 +69,11 @@ describe("SyncSteps", () => {
 });
 
 describe("a player whose computer already sends", () => {
-  it("is told of the addon, with the site's install place, where the report needs it", () => {
+  it("is told to play with the addon on, with a quiet link to install it, where the report needs it", () => {
     for (const kind of ["char gear", "talents char", "char spells"] as const) {
       const html = on("sends", <NotSynced kind={kind} unreadable={false} />);
-      expect(shown(html)).toContain("it needs the Battlehoned addon in your game. Install the addon");
+      expect(shown(html)).toContain("that happens after you next play with the Battlehoned addon on, log out and close the game, if this character is one you chose to send. No addon yet? Install it");
+      expect(html).not.toContain('class="button');
       expect(html).toContain('href="/characters#lab-addon"');
       expect(html).not.toContain('data-testid="setup-button"');
     }

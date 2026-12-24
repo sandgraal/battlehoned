@@ -23,8 +23,8 @@ import { SetupNote } from "./SetupNote";
 /**
  * An empty state fed by sync: what is missing, at most one button, and,
  * closed, the commands. A player with no computer set up gets the button that
- * sets one up; one whose computer sends gets the addon's install where that is
- * what is missing, and no button elsewhere. `character` is the folder the page
+ * sets one up; one whose computer sends gets no button, and a link to the
+ * addon's install where the report is built from what it records. `character` is the folder the page
  * knows (else the command says NAME).
  */
 export function SyncSteps({
@@ -57,9 +57,10 @@ export function SyncSteps({
         <div className="setup-note" data-testid="sent-note">
           <p>{says}</p>
           {addon && scope !== "crew" ? (
-            <p>
-              <Link className="button" href={LAB_ADDON_HREF} data-testid="addon-button">
-                Install the addon
+            <p className="small">
+              No addon yet?{" "}
+              <Link href={LAB_ADDON_HREF} data-testid="addon-link">
+                Install it
               </Link>
             </p>
           ) : null}

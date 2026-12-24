@@ -106,9 +106,8 @@ export function notSent(what: string, scope: SyncScope = "reports", computer: Co
     return `${missing}: ${when}.`;
   }
   if (scope === "crew") return `${missing}, and setting up does not turn the crew book on: turn it on under "In a terminal".`;
-  if (addon) return `${missing}: it needs the Battlehoned addon in your game.`;
-  const when =
-    scope === "matches" ? "while you play with the app running" : "after you next play, log out and close the game";
+  const next = addon ? "after you next play with the Battlehoned addon on" : "after you next play";
+  const when = scope === "matches" ? "while you play with the app running" : `${next}, log out and close the game`;
   const chosen = what.includes("this character") ? "this character is one you chose to send" : "you chose to send it";
   return `${missing}: that happens ${when}, if ${chosen}.`;
 }
