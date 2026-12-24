@@ -54,6 +54,7 @@ test("the lab-addon install is the local command until the site can queue it", a
 
 test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen");
+  await page.getByTestId("model-fold").locator("summary").first().click();
   await page.getByText("How to make the model").click();
   await page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
   await expect(page).toHaveURL(/\/characters#lab-addon$/);
@@ -69,6 +70,7 @@ test("the card leads to the character, and nothing overflows", async ({ page }) 
 
 test("the Advanced section opens from the lab-addon link on the character page", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen");
+  await page.getByTestId("model-fold").locator("summary").first().click();
   await page.getByText("How to make the model").click();
   const link = page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" });
   await link.click();

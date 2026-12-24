@@ -5,9 +5,9 @@ import { ModelViewer } from "@/components/model3d/ModelViewer";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 
-/** The centre of the gear: the 3D viewer (M27-08), and how to make the files it opens. */
+/** Below the gear: the 3D viewer (M27-08), and how to make the files it opens. */
 export const Model3dSlot: (props: { art: string | null }) => ReactNode = ({ art }) => (
-  <div id="model" className="model-slot" data-testid="model-panel">
+  <div className="model-slot" data-testid="model-panel">
     <ModelViewer art={art} />
     <details className="notes">
       <summary>How to make the model</summary>

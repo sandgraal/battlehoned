@@ -22,7 +22,6 @@ import {
   sentence,
   simcView,
   siteButtons,
-  siteMark,
   spellsView,
   talentsView,
   timelineView,
@@ -90,8 +89,6 @@ describe("small helpers", () => {
     expect(oneDecimal(null)).toBe("—");
     expect(sentence("the slot is empty")).toBe("The slot is empty.");
     expect(sentence("Done.")).toBe("Done.");
-    expect(siteMark("Journey Companion")).toBe("JC");
-    expect(siteMark("Wowhead")).toBe("WO");
   });
 });
 
@@ -315,7 +312,7 @@ describe("links", () => {
       "See it dressed",
       "See my look",
       "Open my talents",
-      "Plan the 39 bracket",
+      "Plan gear for level 39",
     ]);
     const hostile = siteButtons({
       ...gear,

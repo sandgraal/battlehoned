@@ -1467,3 +1467,25 @@ html {
   max-width: 62ch;
   margin: 6px 0 14px;
 }
+
+/* "How this works": method and caveats, closed until asked for (M31-02). */
+.explain {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.explain > summary {
+  width: fit-content;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.explain > summary:hover {
+  color: var(--text);
+}
+
+.explain > :not(summary) {
+  max-width: 68ch;
+  margin: 4px 0 8px;
+}

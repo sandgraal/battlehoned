@@ -220,6 +220,7 @@ test("hostile text is shown as codes on the character's pages", async ({ page })
 
 test("the character page links to its practice and desired state", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen");
+  await expect(page.getByTestId("state-link")).toHaveText("Settings check");
   await page.getByTestId("practice-link").click();
   await expect(page).toHaveURL(/\/c\/sandgraal-rizzen\/practice$/);
   await page.getByRole("link", { name: "Desired state" }).click();

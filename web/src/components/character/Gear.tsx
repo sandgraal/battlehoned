@@ -94,16 +94,14 @@ function Slot({ s, side, planning }: { s: DollSlot; side: "left" | "right" | "bo
   );
 }
 
-/** The gear slots around the centre panel, where the character's model is. */
+/** The gear slots around the centre panel, which holds the item level. */
 export function Paperdoll({
   doll,
   banner,
-  model = null,
   planning = null,
 }: {
   doll: PaperdollData;
   banner: Banner;
-  model?: ReactNode;
   planning?: Planning | null;
 }) {
   const column = (list: DollSlot[], side: "left" | "right" | "bottom") =>
@@ -114,7 +112,6 @@ export function Paperdoll({
         {column(doll.left, "left")}
       </ol>
       <div className="doll-centre">
-        {model}
         <p className="doll-ilvl">
           <span>{doll.itemLevel}</span>
           <small>equipped item level</small>
@@ -191,7 +188,7 @@ export function TwinkSummary({ view, unit = "score" }: { view: TwinkView; unit?:
         ) : (
           <>No shown slot has a better listed item for level {dash(view.bracket)} under these choices.</>
         )}
-        {view.weights ? <span className="muted"> Weights: {view.weights}.</span> : null}
+        {view.weights ? <span className="muted"> Scored for {view.weights.charAt(0).toUpperCase() + view.weights.slice(1)}.</span> : null}
         {view.planner ? (
           <>
             {" "}
@@ -375,13 +372,12 @@ function Suggestions({ row, close }: { row: TwinkRow; close: () => void }) {
 }
 
 /**
- * The gear around the model, with twink gaps planned in place: one link marks
+ * The gear, with twink gaps planned in place: one link marks
  * the gaps on the slots, and a slot shows its suggestions.
  */
 export function GearBoard({
   doll,
   banner,
-  model,
   view,
   twinkStatus,
   character,
@@ -390,7 +386,6 @@ export function GearBoard({
 }: {
   doll: PaperdollData | null;
   banner: Banner | null;
-  model: ReactNode;
   view: TwinkView | null;
   /** When the twink report was synced, or that it was not. */
   twinkStatus: ReactNode;
@@ -470,12 +465,9 @@ export function GearBoard({
         <Paperdoll
           doll={doll}
           banner={banner}
-          model={model}
           planning={open && shown ? { rows, selected, select: setSelected } : null}
         />
-      ) : (
-        <div className="doll-alone">{model}</div>
-      )}
+      ) : null}
       {row ? (
         <Suggestions
           row={row}

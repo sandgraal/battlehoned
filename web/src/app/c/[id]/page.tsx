@@ -6,6 +6,7 @@ import { EmptyArt, Icon } from "@/components/Art";
 import { CharacterBanner, classStyle } from "@/components/character/Banner";
 import { Fold } from "@/components/character/Fold";
 import { GearBoard } from "@/components/character/Gear";
+import { ModelFold } from "@/components/character/ModelFold";
 import { Today } from "@/components/character/Panels";
 import { NotSynced, ReportPanel, SyncedLine } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
@@ -93,13 +94,7 @@ export default async function CharacterPage({ params }: Props) {
     <div className="char-page" style={classStyle(gearOk ? (b?.classToken ?? null) : null)} data-testid="character-page">
       <p className="private-note" data-testid="private-note">
         <span aria-hidden="true">🔒</span> Only you see this page.
-        {demo ? (
-          <>
-            {" "}
-            In this preview it shows a demo character: a real one, read by battlehoned from its own
-            captured test install, not made up.
-          </>
-        ) : null}
+        {demo ? " This preview shows a demo character." : null}
       </p>
 
       {gearOk && b && buttons ? (
@@ -107,11 +102,6 @@ export default async function CharacterPage({ params }: Props) {
       ) : (
         <ReportPanel id="banner" title="Character" kind="char gear" character={folder} synced={synced("char gear")} unreadable={bad("char gear")} />
       )}
-
-      <p className="muted page-says" data-testid="page-says">
-        Your gear, slot by slot, and how it compares with the best gear for the next of levels 19, 29, 39, 49 and 59; this needs the app on your computer
-        to send it (a character Blizzard lists shows its gear with sign-in alone).
-      </p>
 
       <nav className="char-jump" aria-label="This character's pages">
         <Link href={`/c/${id}/readiness`} data-testid="readiness-link">
@@ -121,7 +111,7 @@ export default async function CharacterPage({ params }: Props) {
           Keybinds
         </Link>
         <Link href={`/c/${id}/state`} data-testid="state-link">
-          Desired state
+          Settings check
         </Link>
         <Link href={`/c/${id}/talents`} data-testid="talents-link">
           Talents
@@ -155,7 +145,6 @@ export default async function CharacterPage({ params }: Props) {
         <GearBoard
           doll={gearOk ? doll : null}
           banner={gearOk ? b : null}
-          model={<Model3dSlot art={classBackdrop(gearOk ? (b?.classToken ?? null) : null)} />}
           view={twinkV}
           others={(gearOk && gear ? view("char gear", gear, () => tableBrackets(gear)) : null) ?? {}}
           level={gearOk ? (b?.level ?? null) : null}
@@ -168,6 +157,9 @@ export default async function CharacterPage({ params }: Props) {
             )
           }
         />
+        <ModelFold>
+          <Model3dSlot art={classBackdrop(gearOk ? (b?.classToken ?? null) : null)} />
+        </ModelFold>
       </section>
 
       <div className="char-more">
@@ -200,11 +192,19 @@ export default async function CharacterPage({ params }: Props) {
         <ArtSlot characterId={id} art={art} />
       </div>
 
-      <p className="muted small char-foot">
-        Everything here is what the game saved at the character&apos;s last logout or /reload, read on
-        your computer by battlehoned and synced by the companion. Nothing on this page changes the game:
-        notes and links are edited in the local tool.
-      </p>
+      <details className="explain" data-testid="explain-character">
+        <summary>How this works</summary>
+        <p>
+          Your gear is shown slot by slot. Plan gear upgrades compares it with the best gear for level 19, 29, 39,
+          49 or 59.
+        </p>
+        <p>
+          Everything here is what the game saved at the character&apos;s last logout or /reload, read by battlehoned on
+          your computer and sent by the companion. A character Blizzard lists shows its gear with sign-in alone.
+        </p>
+        <p>Nothing on this page changes the game: notes and links are edited with battlehoned on your computer.</p>
+        {demo ? <p>The demo character is a real one, read from a captured test install, not made up.</p> : null}
+      </details>
     </div>
   );
 }

@@ -104,3 +104,10 @@
   margin-right: 0.3rem;
   border-radius: var(--radius-sm);
 }
+
+/* A short strip, so the characters are on the first screen. */
+.banner :global(.page-banner img) {
+  width: 100%;
+  max-height: 120px;
+  object-fit: cover;
+}
