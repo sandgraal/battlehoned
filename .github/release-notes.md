@@ -22,15 +22,15 @@ Better gear advice, and an app that keeps the site up to date by itself.
 **Your gear**
 
 - **A weapon first.** With nothing in your main hand, `battlehoned char upgrades` puts a weapon you can wear now at the top of its next steps.
-- **Both hands make sense together.** It weighs three choices: a two-handed weapon, a one-hander with a new off hand, and a one-hander with the off hand you have. The best one wins, and the total counts only that one.
+- **Both hands make sense together.** It weighs three choices: a two-handed weapon, a one-hander with a new off hand, and a one-hander with the off hand you have. The best one wins, and `--all` marks the others "Not counted".
 - **No two of a one-of-a-kind item.** It no longer suggests the same unique item for both rings, both trinkets or both hands. Two of an item you can have twice is one step.
 - **What to do when the source is unknown.** The step says so, and says when the item can be traded, so that you can try the auction house. This needs the QuestieDB addon, as before.
-- **Worn greens "of the Bear" and the like are scored** from their random suffix when the public game data lacks the item, and the slot says so.
+- **Worn greens "of the Bear" and the like are scored** from their random suffix when the public game data lacks the item and your level is within the level range you compare for. The slot says so.
 - **Better one-handers show.** Two-handed weapons no longer push them out of the list when your off hand cannot be scored.
 
 **The companion and sync**
 
-- **Talent data and names download by themselves.** The talent tree on the site needs them. If you have said yes to downloading the game's data before, the companion and `battlehoned sync` now fetch them too, from wago.tools, with the game closed. The request holds the table and the game version, nothing about you.
+- **Talent data and names download by themselves.** The talent tree on the site needs them. If you have downloaded the item data before, they are now fetched too, from wago.tools: by the companion once the game is closed, and by `battlehoned sync` when you run it. The request holds the table and the game version, nothing about you.
 - **The site updates right after a change.** When the companion has made a backup, an undo or another change you asked for on the site, it sends the new lists at once instead of after your next play session.
 - **Item data is not forgotten.** If another version of the game was open when an update of the item data was due, it is fetched once every version is closed.
 
@@ -107,8 +107,11 @@ Scripts that read `battlehoned … --json` depend on the models behind it. Each 
 
 Since v0.8.1, in `CharTwinkReport`:
 
-- **Fields added:** each candidate and worn item has `unique` (true when you can have or wear only one) and `limit_category` (0 for none; you can wear only a limited number of items that share one). A worn item has `from_suffix`, true when it was scored from its random suffix alone. Each of a candidate's sources has `several_zones`; when it is true, `zone` is null.
+- **Fields added:** each candidate and worn item has `unique` (true when you can have or wear only one, and, on a candidate, for an item that binds to you and comes only from quests, as far as QuestieDB knows) and `limit_category` (0 for none; you can wear only a limited number of items that share one). A worn item has `from_suffix`, true when it was scored from its random suffix alone. Each entry of `sources` has `several_zones`; when it is true, `zone` is null.
 - **Values changed:** an item you can have only one of is a candidate for one of two paired slots, not for both. `binds_on_pickup` is also true for quest items. A two-handed candidate comes last when your worn off hand cannot be scored.
+- **Values changed on the main hand:** `gap` is null and `verdict` is `not_scored` when your worn off hand cannot be scored, no gain above 0 is known and a two-handed candidate is open. `candidates` can hold one more than `--top`, a one-hander after a list of only two-handers.
+- **Words changed:** when no source is known, `source` is "Where it comes from is not known", or a sentence that says to try the auction house. It starts with "Not known:" only when QuestieDB was not read.
+- **Null more often:** `required_level` of a worn item can be null although the item is scored, when `from_suffix` is true.
 
 From v0.8.0 to v0.8.1:
 
