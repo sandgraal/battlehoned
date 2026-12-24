@@ -338,19 +338,17 @@ describe("what the review of M31-17 found", () => {
     expect(await home()).toMatch(/data-testid="roster-ilvl"><span[^>]*>could not be read/);
   });
 
-  it("puts the listed characters in a fixed order", async () => {
+  it("puts the listed characters in name order", async () => {
     tables = { bnet_listed: [{ region: "us", name: "Listed-Two" }, { region: "us", name: "Listed-One" }] };
     const out = await home();
     expect(out.indexOf("Listed One")).toBeLessThan(out.indexOf("Listed Two"));
   });
 
-  it("says what a part that has nothing yet needs, and reads nothing for what was never sent", async () => {
+  it("says what a part that has nothing yet needs", async () => {
     tables = { characters };
     const out = await home();
     expect(out).toContain("Log in and out with the app running.");
     expect(out).toContain("Play one with the app running.");
-    expect(reads.filter((r) => r.table === "reports")).toHaveLength(2);
-    expect(reads.some((r) => r.table === "plans")).toBe(false);
   });
 });
 

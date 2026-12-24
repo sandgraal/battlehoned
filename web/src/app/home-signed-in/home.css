@@ -29,6 +29,21 @@
   visibility: hidden;
 }
 
+.home-rest {
+  min-height: 100vh;
+}
+
+.home-waiting {
+  position: relative;
+}
+
+.home-loading {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  margin: 0;
+}
+
 .home-part {
   min-width: 0;
   overflow-wrap: anywhere;

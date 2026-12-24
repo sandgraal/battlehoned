@@ -79,6 +79,8 @@ test("without a session cookie `/` is the static page", async ({ playwright }) =
 
 test("`/` opens on the player's own things, and switches character", async ({ page }) => {
   await page.goto(`${site.origin}/`);
+  // The page streams: React holds each part hidden until it puts it in place.
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zed");
   for (const part of ["home-next", "home-match", "home-backup", "home-keys", "home-others"]) {
     await expect(page.getByTestId(part)).toBeVisible();

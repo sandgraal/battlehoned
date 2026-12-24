@@ -54,9 +54,13 @@ import { visible } from "@/lib/safetext";
 // Each is laid out as the part it stands for, with words of the usual length
 // that are not shown, so nothing moves when the part arrives.
 
+/** Said over a placeholder, out of the flow so it moves nothing. */
+const loading = <p className="muted small home-loading">Loading…</p>;
+
 function WaitingNext() {
   return (
-    <section className="panel home-part home-next" aria-label="Do next" aria-busy="true">
+    <section className="panel home-part home-next home-waiting" aria-label="Do next" aria-busy="true">
+      {loading}
       <div>
         <div className="ready-summary">
           <div className="ready-gauge home-ghost" />
@@ -87,7 +91,8 @@ function WaitingNext() {
 
 function WaitingCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="panel home-part" aria-label={title} aria-busy="true">
+    <section className="panel home-part home-waiting" aria-label={title} aria-busy="true">
+      {loading}
       <h2>{title}</h2>
       <div className="home-ghost">{children}</div>
     </section>
@@ -208,7 +213,11 @@ function Switch({ current, others }: { current: string; others: Base[] }) {
 }
 
 async function DoNext({ id, reports }: { id: string; reports: Promise<Reports | null> }) {
-  const got = await reports;
+  return <Next id={id} got={await reports} />;
+}
+
+/** Also drawn with nothing to wait for, so that it is there before what follows it. */
+function Next({ id, got }: { id: string; got: Reports | null }) {
   const full = `/c/${id}/readiness`;
   if (got === null) return <Part title="Do next" testId="home-next">{cannot("Gear readiness")}</Part>;
   const twink = got.reports["char twink"]?.body;
@@ -387,14 +396,9 @@ function held(card: ListedCard): LookupView | null {
 
 /** No computer has sent a character: what Blizzard listed, and the one thing to set up. */
 function FromBlizzard({ listed }: { listed: ListedCard[] | null }) {
-  // The highest level this server knows of at the top, then by name (`readPeople`).
-  const known = (listed ?? []).map((card) => ({ card, view: held(card) }));
-  const level = (view: LookupView | null) => Number(view?.fields.find((f) => f.key === "level")?.value) || 0;
-  known.sort((a, b) => level(b.view) - level(a.view));
-  const [top, ...rest] = known;
-  const first = top?.card;
-  const others = rest.map((k) => k.card);
-  const view = top?.view ?? null;
+  // In `readPeople`'s order, by name: what this server holds of them changes between visits.
+  const [first, ...others] = listed ?? [];
+  const view = first ? held(first) : null;
   const readiness = view ? lookupReadiness(view) : null;
   return (
     <>
@@ -433,36 +437,61 @@ function FromBlizzard({ listed }: { listed: ListedCard[] | null }) {
   );
 }
 
-async function Synced({ session, people, asked }: { session: HomeSession; people: People & { synced: Base[] }; asked: string | null }) {
-  // The one asked for, else the one played last.
-  const current = people.synced.find((c) => c.id === asked) ?? people.synced[0];
-  if (!current) return null;
-  // What was sent at all: a part with nothing to read is drawn at once, in its own size.
-  const sent = await readHeld(session);
+/**
+ * Until it is known which parts have anything to read: the banner from the
+ * character's row, and room enough below that the footer stays off the screen.
+ * Full-size placeholders here would fold up, and move the page, for a player
+ * who has sent little.
+ */
+function WaitingBody({ synced, current }: { synced: Base[]; current: Base }) {
+  return (
+    <>
+      <WaitingHero base={current} />
+      {synced.length > 1 ? <Switch current={current.id} others={synced} /> : null}
+      <div className="home-rest" aria-busy="true">
+        <p className="muted">Loading…</p>
+      </div>
+    </>
+  );
+}
+
+/** Every read the parts need, each already started. */
+interface Reads {
+  held: ReturnType<typeof readHeld>;
+  rows: Promise<unknown[] | null>;
+  twink: Promise<Reports | null>;
+  keys: Promise<KeysRead | null>;
+  match: Promise<LastMatch | null>;
+  backups: Promise<Backups | null>;
+}
+
+async function SyncedBody({ people, current, reads }: { people: People & { synced: Base[] }; current: Base; reads: Reads }) {
+  // What was sent at all: a part with nothing to read gets no full-size placeholder.
+  const sent = await reads.held;
   const has = (...kinds: string[]) => sent === null || sent.some((r) => r.id === current.id && kinds.includes(r.kind));
-  const nothing = (id: string) => Promise.resolve(reportsOf(id, []));
-  const rows = readCardRows(session, people.synced);
-  const twink = has("char twink") ? readTwink(session, current.id) : nothing(current.id);
-  const keys = has("binds coach", "macros list", "macros check")
-    ? readKeys(session, current.id)
-    : nothing(current.id).then((reports) => ({ reports, record: null }));
+  const nothing = reportsOf(current.id, []);
+  const keys = has("binds coach", "macros list", "macros check") ? reads.keys : Promise.resolve({ reports: nothing, record: null });
   const backups =
     sent === null || sent.some((r) => r.kind === "snap list")
-      ? readBackups(session)
+      ? reads.backups
       : Promise.resolve({ practice: { reports: {}, unreadable: [] }, plans: [] });
   const names = new Map(people.synced.filter((c) => c !== current).map((c) => [c.id, visible(c.name.replace("-", " "))]));
   return (
     <>
       <Suspense fallback={<WaitingHero base={current} />}>
-        <Hero base={current} rows={rows} />
+        <Hero base={current} rows={reads.rows} />
       </Suspense>
       {people.synced.length > 1 ? <Switch current={current.id} others={people.synced} /> : null}
-      <Suspense fallback={has("char twink") ? <WaitingNext /> : null}>
-        <DoNext id={current.id} reports={twink} />
-      </Suspense>
+      {has("char twink") ? (
+        <Suspense fallback={<WaitingNext />}>
+          <DoNext id={current.id} reports={reads.twink} />
+        </Suspense>
+      ) : (
+        <Next id={current.id} got={nothing} />
+      )}
       <div className="home-cards">
         <Suspense fallback={waitingMatch}>
-          <Match read={readLastMatch(session)} names={names} />
+          <Match read={reads.match} names={names} />
         </Suspense>
         <Suspense fallback={waitingBackup}>
           <Backup read={backups} />
@@ -471,8 +500,28 @@ async function Synced({ session, people, asked }: { session: HomeSession; people
           <Keys id={current.id} read={keys} />
         </Suspense>
       </div>
-      <Others synced={people.synced.filter((c) => c.id !== current.id)} rows={rows} listed={people.listed} />
+      <Others synced={people.synced.filter((c) => c.id !== current.id)} rows={reads.rows} listed={people.listed} />
     </>
+  );
+}
+
+function Synced({ session, people, asked }: { session: HomeSession; people: People & { synced: Base[] }; asked: string | null }) {
+  // The one asked for, else the one played last.
+  const current = people.synced.find((c) => c.id === asked) ?? people.synced[0];
+  if (!current) return null;
+  // All started here, so none of them waits for another.
+  const reads: Reads = {
+    held: readHeld(session),
+    rows: readCardRows(session, people.synced),
+    twink: readTwink(session, current.id),
+    keys: readKeys(session, current.id),
+    match: readLastMatch(session),
+    backups: readBackups(session),
+  };
+  return (
+    <Suspense fallback={<WaitingBody synced={people.synced} current={current} />}>
+      <SyncedBody people={people} current={current} reads={reads} />
+    </Suspense>
   );
 }
 
