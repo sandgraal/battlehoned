@@ -1188,7 +1188,7 @@ export function coachView(coach: BindsCoachReport, keyed: Map<string, string[]> 
         title: shownOr(c.spell_name),
         detail: `${casts(c)}. ${arr(c.slots).length ? "It is on a button with no key" : "It is on no action bar"}`,
         keys: [],
-        casts: castsOf.get(str(c.spell_name) ?? "") ?? num(c.casts),
+        casts: num(c.casts) === null ? null : (castsOf.get(str(c.spell_name) ?? "") ?? num(c.casts)),
       }),
       (c) =>
         !str(c.no_fix)

@@ -222,6 +222,9 @@ describe("the coach in plain words (finding 5)", () => {
     // Two ranks of one spell are one spell; a count not given is not a small one.
     expect(titles([{ spell_name: "Bolt", casts: 3 }, { spell_name: "Bolt", casts: 2 }])).toHaveLength(2);
     expect(titles([{ spell_name: "Bolt" }])).toEqual(["Bolt has no key"]);
+    // A rank with no count stays unknown, not the sum of the other ranks.
+    expect(log([{ spell_name: "Bolt", casts: 1 }, { spell_name: "Bolt" }]).sections.flatMap((s) => s.items.map((i) => i.casts))).toEqual([1, null]);
+    expect(titles([{ spell_name: "Bolt", casts: 1 }, { spell_name: "Bolt" }])).toEqual(["Bolt has no key"]);
   });
 
   it("drops the key cost from a fix's words", () => {

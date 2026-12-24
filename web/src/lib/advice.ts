@@ -321,8 +321,8 @@ export interface MacroIdea {
 /**
  * Casts in the log from which a spell counts as one you use often: the coach's
  * own `frequent_min_casts`. Also the fewest before a spell with no key goes
- * under "Fix first" (M31-20): one or two casts can be an old spell that a new
- * one has replaced, or something you tried once.
+ * under "Fix first" (M31-20): with fewer than 5 it can be an old spell that a
+ * new one has replaced, or something you only tried.
  */
 export const OFTEN = 5;
 
