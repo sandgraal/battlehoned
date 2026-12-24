@@ -1,18 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { oldHostTarget } from "@/lib/oldhost";
-import { ownOrigin } from "@/lib/origin";
 import { renewSession } from "@/lib/renew";
 import {
   clearedCookies,
   expiresAt,
   hasPlainNames,
   heldSession,
+  onHttps,
   plainGone,
   sessionCookies,
   SESSION_COOKIES,
-  SIGNED_IN_S,
-  signedInAt,
   withSession,
 } from "@/lib/sessioncookies";
 import { supabaseConfig } from "@/lib/supabaseconfig";
@@ -40,23 +38,20 @@ interface Session {
 /** This request's session, renewed when it ran out (M31-18). */
 async function session(request: NextRequest): Promise<Session> {
   const header = request.headers.get("cookie");
-  const held = heldSession(header);
+  const held = heldSession(request.headers);
   const { access, refresh } = held;
   const path = request.nextUrl.pathname;
   const config = supabaseConfig(process.env);
-  if ((!access && !refresh) || !config || NO_SESSION.test(path)) return { set: [] };
-  const secure = ownOrigin(process.env, request.headers)?.startsWith("https://") ?? true;
+  if (!config || NO_SESSION.test(path)) return { set: [] };
+  const secure = onHttps(request.headers);
   const ends = ENDS_SESSION.includes(path);
   const until = access ? expiresAt(access) : null;
   const left = until === null ? 0 : until - Date.now();
-  if (left > SOON_MS || (left > 0 && !refresh)) {
-    // Still good. Under the names from before the prefix, it is moved over.
-    if (!secure || !hasPlainNames(header) || ends || !access) return { set: [] };
-    const moved = { accessToken: access, expiresIn: Math.floor(left / 1000), refreshToken: refresh ?? undefined };
-    const since = signedInAt(access) ?? Date.now() + left - SIGNED_IN_S * 1000;
-    const rest = refresh ? Math.floor((since - Date.now()) / 1000) + SIGNED_IN_S : moved.expiresIn;
-    const has = SESSION_COOKIES.slice(2).some((name) => request.cookies.has(name));
-    return { forward: withSession(header, held, true), set: has ? plainGone() : sessionCookies(moved, rest, true) };
+  if ((!access && !refresh) || left > SOON_MS || (left > 0 && !refresh)) {
+    // Nothing held, or still good. On https a name without the prefix is
+    // nobody's session (another host of the domain can set it): it goes.
+    if (!secure || !hasPlainNames(header)) return { set: [] };
+    return { forward: withSession(header, held, true), set: ends ? [] : plainGone() };
   }
   if (!refresh) {
     // One Supabase will refuse, with nothing to renew it; a token that does not say is left to Supabase.

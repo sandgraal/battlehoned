@@ -45,7 +45,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve({ get: (name: string) => (name === "wl_access" && cookie ? { value: cookie } : undefined) }),
+  cookies: () => Promise.resolve({ get: (name: string) => (name === "__Host-wl_access" && cookie ? { value: cookie } : undefined) }),
   headers: () => Promise.resolve(new Headers()),
 }));
 
@@ -215,7 +215,7 @@ describe("the character the menu opens", () => {
 describe("how `/` is served", () => {
   const rewritten = async (path: string, withCookie: boolean) => {
     const request = new NextRequest(`https://example.test${path}`, {
-      headers: withCookie ? { cookie: `${ACCESS_COOKIE}=${TOKEN}` } : {},
+      headers: withCookie ? { cookie: `__Host-${ACCESS_COOKIE}=${TOKEN}` } : {},
     });
     return (await proxy(request)).headers.get("x-middleware-rewrite");
   };

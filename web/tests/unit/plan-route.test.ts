@@ -40,7 +40,7 @@ function database(error: { code?: string; message: string } | null = null) {
 function post(body: string, headers: Record<string, string> = {}): Request {
   return new Request(`${ORIGIN}/api/plans`, {
     method: "POST",
-    headers: { origin: ORIGIN, "content-type": "application/json", cookie: `wl_access=${TOKEN}`, ...headers },
+    headers: { origin: ORIGIN, "content-type": "application/json", cookie: `__Host-wl_access=${TOKEN}`, ...headers },
     body,
   });
 }
@@ -94,7 +94,7 @@ describe("POST /api/plans", () => {
     ["no origin", post(body, { origin: "" }), 403],
     ["a form post", post(body, { "content-type": "text/plain" }), 415],
     ["no cookie", post(body, { cookie: "" }), 401],
-    ["a refused token", post(body, { cookie: "wl_access=other.token.value" }), 401],
+    ["a refused token", post(body, { cookie: "__Host-wl_access=other.token.value" }), 401],
     ["no JSON", post("{"), 400],
     ["a bad plan", post(JSON.stringify({ kind: "profile", body: {} })), 400],
     ["a body too large", post(" ".repeat(256 * 1024 + 1)), 413],

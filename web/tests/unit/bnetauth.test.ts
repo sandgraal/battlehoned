@@ -401,7 +401,7 @@ describe("delete account (unlink)", () => {
 
   it("deletes the signed-in player's account and clears the cookies", async () => {
     const c = calls();
-    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) });
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) });
     expect(res.status).toBe(200);
     expect(c.deleted).toEqual(["user-1"]);
     expect(res.headers.getSetCookie().join("\n")).toMatch(/wl_access=; .*Max-Age=0/);
@@ -414,7 +414,7 @@ describe("delete account (unlink)", () => {
     const res = await handleDeleteAccount(
       new Request("https://site.example/api/account/delete?player=victim", {
         method: "POST",
-        headers: { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` },
+        headers: { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` },
         body: JSON.stringify({ userId: "victim" }),
       }),
       {
@@ -433,7 +433,7 @@ describe("delete account (unlink)", () => {
 
   it("keeps the account and says so when the art files cannot be removed", async () => {
     const c = calls();
-    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), {
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), {
       env: ENV,
       store: { ...store(c), removeArt: () => Promise.reject(new Error("art remove")) },
     });
@@ -445,9 +445,9 @@ describe("delete account (unlink)", () => {
 
   it("refuses a foreign origin, a missing origin and a signed-out caller", async () => {
     const c = calls();
-    expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
-    expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
-    expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
+    expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
     expect(c.art).toEqual([]);
   });
@@ -491,7 +491,7 @@ describe("signing in over an earlier session (M31-18)", () => {
 describe("sign out", () => {
   const req = (headers: Record<string, string>) =>
     new Request("https://site.example/api/auth/signout", { method: "POST", headers });
-  const mine = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+  const mine = { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` };
 
   it("revokes the session and clears both cookies", async () => {
     const c = calls();
@@ -517,7 +517,7 @@ describe("sign out", () => {
 
   it("clears an expired session's cookies, and keeps them when revoking fails", async () => {
     const c = calls();
-    const stale = await handleSignOut(req({ origin: mine.origin, cookie: `${ACCESS_COOKIE}=nope` }), {
+    const stale = await handleSignOut(req({ origin: mine.origin, cookie: `__Host-${ACCESS_COOKIE}=nope` }), {
       env: ENV,
       store: store(c),
     });

@@ -107,7 +107,7 @@ async function ownPost(
   if (early) return early;
   const limit = (deps.limiter ?? limiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
   if (!limit.ok) return refuse("rate-limited");
-  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   let who;
   try {
     who = await playerSession<ArtClient>(config, {

@@ -117,7 +117,7 @@ export async function handleCallback(request: Request, deps: AuthRouteDeps = {})
   const s = secure(origin);
   // The session this browser held until now is ended behind the answer: its
   // cookies are replaced here, and nothing else would ever end it (M31-18).
-  const before = heldSession(request.headers.get("cookie"));
+  const before = heldSession(request.headers);
   if (before.access || before.refresh) {
     const later = deps.later ?? ((work) => void work());
     later(async () => {
@@ -208,7 +208,7 @@ function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: st
 export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const ended = await endSession(heldSession(request.headers.get("cookie")), request.headers, own.store, deps);
+  const ended = await endSession(heldSession(request.headers), request.headers, own.store, deps);
   const anyway = new URL(request.url).searchParams.get("anyway") === "1";
   if (!ended && !anyway) return json(502, { error: "unavailable" });
   return json(200, { signedOut: true, ended }, clearedSession(own.origin));
@@ -223,7 +223,7 @@ export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}):
 export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const live = await liveSession(heldSession(request.headers.get("cookie")), request.headers, own.store, deps);
+  const live = await liveSession(heldSession(request.headers), request.headers, own.store, deps);
   if (live.kind === "unknown") return json(502, { error: "unavailable" });
   if (live.kind === "none") return json(401, { error: "signed-out" });
   const { userId } = live;
@@ -262,7 +262,7 @@ export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}
   if (own instanceof Response) return own;
   const config = supabaseConfig(env);
   if (!config) return json(503, { error: "not-configured" });
-  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   const made = await (deps.invite ?? createInvite)(config, access);
   if (made.kind === "code") return json(200, { code: made.code });
   if (made.kind === "signed-out") return json(401, { error: "signed-out" });
@@ -288,7 +288,7 @@ export interface PlayerRouteDeps<C> extends AuthRouteDeps {
 
 /** This request's player, from its own cookie, asking with the publishable key only. */
 async function cookiePlayer<C extends AuthClient>(request: Request, config: SupabaseConfig, deps: PlayerRouteDeps<C>) {
-  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   return playerSession<C>(config, {
     accessToken: () => Promise.resolve(access),
     client:

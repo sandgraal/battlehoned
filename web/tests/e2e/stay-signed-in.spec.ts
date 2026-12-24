@@ -19,10 +19,12 @@ const characters = [
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   const tables = (table: string) => (table === "characters" ? characters : []);
-  [one, two] = await Promise.all([startStandIn(tables, auth), startStandIn(tables, auth)]);
+  one = await startStandIn(tables, auth);
+  two = await startStandIn(tables, auth, one);
 });
 test.afterAll(async () => {
-  await Promise.all([one.close(), two.close()]);
+  await two.close();
+  await one.close();
 });
 test.beforeEach(async ({ page }) => {
   auth.mode = "up";
@@ -154,7 +156,9 @@ for (const [what, start] of [
 
 test("made-up cookies cost Supabase nothing, and go", async ({ page, context }) => {
   const s = auth.signIn();
-  const forged = new AuthStandIn().access(s.session, -5);
+  const stranger = new AuthStandIn();
+  stranger.url = auth.url;
+  const forged = stranger.access(s.session, -5);
   const tries: Record<string, string>[] = [{ wl_refresh: s.refresh }, { wl_access: forged, wl_refresh: s.refresh }];
   for (const cookies of tries) {
     await put(context, cookies);

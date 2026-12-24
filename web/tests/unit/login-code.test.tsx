@@ -20,7 +20,7 @@ const ENV = {
   NEXT_PUBLIC_SUPABASE_URL: CONFIG.url,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY,
 };
-const MINE = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+const MINE = { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` };
 
 const post = (headers: Record<string, string>) =>
   new Request("https://site.example/api/account/login-code", { method: "POST", headers });

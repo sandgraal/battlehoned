@@ -48,7 +48,7 @@ function database(error: { code?: string; message: string } | null = null, row: 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${ORIGIN}/api/requests`, {
     method: "POST",
-    headers: { origin: ORIGIN, "content-type": "application/json", cookie: `wl_access=${TOKEN}`, ...headers },
+    headers: { origin: ORIGIN, "content-type": "application/json", cookie: `__Host-wl_access=${TOKEN}`, ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 const limiter = () => new RateLimiter(100, 60_000);
@@ -118,7 +118,7 @@ describe("POST /api/requests", () => {
 });
 
 describe("GET /api/requests", () => {
-  const get = (q: string) => new Request(`${ORIGIN}/api/requests?${q}`, { headers: { cookie: `wl_access=${TOKEN}` } });
+  const get = (q: string) => new Request(`${ORIGIN}/api/requests?${q}`, { headers: { cookie: `__Host-wl_access=${TOKEN}` } });
   const id = "11111111-2222-4333-8444-555555555555";
 
   it("shows a pending request as waiting and an answered one as its result", async () => {

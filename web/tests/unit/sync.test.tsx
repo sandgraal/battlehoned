@@ -88,7 +88,7 @@ function remover(deleted: unknown[] | null, user = true) {
 function post(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request("https://site.example/sync/revoke", {
     method: "POST",
-    headers: { origin: "https://site.example", cookie: "wl_access=ACCESSTOKEN123", ...headers },
+    headers: { origin: "https://site.example", cookie: "__Host-wl_access=ACCESSTOKEN123", ...headers },
     body: JSON.stringify(body),
   });
 }

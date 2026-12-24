@@ -226,12 +226,18 @@ repository; set each in Vercel (and `.env` for local runs).
    - **Inactivity timeout:** 0 (never), or more than 720 hours.
    - **JWT signing key:** ES256 (`/auth/v1/.well-known/jwks.json` lists it).
      The site checks a token's signature with these keys before it asks for a
-     renewal. With the old shared secret (HS256) or an RSA key nothing would
-     be renewed. Rotate through a standby key, made at least 20 minutes
-     before, and revoke the previous key no sooner than 30 days after:
-     a player who was away has to sign in again if their key is gone.
+     renewal. With the old shared secret (HS256) or an RSA key nothing is
+     renewed and players look signed out after an hour (the log says `Supabase
+     lists no ES256 signing key`); the same while the keys cannot be fetched.
+     The token's issuer must be `NEXT_PUBLIC_SUPABASE_URL` plus `/auth/v1`, so
+     that variable stays the address Supabase puts in its tokens. Rotate
+     through a standby key, made at least 20 minutes before, and revoke the
+     previous key no sooner than 30 days after: a player who was away has to
+     sign in again if their key is gone.
    - **Single session per user:** off. On, signing in on a phone signs the
      computer out within the hour.
+   - **Anonymous sign-ins:** off, or anyone can make a session that counts as
+     proof.
    - **Token refreshes rate limit:** counted by address, and the site's servers
      share few. When it is used up, players look signed out until it refills.
      The server log then says `session renewal: status=429`; raise the limit.

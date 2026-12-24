@@ -17,6 +17,8 @@ export type Tables = (table: string, method: string) => Record<string, unknown>[
 
 export interface StandIn {
   origin: string;
+  /** The stand-in's own address. */
+  database: string;
   close: () => Promise<void>;
 }
 
@@ -36,8 +38,11 @@ function shut(server: Server): Promise<void> {
   });
 }
 
-/** With `auth`, sessions are its own (M31-18); without, any token is the player's. Two sites may share one. */
-export async function startStandIn(tables: Tables, auth?: AuthStandIn): Promise<StandIn> {
+/**
+ * With `auth`, sessions are its own (M31-18); without, any token is the
+ * player's. `beside` is a site already started: this one shares its database.
+ */
+export async function startStandIn(tables: Tables, auth?: AuthStandIn, beside?: StandIn): Promise<StandIn> {
   const database = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://stand.in");
     if (auth && url.pathname.startsWith("/auth/v1/")) {
@@ -61,7 +66,8 @@ export async function startStandIn(tables: Tables, auth?: AuthStandIn): Promise<
     res.writeHead(req.method === "POST" ? 201 : 200, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   });
-  const databasePort = await listen(database);
+  const databaseUrl = beside?.database ?? `http://127.0.0.1:${await listen(database)}`;
+  if (auth) auth.url = databaseUrl;
   // A port nothing holds, for `next start` to take.
   const probe = createServer();
   const port = await listen(probe);
@@ -74,7 +80,7 @@ export async function startStandIn(tables: Tables, auth?: AuthStandIn): Promise<
       env: {
         ...process.env,
         NEXT_PUBLIC_SITE_URL: origin,
-        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${databasePort}`,
+        NEXT_PUBLIC_SUPABASE_URL: databaseUrl,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_stand_in",
         // Signing out goes through it; the stand-in is all it can reach.
         SUPABASE_SERVICE_ROLE_KEY: auth ? "constructed-service-key" : "",
@@ -89,10 +95,11 @@ export async function startStandIn(tables: Tables, auth?: AuthStandIn): Promise<
     .toBe(400);
   return {
     origin,
+    database: databaseUrl,
     close: async () => {
       site.kill();
       database.closeAllConnections();
-      await shut(database);
+      if (database.listening) await shut(database);
     },
   };
 }

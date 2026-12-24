@@ -43,7 +43,7 @@ function json(status: number, body: unknown): Response {
 }
 
 async function session(request: Request, config: SupabaseConfig, deps: RequestRouteDeps) {
-  const access = heldSession(request.headers.get("cookie")).access ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   return playerSession<AuthClient & RequestsClient>(config, {
     accessToken: () => Promise.resolve(access),
     client:

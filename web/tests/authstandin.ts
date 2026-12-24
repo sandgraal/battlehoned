@@ -44,6 +44,8 @@ const REUSE_MS = 10_000;
 const refused = (code: string): Reply => ({ status: 400, body: { code: 400, error_code: code, msg: "Invalid Refresh Token" } });
 
 export class AuthStandIn {
+  /** Where it answers, less `/auth/v1`: what its tokens name as their issuer. */
+  url = "https://example.supabase.co";
   /** Seconds an access token lasts. */
   accessLife = 3600;
   /** How it answers: as it should, with a 503, or not at all. */
@@ -79,7 +81,7 @@ export class AuthStandIn {
     const part = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
     const at = Math.floor(this.now() / 1000);
     const since = Math.floor((this.sessions.get(session)?.signedIn ?? this.now()) / 1000);
-    const claims = { sub: STANDIN_USER, session_id: session, iat: at, exp: at + life, jti: ++this.n, amr: [{ method: "otp", timestamp: since }] };
+    const claims = { iss: `${this.url}/auth/v1`, sub: STANDIN_USER, session_id: session, iat: at, exp: at + life, jti: ++this.n, amr: [{ method: "otp", timestamp: since }] };
     const text = `${part({ alg: "ES256", kid: key.kid, typ: "JWT" })}.${part(claims)}`;
     return `${text}.${sign("sha256", Buffer.from(text), { key: key.secret, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
   }

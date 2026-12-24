@@ -96,7 +96,7 @@ describe("the arguments cap", () => {
     let read = false;
     const request = new Request("https://site.example/api/requests", {
       method: "POST",
-      headers: { origin: "https://site.example", "content-type": "application/json", cookie: "wl_access=alice.token.value", "content-length": "9999999" },
+      headers: { origin: "https://site.example", "content-type": "application/json", cookie: "__Host-wl_access=alice.token.value", "content-length": "9999999" },
       body: "{}",
     });
     request.text = () => {

@@ -67,8 +67,6 @@ const PAUSE_MS = 10_000;
 /** Calls a minute per address and per session: a browser needs one an hour. */
 const CALLS = 20;
 const SESSION_CALLS = 10;
-/** Calls a minute in all, while the signing keys cannot be had. */
-const UNCHECKED_CALLS = 5;
 
 /** A refresh token's shape (12 characters, or the newer signed form); nothing else is sent on. */
 const REFRESH = /^[A-Za-z0-9_-]{12,512}$/;
@@ -92,10 +90,9 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((line) => { console.error(line); });
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
-  const verify = createVerifier({ fetch: send, now });
+  const verify = createVerifier({ fetch: send, now, log });
   const byAddress = new RateLimiter(CALLS, 60_000);
   const bySession = new RateLimiter(SESSION_CALLS, 60_000);
-  const unchecked = new RateLimiter(UNCHECKED_CALLS, 60_000);
   const running = new Map<string, Promise<Renewal>>();
   let pausedUntil = 0;
 
@@ -115,7 +112,7 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
     return { kind: "unavailable" };
   }
 
-  async function ask(config: SupabaseConfig, refreshToken: string, session: string | null): Promise<Renewal> {
+  async function ask(config: SupabaseConfig, refreshToken: string, session: string): Promise<Renewal> {
     let status: number;
     let body: unknown;
     try {
@@ -171,14 +168,10 @@ export function createRenewer(deps: RenewDeps = {}): Renewer {
   /** Check the proof, count the call, and make it. */
   async function renew(config: SupabaseConfig, access: string, refresh: string, address: string): Promise<Renewal> {
     const proof = await verify(config, access);
-    if (proof.kind === "forged") return { kind: "unproved" };
-    if (proof.kind === "unknown-key") return { kind: "unavailable" };
-    const signed = proof.kind === "signed";
-    const allowed =
-      (signed ? bySession.take(proof.session, now()) : unchecked.take("all", now())).ok &&
-      byAddress.take(address, now()).ok;
+    if (proof.kind !== "signed") return { kind: proof.kind === "forged" ? "unproved" : "unavailable" };
+    const allowed = bySession.take(proof.session, now()).ok && byAddress.take(address, now()).ok;
     if (!allowed || now() < pausedUntil) return { kind: "unavailable" };
-    return ask(config, refresh, signed ? proof.session : sessionId(access));
+    return ask(config, refresh, proof.session);
   }
 
   return async (config, { access, refresh }, headers) => {

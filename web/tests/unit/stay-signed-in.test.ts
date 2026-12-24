@@ -7,7 +7,7 @@ import { SignOutFailed } from "@/components/account/SignOutButton";
 import { handleDeleteAccount, handleSignOut } from "@/lib/authRoutes";
 import type { PlayerStore } from "@/lib/bnetauth";
 import { createRenewer, type Renewer } from "@/lib/renew";
-import { expiresAt, heldSession, pickSession, sessionCookies, SIGNED_IN_S, signedInAt, withSession, type Held } from "@/lib/sessioncookies";
+import { expiresAt, heldSession, sessionCookies, SIGNED_IN_S, signedInAt, withSession, type Held } from "@/lib/sessioncookies";
 
 import { AuthStandIn } from "../authstandin";
 
@@ -244,43 +244,68 @@ describe("proof that this browser held a session", () => {
     expect(auth.keyFetches).toBe(3);
   });
 
-  it("is skipped while the keys cannot be had, for five calls a minute in all", async () => {
+  it("cannot be given while the keys cannot be fetched, and is looked for again soon", async () => {
     auth.keysUp = false;
     const one = server();
+    const s = auth.signIn();
+    for (let i = 0; i < 5; i++) expect((await one(CONFIG, old(s), H)).kind).toBe("unavailable");
+    expect([auth.asked, auth.keyFetches]).toEqual([0, 1]);
+    auth.keysUp = true;
+    auth.ahead = 10_001;
+    expect((await one(CONFIG, old(s), H)).kind).toBe("renewed");
+    // Keys already held outlive a failed fetch.
+    auth.keysUp = false;
+    auth.ahead = 2 * HOUR;
     expect((await one(CONFIG, old(auth.signIn()), H)).kind).toBe("renewed");
-    for (let i = 0; i < 20; i++) {
-      const from = new Headers({ "x-real-ip": `203.0.113.${i}` });
-      await one(CONFIG, { access: forged().access, refresh: `unknown${String(i).padStart(5, "0")}` }, from);
-    }
-    expect([auth.asked, auth.keyFetches]).toEqual([5, 1]);
+    expect(lines).toEqual(Array(2).fill("session renewal: the signing keys could not be fetched"));
+  });
+
+  it("cannot be given when Supabase lists no key it can use", async () => {
+    const s = auth.signIn();
+    const held = old(s);
+    auth.keys = [];
+    const one = server();
+    for (let i = 0; i < 5; i++) expect(await one(CONFIG, held, H)).toEqual({ kind: "unavailable" });
+    expect([auth.asked, auth.keyFetches]).toEqual([0, 1]);
+    expect(lines).toEqual(["session renewal: Supabase lists no ES256 signing key"]);
+  });
+
+  it("must come from this project's auth address", async () => {
+    const s = auth.signIn();
+    auth.url = "https://other.supabase.co";
+    expect(await server()(CONFIG, old(s), H)).toEqual({ kind: "unproved" });
+    expect(auth.asked).toBe(0);
   });
 });
 
-describe("the names from before the prefix", () => {
-  it("are moved over once, with the time the token has left, and cleared", async () => {
+describe("the names without the prefix, on https", () => {
+  it("count as signed out and go, whatever they hold", async () => {
     const s = auth.signIn();
-    const res = await go("/me", `theme=dark; wl_access=${s.access}`);
-    const set = res.headers.getSetCookie();
-    expect(set.map((c) => c.split("=")[0])).toEqual(["__Host-wl_access", "wl_access", "wl_refresh"]);
-    expect(maxAge(set, "wl_access")).toBeGreaterThan(3590);
-    expect(maxAge(set, "wl_access")).toBeLessThanOrEqual(3600);
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(given(res)).toBe(`theme=dark; __Host-wl_access=${s.access}`);
-    expect((await go("/me", jar(s.access))).headers.getSetCookie()).toEqual([]);
+    for (const access of [s.access, auth.access(s.session, -5), "stand.in.token"]) {
+      const res = await go("/me", `theme=dark; wl_access=${access}; wl_refresh=${s.refresh}`);
+      expect(given(res)).toBe("theme=dark");
+      expect(res.headers.getSetCookie().map((c) => c.split(";").slice(0, 2).join(";"))).toEqual([
+        "wl_access=; Max-Age=0",
+        "wl_refresh=; Max-Age=0",
+      ]);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+    }
     expect(auth.asked).toBe(0);
   });
 
-  it("never win over the prefixed ones", async () => {
+  it("never win over the prefixed ones, nor fill in for one", async () => {
     const [mine, planted] = [auth.signIn(), auth.signIn()];
-    const res = await go("/me", `wl_access=${planted.access}; __Host-wl_access=${mine.access}`);
+    const res = await go("/me", `wl_access=${planted.access}; wl_refresh=${planted.refresh}; __Host-wl_access=${mine.access}`);
     expect(given(res)).toBe(`__Host-wl_access=${mine.access}`);
     expect(res.headers.getSetCookie().map((c) => c.split(";")[0])).toEqual(["wl_access=", "wl_refresh="]);
   });
 
-  it("go when their token ran out and nothing renews it", async () => {
-    const res = await go("/me", `wl_access=${auth.access(auth.signIn().session, -5)}`);
-    expect(given(res)).toBe("");
-    expect(res.headers.getSetCookie()).toHaveLength(4);
+  it("are not read by a route either; on http on this machine they are the only ones", () => {
+    const cookie = "wl_access=a; wl_refresh=r; __Host-wl_access=b";
+    expect(heldSession(new Headers({ cookie }))).toEqual({ access: "b", refresh: null });
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(heldSession(new Headers({ cookie, host: "127.0.0.1:3107" }))).toEqual({ access: "a", refresh: "r" });
+    expect(heldSession(new Headers({ cookie, host: "evil.example" }))).toEqual({ access: "b", refresh: null });
   });
 });
 
@@ -471,12 +496,6 @@ describe("the cookies", () => {
     const set = sessionCookies({ accessToken: "a", expiresIn: 3600, refreshToken: "r" }, 120, false);
     const flags = "Max-Age=120; Path=/; HttpOnly; SameSite=Lax";
     expect(set).toEqual([`wl_access=a; ${flags}`, `wl_refresh=r; ${flags}`]);
-  });
-
-  it("are read as a pair, the prefixed one first, never mixed", () => {
-    expect(heldSession("wl_access=planted; wl_refresh=planted; __Host-wl_refresh=mine")).toEqual({ access: null, refresh: "mine" });
-    expect(heldSession("wl_access=a")).toEqual({ access: "a", refresh: null });
-    expect(pickSession((n) => (n === "__Host-wl_access" ? "b" : undefined))).toEqual({ access: "b", refresh: null });
   });
 
   it("read a token's times, or say they are not there", () => {
