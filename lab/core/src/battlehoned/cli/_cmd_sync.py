@@ -3045,6 +3045,7 @@ def _take_plans(
     flavor: str | None,
     seen: set[str],
     gate: Callable[[syncplan.Plan], bool] | None = None,
+    tally: _PlanTally | None = None,
 ) -> _PlanTally:
     """Fetch the pending plans and apply each one, no question asked (the
     button pressed on the site is the yes, ADR-0054); the caller has checked
@@ -3063,8 +3064,9 @@ def _take_plans(
     companion keeps one set for its whole run). Pause taken while this runs
     holds the rest; a logout, or the site refusing this computer's token,
     stops it. The companion passes a `gate`: a plan for a character the
-    player's yes does not cover waits on the site (M30-02)."""
-    tally = _PlanTally()
+    player's yes does not cover waits on the site (M30-02). A caller's own
+    `tally` still counts what was applied when a later plan raises (M31-11)."""
+    tally = _PlanTally() if tally is None else tally
     with sync.plans_lock() as held:
         if not held:
             tally.busy = True

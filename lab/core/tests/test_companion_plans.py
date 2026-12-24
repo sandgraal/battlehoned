@@ -13,6 +13,7 @@ constructed. Nothing reads or writes a real install.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ from test_cli_sync_apply import no_listening as no_listening
 from test_cli_sync_apply import site as site
 from test_cli_sync_apply import user_data as user_data
 
-from battlehoned import cli, companion, guard, sync
+from battlehoned import cli, companion, guard, httpsget, snapshot, sync
 
 # ─── the loop (constructed passes) ───────────────────────────────────────────
 
@@ -361,3 +362,106 @@ def test_a_revoked_login_agreed_to_by_setup_stops_the_loop(site: Site, flavor: P
     site.tokens.clear()
     site.plans = [_addons_plan()]
     assert _pass().stop  # agreed to by setup's yes; the site no longer knows the token
+
+
+# ─── after a plan, the lists are sent again (M31-11) ─────────────────────────
+
+
+def _sending_companion(
+    monkeypatch: pytest.MonkeyPatch, site: Site
+) -> tuple[list[dict[str, Any]], companion.PassResult]:
+    """`battlehoned companion` for one tick with its own plans and full
+    passes, the character opted into reports, and the start-up send done.
+    Returns the report packets sent after that, as the tick fills it.
+    **Constructed**: the site's `sync_reports`, and a stand-in for the report
+    child that answers `snap list` alone, from the real snapshot store."""
+    assert run("sync", "scopes", "--character", SPEC, "--on", "reports").exit_code == 0
+    monkeypatch.setattr(cli._cmd_sync, "_setup_missing", lambda *a, **k: {})
+    # Constructed: the captured record holds no realm, and there is no combat log.
+    monkeypatch.setattr(cli._cmd_sync, "_sync_identity_realm", lambda record: "Constructed")
+
+    def child(argv: list[str]) -> tuple[int, str]:
+        if not {"snap", "list"} <= set(argv):
+            return 1, ""  # every other report is left out
+        listing = snapshot.SnapshotStore().list_lenient()
+        made = cli.SnapListReport(
+            snapshots=[cli._cmd_snap._summary(m) for m in listing.manifests],
+            damaged=[],
+        )
+        return 0, made.model_dump_json()
+
+    monkeypatch.setattr(cli, "_run_report", child)
+    packets: list[dict[str, Any]] = []
+
+    def send(request: sync.RpcRequest) -> httpsget.Reply:
+        if request.url.rsplit("/", 1)[1] in ("sync_reports", "sync_ingest"):
+            body = json.loads(request.body)["packet"]
+            packets.append(body)
+            done = {"matches": 0, "characters": 0, "reports": len(body["items"]), "recaps": []}
+            return httpsget.Reply(200, json.dumps(done).encode())
+        return site(request)
+
+    monkeypatch.setattr(sync, "urllib_send", send)
+    first = cli._cmd_companion._full_pass(None, None)
+    assert first.sent, first
+    packets.clear()
+    return packets, first
+
+
+def _snap_lists(packets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [i for p in packets for i in p["items"] if i.get("kind") == "snap list"]
+
+
+def _tick_once(monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setattr(
+        cli._cmd_companion, "_one_pass", lambda root, flavor: companion.PassResult()
+    )
+
+    def one_tick(loop: companion.Companion) -> None:
+        # The start-up send is over: only a plan makes the full pass due.
+        assert loop.saved_watched is not None
+        loop._saved_last = loop.saved_watched()[0]
+        loop.tick()
+
+    monkeypatch.setattr(companion.Companion, "run", one_tick)
+    done = run("companion")
+    assert done.exit_code == 0, (done.stdout, done.stderr)
+    return str(done.stderr)
+
+
+def test_a_snapshot_plan_applied_sends_the_list_of_backups_in_the_same_pass(
+    monkeypatch: pytest.MonkeyPatch, site: Site
+) -> None:
+    packets, _ = _sending_companion(monkeypatch, site)
+    plan = make_plan("snap_create", {"message": "before raid", "screenshots": False})
+    site.plans = [plan]
+    said = _tick_once(monkeypatch)
+    assert site.marks == [(plan["id"], "applied")]
+    (listed,) = _snap_lists(packets)
+    assert "before raid" in json.dumps(listed["body"])
+    assert "Plans from the site: 1 applied, 0 refused." in said
+
+
+@pytest.mark.parametrize("plans", [[], ["refused"]], ids=["none", "refused"])
+def test_with_no_plan_applied_nothing_is_sent(
+    plans: list[str], monkeypatch: pytest.MonkeyPatch, site: Site
+) -> None:
+    packets, _ = _sending_companion(monkeypatch, site)
+    assert run("snap", "create", "-m", "made by hand").exit_code == 0  # there is news
+    missing = {"snapshot": "0" * 64, "paths": None}
+    site.plans = [make_plan("snap_restore", missing)] if plans else []
+    _tick_once(monkeypatch)
+    assert [outcome for _, outcome in site.marks] == ["refused"] * len(plans)
+    assert packets == []
+
+
+def test_what_was_applied_before_a_failure_is_still_sent(
+    monkeypatch: pytest.MonkeyPatch, site: Site
+) -> None:
+    def part_way(*args: Any, tally: Any, **kwargs: Any) -> None:
+        tally.applied = 1
+        raise sync.SyncUnavailableError("constructed outage")
+
+    monkeypatch.setattr(cli._cmd_companion, "_take_plans", part_way)
+    result = _pass()
+    assert result.applied and result.retry
