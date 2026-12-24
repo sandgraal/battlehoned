@@ -56,7 +56,12 @@ test("a listed character opens its gear and readiness", async ({ page }) => {
   await page.getByTestId("roster-listed").filter({ hasText: "Constructed Example" }).getByRole("link", { name: "Constructed Example" }).click();
   await expect(page).toHaveURL(/\/characters\/listed\/us\/Constructed%20Example$/);
   await expect(page.getByTestId("lookup-result")).toBeVisible();
+  // The equipped list is closed below the readiness block.
+  await page.getByTestId("lookup-equipped").locator("summary").click();
   await expect(page.getByTestId("lookup-items")).toBeVisible();
+  // What needs the app is said once, with one button.
+  await expect(page.getByTestId("setup-button")).toHaveCount(1);
+  await expect(page.getByTestId("ready-setup")).toContainText("cannot be scored from Blizzard");
   await expect(page.getByTestId("lookup-readiness")).toBeVisible();
   await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched");
   await expect(page.getByRole("heading", { name: /Constructed Example/ })).toHaveCount(1);

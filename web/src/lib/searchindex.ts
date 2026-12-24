@@ -72,6 +72,12 @@ async function characterEntries(): Promise<{ entries: SearchEntry[]; roster: She
   return { entries, roster };
 }
 
+/** A game version's folder as words, so a result never shows the folder's own name. */
+function gameName(folder: string): string {
+  const words = folder.replace(/_+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 async function addonEntries(): Promise<SearchEntry[]> {
   const got = await getAddons(dataSource().mode);
   if (got.kind !== "ok") return [];
@@ -80,7 +86,8 @@ async function addonEntries(): Promise<SearchEntry[]> {
     return (view.rows ?? []).map((row) => ({
       group: "Addons" as const,
       title: row.name,
-      sub: [row.title, row.version, view.flavor].filter(Boolean).join(" · "),
+      // The game version is named only where there is more than one to tell apart.
+      sub: [row.title, row.version, got.flavors.length > 1 ? gameName(view.flavor) : null].filter(Boolean).join(" · "),
       href: `/addons?${new URLSearchParams({ folder: view.flavor, addon: row.name }).toString()}`,
     }));
   });

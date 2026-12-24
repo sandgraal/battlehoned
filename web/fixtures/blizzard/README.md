@@ -39,6 +39,12 @@ client exists, is what confirms or corrects these shapes.
 | `equipment.json` | the same path with `/equipment` |
 | `character-media.json` | the same path with `/character-media` |
 
+`example-profile.json` and `example-equipment.json` are **constructed** too
+(M31-05): the character `/search/example` shows. They follow the same shapes:
+a level 29 Undead warlock, fully dressed in items of the recorded game tables
+of 1.60.1.71542 that the site's level 29 lists score, most of them the listed
+best and a few short of it.
+
 ## Sign-in answers (M26-09, constructed)
 
 `userinfo.json`, `user-wow.json` and `user-wow-empty.json` are **constructed**,

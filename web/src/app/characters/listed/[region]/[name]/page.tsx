@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { SignInButton } from "@/components/account/SignIn";
-import { PageBanner } from "@/components/Scenery";
 import { LookupResultView } from "@/components/readiness/Lookup";
 import { SetupNote } from "@/components/ui/SetupNote";
 import { parseLookup } from "@/lib/blizzard";
@@ -58,27 +57,32 @@ export default async function ListedCharacterPage({ params, searchParams }: Prop
   }
 
   const result = await gatedLookup({ key: clientKey(await headers()) })(parsed.query);
+  const readiness =
+    result.status === "ok" ? lookupReadiness(result.view, parseBracket(typeof sp.bracket === "string" ? sp.bracket : undefined)) : null;
+  // Where the readiness block offers the setup button itself, the page does not offer it twice.
+  const offered = readiness?.status === "ready" && readiness.view.slots.some((s) => s.unscored !== null);
   const base = `/characters/listed/${encodeURIComponent(card.region)}/${encodeURIComponent(card.name)}`;
   return (
     <div className="char-page" data-testid="listed-page">
-      <PageBanner name="throne-room" />
       <p className="small">
         <Link href="/characters">← My characters</Link>
       </p>
       {result.status !== "ok" ? <h1>{card.name}</h1> : null}
-      {result.status === "ok" ? (
+      {result.status === "ok" && readiness ? (
         <LookupResultView
           heading="h1"
           ownCharacter
           view={result.view}
           cached={result.cached}
-          readiness={lookupReadiness(result.view, parseBracket(typeof sp.bracket === "string" ? sp.bracket : undefined))}
+          readiness={readiness}
           bracketHref={(b) => `${base}?bracket=${b}`}
         />
       ) : (
-        <p data-testid={`lookup-${result.status}`}>{LISTED_WORDS[result.status]}</p>
+        result.status !== "ok" && <p data-testid={`lookup-${result.status}`}>{LISTED_WORDS[result.status]}</p>
       )}
-      <SetupNote adds="Setting up the companion adds this character's gear history, talents, matches and backups, and installs the lab-addon." />
+      {offered ? null : (
+        <SetupNote adds="Setting up the companion adds this character's gear history, talents, matches and backups, and installs the lab-addon." />
+      )}
     </div>
   );
 }

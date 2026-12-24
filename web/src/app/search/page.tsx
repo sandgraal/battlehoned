@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
-import { PageBanner } from "@/components/Scenery";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { ItemResults } from "@/components/lookupitems/ItemResults";
 import { PcSearch } from "@/components/lookupitems/PcSearch";
 import { LookupResultView } from "@/components/readiness/Lookup";
@@ -58,14 +58,12 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div data-testid="search-page">
-      <PageBanner name="banner-search" />
       <h1>Search</h1>
       <SearchBox key={`${query}\u0000${type}\u0000${region}`} entries={await searchIndex()} query={query} type={type} region={region} />
 
       {!query ? (
         <p className="small muted">
-          No account is needed to look a character or an item up.{" "}
-          <Link href="/search/example">See what a character lookup shows</Link>.
+          No account needed. <Link href="/search/example">See an example character</Link>.
         </p>
       ) : null}
 
@@ -121,12 +119,11 @@ export default async function SearchPage({ searchParams }: Props) {
             These are searched in the game data on your own computer, so this needs your account.{" "}
             <Link href="/me">Sign in</Link> and set up the companion.
           </p>
-          <details className="backup-fold">
-            <summary>Advanced: from a terminal</summary>
+          <InTerminal>
             <p className="small">
               <code>battlehoned lookup</code>
             </p>
-          </details>
+          </InTerminal>
           </>
         )}
       </details>

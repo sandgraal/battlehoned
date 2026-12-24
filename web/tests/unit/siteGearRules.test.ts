@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
-import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
+import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
@@ -183,9 +183,7 @@ describe("a worn trinket with no counted stat", () => {
   it("is said on the page as not compared, not as an unscored item", () => {
     const items = [item("TRINKET_1", INSIGNIA), item("MAIN_HAND", ICICLE_ROD)];
     const r = lookupReadiness(view(items), 29) as LookupReadinessReady;
-    const html = renderToStaticMarkup(
-      createElement("div", null, createElement(ReadinessSummary, { view: r.view }), createElement(ReadinessSlots, { view: r.view })),
-    );
+    const html = renderToStaticMarkup(createElement(ReadinessBlock, { view: r.view }));
     expect(html).toContain("2 slots cannot be compared, so they are left out.");
     expect(html).toContain("Not compared");
     expect(html).not.toContain("worn items are not scored");

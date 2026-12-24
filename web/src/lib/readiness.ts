@@ -103,7 +103,11 @@ const VERDICTS: Record<string, ReadinessVerdict> = {
 function withWowhead(c: TwinkCandidate | null, raw: unknown): ReadinessItem | null {
   if (c === null) return null;
   const url = siteUrl(rec(raw).wowhead, "wowhead") ?? wowheadItem(c.itemId);
-  return { ...c, wowheadUrl: url, aboveCap: rec(raw).above_cap === true };
+  // A listed item's name comes without its random suffix, and the same item with
+  // another suffix is another item: the suffix is part of what it is called.
+  const suffix = shown(rec(rec(raw).suffix).name);
+  const name = suffix && !c.name.endsWith(suffix) ? `${c.name} ${suffix}` : c.name;
+  return { ...c, name, wowheadUrl: url, aboveCap: rec(raw).above_cap === true };
 }
 
 /** The quests among an item's sources: `quest` rewards it, `quest_item` hands it over. */

@@ -1,0 +1,62 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen?namespace=profile-forever-us"
+    }
+  },
+  "id": 12345678,
+  "name": "Sandgraal",
+  "surname": "Rizzen",
+  "gender": {
+    "type": "MALE",
+    "name": "Male"
+  },
+  "faction": {
+    "type": "HORDE",
+    "name": "Horde"
+  },
+  "race": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-race/5"
+    },
+    "name": "Undead",
+    "id": 5
+  },
+  "character_class": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/playable-class/9"
+    },
+    "name": "Warlock",
+    "id": 9
+  },
+  "ruleset": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+    },
+    "name": "Roleplay PvP",
+    "id": 15
+  },
+  "guild": {
+    "key": {
+      "href": "https://us.api.blizzard.com/data/wow/guild/booty-bay-cartel?namespace=profile-forever-us"
+    },
+    "name": "Booty Bay Cartel",
+    "id": 42,
+    "faction": {
+      "type": "HORDE",
+      "name": "Horde"
+    }
+  },
+  "level": 29,
+  "experience": 0,
+  "achievement_points": 150,
+  "equipment": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen/equipment?namespace=profile-forever-us"
+  },
+  "media": {
+    "href": "https://us.api.blizzard.com/profile/wow/character/sandgraal-rizzen/character-media?namespace=profile-forever-us"
+  },
+  "last_login_timestamp": 1764554400000,
+  "average_item_level": 29,
+  "equipped_item_level": 29
+}

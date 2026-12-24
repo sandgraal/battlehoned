@@ -45,14 +45,14 @@ test("readiness shows the percentage, each slot's gap, gate and links, from the 
   await expect(page.getByTestId("ready-title")).toContainText("Sandgraal Rizzen");
   await expect(page.getByTestId("synced-char-twink")).toContainText("Synced");
   await expect(page.getByTestId("ready-percent")).toHaveText("60%");
-  await expect(page.getByTestId("ready-summary")).toContainText("60% ready against the best gear for level 39");
+  await expect(page.getByTestId("ready-summary")).toContainText("60% ready for level 39");
   await expect(page.getByTestId("ready-counts")).toContainText("0 of 12 scored slots");
   await expect(page.getByTestId("ready-counts")).toContainText("3 worn items are not scored");
   await expect(page.getByTestId("ready-planner")).toHaveAttribute(
     "href",
     "https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l39",
   );
-  await expect(page.getByTestId("ready-sources-absent")).toContainText("no QuestieDB addon");
+  await expect(page.getByTestId("ready-sources-absent")).toContainText("With the Questie addon installed");
 
   // Legs: an upgrade of 7.8, with both items and their Wowhead pages.
   const legs = page.getByTestId("ready-7");
@@ -65,8 +65,13 @@ test("readiness shows the percentage, each slot's gap, gate and links, from the 
   await expect(page.getByTestId("ready-planner-7")).toHaveAttribute("href", /^https:\/\/forevertwinking\.com\/planner\?/);
   await expect(page.getByTestId("ready-wowhead-best-7")).toHaveAttribute("rel", "noopener noreferrer");
 
-  // Waist: not scored, with the report's reason. Head: a suffix green, scored.
-  await expect(page.getByTestId("ready-6")).toContainText("Not scored: the public game data has no stats for this item");
+  // The upgrades come first, in "Do next" order; the method is closed.
+  await expect(page.getByTestId("ready-rows").locator("li").first()).toHaveAttribute("data-testid", "ready-2");
+  await expect(page.getByTestId("ready-how")).not.toHaveAttribute("open", "");
+  // Waist, finger and ranged: not scored, with the report's reason said once over them. Head: a suffix green, scored.
+  const unscored = page.getByTestId("ready-group").filter({ hasText: "Not scored: the public game data has no stats for this item" });
+  await expect(unscored).toHaveCount(1);
+  await expect(unscored.getByTestId("ready-6")).toBeVisible();
   await expect(page.getByTestId("ready-1")).not.toContainText("Not scored");
   await expect(page.getByTestId("ready-1")).toContainText("Scored from its suffix");
   await expect(page.getByTestId("ready-7")).not.toContainText("Scored from its suffix");
@@ -133,8 +138,11 @@ test("the example answer leaves out every field Blizzard does not return and say
   await page.goto("/search/example");
   await expect(page.getByTestId("lookup-example-note")).toContainText("not a real fetch");
   await expect(page.getByTestId("lookup-name")).toContainText("Sandgraal Rizzen");
-  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched 14 Dec 2026, 12:00 UTC");
-  await expect(page.getByTestId("field-level")).toContainText("30");
+  await expect(page.getByTestId("lookup-fetched")).toContainText("From Blizzard, fetched");
+  // Shown in the reader's local time; UTC on hover.
+  await expect(page.getByTestId("lookup-fetched").locator("time")).toHaveAttribute("title", "14 Dec 2026, 12:00 UTC");
+  await expect(page.getByTestId("lookup-headline")).toHaveText("Level 29 · Undead · Warlock");
+  await expect(page.getByTestId("field-level")).toContainText("29");
   // A field Blizzard did not return has no row: said once, quietly, at the end.
   await expect(page.getByTestId("field-spec")).toHaveCount(0);
   // Forever's equipment carries no item level: none is shown or guessed.
@@ -145,13 +153,12 @@ test("the example answer leaves out every field Blizzard does not return and say
   );
   await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
     "href",
-    "https://www.wowhead.com/forever/item=10289",
+    "https://www.wowhead.com/forever/item=253981",
   );
-  // Level 30 twinks at 39, which the site's best-item table has lists for (build 1.60.1.71542); every other bracket is offered.
-  await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready against the best gear for level 39");
+  // A level 29 character is compared with the level 29 lists (build 1.60.1.71542); every other level is offered.
+  await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready for level 29");
   await expect(page.getByTestId("lookup-readiness-missing")).toHaveCount(0);
-  await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("Level 30 is compared with the level 39 list");
-  for (const b of [19, 29, 49, 59]) {
+  for (const b of [19, 39, 49, 59]) {
     await expect(page.getByTestId(`lookup-bracket-${b}`)).toHaveAttribute("href", `/search/example?bracket=${b}`);
   }
   await expect(page.getByTestId("lookup-result")).toContainText("Character data from Blizzard Entertainment");
@@ -159,19 +166,23 @@ test("the example answer leaves out every field Blizzard does not return and say
   expect(problems).toEqual([]);
 });
 
-test("the example answer shows readiness for the looked-up gear at a bracket the table has (M26-22)", async ({ page }) => {
+test("the example answer is a dressed character: the percentage and Do next, then the slots (M31-05)", async ({ page }) => {
   const problems = await guard(page);
-  await page.goto("/search/example");
+  await page.goto("/search/example?bracket=39");
   await page.getByTestId("lookup-bracket-29").click();
   await expect(page).toHaveURL(/\/search\/example\?bracket=29$/);
   const ready = page.getByTestId("lookup-readiness");
-  await expect(ready.getByTestId("ready-summary")).toContainText("ready against the best gear for level 29");
-  await expect(ready.getByTestId("ready-percent")).toHaveText(/^\d+%$/);
-  await expect(ready.getByTestId("ready-counts")).toContainText("3 worn items are not scored");
+  await expect(ready.getByTestId("ready-summary")).toContainText("ready for level 29");
+  expect(Number((await ready.getByTestId("ready-percent").textContent())?.replace("%", ""))).toBeGreaterThanOrEqual(80);
+  await expect(ready.getByTestId("ready-counts")).toContainText("of 16 scored slots");
+  await expect(ready.getByTestId("ready-counts")).not.toContainText("not scored");
+  await expect(ready.getByTestId("ready-setup")).toHaveCount(0);
+  await expect(ready.getByTestId("next-step").first()).toBeVisible();
   await expect(ready.getByTestId("ready-planner")).toHaveAttribute(
     "href",
     "https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l29",
   );
+  await expect(ready.getByTestId("ready-planner")).toContainText("outside site");
   await expect(ready.getByTestId("lookup-readiness-source")).toContainText("build 1.60.1.71542");
   await expect(ready.getByTestId("lookup-readiness-source")).toContainText("wago.tools");
   await expect(ready.getByTestId("lookup-brackets")).toContainText("level 19");
@@ -181,25 +192,41 @@ test("the example answer shows readiness for the looked-up gear at a bracket the
   await expect(feet).toContainText("Defiler's Cloth Boots");
   await expect(feet.locator(".gap-chip")).toHaveText("+1.6");
   await expect(feet).toContainText("Requires level 28");
-  // Head: an item the table does not hold is not scored, and says why; never guessed.
-  await expect(ready.getByTestId("ready-1")).toContainText("Not scored: the public game data has no stats for this item");
-  // Legs: empty, so the gap is the best item's whole score.
-  await expect(ready.getByTestId("ready-7").locator(".gap-chip")).toHaveText("+23.2");
-  await expect(ready.getByTestId("ready-sources-absent")).toContainText("QuestieDB");
+  // Off hand: a two-handed staff is worn, so it is not compared.
+  await expect(ready.getByTestId("ready-group").getByTestId("ready-17")).toContainText("Empty");
+  await expect(ready.getByTestId("ready-sources-absent")).toContainText("Questie");
   await expectNoHorizontalScroll(page);
   expect(problems).toEqual([]);
 });
 
+test("what the percentage counts is on the first screen (M31-05)", async ({ page }) => {
+  await guard(page);
+  for (const size of [{ width: 1280, height: 720 }, { width: 375, height: 740 }]) {
+    await page.setViewportSize(size);
+    for (const [path, line] of [
+      ["/c/sandgraal-rizzen/readiness", "Compared on 12 of 17 slots; 3 worn items could not be scored; 2 more cannot be compared."],
+      ["/search/example", "Compared on 16 of 17 slots; 1 cannot be compared."],
+      ["/characters/listed/us/Constructed%20Example", "Compared on 14 of 17 slots; 13 are empty; 3 worn items could not be scored."],
+    ] as const) {
+      await page.goto(path);
+      const said = page.getByTestId("ready-compared");
+      await expect(said, path).toHaveText(line);
+      const box = await said.boundingBox();
+      expect((box?.y ?? Infinity) + (box?.height ?? 0), `${path} at ${size.width}`).toBeLessThanOrEqual(size.height);
+    }
+  }
+});
+
 test("the example refuses a bracket the table does not list, and falls back to the level's", async ({ page }) => {
   await page.goto("/search/example?bracket=30");
-  await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready against the best gear for level 39");
+  await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready for level 29");
 });
 
 test("the example offers the brackets above the level's too, each from the newest build (M26-31)", async ({ page }) => {
   for (const b of [49, 59]) {
     await page.goto(`/search/example?bracket=${b}`);
     const ready = page.getByTestId("lookup-readiness");
-    await expect(ready.getByTestId("ready-summary")).toContainText(`ready against the best gear for level ${b}`);
+    await expect(ready.getByTestId("ready-summary")).toContainText(`ready for level ${b}`);
     await expect(ready.getByTestId("lookup-readiness-source")).toContainText("build 1.60.1.71542");
   }
 });
