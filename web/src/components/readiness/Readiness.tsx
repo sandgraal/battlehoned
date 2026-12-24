@@ -172,7 +172,7 @@ function compared(view: ReadinessView): string {
 }
 
 /** The percentage, what it means and counts, and the planner for that level. */
-export function ReadinessSummary({ view }: { view: ReadinessView }) {
+export function ReadinessSummary({ view, planner = true }: { view: ReadinessView; planner?: boolean }) {
   const pct = view.percent;
   return (
     <div className="ready-summary" data-testid="ready-summary">
@@ -199,7 +199,7 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
         <p className="small" data-testid="ready-compared">
           {compared(view)}
         </p>
-        {view.planner ? (
+        {planner && view.planner ? (
           <p className="small">
             <OutLink href={view.planner} site="ForeverTwinking" label={`Level ${dash(view.bracket)} planner (outside site)`} testId="ready-planner">
               Level {dash(view.bracket)} planner (outside site)
@@ -213,10 +213,10 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
 
 const FIRST_STEPS = 3;
 
-function Step({ s }: { s: NextStep }) {
+function Step({ s, base }: { s: NextStep; base: string }) {
   return (
     <li data-testid="next-step">
-      <a href={`#ready-slot-${s.slot}`}>{s.slotName}</a>: get <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
+      <a href={`${base}#ready-slot-${s.slot}`}>{s.slotName}</a>: get <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
       <span className="gap-chip">{gapLabel(s.gain)}</span>
       <span className="small muted">
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
@@ -228,8 +228,11 @@ function Step({ s }: { s: NextStep }) {
   );
 }
 
-/** The upgrades in the order worth doing them. */
-export function NextSteps({ view }: { view: ReadinessView }) {
+/**
+ * The upgrades in the order worth doing them. A page without the slot list
+ * gives `base`, the page that has it, and leaves out the rest with `more`.
+ */
+export function NextSteps({ view, base = "", more = true }: { view: ReadinessView; base?: string; more?: boolean }) {
   const steps = nextSteps(view);
   if (!steps.length) return null;
   const first = steps.slice(0, FIRST_STEPS);
@@ -239,7 +242,7 @@ export function NextSteps({ view }: { view: ReadinessView }) {
       <h2 className="ready-h">Do next</h2>
       <ol className="ready-next">
         {first.map((s) => (
-          <Step key={s.slot} s={s} />
+          <Step key={s.slot} s={s} base={base} />
         ))}
       </ol>
       {after !== null && view.percent !== null && after > view.percent ? (
@@ -247,12 +250,12 @@ export function NextSteps({ view }: { view: ReadinessView }) {
           Those take you from {view.percent}% to {after}% ready.
         </p>
       ) : null}
-      {steps.length > FIRST_STEPS ? (
+      {more && steps.length > FIRST_STEPS ? (
         <details>
           <summary>{steps.length - FIRST_STEPS} more, in order</summary>
           <ol className="ready-next" start={FIRST_STEPS + 1}>
             {steps.slice(FIRST_STEPS).map((s) => (
-              <Step key={s.slot} s={s} />
+              <Step key={s.slot} s={s} base={base} />
             ))}
           </ol>
         </details>

@@ -26,6 +26,8 @@ import {
   todayView,
   twinkView,
 } from "@/lib/character";
+import { gameKeys } from "@/lib/gamekeys";
+import { currentSpells } from "@/lib/keybinds";
 import { getCharacter, isDemo } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
@@ -61,7 +63,13 @@ export default async function CharacterPage({ params }: Props) {
   const gear = reports["char gear"]?.body ?? null;
   const twink = reports["char twink"]?.body ?? null;
   const talents = reports["talents char"]?.body ?? null;
-  const spells = reports["char spells"]?.body ?? null;
+  // The spell lists say what the keyboard says: a key the saved file has since changed is not counted.
+  const savedSpells = reports["char spells"]?.body ?? null;
+  const record = savedSpells ? await gameKeys(id) : null;
+  const current = savedSpells
+    ? attempt(() => currentSpells(savedSpells, reports["binds list"]?.body ?? null, record))
+    : null;
+  const spells = current?.ok ? current.value : savedSpells;
   const simc = reports["char simc"]?.body ?? null;
   const history = reports["char history"]?.body ?? null;
 

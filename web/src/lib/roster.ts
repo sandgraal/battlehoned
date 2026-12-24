@@ -27,8 +27,8 @@ import { classByToken, classIconUrl, iconUrl, raceByToken, raceIconUrl } from ".
 import { loadRows, type LoadedReports } from "./reportstore";
 import { visible } from "./safetext";
 
-const KINDS = ["char gear", "char show", "char history", "talents char"] as const;
-type Kind = (typeof KINDS)[number];
+export const CARD_KINDS = ["char gear", "char show", "char history", "talents char"] as const;
+type Kind = (typeof CARD_KINDS)[number];
 
 export interface Named {
   name: string;
@@ -133,7 +133,7 @@ export function gainsOf(history: CharHistoryReport): Gains | null {
   };
 }
 
-interface Base {
+export interface Base {
   id: string;
   name: string;
   realm: string | null;
@@ -156,7 +156,7 @@ export function card(base: Base, reports: LoadedReports<Kind>): SyncedCard {
   const sex = count(identity.sex);
 
   let gains: Gains | null = null;
-  let unreadable = KINDS.some((k) => reports[k].unreadable);
+  let unreadable = CARD_KINDS.some((k) => reports[k].unreadable);
   const history = reports["char history"].report;
   if (history) {
     try {
@@ -166,7 +166,7 @@ export function card(base: Base, reports: LoadedReports<Kind>): SyncedCard {
     }
   }
 
-  const times = [base.snapshotAt, ...KINDS.map((k) => reports[k].synced_at)]
+  const times = [base.snapshotAt, ...CARD_KINDS.map((k) => reports[k].synced_at)]
     .filter((t): t is string => t !== null && !Number.isNaN(Date.parse(t)))
     .sort((a, b) => Date.parse(b) - Date.parse(a));
   const average = count(obj((gear as Partial<CharGearReport>).average).equipped);
@@ -192,6 +192,18 @@ function ordered(cards: SyncedCard[]): SyncedCard[] {
   return cards.sort((a, b) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name));
 }
 
+/** The listed characters no computer has sent, as /me matches them: region and name, whatever the case. */
+export function waitingOf(listed: unknown, bases: Pick<Base, "region" | "name">[]): ListedCard[] {
+  const key = (region: string | null, name: string) => `${region}/${name.toLowerCase()}`;
+  const have = new Set(bases.map((b) => key(b.region, b.name)));
+  return list(listed).flatMap((row): ListedCard[] => {
+    const r = obj(row);
+    const region = text(r.region);
+    const name = text(r.name);
+    return region && name && !have.has(key(region, name)) ? [{ region, name: gameName(name) }] : [];
+  });
+}
+
 // ─── demo ───────────────────────────────────────────────────────────────────
 
 /** Constructed: a listing no demo computer has sent. */
@@ -210,7 +222,7 @@ function demo(): RosterResult {
       classToken: null,
       snapshotAt: null,
     };
-    return card(base, loadRows(rows, KINDS));
+    return card(base, loadRows(rows, CARD_KINDS));
   });
   return { kind: "ok", synced: ordered(synced), listed: DEMO_LISTED };
 }
@@ -286,7 +298,7 @@ export async function getRoster(deps: RosterDeps = {}): Promise<RosterResult> {
       .from("reports")
       .select("character_id,kind,body,synced_at")
       .in("character_id", bases.map((b) => b.id))
-      .in("kind", KINDS);
+      .in("kind", CARD_KINDS);
     if (reports.error) throw new Error(`reports: ${reports.error.message}`);
     rows = list(reports.data);
   }
@@ -295,21 +307,11 @@ export async function getRoster(deps: RosterDeps = {}): Promise<RosterResult> {
       b,
       loadRows(
         rows.filter((r) => obj(r).character_id === b.id),
-        KINDS,
+        CARD_KINDS,
       ),
     ),
   );
 
-  // As /me matches a listing to a character: region and name, whatever the case.
-  const key = (region: string | null, name: string) => `${region}/${name.toLowerCase()}`;
-  const have = new Set(bases.map((b) => key(b.region, b.name)));
-  const waiting = listed.error
-    ? null
-    : list(listed.data).flatMap((row): ListedCard[] => {
-        const r = obj(row);
-        const region = text(r.region);
-        const name = text(r.name);
-        return region && name && !have.has(key(region, name)) ? [{ region, name: gameName(name) }] : [];
-      });
+  const waiting = listed.error ? null : waitingOf(listed.data, bases);
   return { kind: "ok", synced: ordered(synced), listed: waiting };
 }
