@@ -31,47 +31,49 @@ describe("readinessView on the level 30 report", () => {
     expect(view.level).toBe(30);
     expect(view.weights).toBe("affliction");
     expect(view.planner).toBe("https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l39");
-    expect(view.tablesBuild).toBe("1.60.1.70888");
+    expect(view.tablesBuild).toBe("1.60.1.71542");
     expect(view.savedAt).toMatch(/^2026-/);
   });
 
   it("keeps every slot twinkView keeps, with the report's verdicts", () => {
     expect(view.slots.map((s) => s.slot)).toEqual(twinkView(body(twinkRow)).rows.map((r) => r.slot));
-    // Legs: Filigreed Shadow Leggings (18) against Shadow Leggings (23.15).
+    // Legs: Filigreed Shadow Leggings (18) against Shadoweave Pants (25.8).
     const legs = slot(view, 7);
     expect(legs.verdict).toBe("upgrade");
-    expect(legs.gap).toBe(5.15);
+    expect(legs.gap).toBe(7.8);
     expect(legs.worn?.name).toBe("Filigreed Shadow Leggings");
-    expect(legs.best?.name).toBe("Shadow Leggings");
-    expect(legs.best?.score).toBe(23.15);
-    // Head: the worn item is not scored, and the report's reason is kept.
+    expect(legs.best?.name).toBe("Shadoweave Pants");
+    expect(legs.best?.score).toBe(25.8);
+    // Head: a random-suffix green with no item row, scored from its suffix.
     const head = slot(view, 1);
-    expect(head.verdict).toBe("unknown");
-    expect(head.gap).toBeNull();
-    expect(head.unscored).toContain("hotfix");
-    // Off hand: empty, the best scores 13.3.
+    expect(head.worn?.score).toBe(17);
+    expect(head.unscored).toBeNull();
+    // Waist: no suffix and no item row, so it stays unscored, and says why.
+    const waist = slot(view, 6);
+    expect(waist.verdict).toBe("unknown");
+    expect(waist.gap).toBeNull();
+    expect(waist.unscored).toBe("the public game data has no stats for this item");
+    // Off hand: empty behind a two-handed staff, so it is not a gain.
     const off = slot(view, 17);
     expect(off.worn).toBeNull();
-    expect(off.verdict).toBe("upgrade");
-    expect(off.gap).toBe(13.3);
+    expect(off.verdict).toBe("unknown");
+    expect(off.gap).toBeNull();
   });
 
-  it("counts the slots: 6 upgrades that go together, 10 not scored, none at their best", () => {
-    // Seven slots can do better, but the two-hander (+2) and the off hand (+13.3) cannot both be worn.
-    expect(view.upgrades).toBe(6);
-    expect(view.unknown).toBe(10);
+  it("counts the slots: 12 upgrades, 5 not compared, none at their best", () => {
+    expect(view.upgrades).toBe(12);
+    expect(view.unknown).toBe(5);
     expect(view.atBest).toBe(0);
-    expect(view.scored).toBe(7);
-    expect(view.totalGap).toBe(25.5);
+    expect(view.scored).toBe(12);
+    expect(view.totalGap).toBe(103.35);
   });
 
   it("works out the percentage from the report's own gaps and scores", () => {
-    // Best scores of the seven compared slots (legs, feet, wrist, hands,
-    // trinket 2, main hand, off hand), and their gaps, from the fixture.
-    const best = 23.15 + 15.2 + 6.6 + 11.4 + 4.8 + 47.2 + 13.3;
-    const gap = 5.15 + 3.4 + 0.4 + 1.65 + 1.6 + 2.0 + 13.3;
+    // Best scores of the twelve compared slots, and their gaps, from the fixture.
+    const best = 23.6 + 18.6 + 12.6 + 22.05 + 25.8 + 21.2 + 11.8 + 24 + 16 + 6.4 + 13.15 + 66.5;
+    const gap = 6.6 + 11.6 + 1.6 + 9.05 + 7.8 + 9.4 + 5.6 + 14.25 + 8.8 + 3.2 + 4.15 + 21.3;
     expect(view.percent).toBe(Math.floor(100 * (1 - gap / best)));
-    expect(view.percent).toBe(77);
+    expect(view.percent).toBe(60);
   });
 
   it("gives each item a Wowhead address on Wowhead's origin", () => {
@@ -81,8 +83,8 @@ describe("readinessView on the level 30 report", () => {
   });
 
   it("names the level gate, and says once that sources were not read", () => {
-    expect(slot(view, 8).gate?.level).toBe(30); // Gilded Slippers, requires level 30
-    expect(slot(view, 17).gate?.level).toBeNull(); // required level 1 asks nothing
+    expect(slot(view, 8).gate?.level).toBe(30); // Black Slippers, requires level 30
+    expect(slot(view, 17).gate?.level).toBeNull(); // no required level
     expect(view.sourcesAbsent).toBe("this game folder has no QuestieDB addon");
     expect(view.slots.every((s) => s.from === null)).toBe(true);
   });

@@ -54,6 +54,15 @@ demo characters and which rows each has "synced".
    1 free; nearly full), so the Bags line has something to draw. No capture
    holds Syndicator bags for this character.
 
+`char-twink.json` was written again on 2026-12-23 (M31-01) by
+`uv run python scripts/gen_report_fixtures.py --level-30`, which builds the
+sandbox of steps 1 and 3 itself, with these differences from the list above:
+the game tables are the whole recorded ones of 1.60.1.71542, so the sandbox's
+`.build.info` is given that version (**constructed**; the icon and race tables
+are the older recordings), and the report is wrapped and scrubbed by
+`syncpacket.make_report_item`. `sourced/char-twink.json` was not rewritten: it
+is still the earlier row over the 70888 subsets.
+
 ## `hostile/` and `damaged/`: constructed
 
 - `hostile/`: copies of `level-30` rows with

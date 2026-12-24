@@ -149,10 +149,8 @@ export type LookupReadiness = LookupReadinessReady | LookupReadinessMissing;
 
 const UNSCORED = {
   noId: "Blizzard did not return the item's id",
-  notInTable:
-    "the site's best-item table does not hold this item (it holds only the items its recorded game tables have)",
-  noSuffix:
-    "it has random suffixes and Blizzard did not say which one it has, so its stats are not known",
+  notInTable: "the public game data has no stats for this item",
+  noSuffix: "Blizzard did not say which random suffix it has",
 } as const;
 
 const SOURCES_ABSENT =

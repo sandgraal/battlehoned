@@ -49,6 +49,14 @@ repository except the output folder:
 
 `--only KIND` (repeatable) writes those kinds' fixtures alone.
 
+`--level-30` writes `web/fixtures/character/level-30/char-twink.json`
+instead (M31-01): the level 30 save of `macos-71139` over the captured
+character, scored over the whole recorded game tables of 1.60.1.71542 (the
+ID-filtered subsets of 70888 lack most of what that character wears). The
+sandbox's `.build.info` is given that version (**constructed**), so that the
+report names the tables it used; the icon and race tables are the older
+recordings, as above.
+
 The output is not byte-stable across machines (file times come from the
 checkout), so there is no `--check`. `tests/web/test_report_fixtures.py`
 checks the committed files instead: one per kind, each a valid `ReportItem`
@@ -60,7 +68,9 @@ row is in `web/fixtures/README.md`.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
+import lzma
 import os
 import shutil
 import subprocess
@@ -144,6 +154,13 @@ urllib.request.HTTPSHandler.https_open = https_open
 sys.argv = ["battlehoned", *sys.argv[2:]]
 cli.app(prog_name="battlehoned")
 """
+
+
+LEVEL_30_CAPTURE = FIXTURES / "macos-71139"
+LEVEL_30_OUT = ROOT / "web" / "fixtures" / "character" / "level-30"
+LEVEL_30_VERSION = "1.60.1.71542"  # its whole tables are recorded (scripts may name it)
+LEVEL_30_SAVED = datetime(2026, 12, 1, 2, 0, tzinfo=UTC)  # the save's time, as README.md says
+LEVEL_30_SYNCED = datetime(2026, 12, 1, 2, 6, 14, tzinfo=UTC)
 
 
 KEPT = "Constructedkept-Rizzen"  # the constructed second character
@@ -370,7 +387,76 @@ def build(out_dir: Path = OUT_DIR, only: Sequence[str] = ()) -> list[Path]:
     return written
 
 
-def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_dir: Path) -> Path:
+def _plant_whole(tables: Path) -> None:
+    """The whole tables of `LEVEL_30_VERSION`, and the icon and race tables
+    that build has no recording of, from the older ones."""
+    for table in TWINK_TABLES:
+        for name, unpack in (
+            (f"{table}.{LEVEL_30_VERSION}.csv", None),
+            (f"{table}.{LEVEL_30_VERSION}.csv.gz", gzip.decompress),
+            (f"{table}.{LEVEL_30_VERSION}.csv.xz", lzma.decompress),
+            (f"{table}.{VERSION}.csv", None),
+            (f"{table}.{VERSION}.subset.csv", None),
+        ):
+            if (WAGO / name).is_file():
+                data = (WAGO / name).read_bytes()
+                (tables / f"{table}.csv").write_bytes(unpack(data) if unpack else data)
+                break
+    shutil.copy2(WAGO / "ChrRaces.1.60.1.70058.csv", tables / "ChrRaces.csv")
+
+
+def build_level_30(out_dir: Path = LEVEL_30_OUT) -> Path:
+    """The demo level 30 character's `char twink` fixture."""
+    from battlehoned import syncpacket
+
+    with tempfile.TemporaryDirectory(prefix="battlehoned-m31-01-") as tmp:
+        base = Path(tmp).resolve()
+        home = base / "home"
+        root = home / "World of Warcraft"
+        root.mkdir(parents=True)
+        info = (CAPTURE / ".build.info").read_bytes()
+        if VERSION.encode() not in info:
+            raise SystemExit(f"the capture's .build.info does not name {VERSION}")
+        (root / ".build.info").write_bytes(
+            info.replace(VERSION.encode(), LEVEL_30_VERSION.encode())
+        )
+        shutil.copytree(CAPTURE / "forever", root / FLAVOR)
+        saved_at = int(LEVEL_30_SAVED.timestamp()) * 1_000_000_000
+        saves = Path("WTF", "Account", ACCOUNT, "1", CHARACTER, "SavedVariables")
+        # The capture's one save in that folder, under the addon's name of the time.
+        [save] = sorted((LEVEL_30_CAPTURE / "forever" / saves).glob("*.lua"))
+        later = root / FLAVOR / saves / save.name
+        shutil.copyfile(save, later)
+        os.utime(later, ns=(saved_at, saved_at))
+        env = _environment(home, root)
+        data = _child_data_dir(env)
+        if base not in data.resolve().parents:
+            raise SystemExit(f"the user data directory does not follow HOME here: {data}")
+        tables = data / "gamedata" / "tables" / LEVEL_30_VERSION
+        tables.mkdir(parents=True, exist_ok=True)
+        _plant_whole(tables)
+        me = syncpacket.CharacterRef(name=NAME, realm=REALM, region=REGION)
+        saved = {name: os.environ.get(name) for name in _USER_VARIABLES}
+        os.environ.update({name: env[name] for name in _USER_VARIABLES})
+        try:
+            return _one("char twink", me, env, base, root, out_dir, LEVEL_30_SYNCED)
+        finally:
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+
+def _one(
+    kind: str,
+    me: Any,
+    env: dict[str, str],
+    base: Path,
+    root: Path,
+    out_dir: Path,
+    synced_at: datetime = SYNCED_AT,
+) -> Path:
     """Run `kind` and write its fixture."""
     from battlehoned import syncpacket
 
@@ -386,7 +472,7 @@ def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_di
         me,
         body,
         install_root=root,
-        synced_at=SYNCED_AT,
+        synced_at=synced_at,
         opted_in={(FLAVOR, ACCOUNT, f"1/{KEPT}")},
     )
     text = json.dumps(item.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n"
@@ -401,7 +487,11 @@ def _one(kind: str, me: Any, env: dict[str, str], base: Path, root: Path, out_di
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--only", action="append", default=[], metavar="KIND")
+    parser.add_argument("--level-30", action="store_true", help="the demo level 30 gear fixture")
     args = parser.parse_args(argv)
+    if args.level_30:
+        print(f"wrote {build_level_30().relative_to(ROOT).as_posix()}")
+        return 0
     for path in build(only=args.only):
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
     return 0
