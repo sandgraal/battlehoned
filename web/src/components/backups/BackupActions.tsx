@@ -147,8 +147,14 @@ export function UndoLast({
   if (last && undone !== null) {
     undoSays = (
       <p className="small" data-testid="undo-done">
-        The change <strong>{last.label || "with no label"}</strong> was undone on your computer {undone}. There is
-        nothing to undo from here until the app sends your reports again.
+        {last.label ? (
+          <>
+            The change <strong>{last.label}</strong>
+          </>
+        ) : (
+          "That change, which has no label,"
+        )}{" "}
+        was undone on your computer {undone}. There is nothing to undo from here until the app sends your reports again.
       </p>
     );
   } else if (newer !== null) {
@@ -161,8 +167,14 @@ export function UndoLast({
   } else if (last && plan) {
     undoSays = (
       <p className="small">
-        The last change was <strong>{last.label || "with no label"}</strong> ({last.state}). If a newer change is made
-        before your computer gets to this, nothing is undone.
+        {last.label ? (
+          <>
+            The last change was <strong>{last.label}</strong> ({last.state}).
+          </>
+        ) : (
+          `The last change, which has no label, is ${last.state}.`
+        )}{" "}
+        If a newer change is made before your computer gets to this, nothing is undone.
       </p>
     );
     undoCommand = command(plan.body, [...BATTLEHONED, "undo", `--expect=${last.id}`]);

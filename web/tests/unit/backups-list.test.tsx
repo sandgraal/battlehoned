@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BackupList } from "@/components/backups/BackupList";
+import { UndoLast } from "@/components/backups/BackupActions";
 import { listingSaid } from "@/components/backups/backupPlans";
 import { Store } from "@/components/practice/Views";
 import { backupsView } from "@/lib/practice";
@@ -77,5 +78,21 @@ describe("the change history", () => {
     const behind = renderToStaticMarkup(<Store store={store} behind />);
     expect(behind).toContain("3 changes made before that.");
     expect(behind).not.toContain("constructed change");
+  });
+});
+
+describe("the change the undo section names", () => {
+  const said = (label: string, undone: string | null) =>
+    renderToStaticMarkup(<UndoLast last={{ id: "0000000001-d08d8161", label, state: "done" }} undone={undone} />)
+      .replace(/<[^>]+>/g, "");
+
+  it("reads as a sentence with and without a label, before an undo", () => {
+    expect(said("", null)).toContain("The last change, which has no label, is done. If a newer change");
+    expect(said("constructed change", null)).toContain("The last change was constructed change (done). If a newer");
+  });
+
+  it("and after one", () => {
+    expect(said("", "today")).toContain("That change, which has no label, was undone on your computer today.");
+    expect(said("constructed change", "today")).toContain("The change constructed change was undone on your computer today.");
   });
 });
