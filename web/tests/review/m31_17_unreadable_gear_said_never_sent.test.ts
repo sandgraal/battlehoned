@@ -43,7 +43,7 @@ vi.mock("@supabase/supabase-js", () => ({
   }),
 }));
 vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve({ get: (n: string) => (n === "wl_access" ? { value: "probe.token.value" } : undefined) }),
+  cookies: () => Promise.resolve({ get: (n: string) => (n === "__Host-wl_access" ? { value: "probe.token.value" } : undefined) }),
   headers: () => Promise.resolve(new Headers()),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => undefined, refresh: () => undefined }) }));
