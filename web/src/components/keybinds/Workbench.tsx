@@ -16,8 +16,12 @@ import {
   heldLayer,
   KEY_GROUPS,
   KIND_WORDS,
-  TURNED_OFF,
   commandChoices,
+  KEY_MARKS,
+  keyMark,
+  keyStory,
+  offWords,
+  spokenKey,
   LAYERS,
   layerOf,
   LENGTH_LIMIT,
@@ -510,7 +514,14 @@ function Legend() {
       {kinds.map((k) => (
         <li key={k}>
           <span className={`kb-swatch kind-${k}`} aria-hidden="true" />
-          {KIND_WORDS[k]}
+          {/* The full sentence is the detail's: the legend says what is drawn on the key. */}
+          {k === "cleared" ? "off" : KIND_WORDS[k]}
+        </li>
+      ))}
+      {Object.values(KEY_MARKS).map((m) => (
+        <li key={m.word}>
+          <span aria-hidden="true">{m.sign}</span>
+          {m.legend}
         </li>
       ))}
       <li>
@@ -519,27 +530,6 @@ function Legend() {
       </li>
     </ul>
   );
-}
-
-/** What a key says about the game beside what the saved file has: a short word and the spoken one. */
-function keyMark(row: KeyRow): { short: string; said: string } | null {
-  if (row.sentSince) return { short: "updated", said: "changed since you last played" };
-  if (row.gameHeld !== null) return { short: "differs", said: "the game had something else when you last played" };
-  if (row.inGameOnly) return { short: "in game", said: "in game, not in the saved file" };
-  return null;
-}
-
-/** The same in a sentence, for the key's detail. */
-function keyStory(row: KeyRow): string | null {
-  if (row.sentSince) return "A change you sent was applied after you last played; this shows what the saved file says now.";
-  if (row.gameHeld !== null) {
-    const file = row.kind === "cleared" ? "it is turned off" : commandWords(row.command ?? "");
-    const had = row.gameHeld.length
-      ? `The game had ${row.gameHeld.map(commandWords).join(" and ")} here`
-      : "The game did not have this here";
-    return `${had} when you last played; the file says ${file}.`;
-  }
-  return row.inGameOnly ? "Not in the saved file; the game held it when you last played." : null;
 }
 
 function KeyCap({
@@ -564,8 +554,7 @@ function KeyCap({
   const kind = row ? row.kind : "free";
   const what = change ? (change.op === "bind" ? commandWords(change.command) : "unbound") : row ? row.what || row.commandShown : "";
   const mark = change || !row ? null : keyMark(row);
-  const spoken = !change && row?.kind === "cleared" ? TURNED_OFF : what || KIND_WORDS.free;
-  const said = `${visible(full)}: ${spoken}${change ? " (your change)" : ""}${mark ? `, ${mark.said}` : ""}`;
+  const said = `${visible(full)}: ${change ? `${what || KIND_WORDS.free} (your change)` : spokenKey(row, what)}`;
   const raw = rawName(change ? (change.op === "bind" ? change.command : null) : row?.command);
   return (
     <button
@@ -581,7 +570,11 @@ function KeyCap({
     >
       <span className="kb-cap">{label}</span>
       <span className="kb-what">{what}</span>
-      {mark ? <span className="kb-mark">{mark.short}</span> : null}
+      {mark ? (
+        <span className="kb-mark" aria-hidden="true">
+          {mark.sign}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -628,6 +621,12 @@ function KeyDetail({
       <div className="kb-detail-head">
         <h3>
           <span className="kbd">{shown}</span>
+          {row && keyMark(row) ? (
+            <span className="small muted" data-testid="key-mark">
+              {" "}
+              {keyMark(row)?.sign} {keyMark(row)?.word}
+            </span>
+          ) : null}
         </h3>
         <button type="button" className="linkish" onClick={onClose}>
           Close
@@ -638,7 +637,7 @@ function KeyDetail({
           <dt>Holds</dt>
           <dd data-testid="key-holds" title={rawName(row.command)}>
             {row.kind === "cleared" ? (
-              TURNED_OFF
+              offWords(row)
             ) : (
               <>
                 {row.what || row.commandShown || "—"}

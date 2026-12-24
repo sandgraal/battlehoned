@@ -11,7 +11,11 @@ import {
   currentSpells,
   keyRows,
   keysSentSince,
+  keyMark,
+  keyStory,
   KIND_WORDS,
+  offWords,
+  spokenKey,
   macroCheckView,
   macroViews,
   spellKeys,
@@ -237,5 +241,33 @@ describe("a turned-off key", () => {
     expect(off.get("N")?.what).toBe("off");
     expect(KIND_WORDS.cleared).toBe("Turned off: this key does nothing in the game, so it is free to use");
     expect(KIND_WORDS.cleared).not.toBe(KIND_WORDS.free);
+  });
+});
+
+describe("a turned-off key the game still held, and the marks", () => {
+  const file = { bindings: [{ key: "3", action: "NONE" }, { key: "N", action: "NONE" }] } as unknown as BindsReport;
+  const rows = keyRows(file, null, undefined, record);
+  const held = rows.get("3");
+  const free = rows.get("N");
+  if (!held || !free) throw new Error("no rows");
+
+  it("does not say it does nothing where the game held something", () => {
+    expect(offWords(held)).toBe("Turned off in the saved file. The game had Action Bar button 3 here when you last played.");
+    expect(keyStory(held)).toBeNull();
+    expect(spokenKey(held, "off")).toBe("Turned off in the saved file. The game had Action Bar button 3 here when you last played, differs");
+  });
+
+  it("keeps the whole sentence where the record held nothing", () => {
+    expect(offWords(free)).toBe(KIND_WORDS.cleared);
+    expect(keyMark(free)).toBeNull();
+  });
+
+  it("marks only a difference or an update, not every key the game holds", () => {
+    const w = keyRows(binds, null, undefined, record).get("W");
+    if (!w) throw new Error("no W");
+    expect(keyMark(w)).toBeNull();
+    expect(spokenKey(w, "Move Forward")).toBe("Move Forward, in game, not in the saved file");
+    expect(keyMark({ ...held, sentSince: true })?.word).toBe("updated");
+    expect(keyMark(held)?.word).toBe("differs");
   });
 });

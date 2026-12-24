@@ -170,6 +170,54 @@ export function bindableCommand(command: string): boolean {
   return /^[A-Z0-9_]{1,128}$/.test(command) && command !== "NONE";
 }
 
+// ─── what a key says about the game ──────────────────────────────────────────
+
+/** The mark on a key where the game and the saved file part, with its word; never colour alone. */
+export const KEY_MARKS = {
+  differs: { sign: "≠", word: "differs", legend: "differs from the game when you last played" },
+  updated: { sign: "↻", word: "updated", legend: "updated since you last played" },
+} as const;
+
+export function keyMark(row: KeyRow): (typeof KEY_MARKS)[keyof typeof KEY_MARKS] | null {
+  if (row.sentSince) return KEY_MARKS.updated;
+  return row.gameHeld !== null ? KEY_MARKS.differs : null;
+}
+
+const held = (row: KeyRow): string => (row.gameHeld ?? []).map(commandWords).join(" and ");
+
+/**
+ * A turned-off key in words. Where the game still held something on it, it is
+ * not said to do nothing: only that the saved file turns it off.
+ */
+export function offWords(row: KeyRow): string {
+  if (!row.gameHeld?.length) return TURNED_OFF;
+  return row.sentSince
+    ? "Turned off in the saved file. A change you sent was applied after you last played."
+    : `Turned off in the saved file. The game had ${held(row)} here when you last played.`;
+}
+
+/** What the key's detail says beside what it holds; null when there is nothing to add. */
+export function keyStory(row: KeyRow): string | null {
+  // `offWords` has said it.
+  if (row.kind === "cleared" && row.gameHeld?.length) return null;
+  if (row.sentSince) return "A change you sent was applied after you last played; this shows what the saved file says now.";
+  if (row.gameHeld !== null) {
+    const file = row.kind === "cleared" ? "it is turned off" : commandWords(row.command ?? "");
+    const had = row.gameHeld.length ? `The game had ${held(row)} here` : "The game did not have this here";
+    return `${had} when you last played; the file says ${file}.`;
+  }
+  return row.inGameOnly ? "Not in the saved file; the game held it when you last played." : null;
+}
+
+/** The key as a screen reader says it, after its name. `what` is what is drawn on it. */
+export function spokenKey(row: KeyRow | null, what: string): string {
+  if (!row) return what || KIND_WORDS.free;
+  const mark = keyMark(row);
+  const said = row.kind === "cleared" ? offWords(row).replace(/\.$/, "") : what || KIND_WORDS.free;
+  if (mark) return `${said}, ${mark.word}`;
+  return row.inGameOnly ? `${said}, in game, not in the saved file` : said;
+}
+
 // ─── the commands a key may be bound to ──────────────────────────────────────
 
 const GROUPS = ["Action bars", "Pet bar", "Movement", "Targeting", "Interface", "Addons and macros"] as const;

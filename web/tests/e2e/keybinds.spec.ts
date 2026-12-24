@@ -88,6 +88,12 @@ test("the real reports draw every panel", async ({ page }, info) => {
   await page.getByTestId("key-NUMPADPLUS").click();
   await expect(page.getByTestId("key-NUMPADPLUS")).toContainText("off");
   await expect(page.getByTestId("key-holds")).toHaveText("Turned off: this key does nothing in the game, so it is free to use");
+  // Only a difference is marked on a key; the legend says what the signs mean.
+  await expect(page.getByTestId("key-W").locator(".kb-mark")).toHaveCount(0);
+  await expect(page.getByTestId("keymap").getByRole("list", { name: "Colours" })).toContainText("differs from the game when you last played");
+  await page.getByTestId("layer-alt").click();
+  await expect(page.getByTestId("key-ALT-I").locator(".kb-mark")).toHaveText("≠");
+  await expect(page.getByTestId("key-ALT-I")).toHaveAttribute("aria-label", /, differs$/);
   expect(problems).toEqual([]);
   await expectNoHorizontalScroll(page);
   await shot(page, "real", info.project.name);

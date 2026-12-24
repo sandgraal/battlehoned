@@ -135,6 +135,7 @@
 }
 
 .kb-key {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -176,11 +177,15 @@
   opacity: 0.7;
 }
 
+/* One sign in the key's corner: it fits the narrowest key. */
 .kb-mark {
-  font-size: 0.55rem;
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 0.8rem;
+  font-weight: 700;
   line-height: 1;
   color: var(--gold-2);
-  white-space: nowrap;
 }
 
 .kb-key.w15 {
