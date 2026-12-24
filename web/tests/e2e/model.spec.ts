@@ -260,7 +260,16 @@ test("the viewer is closed below the gear, and its old address leads to the page
   // The one button is reachable by keyboard.
   await page.getByTestId("pick-folder").focus();
   await expect(page.getByTestId("pick-folder")).toBeFocused();
-  // The looks book's link opens it.
+});
+
+test("loading the page at #model opens the viewer", async ({ page }) => {
   await page.goto(`${MODEL_PAGE}#model`);
+  await expect(page.getByTestId("model-placeholder")).toBeVisible();
+});
+
+test("the looks page's link opens the viewer", async ({ page }) => {
+  await page.goto(`${MODEL_PAGE}/looks`);
+  await page.getByRole("link", { name: "open it here" }).click();
+  await expect(page).toHaveURL(new RegExp(`${MODEL_PAGE}#model$`));
   await expect(page.getByTestId("model-placeholder")).toBeVisible();
 });

@@ -3,7 +3,10 @@
 import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef } from "react";
 
-import { PlanAction } from "@/components/ui/PlanAction";
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { InTerminal } from "@/components/character/InTerminal";
+import { LocalCommand } from "@/components/ui/LocalCommand";
+import { livePlan } from "@/components/ui/PlanAction";
 
 import styles from "./roster.module.css";
 
@@ -42,12 +45,10 @@ export function Advanced() {
       <div id="lab-addon">
         <h2 className={styles.name}>Install the lab-addon</h2>
         <p className="muted">It records your character for the next sync. Close the game first.</p>
-        <PlanAction
-          kind="addon_lab"
-          body={{ action: "install" }}
-          words={[...BATTLEHONED, "addon", "install", "lab"]}
-          label="Install the lab-addon"
-        />
+        <ApplyOnMyPc plan={livePlan("addon_lab", { action: "install" })} label="Install the lab-addon" />
+        <InTerminal>
+          <LocalCommand words={[...BATTLEHONED, "addon", "install", "lab"]} label="Install the lab-addon" />
+        </InTerminal>
       </div>
     </details>
   );

@@ -939,7 +939,7 @@ export function siteButtons(gear: CharGearReport, twink?: CharTwinkReport | null
     const bracket = num(tw.bracket);
     out.push({
       key: "tools:planner",
-      label: bracket !== null ? `Plan gear for level ${bracket}` : "Plan gear",
+      label: bracket !== null ? `Level ${bracket} planner (outside site)` : "Gear planner (outside site)",
       site: "forevertwinking",
       siteName: "ForeverTwinking",
       url: planner,

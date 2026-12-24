@@ -1,6 +1,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import type { ReactNode } from "react";
 
+import { InTerminal } from "@/components/character/InTerminal";
 import { ModelViewer } from "@/components/model3d/ModelViewer";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
 import { LocalCommand } from "@/components/ui/LocalCommand";
@@ -16,8 +17,10 @@ export const Model3dSlot: (props: { art: string | null }) => ReactNode = ({ art 
         Add <code>--character</code> for another one.
       </p>
       <LabAddonLink />
-      <LocalCommand words={[...BATTLEHONED, "char", "model"]} label="Make the 3D model" />
       <p className="muted small">It prints where it wrote the .glb file. That folder is the one to choose above.</p>
+      <InTerminal>
+        <LocalCommand words={[...BATTLEHONED, "char", "model"]} label="Make the 3D model" />
+      </InTerminal>
     </details>
   </div>
 );

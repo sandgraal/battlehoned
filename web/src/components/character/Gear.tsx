@@ -3,6 +3,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { InTerminal } from "@/components/character/InTerminal";
 import { LocalCommand } from "@/components/ui/LocalCommand";
 import type { Banner, DollSlot, Paperdoll as PaperdollData, TwinkCandidate, TwinkRow, TwinkView } from "@/lib/character";
 import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
@@ -10,6 +11,12 @@ import { OTHER_SIDE_NOTE, dash, oneDecimal, sentence } from "@/lib/character";
 import { AIMS, DEFAULT_CHOICE, SLOT_GROUPS, aimsOf, planTwink, sourcesOf, type TwinkChoice } from "@/lib/twinkplan";
 
 import { ItemIcon } from "./ItemIcon";
+
+/** A weight set's name as words: "feral_tank" reads "Feral tank". */
+function setName(name: string): string {
+  const words = name.replace(/_+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
@@ -188,7 +195,7 @@ export function TwinkSummary({ view, unit = "score" }: { view: TwinkView; unit?:
         ) : (
           <>No shown slot has a better listed item for level {dash(view.bracket)} under these choices.</>
         )}
-        {view.weights ? <span className="muted"> Scored for {view.weights.charAt(0).toUpperCase() + view.weights.slice(1)}.</span> : null}
+        {view.weights ? <span className="muted"> Scored for {setName(view.weights)}.</span> : null}
         {view.planner ? (
           <>
             {" "}
@@ -258,7 +265,8 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
       <summary>How the scores are worked out</summary>
       <ul>
         {view.notes.map((n) => (
-          <li key={n}>{n}</li>
+          // The report's notes say "bracket"; a player reads "level".
+          <li key={n}>{n.replace(/\bbracket(s?)\b/g, "level$1")}</li>
         ))}
       </ul>
     </details>
@@ -295,11 +303,15 @@ export function BracketChoice({
       {!onGear ? (
         <div data-testid="bracket-command">
           <p className="small muted">
-            The gear shows level {dash(view.bracket)}, the one your computer synced. To plan the gear for level {picked},
-            run this on your computer; its answer prints there. Add <code>--weights</code> to score with another set of
-            weights.
+            The gear shows level {dash(view.bracket)}, the one your computer synced. To see the gear for level {picked},
+            run the command below on your computer; its answer prints there.
           </p>
-          <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the gear for level ${picked}`} />
+          <InTerminal>
+            <LocalCommand words={character ? [...words, "--character", character] : words} label={`Plan the gear for level ${picked}`} />
+            <p className="small muted">
+              Add <code>--weights</code> to score with another set of weights.
+            </p>
+          </InTerminal>
         </div>
       ) : picked !== view.bracket ? (
         <p className="small muted" data-testid="bracket-from-table">

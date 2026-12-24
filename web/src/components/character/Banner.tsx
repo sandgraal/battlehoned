@@ -47,6 +47,7 @@ export function SiteButtons({ buttons }: { buttons: SiteButton[] }) {
                 title={`${b.siteName}: ${b.label}, in a new tab`}
               >
                 <span className="site-label">{b.label}</span>
+                {b.key === "tools:planner" ? <span aria-hidden="true">↗</span> : null}
               </a>
             ))}
           </div>

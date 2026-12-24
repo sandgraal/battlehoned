@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { attempt, banner } from "@/lib/character";
 import { getCharacter } from "@/lib/characters";
+import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 
 /** The character's name from its synced gear report, or null. */
 export async function characterName(id: string): Promise<string | null> {
@@ -39,7 +40,7 @@ export function Subhead({
       <nav className="char-jump" aria-label="Character">
         <Link href={`/c/${id}`}>← Character</Link>
         {current === "practice" ? (
-          <Link href={`/c/${id}/state`}>Desired state</Link>
+          <Link href={`/c/${id}/state`}>{SETTINGS_CHECK}</Link>
         ) : (
           <Link href={`/c/${id}/practice`}>Practice</Link>
         )}

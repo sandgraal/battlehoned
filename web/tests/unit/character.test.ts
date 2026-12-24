@@ -312,7 +312,7 @@ describe("links", () => {
       "See it dressed",
       "See my look",
       "Open my talents",
-      "Plan gear for level 39",
+      "Level 39 planner (outside site)",
     ]);
     const hostile = siteButtons({
       ...gear,

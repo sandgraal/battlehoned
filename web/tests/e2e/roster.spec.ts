@@ -46,7 +46,8 @@ test("the gains are char history's last save against the one before", async ({ p
 test("the lab-addon install is the local command until the site can queue it", async ({ page }) => {
   const advanced = page.getByTestId("roster-advanced");
   await expect(advanced.getByTestId("local-command-text")).toBeHidden();
-  await advanced.locator("summary").click();
+  await advanced.locator("summary").first().click();
+  await advanced.getByText("In a terminal").click();
   await expect(advanced.getByTestId("local-command-text")).toHaveText(/battlehoned addon install lab$/);
   await expect(advanced.getByTestId("apply-on-pc")).toHaveCount(0);
   await expect(page.getByTestId("roster-card").first()).not.toContainText("lab-addon");
@@ -58,7 +59,7 @@ test("a link to the lab-addon opens the Advanced section", async ({ page }) => {
   await page.getByText("How to make the model").click();
   await page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" }).click();
   await expect(page).toHaveURL(/\/characters#lab-addon$/);
-  await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
+  await expect(page.getByTestId("roster-advanced").getByTestId("in-terminal")).toBeVisible();
 });
 
 test("the card leads to the character, and nothing overflows", async ({ page }) => {
@@ -74,5 +75,5 @@ test("the Advanced section opens from the lab-addon link on the character page",
   await page.getByText("How to make the model").click();
   const link = page.getByTestId("model-panel").getByTestId("lab-addon-link").getByRole("link", { name: "How to install it" });
   await link.click();
-  await expect(page.getByTestId("roster-advanced").getByTestId("local-command-text")).toBeVisible();
+  await expect(page.getByTestId("roster-advanced").getByTestId("in-terminal")).toBeVisible();
 });

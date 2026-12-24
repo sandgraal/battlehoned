@@ -30,6 +30,7 @@ import { getCharacter, isDemo } from "@/lib/characters";
 import { characterSpec } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { classBackdrop } from "@/lib/scenery";
+import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { tableBrackets } from "@/lib/twinkbrackets";
 
 import "../character.css";
@@ -111,7 +112,7 @@ export default async function CharacterPage({ params }: Props) {
           Keybinds
         </Link>
         <Link href={`/c/${id}/state`} data-testid="state-link">
-          Settings check
+          {SETTINGS_CHECK}
         </Link>
         <Link href={`/c/${id}/talents`} data-testid="talents-link">
           Talents
