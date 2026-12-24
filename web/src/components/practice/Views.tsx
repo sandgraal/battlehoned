@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
-import { ShellSwitch } from "@/components/shell/ShellSwitch";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { SETTINGS_CHECK } from "@/lib/settingsCheck";
 import { formatDate, formatRate } from "@/lib/format";
@@ -44,6 +43,7 @@ export function PracticePanel({
   kind,
   synced,
   unreadable = false,
+  empty,
   children,
 }: {
   id: string;
@@ -51,6 +51,8 @@ export function PracticePanel({
   kind: PracticeKind;
   synced: string | null;
   unreadable?: boolean;
+  /** What a page says in place of the shared "not synced" words. */
+  empty?: ReactNode;
   children?: ReactNode;
 }) {
   const has = synced !== null && !unreadable;
@@ -65,7 +67,7 @@ export function PracticePanel({
           Synced <time dateTime={synced}>{formatDate(synced)}</time>
         </p>
       ) : null}
-      {has ? children : <PracticeNotSynced kind={kind} unreadable={unreadable} />}
+      {has ? children : (empty ?? <PracticeNotSynced kind={kind} unreadable={unreadable} />)}
     </section>
   );
 }
@@ -450,64 +452,60 @@ export function DesiredState({ view }: { view: StateView }) {
 export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanRecord[] }) {
   return (
     <div data-testid="backups">
-      {view.snapshots.length ? <ShellSwitch /> : null}
       {view.snapshots.length === 0 ? (
-        <>
         <p className="muted" data-testid="backups-empty">
-          No snapshots yet. The companion takes one before every change it makes.
+          No backups yet. The app takes one before every change it makes.
         </p>
-        <details className="backup-fold">
-          <summary>Advanced: take one by hand</summary>
-          <p className="small">
-            <code>battlehoned snap create</code>
-          </p>
-        </details>
-        </>
       ) : (
         <BackupList view={view} plans={plans} />
       )}
       {view.damaged.length ? (
         <section aria-labelledby="damaged-title" data-testid="backups-damaged">
-          <h3 id="damaged-title">Snapshots that could not be read</h3>
-          <ul className="drift-list">
-            {view.damaged.map((d, i) => (
-              <li key={i}>
-                <span className="mono">{d.name}</span>: {d.reason}
-              </li>
-            ))}
-          </ul>
+          <h3 id="damaged-title">Backups that could not be read</h3>
+          <details className="snap-more">
+            <summary>Details</summary>
+            <ul className="drift-list">
+              {view.damaged.map((d, i) => (
+                <li key={i}>
+                  <span className="mono">{d.name}</span>: {d.reason}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       ) : null}
-      <p className="small muted">
-        Restore puts a backup back once the companion is running and the game is closed; it takes a snapshot first,
-        and <code>battlehoned undo</code> takes the restore back. The command does the same from a terminal, and shows its
-        plan first.
-      </p>
+      <details className="explain">
+        <summary>How this works</summary>
+        <p>
+          Restore puts a backup back once the app on your computer is running and the game is closed. A new backup is
+          taken first, so you can undo the restore.
+        </p>
+      </details>
     </div>
   );
 }
 
-export function Store({ store }: { store: NonNullable<BackupsView["store"]> }) {
+/**
+ * The changes made to the game, in a sentence. `named` leaves out the last one
+ * where the text beside it already names it.
+ */
+export function Store({ store, named = false }: { store: NonNullable<BackupsView["store"]>; named?: boolean }) {
+  const none = store.last === null && (store.transactions === null || store.transactions.startsWith("0 "));
   return (
-    <dl className="facts" data-testid="store">
-      {store.transactions !== null ? (
-        <>
-          <dt>Changes battlehoned made</dt>
-          <dd>{store.transactions}</dd>
-        </>
-      ) : null}
-      <dt>The last one</dt>
-      <dd>
-        {store.last
-          ? `${store.last.label || "No label"}, ${store.last.state}, ${whenShown(store.last.created)}`
-          : "None yet."}
-      </dd>
-      {store.journalError !== null ? (
-        <>
-          <dt>Change history</dt>
-          <dd className="warn">{store.journalError}</dd>
-        </>
-      ) : null}
-    </dl>
+    <div data-testid="store">
+      <p className="small muted">
+        {none ? (
+          "Nothing to undo: battlehoned has not changed anything in your game yet."
+        ) : (
+          <>
+            {store.transactions !== null ? `${store.transactions} made so far.` : null}
+            {store.last && !named
+              ? ` The last one: ${store.last.label || "no label"}, ${store.last.state}, ${whenShown(store.last.created)}.`
+              : null}
+          </>
+        )}
+      </p>
+      {store.journalError !== null ? <p className="small warn">{store.journalError}</p> : null}
+    </div>
   );
 }

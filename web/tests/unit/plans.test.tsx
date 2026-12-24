@@ -153,9 +153,10 @@ describe("queueing", () => {
       expect(queueWords(result)).toMatch(/\S/);
     }
     const queued = queueWords({ kind: "queued", id: "p", expiresAt: "" });
-    expect(queued).toContain("battlehoned sync apply");
+    expect(queued).toContain("start the app there");
+    expect(queued).not.toContain("battlehoned ");
     // ADR-0054: the press is the yes; the words promise no second question.
-    expect(queued).toContain("companion applies it");
+    expect(queued).toContain("app applies it as soon as the game is closed");
     expect(queued).not.toMatch(/say yes|only if you/);
   });
 });

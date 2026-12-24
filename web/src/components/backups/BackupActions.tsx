@@ -1,11 +1,17 @@
 "use client";
 
 import { BATTLEHONED } from "@/lib/command";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
+import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { ShellCopyLine } from "@/components/shell/ShellCopy";
+import { ShellSwitch } from "@/components/shell/ShellSwitch";
+import { InTerminal } from "@/components/ui/InTerminal";
+import { LocalCommand } from "@/components/ui/LocalCommand";
 import { PlanAction } from "@/components/ui/PlanAction";
 import { planKey } from "@/components/addons/actionPlans";
 import { usePlanSetup } from "@/components/PlanSetup";
+import { commandForms } from "@/lib/shellquote";
 
 import {
   MAX_LISTING_CHARS,
@@ -17,12 +23,12 @@ import {
   undoPlan,
   type Listing,
 } from "./backupPlans";
-
+import { useShownTime } from "./when";
 
 export interface SnapshotChoice {
   id: string;
   label: string;
-  when: string;
+  created: string | null;
 }
 
 /** Take a backup now: a `snap_create` plan, with the note and the screenshots choice. */
@@ -74,15 +80,19 @@ export function TakeBackup() {
           saved profiles.
         </p>
       ) : (
-        <PlanAction
-          key={planKey(plan)}
-          kind="snap_create"
-          body={plan.body}
-          words={words}
-          label="Back up now"
-          setup={setup}
-        />
+        <div className="plan-action" data-testid="plan-action">
+          <ApplyOnMyPc key={planKey(plan)} setup={setup} plan={plan} label="Back up now" />
+        </div>
       )}
+      {/* The page's one operating-system switch is here; the choice holds for every command on it. */}
+      <InTerminal>
+        <ShellSwitch />
+        {plan === null ? null : <LocalCommand words={words} label="Back up now" switcher={false} />}
+        <p className="small muted">The app not running? Start it:</p>
+        <LocalCommand words={[...BATTLEHONED, "companion"]} label="Start the app" switcher={false} />
+        <p className="small muted">Or do what you have pressed here once, without it:</p>
+        <LocalCommand words={[...BATTLEHONED, "sync", "apply"]} label="Apply once" switcher={false} />
+      </InTerminal>
     </section>
   );
 }
@@ -92,15 +102,29 @@ export function UndoLast({
   last,
   undone = null,
   newer = null,
+  history = null,
 }: {
   last: { id: string; label: string; state: string } | null;
   /** When `last` was undone, after the report naming it was sent. */
   undone?: string | null;
   /** When a later change from this site was applied, so `last` is not the last one. */
   newer?: string | null;
+  /** The changes made so far, in a sentence; all there is to say when none can be named. */
+  history?: ReactNode;
 }) {
   const setup = usePlanSetup();
   const plan = last ? undoPlan(last.id) : null;
+  const command = (body: object | null, words: string[]) => (
+    <PlanAction
+      kind="undo"
+      body={body}
+      words={words}
+      label="Undo the last change"
+      setup={setup}
+      inTerminal
+      switcher={false}
+    />
+  );
   return (
     <section
       className="panel"
@@ -110,52 +134,30 @@ export function UndoLast({
       <h2 id="undo-title">Undo the last change</h2>
       {last && undone !== null ? (
         <p className="small" data-testid="undo-done">
-          The change <strong>{last.label || "unlabelled"}</strong> was undone on your computer {undone}. There is
+          The change <strong>{last.label || "with no label"}</strong> was undone on your computer {undone}. There is
           nothing to undo from here until the app sends your reports again.
         </p>
       ) : last && newer !== null ? (
         <>
           <p className="small" data-testid="undo-newer">
-            A newer change was made from this site {newer}. You can undo it from
-            here after the next sync, or now on your computer with the command
-            below.
+            A newer change was made from this site {newer}. You can undo it here once the app has sent your reports
+            again.
           </p>
-          <PlanAction
-            kind="undo"
-            body={null}
-            words={[...BATTLEHONED, "undo"]}
-            label="Undo the last change"
-            setup={setup}
-          />
+          {command(null, [...BATTLEHONED, "undo"])}
         </>
       ) : last && plan ? (
         <>
           <p className="small">
-            The last change was <strong>{last.label || "unlabelled"}</strong> (
-            {last.state}). The plan names it, so if a newer change has been made
-            by the time it is applied, nothing is undone.
+            The last change was <strong>{last.label || "with no label"}</strong> ({last.state}). If a newer change is
+            made before your computer gets to this, nothing is undone.
           </p>
-          <PlanAction
-            kind="undo"
-            body={plan.body}
-            words={[...BATTLEHONED, "undo", `--expect=${last.id}`]}
-            label="Undo the last change"
-            setup={setup}
-          />
+          {command(plan.body, [...BATTLEHONED, "undo", `--expect=${last.id}`])}
+          {history}
         </>
       ) : (
         <>
-          <p className="small muted">
-            No change battlehoned made is recorded in the last sync, so there is
-            nothing to name. On your computer:
-          </p>
-          <PlanAction
-            kind="undo"
-            body={null}
-            words={[...BATTLEHONED, "undo"]}
-            label="Undo the last change"
-            setup={setup}
-          />
+          {history ?? <p className="small muted">Nothing to undo from here: no change is recorded.</p>}
+          {command(null, [...BATTLEHONED, "undo"])}
         </>
       )}
     </section>
@@ -168,6 +170,7 @@ export function UndoLast({
  */
 export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
   const setup = usePlanSetup();
+  const when = useShownTime();
   const [id, setId] = useState("");
   const [text, setText] = useState("");
   const [filter, setFilter] = useState("");
@@ -210,11 +213,11 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
     >
       <h2 id="restore-title">Restore some files</h2>
       {snapshots.length === 0 ? (
-        <p className="muted">No snapshots to restore from.</p>
+        <p className="muted">No backups to restore from.</p>
       ) : (
         <>
           <label className="small">
-            Snapshot{" "}
+            Backup{" "}
             <select
               value={id}
               data-testid="restore-snapshot"
@@ -227,7 +230,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
               <option value="">Choose one</option>
               {snapshots.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.when} {s.label || "No label"}
+                  {s.label ? `${when(s.created)} ${s.label}` : `Backup of ${when(s.created)}`}
                 </option>
               ))}
             </select>
@@ -236,10 +239,8 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
             <>
               <div data-testid="restore-paths">
                 <p className="small muted">
-                  The site does not hold a snapshot&apos;s file list. Run{" "}
-                  <code>battlehoned snap show --json -- {id}</code> on your
-                  computer and paste what it prints; only the paths in that
-                  listing can be picked.
+                  This site does not hold the list of files in a backup. Print it on your computer (see &quot;In a
+                  terminal&quot; below) and paste it here.
                 </p>
                 <textarea
                   rows={4}
@@ -247,7 +248,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                   spellCheck={false}
                   maxLength={MAX_LISTING_CHARS}
                   data-testid="restore-listing"
-                  aria-label="The snapshot's listing"
+                  aria-label="The backup's list of files"
                   onChange={(e) => {
                     setText(e.target.value);
                     setChosen(new Set());
@@ -268,9 +269,9 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                       className="small muted"
                       data-testid="restore-listing-said"
                     >
-                      {listing.paths.length} files in the listing
+                      {listing.paths.length} files in the list
                       {listing.skipped
-                        ? `; ${listing.skipped} entries (links or unusable paths) cannot be picked`
+                        ? `; ${listing.skipped} others (links or unusable names) cannot be picked`
                         : ""}
                       . Pick at most {MAX_RESTORE_PATHS}. {picked.length}{" "}
                       picked.
@@ -279,7 +280,7 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                       type="search"
                       value={filter}
                       placeholder="Filter the list"
-                      aria-label="Filter the listing"
+                      aria-label="Filter the list"
                       data-testid="restore-filter"
                       onChange={(e) => {
                         setFilter(e.target.value);
@@ -306,19 +307,26 @@ export function RestoreForm({ snapshots }: { snapshots: SnapshotChoice[] }) {
                 ) : null}
               </div>
               {plan ? (
-                <PlanAction
-                  key={planKey(plan)}
-                  kind="snap_restore"
-                  body={plan.body}
-                  words={words}
-                  label="Restore"
-                  setup={setup}
-                />
+                <div className="plan-action" data-testid="plan-action">
+                  <ApplyOnMyPc key={planKey(plan)} setup={setup} plan={plan} label="Restore" />
+                </div>
               ) : (
                 <p className="small muted" data-testid="restore-pick">
-                  Pick at least one path from the listing.
+                  Pick at least one file from the list.
                 </p>
               )}
+              <InTerminal>
+                <p className="small muted">Print the list of files, then paste it above:</p>
+                <div className="snap-cmd">
+                  <ShellCopyLine forms={commandForms([...BATTLEHONED, "snap", "show", "--json", "--", id])} />
+                </div>
+                {plan ? (
+                  <>
+                    <p className="small muted">Put back the picked files:</p>
+                    <LocalCommand words={words} label="Restore" switcher={false} />
+                  </>
+                ) : null}
+              </InTerminal>
             </>
           ) : null}
         </>

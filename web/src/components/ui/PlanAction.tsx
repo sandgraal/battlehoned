@@ -1,6 +1,7 @@
 "use client";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { isLivePlanKind, type Plan, type PlanSetup } from "@/lib/plans";
 
 import { LocalCommand } from "./LocalCommand";
@@ -22,6 +23,8 @@ export function PlanAction({
   words,
   label,
   setup,
+  inTerminal = false,
+  switcher = true,
 }: {
   kind: string;
   /** The plan's body as `syncplan` types it, or null when it cannot be carried. */
@@ -30,12 +33,17 @@ export function PlanAction({
   words: readonly string[];
   label: string;
   setup?: PlanSetup;
+  /** Keep the command in a closed "In a terminal" block. */
+  inTerminal?: boolean;
+  /** False where the page has its operating-system switch elsewhere. */
+  switcher?: boolean;
 }) {
   const plan = livePlan(kind, body);
+  const command = <LocalCommand words={words} label={label} switcher={switcher} />;
   return (
     <div className="plan-action" data-testid="plan-action">
       <ApplyOnMyPc setup={setup} plan={plan} label={label} />
-      <LocalCommand words={words} label={label} />
+      {inTerminal ? <InTerminal>{command}</InTerminal> : command}
     </div>
   );
 }

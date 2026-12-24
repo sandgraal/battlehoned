@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PageBanner } from "@/components/Scenery";
 import { PlanSetupProvider } from "@/components/PlanSetup";
+import { TakeBackup, UndoLast } from "@/components/backups/BackupActions";
+import { BackupActionsSection } from "@/components/backups/BackupActionsSection";
+import { LocalTime } from "@/components/matches/LocalTime";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
+import { SetupNote } from "@/components/ui/SetupNote";
 import { attempt } from "@/lib/character";
 import { LISTS_HOW } from "@/lib/plans";
 import { backupSince, changedSince, undoneSince } from "@/lib/planstate";
@@ -16,7 +19,6 @@ import { getPlayerPractice } from "@/lib/practice-reports";
 import { findCommand } from "@/lib/cliform";
 import { recentPlans } from "@/lib/planstate-server";
 import { PlanStateNote } from "@/components/ui/PlanStateNote";
-import { BackupActionsSection, BackupNow } from "@/components/backups/BackupActionsSection";
 
 import { getBackupExtras } from "./data";
 
@@ -27,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Backups" };
 
-/** Backups: back up, undo and restore from here (a queued plan), or by the command beside each. */
+/** Backups: back up, restore and undo from here (a queued plan); the commands are in each section's terminal corner. */
 export default async function BackupsPage() {
   const result = await getPlayerPractice();
   if (result.kind !== "ok") {
@@ -70,32 +72,33 @@ export default async function BackupsPage() {
   return (
     <ListsSaidProvider said={behind}>
       <div className="practice-page" data-testid="backups-page">
-        <PageBanner name="banner-backups" />
         <header className="page-head">
           <p className="private-note" data-testid="private-note">
             <span aria-hidden="true">🔒</span> Only you see this page.
-            {isDemo() ? " In this preview it shows backups taken of a test install." : null}
+            {isDemo() ? " This preview shows demo backups." : null}
           </p>
           <h1>Backups</h1>
-          <p className="page-says" data-testid="page-says">
-            Back up your game settings and put them back later; this needs the app on your computer, which makes and
-            restores the backups while this page shows them and asks for one.
-          </p>
-          <p className="backup-status" data-testid="backup-status">
-            {since !== null ? (
-              <>
-                Last backup <strong>{whenShown(since)}</strong>. The list below was sent before it and does not show it
-                yet.
-              </>
-            ) : newest ? (
-              <>
-                Last backup <strong>{whenShown(newest.created)}</strong> ({newest.label || "no label"}).{" "}
-                {view?.snapshots.length} kept on your computer.
-              </>
-            ) : (
-              "The backups battlehoned keeps on your computer."
-            )}
-          </p>
+          {view ? (
+            <p className="backup-status" data-testid="backup-status">
+              {since !== null ? (
+                <>
+                  Last backup{" "}
+                  <strong>
+                    <LocalTime iso={since} />
+                  </strong>
+                  . The list below does not show it yet.
+                </>
+              ) : newest ? (
+                <>
+                  Last backup{" "}
+                  <strong>{newest.created === null ? whenShown(null) : <LocalTime iso={newest.created} />}</strong>.{" "}
+                  {view.snapshots.length} kept on your computer.
+                </>
+              ) : (
+                "No backups yet."
+              )}
+            </p>
+          ) : null}
           <PlanStateNote plan={made} />
           {behind ? (
             <p className="small muted" data-testid="backup-behind">
@@ -104,7 +107,7 @@ export default async function BackupsPage() {
           ) : null}
         </header>
         <PlanSetupProvider setup={setup}>
-          <BackupNow last={last} undone={undone === null ? null : whenShown(undone)} newer={changed === null ? null : whenShown(changed)} />
+          <TakeBackup />
         </PlanSetupProvider>
         <PracticePanel
           id="snapshots"
@@ -112,6 +115,18 @@ export default async function BackupsPage() {
           kind="snap list"
           synced={unreadable.has("snap list") ? null : (snap?.synced_at ?? null)}
           unreadable={unreadable.has("snap list")}
+          empty={
+            <div data-testid="not-synced-snap-list">
+              {unreadable.has("snap list") ? (
+                <p>
+                  The list of backups could not be read. Update the app on your computer; the list shows again once it
+                  has sent it.
+                </p>
+              ) : (
+                <SetupNote adds="Your backups show here once the app is on your computer. It makes and restores them." />
+              )}
+            </div>
+          }
         >
           {view ? (
             <PlanSetupProvider setup={setup}>
@@ -119,15 +134,23 @@ export default async function BackupsPage() {
             </PlanSetupProvider>
           ) : null}
         </PracticePanel>
-        {view?.store ? (
-          <section className="panel" aria-labelledby="store-title" data-testid="panel-store">
-            <h2 id="store-title">Changes and undo</h2>
-            <Store store={view.store} />
-          </section>
-        ) : null}
+        <PlanSetupProvider setup={setup}>
+          <UndoLast
+            last={last}
+            undone={undone === null ? null : whenShown(undone)}
+            newer={changed === null ? null : whenShown(changed)}
+            history={
+              view?.store ? (
+                <div data-testid="panel-store">
+                  <Store store={view.store} named={last !== null} />
+                </div>
+              ) : null
+            }
+          />
+        </PlanSetupProvider>
         <PlanSetupProvider setup={setup}>
           <BackupActionsSection
-            snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
+            snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, created: x.created }))}
             verify={extras.verify}
             profiles={extras.profiles}
             commandOnly={commandOnly}

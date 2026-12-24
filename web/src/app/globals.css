@@ -1332,12 +1332,6 @@ html {
 }
 
 /* Backups (M28-08). */
-.backup-now {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 0 16px;
-}
-
 .snap[hidden] {
   display: none;
 }

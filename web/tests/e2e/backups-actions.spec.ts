@@ -25,7 +25,7 @@ test("shows the verify status, the profiles and the command-line-only commands",
   await page.goto("/backups");
   await page.getByTestId("fold-health").locator("> summary").click();
   await expect(page.getByTestId("verify-ok")).toContainText(
-    "27 objects, 2 manifests",
+    "2 backups and 27 stored files checked out",
   );
   await expect(page.getByTestId("profile-item")).toHaveCount(1);
   await expect(page.getByTestId("profile-item")).toContainText("constructed");
@@ -52,7 +52,7 @@ test("take a backup shows the command, and refuses a reserved note", async ({
 
 test("undo with no recorded change is the command alone", async ({ page }) => {
   await page.goto("/backups");
-  await expect(page.getByTestId("undo-last")).toContainText("nothing to name");
+  await expect(page.getByTestId("undo-last")).toContainText("Nothing to undo");
   await expect(
     page.getByTestId("undo-last").getByTestId("local-command-text"),
   ).toContainText("battlehoned undo");
@@ -77,7 +77,7 @@ test("restore offers only the paths in the pasted listing", async ({
     .getByTestId("restore-listing")
     .fill(JSON.stringify({ ...LISTING, id: OTHER }));
   await expect(form.getByTestId("restore-listing-bad")).toContainText(
-    "another snapshot",
+    "another backup",
   );
   await expect(form.getByTestId("restore-path")).toHaveCount(0);
 
@@ -89,7 +89,7 @@ test("restore offers only the paths in the pasted listing", async ({
   );
   await expect(form.getByTestId("restore-path-list")).not.toContainText("Link");
   await expect(form.getByTestId("restore-listing-said")).toContainText(
-    "2 files in the listing; 2 entries",
+    "2 files in the list; 2 others",
   );
   await boxes.nth(1).check();
   await expect(form.getByTestId("local-command-text").first()).toContainText(

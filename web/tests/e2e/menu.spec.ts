@@ -218,8 +218,8 @@ test("signed out, the home page leads with the three and says what needs the app
 });
 
 test("each main page opens with one sentence of what it gives and needs, in plain words", async ({ page }) => {
-  // My characters and the character page show their own data first (M31-02).
-  for (const path of [`/c/${ID}/readiness`, `/c/${ID}/keybinds`, "/backups"]) {
+  // My characters, the character page and Backups show their own data first (M31-02, M31-04).
+  for (const path of [`/c/${ID}/readiness`, `/c/${ID}/keybinds`]) {
     await page.goto(path);
     const says = page.getByTestId("page-says");
     await expect(says, path).toHaveCount(1);
@@ -231,7 +231,7 @@ test("each main page opens with one sentence of what it gives and needs, in plai
 });
 
 test("the character pages show their data first, with how it works closed", async ({ page }) => {
-  for (const [path, first] of [["/characters", "roster-card"], [`/c/${ID}`, "panel-char-gear"]] as const) {
+  for (const [path, first] of [["/characters", "roster-card"], [`/c/${ID}`, "panel-char-gear"], ["/backups", "snapshot"]] as const) {
     await page.goto(path);
     await expect(page.getByTestId(first).first(), path).toBeVisible();
     await expect(page.getByTestId("page-says"), path).toHaveCount(0);
