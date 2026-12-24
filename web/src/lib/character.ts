@@ -450,6 +450,21 @@ function statLine(stats: unknown): string {
 }
 
 /** A candidate or the worn item (which has no quality of its own). */
+/** What is said of an item to get that no place is known for (`twink`'s words). */
+export const AUCTION_WORDS = "No vendor, drop or quest is known for it: look on the auction house";
+export const UNKNOWN_WORDS = "Where it comes from is not known";
+
+/**
+ * A report's source sentence without an addon's name: an app before M31-14
+ * says "Not known: the … addon lists no …". Where it looked and found nothing
+ * and the item can be traded, the auction house; else only that it is not known.
+ */
+export function sourceWords(source: string | null, bindsOnPickup: unknown): string | null {
+  if (source === null || !source.startsWith("Not known:")) return source;
+  const looked = /lists no quest, drop or vendor|does not list this item/.test(source);
+  return looked && bindsOnPickup === false ? AUCTION_WORDS : UNKNOWN_WORDS;
+}
+
 function candidate(v: unknown, worn = false): TwinkCandidate {
   const c = rec(v);
   return {
@@ -462,7 +477,7 @@ function candidate(v: unknown, worn = false): TwinkCandidate {
     stats: statLine(c.stats),
     icon: largeIcon(c.icon),
     wowhead: safeUrl(c.wowhead),
-    source: shown(c.source),
+    source: sourceWords(shown(c.source), c.binds_on_pickup),
     worn: worn || c.worn === true,
     amounts: Object.fromEntries(recs(c.stats).flatMap((x) => (str(x.name) && num(x.amount) !== null ? [[str(x.name) as string, num(x.amount) as number]] : []))),
     kinds: recs(c.sources).flatMap((x) => (str(x.kind) ? [str(x.kind) as string] : [])),

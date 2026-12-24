@@ -245,7 +245,7 @@ def _sourced(panel: twink.TwinkPanel, known: set[int]) -> twink.TwinkPanel:
 def test_the_next_steps_put_what_can_be_had_now_first_constructed() -> None:
     items = [
         _item(1, HEAD, 900, required=18),  # the biggest gain, above the level
-        _item(2, 5, 800),  # chest, no known source
+        dataclasses.replace(_item(2, 5, 800), bonding=1),  # chest: bound, no known source
         _item(3, 8, 700),  # feet, wearable and known
         _item(4, TRINKET, 100),
         _item(5, 10, 600),
@@ -258,8 +258,8 @@ def test_the_next_steps_put_what_can_be_had_now_first_constructed() -> None:
     assert all(s.wearable and s.known and s.now == 0 for s in steps)
     # Then by what each adds, and no item twice (two trinket slots).
     rest = twink.next_steps(panel, limit=9)
-    assert [s.item.item_id for s in rest] == [3, 5, 6, 7, 4, 1, 2]
-    assert rest[5].wearable is False and rest[6].known is False
+    assert [s.item.item_id for s in rest] == [3, 5, 6, 7, 4, 2, 1]
+    assert rest[5].obtainable is False and rest[6].wearable is False
 
 
 def test_the_next_steps_never_hold_a_two_hander_and_an_off_hand_constructed() -> None:
@@ -591,3 +591,47 @@ def test_the_tables_say_which_items_are_one_of_a_kind_constructed() -> None:
         (True, 0),
         (False, 710),
     ]
+
+
+# ─── steps a player can act on (M31-14) ──────────────────────────────────────
+
+
+def test_an_item_that_can_be_traded_counts_as_something_to_go_and_get_constructed() -> None:
+    items = [
+        dataclasses.replace(_item(1, HEAD, 900), bonding=1),  # bound, no known source
+        _item(2, 5, 500),  # can be traded, no known source
+        dataclasses.replace(_item(3, 8, 100), bonding=1),  # bound, a known drop
+    ]
+    panel = _sourced(_panel(items), {3})
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [2, 3, 1]
+    words = {s.slot: s.candidates[0].source for s in panel.slots if s.candidates}
+    assert words[1] == twink.UNKNOWN_WORDS
+    assert words[5] == twink.AUCTION_WORDS
+
+
+def _place(n: int, name: str, kind: str = "object", zone: str | None = None) -> twink.TwinkSource:
+    return twink.TwinkSource(kind=kind, id=n, name=name, zone=zone)
+
+
+def test_a_name_several_places_share_is_said_once_constructed() -> None:
+    chests = [_place(n, "Solid Chest") for n in range(10)]
+    assert twink.source_words(chests) == "Found in 10 places, all named Solid Chest"
+    # More places than the names listed: it does not say they are all chests.
+    assert twink.source_words(chests, {"object": 60}) == (
+        "Found in 60 places, among them Solid Chest"
+    )
+    mixed = [*chests[:3], _place(11, "Battered Chest")]
+    assert twink.source_words(mixed) == (
+        "Found in 4 places, among them Solid Chest and Battered Chest"
+    )
+    zones = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest", zone="Arathi")]
+    assert twink.source_words(zones) == (
+        "Found in 2 places, all named Solid Chest (in several zones)"
+    )
+    # One zone only where every one of the name is there; none named is not "several".
+    half = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest")]
+    assert twink.source_words(half) == "Found in 2 places, all named Solid Chest"
+    thugs = [_place(n, "Thug", "drop", "Westfall") for n in range(2)]
+    assert twink.source_words(thugs) == "Drops from 2 creatures, all named Thug (Westfall)"
+    # Different names read as they did.
+    assert twink.source_words([_place(1, "A"), _place(2, "B")]) == "Found in A, B"

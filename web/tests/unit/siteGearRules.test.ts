@@ -7,7 +7,7 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
 import { nextSteps, percentAfter, readinessPercent, readinessView, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
@@ -321,7 +321,7 @@ describe("a synced report whose words are not today's", () => {
 });
 
 describe("the projection after the next steps", () => {
-  const listed = (score: number, twoHand = false) => ({ score, twoHand }) as ReadinessItem;
+  const listed = (score: number, twoHand = false) => ({ score, twoHand, kinds: [], binds: true }) as unknown as ReadinessItem;
   function row(slot: number, verdict: ReadinessSlot["verdict"], gap: number | null, best: ReadinessItem | null, worn: ReadinessItem | null = null) {
     return { slot, slotName: String(slot), verdict, gap, best, worn, gate: null, from: null, words: null, unscored: null } as ReadinessSlot;
   }
@@ -449,5 +449,60 @@ describe("one of a kind (M31-10)", () => {
       }
     }
     expect(compared).toBeGreaterThan(40);
+  });
+});
+
+describe("steps a player can act on (M31-14)", () => {
+  const OLD = "Not known: the QuestieDB addon lists no quest, drop or vendor for it";
+
+  it("rewords an older app's sentence without an addon's name", () => {
+    expect(sourceWords(OLD, false)).toBe(AUCTION_WORDS);
+    expect(sourceWords(OLD, true)).toBe(UNKNOWN_WORDS);
+    expect(sourceWords("Not known: the QuestieDB addon does not list this item", undefined)).toBe(UNKNOWN_WORDS);
+    // Nothing was looked at: no claim about vendors.
+    expect(sourceWords("Not known: this game folder has no QuestieDB addon", false)).toBe(UNKNOWN_WORDS);
+    expect(sourceWords("Sold by A Seller", false)).toBe("Sold by A Seller");
+    expect(sourceWords(null, false)).toBeNull();
+  });
+
+  /** A synced report with sources read: head bound and unknown, neck traded and unknown, chest a known drop (constructed). */
+  function sourced() {
+    const r = report([]);
+    r.twink.sources_read = true;
+    r.twink.sources_absent = null;
+    const slots = [1, 2, 5].map((n) => r.twink.slots.find((s) => s.slot === n)!);
+    const gains: Record<number, number> = { 1: 30, 2: 20, 5: 5 };
+    for (const s of slots) {
+      const c = s.candidates[0]!;
+      const drop = s.slot === 5;
+      const one = {
+        ...c,
+        score: gains[s.slot]!,
+        score_gain: gains[s.slot]!,
+        required_level: 1,
+        binds_on_pickup: s.slot !== 2,
+        source: drop ? "Drops from A Thug" : OLD,
+        sources: drop ? [{ kind: "drop" as const, id: 1, name: "A Thug", level: null, zone: null, chance: null }] : [],
+      };
+      Object.assign(s, { candidates: [one], gap: gains[s.slot], verdict: "better" });
+    }
+    r.twink.slots = slots;
+    return r;
+  }
+
+  it("puts what can be bought or found before a bigger gain that cannot, and says each plainly", () => {
+    const v = readinessView(sourced());
+    expect(nextSteps(v).map((s) => [s.slot, s.gain, s.obtainable])).toEqual([
+      [2, 20, true],
+      [5, 5, true],
+      [1, 30, false],
+    ]);
+    const html = renderToStaticMarkup(createElement(NextSteps, { view: v }));
+    expect(html).not.toContain("QuestieDB");
+    expect(html).not.toContain("From: No ");
+    expect(html).toContain(`${AUCTION_WORDS}.`);
+    expect(html).toContain(`${UNKNOWN_WORDS}.`);
+    expect(html).toContain("From: Drops from A Thug.");
+    expect(html).not.toContain("Can be traded or sold to you.");
   });
 });

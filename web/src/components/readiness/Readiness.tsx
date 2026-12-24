@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
-import { EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
+import { AUCTION_WORDS, EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
 import { levelNote, nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
 function gapLabel(gap: number): string {
@@ -229,8 +229,8 @@ function Step({ s }: { s: NextStep }) {
       <span className="small muted">
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
         {s.gate?.quests.length ? ` Quest: ${s.gate.quests.map((q) => q.name).join(", ")}.` : ""}
-        {s.from ? ` From: ${s.from}.` : ""}
-        {s.gate && !s.gate.bindsOnPickup ? " Can be traded or sold to you." : ""}
+        {s.from ? (s.known ? ` From: ${s.from}.` : ` ${s.from}.`) : ""}
+        {s.gate && !s.gate.bindsOnPickup && s.from !== AUCTION_WORDS ? " Can be traded or sold to you." : ""}
       </span>
     </li>
   );
@@ -327,8 +327,9 @@ function HowReadiness({ view, children }: { view: ReadinessView; children?: Reac
       <p data-testid="ready-counts">{counts(view)}</p>
       <p>
         The percentage is the share of the best items&apos; score the worn items already hold, in the slots that
-        can be compared. &quot;Do next&quot; is ordered by what you can wear now, then by score gained. Score is
-        not how hard an item is to get.
+        can be compared. &quot;Do next&quot; puts a weapon first when your main hand is empty, then what you can
+        wear now; among those, what you can go and get (a place is known, or it can be traded), then by score
+        gained. Score is not how hard an item is to get.
       </p>
       <p>
         {view.weights ? `Scored for ${setName(view.weights)}. ` : ""}

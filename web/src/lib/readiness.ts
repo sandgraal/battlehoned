@@ -277,6 +277,10 @@ export interface NextStep {
   also: { slot: number; slotName: string } | null;
   /** The paired slot already wears one. */
   another: boolean;
+  /** A place to get it is known: `from` names it. */
+  known: boolean;
+  /** The player can act on it: a place is known, or it can be traded. */
+  obtainable: boolean;
 }
 
 /** The same item and random suffix. */
@@ -303,7 +307,8 @@ function twoOf(view: ReadinessView, steps: NextStep[]): NextStep[] {
 
 /**
  * The upgrades: a weapon for an empty main hand first, then the ones you can
- * wear now, the biggest gain first. In the hands, a two-hander or a one-hander
+ * wear now, among them the ones you can go and get (a place is known, or it
+ * can be traded), then the biggest gain first. In the hands, a two-hander or a one-hander
  * with an off hand, never both: the same choice as the totals (`handsOf`).
  */
 export function nextSteps(view: ReadinessView): NextStep[] {
@@ -317,9 +322,18 @@ export function nextSteps(view: ReadinessView): NextStep[] {
       const { item, gain, gate, from } = s.oneHand ?? { item: s.best, gain: s.gap, gate: s.gate, from: s.from };
       const need = gate?.level ?? null;
       const now = need === null || view.level === null || need <= view.level;
-      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from, also: null, another: false }];
+      const known = item.kinds.length > 0;
+      const obtainable = known || !item.binds;
+      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from, also: null, another: false, known, obtainable }];
     });
-  return twoOf(view, steps).sort((a, b) => Number(first(b)) - Number(first(a)) || Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
+  return twoOf(view, steps).sort(
+      (a, b) =>
+        Number(first(b)) - Number(first(a)) ||
+        Number(b.now) - Number(a.now) ||
+        Number(b.obtainable) - Number(a.obtainable) ||
+        b.gain - a.gain ||
+        a.slot - b.slot,
+    );
 }
 
 /**

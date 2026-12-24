@@ -3205,21 +3205,27 @@ def _twink_all(panel: twink.TwinkPanel) -> None:
     for s in panel.slots:
         _say(f"  {_slot_label(s.slot, s.slot_name)}: {_twink_worn(s.worn)}")
         if from_lines and s.worn is not None and s.worn.source:
-            _say(f"    from: {s.worn.source}")
+            _say(f"    {_from_line(s.worn.source, s.worn.sources)}")
         if not s.candidates:
             _say(f"    {s.gap_words}")
             continue
         for label, c in (("best", s.candidates[0]), *(("also", c) for c in s.candidates[1:])):
             _say(f"    {label}: {_twink_item(c)}")
             if from_lines and c.source:
-                _say(f"      from: {c.source}")
+                _say(f"      {_from_line(c.source, c.sources)}")
         _say(f"    gap: {s.gap_words}")
+
+
+def _from_line(source: str, sources: Sequence[twink.TwinkSource]) -> str:
+    """A source as a line: "from: ..." for a place, the sentence itself where
+    none is known."""
+    return f"from: {source}" if sources else source
 
 
 def _twink_from(c: twink.TwinkCandidate) -> str:
     """Where a step's item comes from, in one short line: the first place."""
     if not c.sources:
-        return "not known"
+        return c.source or twink.UNKNOWN_WORDS
     more = sum(c.source_counts.values()) > 1
     return twink.source_words(c.sources[:1]) + (" (and other places)" if more else "")
 
@@ -3264,6 +3270,7 @@ def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], 
             f"Score: the item's stats counted with the {panel.weights_name} weights; higher is "
             "better."
         )
+        _say(twink.ORDER_WORDS)
     for n, step in enumerate(steps, 1):
         c = step.item
         name = c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
@@ -3284,7 +3291,7 @@ def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], 
             level += f"; {needs}"
         _say(f"     {now}; {level}")
         if panel.sources_read:
-            _say(f"     from: {_twink_from(c)}")
+            _say(f"     {_from_line(_twink_from(c), c.sources)}")
     _say(f"Every slot and candidate: {again}")
 
 

@@ -124,9 +124,11 @@ from pydantic import BaseModel, ConfigDict
 from battlehoned import gear, hotfix, links, lookup, names, snapshot
 
 __all__ = [
+    "AUCTION_WORDS",
     "CONFIG_FILE",
     "HOTFIX_TABLES",
     "NEXT_STEPS",
+    "ORDER_WORDS",
     "PARTNER",
     "RACE_TABLE",
     "SPARE",
@@ -1867,6 +1869,12 @@ def build_panel(
     )
 
 
+# The order of the best next steps (M31-14), as a player reads it.
+ORDER_WORDS = (
+    "Order: a weapon first when your main hand is empty; then what you can wear now; among "
+    "those, what you can go and get (a place is known, or it can be traded); then by score "
+    "gained."
+)
 # The sources note of a panel built without the lookup; `with_sources`
 # replaces it in place with `SOURCE_READ_NOTE` or why QuestieDB was not read.
 SOURCE_NOTE = (
@@ -2075,8 +2083,10 @@ _QUESTIE_ABSENT: Mapping[str, str] = {
     "not_baked": "the installed QuestieDB addon holds no data battlehoned can read",
     "unreadable": "the installed QuestieDB addon could not be read",
 }
-_NOT_LISTED = "the QuestieDB addon does not list this item"
-_NOTHING_LISTED = "the QuestieDB addon lists no quest, drop or vendor for it"
+# What to say of an item no place is known for (M31-14): what the player can do
+# where it can be traded. The words name no addon.
+AUCTION_WORDS = "No vendor, drop or quest is known for it: look on the auction house"
+UNKNOWN_WORDS = "Where it comes from is not known"
 _NAMES_SHOWN = 3  # places named per kind in the words; the rest counted
 
 
@@ -2161,6 +2171,23 @@ _SOURCE_LEAD: Mapping[SourceKind, tuple[str, str]] = {
     "container": ("found in", "found in"),
     "vendor": ("sold by", "sold by"),
 }
+# The same for places that share a name: the verb, and what is counted.
+_SOURCE_VERB: Mapping[SourceKind, str] = {
+    "quest": "a reward of",
+    "quest_item": "given with",
+    "drop": "drops from",
+    "object": "found in",
+    "container": "found in",
+    "vendor": "sold by",
+}
+_SOURCE_NOUN: Mapping[SourceKind, str] = {
+    "quest": "quests",
+    "quest_item": "quests",
+    "drop": "creatures",
+    "object": "places",
+    "container": "containers",
+    "vendor": "vendors",
+}
 _UNNAMED: Mapping[SourceKind, str] = {
     "quest": "quest",
     "quest_item": "quest",
@@ -2172,29 +2199,59 @@ _UNNAMED: Mapping[SourceKind, str] = {
 
 
 def _source_name(s: TwinkSource) -> str:
-    name = s.name or f"{_UNNAMED[s.kind]} {s.id}"
+    return s.name or f"{_UNNAMED[s.kind]} {s.id}"
+
+
+def _named(name: str, places: Sequence[TwinkSource]) -> str:
+    """`name` once, for every place of that name: a figure only where they all
+    agree, and "in several zones" where they name more than one."""
     facts: list[str] = []
-    if s.chance is not None:
-        facts.append(f"{s.chance:g}%")
-    if s.kind in ("quest", "quest_item") and s.level is not None:
-        facts.append(f"level {s.level}")
-    if s.zone:
-        facts.append(s.zone)
+    chances = {s.chance for s in places}
+    chance = next(iter(chances))
+    if len(chances) == 1 and chance is not None:
+        facts.append(f"{chance:g}%")
+    levels = {s.level for s in places}
+    level = next(iter(levels))
+    if places[0].kind in ("quest", "quest_item") and len(levels) == 1 and level is not None:
+        facts.append(f"level {level}")
+    zones = {s.zone for s in places}
+    zone = next(iter(zones))
+    if len(zones) == 1 and zone:
+        facts.append(zone)
+    elif len(zones - {None}) > 1:
+        facts.append("in several zones")
     return f"{name} ({', '.join(facts)})" if facts else name
+
+
+def _and(words: Sequence[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 def source_words(sources: Sequence[TwinkSource], counts: Mapping[str, int] | None = None) -> str:
     """The places in words, a few named per kind and the rest counted:
     "A reward of the quest A Rogue's Deal (level 5, Elwynn Forest); sold by
-    Innkeeper Farley (Elwynn Forest)". `counts` gives the true number of a
-    kind when `sources` holds fewer."""
+    Innkeeper Farley (Elwynn Forest)". A name several places share is said
+    once, with how many places there are (M31-14): "Found in 10 places, all
+    named Solid Chest". `counts` gives the true number of a kind when
+    `sources` holds fewer."""
     parts: list[str] = []
     for kind, (one, many) in _SOURCE_LEAD.items():
         of_kind = [s for s in sources if s.kind == kind]
         if not of_kind:
             continue
         total = max((counts or {}).get(kind, 0), len(of_kind))
-        names = ", ".join(_source_name(s) for s in of_kind[:_NAMES_SHOWN])
+        by_name: dict[str, list[TwinkSource]] = {}
+        for s in of_kind:
+            by_name.setdefault(_source_name(s), []).append(s)
+        named = [_named(name, places) for name, places in list(by_name.items())[:_NAMES_SHOWN]]
+        if len(by_name) < len(of_kind):
+            lead = f"{_SOURCE_VERB[kind]} {total} {_SOURCE_NOUN[kind]}"
+            if len(by_name) == 1 and total == len(of_kind):
+                parts.append(f"{lead}, all named {named[0]}")
+            else:
+                parts.append(f"{lead}, among them {_and(named)}")
+            continue
+        names = ", ".join(named)
         more = total - _NAMES_SHOWN
         if more > 0:
             names += f" and {more} more"
@@ -2208,18 +2265,21 @@ def _item_source(
     found: Mapping[int, lookup.ItemSources],
     absent: str | None,
     race: Race | None,
+    binds: bool | None = None,
 ) -> dict[str, object]:
-    """One item's `source`, `sources` and `source_counts`."""
+    """One item's `source`, `sources` and `source_counts`. `binds`: whether it
+    binds when picked up, for an item to get; None for a worn one."""
     if absent is not None:
         return {"source": f"Not known: {absent}", "sources": [], "source_counts": {}}
     hit = found.get(item_id) if item_id is not None else None
+    unknown = AUCTION_WORDS if binds is False else UNKNOWN_WORDS
     if hit is None or not hit.in_questiedb:
-        return {"source": f"Not known: {_NOT_LISTED}", "sources": [], "source_counts": {}}
+        return {"source": unknown, "sources": [], "source_counts": {}}
     if closed_to(hit, race):
         return {"source": _OTHER_SIDE_ONLY, "sources": [], "source_counts": {}}
     sources, counts = _sources_of(open_sources(hit, race))
     if not sources:
-        return {"source": f"Not known: {_NOTHING_LISTED}", "sources": [], "source_counts": {}}
+        return {"source": unknown, "sources": [], "source_counts": {}}
     return {"source": source_words(sources, counts), "sources": sources, "source_counts": counts}
 
 
@@ -2249,7 +2309,7 @@ def with_sources(
     for s in panel.slots:
         candidates = []
         for c in s.candidates:
-            update = _item_source(c.item_id, found, absent, race)
+            update = _item_source(c.item_id, found, absent, race, c.binds_on_pickup)
             if absent is None:
                 update["required_level"] = _level_needed(
                     c.required_level, found.get(c.item_id), race
@@ -2300,6 +2360,11 @@ class NextStep:
     another: bool = False
 
     @property
+    def obtainable(self) -> bool:
+        """The player can act on it: a place is known, or it can be traded."""
+        return self.known or not self.item.binds_on_pickup
+
+    @property
     def gain(self) -> float:
         """What the step adds: one item's, or both together."""
         also = 0.0 if self.also_now is None else self.item.score - self.also_now
@@ -2339,8 +2404,9 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
 
 def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
     """At most `limit` gains of `panel`, one per slot: a weapon for an empty
-    main hand first, then those the character can wear now with a known
-    source, then by what they add. An item both slots of a pair want is one
+    main hand first, then those the character can wear now, among them those
+    it can go and get (a place is known, or it can be traded), then by what
+    they add (`ORDER_WORDS`). An item both slots of a pair want is one
     step, and a two-hander or a one-hander with an off hand is chosen, never
     both (`_hands`)."""
     hands = _hands(panel)
@@ -2372,9 +2438,9 @@ def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
 
     steps = _two_of(panel, steps)
 
-    def order(x: NextStep) -> tuple[bool, bool, float, int]:
+    def order(x: NextStep) -> tuple[bool, bool, bool, float, int]:
         weapon_first = empty_main and x.slot == _MAIN_HAND_SLOT and x.wearable
-        return (not weapon_first, not (x.wearable and x.known), -x.gain, x.slot)
+        return (not weapon_first, not x.wearable, not x.obtainable, -x.gain, x.slot)
 
     steps.sort(key=order)
     return steps[:limit]
