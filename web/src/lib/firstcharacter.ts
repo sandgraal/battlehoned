@@ -9,7 +9,7 @@ import { readShellState } from "./shellstate";
 
 /**
  * The character the header's Keybinds & macros and Matches entries go to: the
- * first one the menu knows (`currentCharacter` in nav.ts), or null for a
+ * first one the menu knows, which is the one played last (`currentCharacter` in nav.ts), or null for a
  * visitor with none.
  */
 export async function menuCharacter(): Promise<string | null> {
