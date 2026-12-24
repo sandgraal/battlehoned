@@ -44,7 +44,8 @@ interface BracketFile {
   variants: FileSlot[][];
   races: Record<string, [number, string | null, string | null]>;
 }
-type Facts = Record<string, [string, number, TableItem["stats_from"], Record<string, string | null>]>;
+/** The fifth entry, `[unique, limit_category]`, only for a one-of-a-kind item. */
+type Facts = Record<string, [string, number, TableItem["stats_from"], Record<string, string | null>, [number, number]?]>;
 type Scores = Record<string, [number | null, string | null, Record<string, [number | null, number]>]>;
 /** Stat amounts as flat `[stat, amount, ...]` lists. */
 interface StatsFile {
@@ -236,6 +237,7 @@ function items(build: string, set: string, ids: readonly number[]): Record<strin
     out[String(id)] = {
       name: fact[0],
       required_level: fact[1],
+      ...(fact[4] ? { unique: fact[4][0] === 1, limit_category: fact[4][1] } : {}),
       score: score[0],
       unscored: score[1],
       stats_from: fact[2],

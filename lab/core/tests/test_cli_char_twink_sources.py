@@ -31,7 +31,7 @@ from test_cli_char_twink import (
     slot,
 )
 
-from battlehoned import install
+from battlehoned import install, twink
 
 __all__ = ["served"]  # the fixture, used by name
 
@@ -72,11 +72,11 @@ def test_json_names_each_items_source_constructed(served: Tables, root: Path) ->
     chest = slot(r, 5).worn
     assert chest is not None and chest.item_id == CHEST
     assert [(s.kind, s.id, s.name) for s in chest.sources] == [("vendor", 1001, "Innkeeper Grosk")]
-    assert chest.source == "Sold by Innkeeper Grosk"
+    assert chest.source == "Sold by Innkeeper Grosk (in several zones)"
     # A candidate the slice does not list says so.
     other = slot(r, 1).candidates[1]
     assert other.sources == []
-    assert other.source == "Not known: the QuestieDB addon does not list this item"
+    assert other.source == (twink.UNKNOWN_WORDS if other.binds_on_pickup else twink.AUCTION_WORDS)
     assert all(c.source for s in p.slots for c in s.candidates)
 
 
@@ -85,7 +85,7 @@ def test_the_text_names_each_items_source_constructed(served: Tables, root: Path
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
-        "  slot  5 Chest: Barbaric Linen Vest: score 3.6\n    from: Sold by Innkeeper Grosk\n"
+        "  slot  5 Chest: Barbaric Linen Vest: score 3.6\n    from: Sold by Innkeeper Grosk (in several zones)\n"
         in out
     )
     assert (
@@ -93,7 +93,9 @@ def test_the_text_names_each_items_source_constructed(served: Tables, root: Path
         "12 stamina, 14 shadow damage\n"
         "      from: A reward of the quest A Rogue's Deal (level 5)\n" in out
     )
-    assert "      from: Not known: the QuestieDB addon does not list this item\n" in out
+    # No place known: the sentence alone, with no addon's name and no "from:" (M31-14).
+    assert f"      {twink.UNKNOWN_WORDS}\n" in out or f"      {twink.AUCTION_WORDS}\n" in out
+    assert "QuestieDB addon does not list" not in out and "from: No " not in out
     assert "Where each item comes from is not known" not in out
 
 

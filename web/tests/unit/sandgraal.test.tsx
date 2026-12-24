@@ -4,9 +4,14 @@ import { join, relative } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import coach from "../../fixtures/reports/binds-coach.json";
+import check from "../../fixtures/reports/macros-check.json";
+import macros from "../../fixtures/reports/macros-list.json";
+import spells from "../../fixtures/reports/char-spells.json";
+
 import StoryPage from "@/app/sandgraal/page";
 import { HisLine } from "@/components/HisLine";
-import type { keysAdvice } from "@/lib/fixfirst";
+import { keysAdvice } from "@/lib/fixfirst";
 import { ONE_HAND_WORDS } from "@/lib/character";
 import type { ReadinessSlot, ReadinessView } from "@/lib/readiness";
 import type { CharacterReports, PageKind } from "@/lib/reports";
@@ -91,45 +96,74 @@ describe("where he speaks", () => {
   });
 });
 
-type Worked = ReturnType<typeof keysAdvice>;
+type Body = Record<string, unknown>;
+
+// The page's own pipeline over the site's report fixtures, made clean: nothing
+// found, nothing left unjudged, and a long enough log of this character.
+const EMPTY_COACH: Body = {
+  spells: [],
+  duplicate_keys: [],
+  movement_conflicts: [],
+  modifier_overload: [],
+  bound_never_cast: [],
+  frequent_on_high_cost: [],
+  cast_without_bind: [],
+  on_unfollowed_page: [],
+  cannot_judge: [],
+  layout_cannot_judge: null,
+  record_error: null,
+  never_cast_withheld: false,
+  log: { ...coach.body.log, warning: null, counts: { ...coach.body.log.counts, mine: 500, spells: [] } },
+};
+const SPELLBOOK: Body = {
+  ...spells.body,
+  spells: [{ slot: 1, name: "Constructed Spell", type: "Spell", subtext: "Rank 1", passive: false, off_spec: false, keys: [], macro_keys: [], action_slots: [] }],
+};
+
+function judged({ coach: c = {}, check: k = {}, without }: { coach?: Body; check?: Body; without?: PageKind } = {}) {
+  const all = {
+    "binds coach": { body: { ...coach.body, ...EMPTY_COACH, ...c } },
+    "macros list": { body: { ...macros.body, macros: [] } },
+    "macros check": { body: { ...check.body, findings: [], macros: [], cannot_judge: [], record_error: null, ...k } },
+    "char spells": { body: SPELLBOOK },
+  };
+  const reports = Object.fromEntries(Object.entries(all).filter(([kind]) => kind !== without)) as unknown as CharacterReports;
+  const unreadable = new Set<PageKind>();
+  const worked = keysAdvice(reports, null, unreadable);
+  return { worked, said: nothingToFix(worked, reports, unreadable) };
+}
+
+const unjudged = (reason: string) => [{ report: "bound-never-cast", reason }];
 
 describe("nothing to fix", () => {
-  const reports = (log: object) => ({ "binds coach": { body: { log } } }) as unknown as CharacterReports;
-  const clean = reports({ warning: null, counts: { mine: 500, spells: [] } });
-  const worked = {
-    advice: [],
-    coachV: {},
-    macros: [],
-    checkV: { recordError: null },
-    learned: [{}],
-  } as unknown as Worked;
-  const none = new Set<PageKind>();
-
   it("is said when the whole check ran and found nothing", () => {
-    expect(nothingToFix(worked, clean, none)).toBe(true);
+    expect(judged().said).toBe(true);
+  });
+
+  it("is not said when the only finding is a spell cast once, which 'Fix first' leaves out", () => {
+    const got = judged({ coach: { cast_without_bind: [{ spell_name: "Constructed Spell", spell_id: 1, casts: 1, slots: [], detail: "constructed" }] } });
+    expect(got.worked.advice).toEqual([]);
+    expect(got.said).toBe(false);
   });
 
   it.each([
-    ["something to fix", { advice: [{}] }],
-    ["no coach report", { coachV: null }],
-    ["no macros", { macros: null }],
-    ["no macro check", { checkV: null }],
-    ["a check that could not read the record", { checkV: { recordError: "constructed" } }],
-    ["no spellbook", { learned: [] }],
+    ["no lab-addon record", { coach: { cannot_judge: unjudged("no lab-addon record for this character") } }],
+    ["a bar addon hiding bindings", { coach: { cannot_judge: [{ report: "cast-without-bind", reason: "the bindings record left out 40 binding commands" }] } }],
+    ["fewer than 200 casts", { coach: { cannot_judge: unjudged("withheld: the log has 6 of your casts, under the minimum sample of 200") } }],
+    ["a layout that could not be judged", { coach: { layout_cannot_judge: "constructed" } }],
+    ["a coach that could not read the record", { coach: { record_error: "constructed" } }],
+    ["another character's log", { coach: { log: { ...coach.body.log, warning: "constructed" } } }],
+    ["no combat log", { coach: { log: null } }],
+    ["a duplicate key", { coach: { duplicate_keys: [{ command: "ACTIONBUTTON1", keys: [], detail: "constructed" }] } }],
+    ["a macro the check could not judge", { check: { cannot_judge: [{ name: "x", rule: "constructed", reason: "constructed" }] } }],
+    ["a check that could not read the record", { check: { record_error: "constructed" } }],
+    ["a macro finding", { check: { findings: [{ rule: "not-on-action-bar", scope: "character", id: "1", name: "x", detail: "constructed" }] } }],
+    ["no coach report", { without: "binds coach" as const }],
+    ["no macros", { without: "macros list" as const }],
+    ["no macro check", { without: "macros check" as const }],
+    ["no spellbook", { without: "char spells" as const }],
   ])("is not said with %s", (_what, change) => {
-    expect(nothingToFix({ ...worked, ...change } as unknown as Worked, clean, none)).toBe(false);
-  });
-
-  it.each([
-    ["no combat log", {}],
-    ["another character's log", { warning: "constructed", counts: { mine: 500 } }],
-    ["a log with no casts", { warning: null, counts: { mine: 0 } }],
-  ])("is not said with %s", (_what, log) => {
-    expect(nothingToFix(worked, reports(log), none)).toBe(false);
-  });
-
-  it("is not said when a report could not be read", () => {
-    expect(nothingToFix(worked, clean, new Set<PageKind>(["macros list"]))).toBe(false);
+    expect(judged(change).said).toBe(false);
   });
 });
 
@@ -138,17 +172,16 @@ describe("nothing better", () => {
   const view = (slots: ReadinessSlot[], change: Partial<ReadinessView> = {}) =>
     ({ scored: 1, upgrades: 0, slots, ...change }) as ReadinessView;
 
-  it("is said when every compared slot is at its best", () => {
-    expect(nothingBetter(view([slot({}), slot({ slot: 2, verdict: "none", worn: null })]))).toBe(true);
-    expect(nothingBetter(view([slot({ slot: 16 }), slot({ slot: 17, verdict: "unknown", worn: null, words: ONE_HAND_WORDS })]))).toBe(true);
+  it("is said when every slot is at its best", () => {
+    expect(nothingBetter(view([slot({}), slot({ slot: 2 })]))).toBe(true);
   });
 
   it.each([
     ["nothing was compared", view([], { scored: 0 })],
     ["a slot can do better", view([slot({ verdict: "upgrade" })], { upgrades: 1 })],
     ["a worn item is not scored", view([slot({}), slot({ slot: 2, verdict: "unknown" })])],
-    ["a slot cannot be compared", view([slot({}), slot({ slot: 13, verdict: "unknown", worn: null, words: "constructed" })])],
-    ["a worn off hand is not compared", view([slot({}), slot({ slot: 17, verdict: "unknown", words: ONE_HAND_WORDS })])],
+    ["no item is listed for a slot", view([slot({}), slot({ slot: 18, verdict: "none", worn: null })])],
+    ["an off hand beside a two-hander is not compared", view([slot({ slot: 16 }), slot({ slot: 17, verdict: "unknown", worn: null, words: ONE_HAND_WORDS })])],
   ])("is not said when %s", (_what, v) => {
     expect(nothingBetter(v)).toBe(false);
   });

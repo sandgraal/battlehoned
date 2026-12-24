@@ -5,8 +5,8 @@ import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { HisLine } from "@/components/HisLine";
 import { nothingBetter } from "@/lib/sandgraal";
-import { EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
-import { levelNote, nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
+import { AUCTION_WORDS, EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
+import { levelNote, nextSteps, percentAfter, shownSlot, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
@@ -114,11 +114,13 @@ function slotCaveat(s: ReadinessSlot): string | null {
   return s.verdict === "upgrade" && s.words.endsWith(EFFECTS_TOO) ? "Effects are not counted." : null;
 }
 
-function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
+function Row({ view, s: own }: { view: ReadinessView; s: ReadinessSlot }) {
+  const { slot: s, note } = shownSlot(view, own);
+  const planner = view.planner;
   // The same item with another random suffix is another item to get.
   const bestIsWorn = s.best !== null && s.worn !== null && s.best.itemId === s.worn.itemId && s.best.suffixId === s.worn.suffixId;
   const other = s.best !== null && !bestIsWorn;
-  const caveat = slotCaveat(s);
+  const caveat = note ?? slotCaveat(s);
   return (
     <li id={`ready-slot-${s.slot}`} className={`ready-row v-${s.verdict}`} data-testid={`ready-${s.slot}`}>
       <div className="ready-slot">
@@ -218,13 +220,24 @@ const FIRST_STEPS = 3;
 function Step({ s, base }: { s: NextStep; base: string }) {
   return (
     <li data-testid="next-step">
-      <a href={`${base}#ready-slot-${s.slot}`}>{s.slotName}</a>: get <span className={`q-${s.item.quality}`}>{s.item.name}</span>{" "}
+      <a href={`${base}#ready-slot-${s.slot}`}>{s.slotName}</a>
+      {s.also ? (
+        <>
+          {" "}
+          and <a href={`${base}#ready-slot-${s.also.slot}`}>{s.also.slotName}</a>
+        </>
+      ) : null}
+      : get {s.also ? "two of " : s.another ? "another " : ""}
+      <span className={`q-${s.item.quality}`}>{s.item.name}</span>
+      {(s.also || s.another) && (s.item.unique === undefined || (s.item.binds && !s.known))
+        ? ", if the game lets you wear two"
+        : ""}{" "}
       <span className="gap-chip">{gapLabel(s.gain)}</span>
       <span className="small muted">
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
         {s.gate?.quests.length ? ` Quest: ${s.gate.quests.map((q) => q.name).join(", ")}.` : ""}
-        {s.from ? ` From: ${s.from}.` : ""}
-        {s.gate && !s.gate.bindsOnPickup ? " Can be traded or sold to you." : ""}
+        {s.from ? (s.known ? ` From: ${s.from}.` : ` ${s.from}.`) : ""}
+        {s.gate && !s.gate.bindsOnPickup && s.from !== AUCTION_WORDS ? " Can be traded or sold to you." : ""}
       </span>
     </li>
   );
@@ -274,7 +287,7 @@ function uncomparedReason(s: ReadinessSlot): string {
 
 /** Upgrades in "Do next" order, then the slots at their best, then those not compared, one group per reason. */
 export function ReadinessSlots({ view }: { view: ReadinessView }) {
-  const order = nextSteps(view).map((s) => s.slot);
+  const order = nextSteps(view).flatMap((s) => (s.also ? [s.slot, s.also.slot] : [s.slot]));
   const rank = (s: ReadinessSlot) => {
     const i = order.indexOf(s.slot);
     return i < 0 ? order.length : i;
@@ -293,7 +306,7 @@ export function ReadinessSlots({ view }: { view: ReadinessView }) {
     <div data-testid="ready-rows">
       <ol className="ready-rows">
         {compared.map((s) => (
-          <Row key={s.slot} s={s} planner={view.planner} />
+          <Row key={s.slot} view={view} s={s} />
         ))}
       </ol>
       {groups.size > 0 ? (
@@ -304,7 +317,7 @@ export function ReadinessSlots({ view }: { view: ReadinessView }) {
               <p className="ready-why">{why}</p>
               <ol className="ready-rows">
                 {slots.map((s) => (
-                  <Row key={s.slot} s={s} planner={view.planner} />
+                  <Row key={s.slot} view={view} s={s} />
                 ))}
               </ol>
             </div>
@@ -324,8 +337,9 @@ function HowReadiness({ view, children }: { view: ReadinessView; children?: Reac
       <p data-testid="ready-counts">{counts(view)}</p>
       <p>
         The percentage is the share of the best items&apos; score the worn items already hold, in the slots that
-        can be compared. &quot;Do next&quot; is ordered by what you can wear now, then by score gained. Score is
-        not how hard an item is to get.
+        can be compared. &quot;Do next&quot; puts a weapon you can wear now first when your main hand is empty, then what you can
+        wear now; among those, what you can go and get (a place is known, or it can be traded), then by score
+        gained. Score is not how hard an item is to get.
       </p>
       <p>
         {view.weights ? `Scored for ${setName(view.weights)}. ` : ""}

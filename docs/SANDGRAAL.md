@@ -59,9 +59,9 @@ without him, and only where it is true.
 | Where | Line | Shown when |
 |---|---|---|
 | Front page, signed out | I died once without a backup. Learn from it. | always |
-| Keys page | Nothing to fix. I checked. Irritating. | the keys, spells, macros and a combat log of this character were all read, and nothing is left to fix |
+| Keys page | Nothing to fix. I checked. Irritating. | the keys, spells, macros, their check and a combat log of this character were all read, nothing was left unjudged, and neither the coach nor the check lists anything |
 | Battlegrounds | No battlegrounds yet. The book can wait. I'd rather not. | not shown yet: the site cannot tell "none played" from "none sent" |
-| Gear readiness | Nothing better in the book. For now. | gear was compared and no slot can do better or is in doubt |
+| Gear readiness | Nothing better in the book. For now. | gear was compared and every slot holds the best listed; one slot not compared hides it |
 | Signed-in home, while it loads | Turning pages. | while the page is being read |
 | Page not found | Nothing here. I know the feeling. | always |
 

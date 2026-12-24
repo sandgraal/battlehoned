@@ -329,6 +329,8 @@ def test_the_29_list_slot_by_slot(served: Tables, root: Path) -> None:
         17: [15935, 15934, 2944, 249394, 15975],
         18: [6677, 5246, 5818, 5250, 5356],
     }
+    # 21120 is a one-of-a-kind trinket, so only the first trinket slot lists it (M31-10).
+    expected[14] = [i for i in expected[14] if i != 21120]
     assert {s.slot: ids(s) for s in p.slots} == expected
     assert all(c.required_level <= 29 for s in p.slots for c in s.candidates)
     # A required level of 1 with an item level far above the bracket: A
@@ -440,7 +442,7 @@ def test_another_weight_set_and_top(served: Tables, root: Path) -> None:
     r = report("--bracket", "29", "--weights", "demonology", "--top", "2")
     assert r.twink.weights_name == "demonology"
     assert r.twink.weights["stamina"] == 1.0
-    assert all(len(s.candidates) <= 2 for s in r.twink.slots)
+    assert all(len(s.candidates) <= 2 + (s.slot == 16) for s in r.twink.slots)
 
 
 def test_a_bracket_or_weight_set_not_offered_is_refused(served: Tables, root: Path) -> None:

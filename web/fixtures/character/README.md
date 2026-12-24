@@ -105,3 +105,9 @@ is still the earlier row over the 70888 subsets.
   score of 30, and the slot's `verdict`, `gap` (the best's 6.6) and
   `gap_words` as `twink.build_panel` writes them for such an item. It counts
   as nothing, so the readiness page shows that slot at 0%.
+
+## Regenerated
+
+- 2026-12-24 (M31-09/10/14): `level-30/char-twink.json`, by
+  `scripts/gen_report_fixtures.py --level-30`. `sourced/` and `edge/` were not
+  rewritten.

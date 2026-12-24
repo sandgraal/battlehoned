@@ -1,5 +1,5 @@
 {
- "constructed": "a class, race and level with no gear; the panel is the CLI's own path over battlehoned's cached tables",
+ "constructed": "a class, race and level with no gear, over the recorded tables of this build",
  "build": "1.60.1.71542",
  "class_file": "ROGUE",
  "class_id": 4,
@@ -362,12 +362,6 @@
    "slot": 12,
    "candidates": [
     [
-     288927,
-     null,
-     15.7,
-     1
-    ],
-    [
      19513,
      null,
      11.8,
@@ -390,6 +384,12 @@
      null,
      10.0,
      0
+    ],
+    [
+     282283,
+     null,
+     8.9,
+     1
     ]
    ]
   },
@@ -419,12 +419,6 @@
   {
    "slot": 14,
    "candidates": [
-    [
-     21120,
-     null,
-     4.2,
-     28
-    ],
     [
      21566,
      null,
@@ -513,12 +507,6 @@
    "slot": 17,
    "candidates": [
     [
-     19545,
-     null,
-     9.1,
-     28
-    ],
-    [
      19549,
      null,
      9.1,
@@ -541,6 +529,12 @@
      null,
      8.4,
      0
+    ],
+    [
+     15975,
+     12721,
+     6.8,
+     26
     ]
    ]
   },
@@ -579,5 +573,41 @@
     ]
    ]
   }
- ]
+ ],
+ "steps": [
+  [
+   16,
+   19545,
+   null,
+   false
+  ],
+  [
+   11,
+   288927,
+   null,
+   false
+  ],
+  [
+   10,
+   4253,
+   null,
+   false
+  ],
+  [
+   9,
+   18948,
+   null,
+   false
+  ],
+  [
+   3,
+   4252,
+   null,
+   false
+  ]
+ ],
+ "hands": {
+  "16": 19545,
+  "17": 19549
+ }
 }

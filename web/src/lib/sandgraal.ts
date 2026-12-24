@@ -9,7 +9,6 @@
 
 import type { keysAdvice } from "./fixfirst";
 import { logCasts } from "./advice";
-import { ONE_HAND_WORDS } from "./character";
 import type { ReadinessView } from "./readiness";
 import type { CharacterReports, PageKind } from "./reports";
 
@@ -36,30 +35,30 @@ export type Line = keyof typeof LINES;
 /**
  * True only when the whole keys check ran and found nothing: the keys, the
  * spellbook, the macros, their check and a combat log of this character were
- * all read.
+ * all read, nothing was left unjudged, and neither the coach nor the check
+ * lists anything. Judged on the coach's own sections, not on "Fix first",
+ * which leaves some findings out (a spell cast only once, say).
  */
 export function nothingToFix(worked: ReturnType<typeof keysAdvice>, reports: CharacterReports, unreadable: ReadonlySet<PageKind>): boolean {
+  const { coachV, checkV } = worked;
   return (
     worked.advice.length === 0 &&
     unreadable.size === 0 &&
-    worked.coachV !== null &&
+    coachV !== null &&
+    coachV.sections.every((s) => s.items.length === 0) &&
+    coachV.cannotJudge.length === 0 &&
+    coachV.recordError === null &&
     logCasts(reports["binds coach"]?.body ?? null) !== null &&
     worked.macros !== null &&
-    worked.checkV !== null &&
-    worked.checkV.recordError === null &&
+    checkV !== null &&
+    checkV.total === 0 &&
+    checkV.cannotJudge.length === 0 &&
+    checkV.recordError === null &&
     worked.learned.length > 0
   );
 }
 
-/**
- * True only when gear was compared and no slot can do better or is in doubt.
- * The one slot that may stay uncompared is an empty off hand beside a
- * two-handed weapon: the main hand's comparison covers it.
- */
+/** True only when gear was compared and every slot holds the best listed: one slot not compared and it is not said. */
 export function nothingBetter(view: ReadinessView): boolean {
-  return (
-    view.scored > 0 &&
-    view.upgrades === 0 &&
-    view.slots.every((s) => s.verdict !== "unknown" || (s.slot === 17 && s.worn === null && s.words === ONE_HAND_WORDS))
-  );
+  return view.scored > 0 && view.upgrades === 0 && view.slots.every((s) => s.verdict === "best");
 }
