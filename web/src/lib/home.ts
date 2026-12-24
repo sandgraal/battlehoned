@@ -83,25 +83,22 @@ export async function readPeople({ db, userId }: HomeSession): Promise<People> {
           .order("name", { ascending: true }),
         "characters",
       );
-      return rows
-        .map(obj)
-        .sort(byLastPlayed)
-        .flatMap((r): Base[] => {
-          const id = text(r.id);
-          const name = text(r.name);
-          if (!id || !name) return [];
-          return [
-            {
-              id,
-              name,
-              realm: text(r.realm),
-              region: text(r.region),
-              level: count(r.level),
-              classToken: text(r.class_name),
-              snapshotAt: text(r.snapshot_at),
-            },
-          ];
-        });
+      return byLastPlayed(rows.map(obj)).flatMap((r): Base[] => {
+        const id = text(r.id);
+        const name = text(r.name);
+        if (!id || !name) return [];
+        return [
+          {
+            id,
+            name,
+            realm: text(r.realm),
+            region: text(r.region),
+            level: count(r.level),
+            classToken: text(r.class_name),
+            snapshotAt: text(r.snapshot_at),
+          },
+        ];
+      });
     }),
     orNull(async () => rowsOf(await db.from("bnet_listed").select("region,name").eq("player_id", userId), "bnet_listed")),
   ]);

@@ -285,3 +285,14 @@ it("renders nothing of a player into the static page", async () => {
   const Home = (await import("@/app/page")).default;
   expect(renderToStaticMarkup(<Home />)).not.toContain("Zed");
 });
+
+// M31-16b's order is the home page's too: the database answers by name.
+it("opens on the highest level of the characters whose saves were written at once", async () => {
+  tables = {
+    characters: [
+      who(OLD, "Aaron", 2, "2026-12-23T10:00:05Z"),
+      who(LAST, "Zed", 38, "2026-12-23T10:00:00Z"),
+    ],
+  };
+  expect(await home()).toContain(`<a href="/c/${LAST}">Zed</a></h1>`);
+});
