@@ -43,3 +43,38 @@ for (const path of ["/characters", "/c/sandgraal-rizzen"]) {
     expect(seen.text).not.toMatch(/(^|\s)--[a-z]/);
   });
 }
+
+// M31-05: readiness and lookup. A build number is allowed inside "How this works" and nowhere else.
+for (const path of [
+  "/c/sandgraal-rizzen/readiness",
+  "/search",
+  "/search?q=questie",
+  "/search/example",
+  "/characters/listed/us/Constructed%20Example",
+]) {
+  test(`${path} shows no two-letter badge, project word or loose command`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const seen = await page.evaluate(() => {
+      for (const d of document.querySelectorAll("details")) d.open = true;
+      const badges = [...document.querySelectorAll("main *")]
+        .filter((e) => e.children.length === 0)
+        .map((e) => e.textContent.trim())
+        .filter((t) => /^[A-Z]{2}$/.test(t));
+      for (const d of document.querySelectorAll("details")) {
+        if (d.querySelector(":scope > summary")?.textContent.trim() === "In a terminal") d.style.display = "none";
+      }
+      const main = document.querySelector("main");
+      const text = main?.innerText ?? "";
+      for (const d of document.querySelectorAll<HTMLElement>("details.explain")) d.style.display = "none";
+      return { badges, text, open: main?.innerText ?? "" };
+    });
+    expect(seen.badges.filter((b) => !REGIONS.includes(b))).toEqual([]);
+    expect(seen.text).not.toMatch(/_(retail|classic|forever|ptr|beta)[a-z_]*_/i);
+    expect(seen.open).not.toMatch(/\b\d+\.\d+\.\d+\.\d{4,}\b/);
+    expect(seen.text).not.toMatch(/bracket/i);
+    expect(seen.text).not.toContain("Weights:");
+    expect(seen.text).not.toMatch(/\$ |battlehoned (char|addon|state|sync|looks|companion|talents|binds|advise|setup|data|lookup)\b/);
+    expect(seen.text).not.toMatch(/(^|\s)--[a-z]/);
+  });
+}

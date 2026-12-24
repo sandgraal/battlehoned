@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PageBanner } from "@/components/Scenery";
 import { classStyle } from "@/components/character/Banner";
-import { ReportPanel } from "@/components/character/ReportPanel";
+import { ReportPanel, SyncedLine } from "@/components/character/ReportPanel";
 import { SignedOut } from "@/components/character/SignedOut";
-import { NextSteps, ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
+import { ReadinessBlock } from "@/components/readiness/Readiness";
 import { attempt, banner } from "@/lib/character";
 import { characterSpec } from "@/lib/keybinds";
 import { getCharacter } from "@/lib/characters";
@@ -50,7 +49,6 @@ export default async function ReadinessPage({ params }: Props) {
       <p className="private-note" data-testid="private-note">
         <span aria-hidden="true">🔒</span> Only you see this page.
       </p>
-      <PageBanner name="banner-readiness" />
       <header className="ready-head">
         <p className="small">
           <Link href={`/c/${id}`}>← Back to the character</Link>
@@ -58,46 +56,47 @@ export default async function ReadinessPage({ params }: Props) {
         <h1 data-testid="ready-title">
           Gear readiness{name ? <span className="muted">: {name.name}</span> : null}
         </h1>
-        <p className="muted page-says" data-testid="page-says">
-          How ready this character&apos;s gear is, against the site&apos;s lists of the best gear for levels 19, 29, 39, 49 and 59; it needs the app on
-          your computer to send the gear (a character Blizzard lists shows it with sign-in alone).
-        </p>
-        {view ? (
-          <p className="small muted" data-testid="ready-when">
-            {view.words ? `${view.words}. ` : ""}
-            {view.keptAt
-              ? `From gear the lab-addon kept from ${formatDate(view.keptAt)} (a later session ended before it read the gear again)`
-              : view.savedAt
-                ? `From the game's save of ${formatDate(view.savedAt)}`
-                : "From the last save"}
-            {view.tablesBuild ? `, scored with the game tables of ${view.tablesBuild}` : ""}.
-          </p>
-        ) : null}
       </header>
 
-      <ReportPanel
-        id="readiness"
-        title="Your gear against the best for its level"
-        kind="char twink"
-        character={characterSpec(gear, twink?.body) ?? name?.folder ?? null}
-        synced={twink && !unreadable ? twink.synced_at : null}
-        unreadable={unreadable}
-      >
-        {view ? (
-          <>
-            <ReadinessSummary view={view} />
-            <NextSteps view={view} />
-            <ReadinessSlots view={view} />
-          </>
-        ) : null}
-      </ReportPanel>
-
-      <p className="muted small char-foot">
-        Every score, gap and source here is the gear upgrades report battlehoned made on your computer from the
-        game&apos;s own item tables. Links open Wowhead and ForeverTwinking in a new tab; this site
-        sends them nothing. To look up a character without syncing, use{" "}
-        <Link href="/search">Search</Link>.
-      </p>
+      {view && twink && !unreadable ? (
+        <section id="readiness" className="panel report-panel" aria-label="Your gear against the best for its level" data-testid="panel-char-twink">
+          {view.keptAt ? (
+            <p className="small muted" data-testid="ready-kept">
+              This is gear from {formatDate(view.keptAt)}: a later session ended before the gear was read again.
+            </p>
+          ) : null}
+          <ReadinessBlock
+            view={view}
+            how={
+              <>
+                <p data-testid="ready-when">
+                  {view.keptAt
+                    ? `From gear the lab-addon kept from ${formatDate(view.keptAt)}`
+                    : view.savedAt
+                      ? `From the game's save of ${formatDate(view.savedAt)}`
+                      : "From the last save"}
+                  {view.tablesBuild ? `, scored with the game tables of ${view.tablesBuild}` : ""}.
+                </p>
+                <p>
+                  Every score, gap and source here is the gear upgrades report battlehoned made on your computer
+                  from the game&apos;s own item tables. Links open Wowhead and ForeverTwinking in a new tab; this
+                  site sends them nothing. To look up a character without syncing, use <Link href="/search">Search</Link>.
+                </p>
+                <SyncedLine synced={twink.synced_at} kind="char twink" />
+              </>
+            }
+          />
+        </section>
+      ) : (
+        <ReportPanel
+          id="readiness"
+          title="Your gear against the best for its level"
+          kind="char twink"
+          character={characterSpec(gear, twink?.body) ?? name?.folder ?? null}
+          synced={null}
+          unreadable={unreadable}
+        />
+      )}
     </div>
   );
 }

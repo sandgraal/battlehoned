@@ -5,9 +5,9 @@ import { LookupResultView } from "@/components/readiness/Lookup";
 import { lookupView } from "@/lib/blizzard";
 import { lookupReadiness, parseBracket } from "@/lib/lookupReadiness";
 
-import equipment from "../../../../fixtures/blizzard/equipment.json";
+import equipment from "../../../../fixtures/blizzard/example-equipment.json";
 import media from "../../../../fixtures/blizzard/character-media.json";
-import profile from "../../../../fixtures/blizzard/profile.json";
+import profile from "../../../../fixtures/blizzard/example-profile.json";
 
 import "../../c/character.css";
 import "../../readiness.css";
@@ -41,10 +41,8 @@ export default async function LookupExamplePage({ searchParams }: Props) {
         <Link href="/search">← Back to search</Link>
       </p>
       <h1>An example answer</h1>
-      <p className="lookup-message" data-testid="lookup-example-note">
-        This is not a real fetch: it is an answer made up in the shape Blizzard&apos;s API
-        documents, to show what a lookup looks like. Fields the API leaves out are shown as
-        missing, as a real lookup shows them.
+      <p className="small muted" data-testid="lookup-example-note">
+        This is not a real fetch: the character is made up.
       </p>
       <LookupResultView
         view={view}

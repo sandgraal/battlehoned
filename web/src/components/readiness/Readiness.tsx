@@ -1,63 +1,74 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
 import { Status } from "@/components/Art";
 import { ItemIcon } from "@/components/character/ItemIcon";
-import { dash, oneDecimal, sentence } from "@/lib/character";
+import { EFFECTS_TOO, dash, oneDecimal, sentence } from "@/lib/character";
 import { levelNote, nextSteps, percentAfter, type Gate, type NextStep, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
 }
 
-function OutLink({ href, children, testId }: { href: string; children: React.ReactNode; testId?: string }) {
+/** A weight set's name as words: "feral_tank" reads "Feral tank". */
+function setName(name: string): string {
+  const words = name.replace(/_+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The report's sentences say "bracket"; a player reads "level group". */
+function levelGroups(text: string): string {
+  return text.replace(/\bbracket(s?)\b/g, "level group$1");
+}
+
+function OutLink({ href, children, testId, className = "ready-link" }: { href: string; children: ReactNode; testId?: string; className?: string }) {
   return (
-    <a className="ready-link" href={href} target="_blank" rel="noopener noreferrer" data-testid={testId}>
+    <a className={className} href={href} target="_blank" rel="noopener noreferrer" data-testid={testId}>
       {children}
     </a>
   );
 }
 
-function Item({ item, empty }: { item: ReadinessItem | null; empty?: string }) {
-  if (!item) {
-    return (
-      <span className="ready-item">
-        <ItemIcon icon={null} size={34} empty />
-        <span className="muted">{empty ?? "Empty"}</span>
-      </span>
-    );
-  }
+/** One item on one line: its name (the Wowhead link), then its figures. */
+function Item({ item, label, testId }: { item: ReadinessItem | null; label: string; testId?: string }) {
   return (
-    <span className="ready-item">
-      <ItemIcon icon={item.icon} quality={item.quality} size={34} label={item.name} />
-      <span className="ready-item-text">
-        <span className={`q-${item.quality}`}>{item.name}</span>
-        <span className="small muted">
-          {item.itemLevel !== null ? `Item level ${item.itemLevel}` : "Item level not known"}
-          {item.score !== null ? ` · score ${oneDecimal(item.score)}` : " · not scored"}
-        </span>
-        {item.aboveCap ? (
-          <span className="small muted" data-testid="above-cap">
-            Needs a level above this list&apos;s, so it counts as nothing
+    <p className="ready-line">
+      <span className="ready-label">{label}</span>
+      <ItemIcon icon={item?.icon ?? null} quality={item?.quality} size={22} label={item?.name} empty={!item} />
+      {!item ? (
+        <span className="muted">Empty</span>
+      ) : (
+        <span className="ready-item-text">
+          <span>
+            {item.wowheadUrl ? (
+              <OutLink href={item.wowheadUrl} testId={testId} className={`ready-name q-${item.quality}`}>
+                {item.name}
+              </OutLink>
+            ) : (
+              <span className={`q-${item.quality}`}>{item.name}</span>
+            )}{" "}
+            <span className="small muted">
+              {item.itemLevel !== null ? `item level ${item.itemLevel} · ` : ""}
+              {item.score !== null ? `score ${oneDecimal(item.score)}` : "not scored"}
+            </span>
           </span>
-        ) : null}
-      </span>
-    </span>
+          {item.aboveCap ? (
+            <span className="small muted" data-testid="above-cap">
+              Needs a level above this list&apos;s, so it counts as nothing
+            </span>
+          ) : null}
+        </span>
+      )}
+    </p>
   );
 }
 
-function GateLine({ gate }: { gate: Gate | null }) {
-  if (!gate) return <span className="muted">—</span>;
-  const parts: React.ReactNode[] = [];
-  parts.push(gate.level !== null ? `Requires level ${gate.level}` : "No level required");
-  for (const q of gate.quests) {
-    parts.push(`Quest: ${q.name}${q.level !== null ? ` (level ${q.level})` : ""}`);
-  }
-  if (gate.bindsOnPickup) parts.push("Binds when picked up");
-  return (
-    <ul className="ready-gate">
-      {parts.map((p, i) => (
-        <li key={i}>{p}</li>
-      ))}
-    </ul>
-  );
+function requires(gate: Gate): string[] {
+  return [
+    gate.level !== null ? `Requires level ${gate.level}` : "No level required",
+    ...gate.quests.map((q) => `Quest: ${q.name}${q.level !== null ? ` (level ${q.level})` : ""}`),
+    ...(gate.bindsOnPickup ? ["Binds when picked up"] : []),
+  ];
 }
 
 function Verdict({ s }: { s: ReadinessSlot }) {
@@ -73,77 +84,60 @@ function Verdict({ s }: { s: ReadinessSlot }) {
       At its best
     </span>
   );
-  if (s.verdict === "none") return <span className="muted small">No item listed</span>;
-  if (!s.worn || s.worn.score !== null) return <span className="muted small">Not compared</span>;
-  return <span className="muted small">Not scored</span>;
+  return null;
+}
+
+/** The part of a slot's sentence that changes how to read its figure. */
+function slotCaveat(s: ReadinessSlot): string | null {
+  if (!s.words) return null;
+  if (s.words.includes("main hand and off hand together")) return sentence(s.words);
+  return s.verdict === "upgrade" && s.words.endsWith(EFFECTS_TOO) ? "Effects are not counted." : null;
 }
 
 function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
   const bestIsWorn = s.best !== null && s.worn !== null && s.best.itemId === s.worn.itemId;
+  const other = s.best !== null && !bestIsWorn;
+  const caveat = slotCaveat(s);
   return (
     <li id={`ready-slot-${s.slot}`} className={`ready-row v-${s.verdict}`} data-testid={`ready-${s.slot}`}>
       <div className="ready-slot">
         <span className="ready-slot-name">{s.slotName}</span>
         <Verdict s={s} />
       </div>
-      <div className="ready-pair">
-        <div>
-          <p className="ready-label">Worn</p>
-          <Item item={s.worn} />
-          {s.unscored ? <p className="small muted">Not scored: {s.unscored}</p> : null}
-          {s.fromSuffix ? <p className="small muted">Scored from its suffix</p> : null}
-        </div>
-        <div>
-          <p className="ready-label">Best for this level</p>
-          {s.best ? (
-            <Item item={s.best} />
-          ) : (
-            <Item item={null} empty="No item in the game tables fits this slot" />
-          )}
-        </div>
-      </div>
-      {s.best ? (
-        <div className="ready-facts">
-          <div>
-            <p className="ready-label">Gate</p>
-            <GateLine gate={s.gate} />
-          </div>
-          {s.from ? (
-            <div>
-              <p className="ready-label">Where it comes from</p>
-              <p className="small" data-testid={`ready-from-${s.slot}`}>
-                {s.from}
-              </p>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {s.words && s.verdict !== "best" ? <p className="small muted">{sentence(s.words)}</p> : null}
-      <p className="ready-links small">
-        {s.best?.wowheadUrl && !bestIsWorn ? (
-          <OutLink href={s.best.wowheadUrl} testId={`ready-wowhead-best-${s.slot}`}>
-            {s.best.name} on Wowhead
-          </OutLink>
-        ) : null}
-        {s.worn?.wowheadUrl ? (
-          <OutLink href={s.worn.wowheadUrl} testId={`ready-wowhead-worn-${s.slot}`}>
-            {bestIsWorn ? `${s.worn.name} on Wowhead` : "Worn item on Wowhead"}
-          </OutLink>
-        ) : null}
+      <Item item={s.worn} label="Worn" testId={`ready-wowhead-worn-${s.slot}`} />
+      {other ? <Item item={s.best} label="Best" testId={`ready-wowhead-best-${s.slot}`} /> : null}
+      <p className="ready-meta small muted">
+        {other && s.gate ? requires(s.gate).map((r) => <span key={r}>{r}</span>) : null}
+        {other && s.from ? <span data-testid={`ready-from-${s.slot}`}>{s.from}</span> : null}
+        {s.fromSuffix ? <span>Scored from its suffix</span> : null}
         {planner ? (
-          <OutLink href={planner} testId={`ready-planner-${s.slot}`}>
-            Plan this slot on ForeverTwinking
-          </OutLink>
+          <span>
+            <OutLink href={planner} testId={`ready-planner-${s.slot}`}>
+              Planner (outside site)
+            </OutLink>
+          </span>
         ) : null}
       </p>
+      {caveat ? <p className="small muted ready-caveat">{caveat}</p> : null}
     </li>
   );
 }
 
-export function ReadinessSummary({ view }: { view: ReadinessView }) {
-  const pct = view.percent;
+function counts(view: ReadinessView): string {
   const notScored = view.slots.filter((s) => s.verdict === "unknown" && s.worn !== null && s.worn.score === null).length;
   const notCompared = view.unknown - notScored;
+  return (
+    `${view.atBest} of ${view.scored} scored slots hold the best for this level` +
+    `${view.upgrades > 0 ? `; ${view.upgrades} can do better, worth ${gapLabel(view.totalGap)} score in all` : ""}.` +
+    (notScored > 0 ? ` ${notScored} worn items are not scored, so they are left out.` : "") +
+    (notCompared > 0 ? ` ${notCompared} ${notCompared === 1 ? "slot" : "slots"} cannot be compared, so ${notCompared === 1 ? "it is" : "they are"} left out.` : "") +
+    (view.none > 0 ? ` ${view.none} slots have no item listed.` : "")
+  );
+}
+
+/** The percentage, one line of what it means, and the planner for that level. */
+export function ReadinessSummary({ view }: { view: ReadinessView }) {
+  const pct = view.percent;
   return (
     <div className="ready-summary" data-testid="ready-summary">
       <div
@@ -160,34 +154,18 @@ export function ReadinessSummary({ view }: { view: ReadinessView }) {
         <p className="ready-headline">
           {pct !== null ? (
             <>
-              <strong>{pct}% ready</strong> against the best gear for level {dash(view.bracket)}.
+              <strong>{pct}% ready</strong> for level {dash(view.bracket)}
             </>
           ) : (
-            <>Readiness against the best gear for level {dash(view.bracket)} is not known: no slot could be scored.</>
+            <>Readiness for level {dash(view.bracket)} is not known: no slot could be scored.</>
           )}
         </p>
-        <p className="small" data-testid="ready-counts">
-          {view.atBest} of {view.scored} scored slots hold the best for this level
-          {view.upgrades > 0 ? `; ${view.upgrades} can do better, worth ${gapLabel(view.totalGap)} score in all` : ""}.
-          {notScored > 0 ? ` ${notScored} worn items are not scored, so they are left out.` : ""}
-          {notCompared > 0 ? ` ${notCompared} ${notCompared === 1 ? "slot" : "slots"} cannot be compared, so ${notCompared === 1 ? "it is" : "they are"} left out.` : ""}
-          {view.none > 0 ? ` ${view.none} slots have no item listed.` : ""}
-        </p>
-        <p className="small muted">
-          {view.weights ? `Weights: ${view.weights}. ` : ""}
-          {view.level !== null ? `The character is level ${view.level}. ` : ""}
-          {levelNote(view.level, view.bracket) ? `${levelNote(view.level, view.bracket)} ` : ""}
-          The percentage is the share of the best items&apos; score the worn items already hold, in the
-          slots that can be compared.
-        </p>
         {view.planner ? (
-          <p>
+          <p className="small">
             <OutLink href={view.planner} testId="ready-planner">
-              Plan the gear for level {dash(view.bracket)} on ForeverTwinking
+              Level {dash(view.bracket)} planner (outside site)
             </OutLink>
           </p>
-        ) : view.plannerAbsent ? (
-          <p className="small muted">No ForeverTwinking planner link: {view.plannerAbsent}.</p>
         ) : null}
       </div>
     </div>
@@ -205,7 +183,7 @@ function Step({ s }: { s: NextStep }) {
         {s.now ? "" : ` Needs level ${s.gate?.level ?? "?"}.`}
         {s.gate?.quests.length ? ` Quest: ${s.gate.quests.map((q) => q.name).join(", ")}.` : ""}
         {s.from ? ` From: ${s.from}.` : ""}
-        {s.gate && !s.gate.bindsOnPickup ? " It does not bind when picked up, so another player can trade or sell it to you." : ""}
+        {s.gate && !s.gate.bindsOnPickup ? " Can be traded or sold to you." : ""}
       </span>
     </li>
   );
@@ -240,36 +218,131 @@ export function NextSteps({ view }: { view: ReadinessView }) {
           </ol>
         </details>
       ) : null}
-      <p className="small muted">
-        Ordered by what you can wear now, then by score gained. Score is not how hard an item is to get.
-      </p>
     </div>
   );
 }
 
+/** Why a slot is not compared, said once over its group. */
+function uncomparedReason(s: ReadinessSlot): string {
+  if (s.unscored) return `Not scored: ${s.unscored}`;
+  return s.words ? sentence(s.words) : "Not compared";
+}
+
+/** Upgrades in "Do next" order, then the slots at their best, then those not compared, one group per reason. */
 export function ReadinessSlots({ view }: { view: ReadinessView }) {
+  const order = nextSteps(view).map((s) => s.slot);
+  const rank = (s: ReadinessSlot) => {
+    const i = order.indexOf(s.slot);
+    return i < 0 ? order.length : i;
+  };
+  const compared = [
+    ...view.slots.filter((s) => s.verdict === "upgrade").sort((a, b) => rank(a) - rank(b) || (b.gap ?? 0) - (a.gap ?? 0)),
+    ...view.slots.filter((s) => s.verdict === "best"),
+  ];
+  const groups = new Map<string, ReadinessSlot[]>();
+  for (const s of view.slots) {
+    if (s.verdict === "upgrade" || s.verdict === "best") continue;
+    const why = uncomparedReason(s);
+    groups.set(why, [...(groups.get(why) ?? []), s]);
+  }
   return (
-    <>
-      {view.sourcesAbsent ? (
-        <p className="small muted" data-testid="ready-sources-absent">
-          Where each item comes from is not known: {view.sourcesAbsent}.
-        </p>
-      ) : null}
-      <ol className="ready-rows" data-testid="ready-rows">
-        {view.slots.map((s) => (
+    <div data-testid="ready-rows">
+      <ol className="ready-rows">
+        {compared.map((s) => (
           <Row key={s.slot} s={s} planner={view.planner} />
         ))}
       </ol>
-      {view.notes.length ? (
-        <details className="notes">
-          <summary>How the scores are worked out</summary>
-          <ul>
-            {view.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        </details>
+      {groups.size > 0 ? (
+        <>
+          <h3>Not compared</h3>
+          {[...groups].map(([why, slots]) => (
+            <div key={why} data-testid="ready-group">
+              <p className="ready-why">{why}</p>
+              <ol className="ready-rows">
+                {slots.map((s) => (
+                  <Row key={s.slot} s={s} planner={view.planner} />
+                ))}
+              </ol>
+            </div>
+          ))}
+        </>
       ) : null}
+    </div>
+  );
+}
+
+/** Method, limits and standing caveats, closed until asked for. */
+function HowReadiness({ view, children }: { view: ReadinessView; children?: ReactNode }) {
+  const note = levelNote(view.level, view.bracket);
+  return (
+    <details className="explain" data-testid="ready-how">
+      <summary>How this works</summary>
+      <p data-testid="ready-counts">{counts(view)}</p>
+      <p>
+        The percentage is the share of the best items&apos; score the worn items already hold, in the slots that
+        can be compared. &quot;Do next&quot; is ordered by what you can wear now, then by score gained. Score is
+        not how hard an item is to get.
+      </p>
+      <p>
+        {view.weights ? `Scored for ${setName(view.weights)}. ` : ""}
+        {view.level !== null ? `The character is level ${view.level}. ` : ""}
+        {note ?? ""}
+      </p>
+      {!view.planner && view.plannerAbsent ? <p>No ForeverTwinking planner link: {levelGroups(view.plannerAbsent)}.</p> : null}
+      {view.sourcesAbsent ? (
+        <p data-testid="ready-sources-absent">
+          {/questie/i.test(view.sourcesAbsent)
+            ? "Where each item comes from is not shown here. With the Questie addon installed, the app on your computer can say."
+            : `Where each item comes from is not known: ${view.sourcesAbsent}.`}
+        </p>
+      ) : null}
+      {view.notes.length ? (
+        <ul>
+          {view.notes.map((n) => (
+            <li key={n}>{levelGroups(n)}</li>
+          ))}
+        </ul>
+      ) : null}
+      {children}
+    </details>
+  );
+}
+
+/**
+ * The readiness block of every page that has one: the percentage and "Do
+ * next" first, the slots next, the method closed. `levels` is the level
+ * picker; `setup` offers the app where worn items go unscored without it;
+ * `how` adds what only this page knows to "How this works".
+ */
+export function ReadinessBlock({
+  view,
+  levels,
+  setup = false,
+  how,
+}: {
+  view: ReadinessView;
+  levels?: ReactNode;
+  setup?: boolean;
+  how?: ReactNode;
+}) {
+  const unscored = view.slots.filter((s) => s.unscored !== null).length;
+  return (
+    <>
+      <ReadinessSummary view={view} />
+      {levels}
+      <NextSteps view={view} />
+      {setup && unscored > 0 ? (
+        <div className="ready-setup" data-testid="ready-setup">
+          <p className="small">
+            {unscored === 1 ? "1 worn item cannot" : `${unscored} worn items cannot`} be scored from Blizzard&apos;s data alone.
+          </p>
+          <Link className="button" href="/me#setup" data-testid="setup-button">
+            Set up the app to score more slots
+          </Link>
+        </div>
+      ) : null}
+      <ReadinessSlots view={view} />
+      <HowReadiness view={view}>{how}</HowReadiness>
     </>
   );
 }

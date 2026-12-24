@@ -1,7 +1,8 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ItemIcon } from "@/components/character/ItemIcon";
-import { ReadinessSlots, ReadinessSummary } from "@/components/readiness/Readiness";
+import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupView } from "@/lib/blizzard";
 import { OTHER_SIDE_NOTE } from "@/lib/character";
 import { formatDate } from "@/lib/format";
@@ -53,9 +54,9 @@ function BracketLinks({
 }
 
 /**
- * Bracket readiness for the looked-up gear (M26-22): the same summary and
- * slot rows as a synced character's readiness page, from the site's
- * best-item table, or why there is none.
+ * Readiness for the looked-up gear (M26-22): the same block as a synced
+ * character's readiness page, from the site's best-item table, or why there
+ * is none.
  */
 export function LookupReadinessView({
   readiness,
@@ -74,18 +75,25 @@ export function LookupReadinessView({
   }
   return (
     <div data-testid="lookup-readiness">
-      <ReadinessSummary view={readiness.view} />
-      <BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />
-      <p className="small muted" data-testid="lookup-readiness-source">
-        The best items for this level are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
-        worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what only a player&apos;s own game folder has: items
-        the server sends as hotfixes, and where each item comes from. A worn item the table cannot
-        score is listed as not scored. {OTHER_SIDE_NOTE}
-      </p>
-      <ReadinessSlots view={readiness.view} />
+      <ReadinessBlock
+        view={readiness.view}
+        levels={<BracketLinks brackets={readiness.brackets} current={readiness.bracket} href={bracketHref} />}
+        setup
+        how={
+          <p data-testid="lookup-readiness-source">
+            The best items for this level are the battlehoned app&apos;s gear lists ({readiness.scopeWords}),
+            worked out from the game tables of build {readiness.build}: {readiness.recorded}. They leave out what
+            only a player&apos;s own game folder has: items the server sends as hotfixes, and where each item
+            comes from. A worn item the table cannot score is listed as not scored. {OTHER_SIDE_NOTE}
+          </p>
+        }
+      />
     </div>
   );
 }
+
+/** The level, race and class on one line under the name. */
+const HEADLINE_FIELDS = ["level", "race", "class"];
 
 export function LookupResultView({
   view,
@@ -105,6 +113,42 @@ export function LookupResultView({
   bracketHref: (bracket: number) => string;
 }) {
   const Heading = heading;
+  const headline = HEADLINE_FIELDS.flatMap((key) => {
+    const v = view.fields.find((f) => f.key === key)?.value ?? null;
+    return v === null ? [] : [key === "level" ? `Level ${v}` : v];
+  }).join(" · ");
+  const note = missingNote(view.missing, ownCharacter);
+  const equipped =
+    view.items === null || view.items.length === 0 ? (
+      <p className="muted">Blizzard lists nothing equipped.</p>
+    ) : (
+      <ul className="lookup-items" data-testid="lookup-items">
+        {view.items.map((it, i) => (
+          <li key={`${it.slot}-${i}`} data-testid={`lookup-item-${it.slot}`}>
+            <span className="muted">{it.slotName}</span>
+            <span>
+              <span className="ready-item">
+                <ItemIcon icon={null} quality={it.quality} size={26} />
+                {it.wowhead ? (
+                  <a className={`q-${it.quality}`} href={it.wowhead} target="_blank" rel="noopener noreferrer">
+                    {it.name ?? "Unnamed item"}
+                  </a>
+                ) : (
+                  <span className={`q-${it.quality}`}>{it.name ?? "Unnamed item"}</span>
+                )}
+              </span>
+              {it.itemLevel !== null ? (
+                <span className="small" data-testid={`lookup-ilvl-${it.slot}`}>
+                  {" "}
+                  Item level: {it.itemLevel}
+                </span>
+              ) : null}
+              {it.enchantments.length ? <span className="small muted"> · {it.enchantments.join(", ")}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
   return (
     <section className="panel" data-testid="lookup-result" aria-labelledby="lookup-name">
       <div className="lookup-card">
@@ -124,62 +168,38 @@ export function LookupResultView({
           <Heading id="lookup-name" data-testid="lookup-name">
             {view.name} <span className="muted small">{view.region.toUpperCase()}</span>
           </Heading>
+          {headline ? <p data-testid="lookup-headline">{headline}</p> : null}
           <p className="small muted" data-testid="lookup-fetched">
             From Blizzard, fetched <time dateTime={view.fetchedAt}>{formatDate(view.fetchedAt)}</time>
           </p>
-          <dl className="lookup-fields" data-testid="lookup-fields">
-            {view.fields
-              .filter((f) => f.value !== null)
-              .map((f) => (
+        </div>
+      </div>
+
+      <LookupReadinessView readiness={readiness} bracketHref={bracketHref} />
+
+      <details className="lookup-more" data-testid="lookup-details">
+        <summary>Character details</summary>
+        <dl className="lookup-fields" data-testid="lookup-fields">
+          {view.fields
+            .filter((f) => f.value !== null)
+            .map((f) => (
               <div key={f.key} style={{ display: "contents" }} data-testid={`field-${f.key}`}>
                 <dt>{f.label}</dt>
                 <dd>{f.key === "last_login" && f.value ? formatDate(f.value) : f.value}</dd>
               </div>
             ))}
-          </dl>
-        </div>
-      </div>
-
-      <h3>Equipped</h3>
-      {view.items === null || view.items.length === 0 ? (
-        <p className="muted">Blizzard lists nothing equipped.</p>
-      ) : (
-        <ul className="lookup-items" data-testid="lookup-items">
-          {view.items.map((it, i) => (
-            <li key={`${it.slot}-${i}`} data-testid={`lookup-item-${it.slot}`}>
-              <span className="muted">{it.slotName}</span>
-              <span>
-                <span className="ready-item">
-                  <ItemIcon icon={null} quality={it.quality} size={26} />
-                  {it.wowhead ? (
-                    <a className={`q-${it.quality}`} href={it.wowhead} target="_blank" rel="noopener noreferrer">
-                      {it.name ?? "Unnamed item"}
-                    </a>
-                  ) : (
-                    <span className={`q-${it.quality}`}>{it.name ?? "Unnamed item"}</span>
-                  )}
-                </span>
-                {it.itemLevel !== null ? (
-                  <span className="small" data-testid={`lookup-ilvl-${it.slot}`}>
-                    {" "}
-                    Item level: {it.itemLevel}
-                  </span>
-                ) : null}
-                {it.enchantments.length ? <span className="small muted"> · {it.enchantments.join(", ")}</span> : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {missingNote(view.missing, ownCharacter) ? (
-        <p className="small muted" data-testid="lookup-missing">
-          {missingNote(view.missing, ownCharacter)}
-        </p>
-      ) : null}
-
-      <h3>Gear readiness</h3>
-      <LookupReadinessView readiness={readiness} bracketHref={bracketHref} />
+        </dl>
+        {note ? (
+          <p className="small muted" data-testid="lookup-missing">
+            {note}
+          </p>
+        ) : null}
+      </details>
+      {/* With nothing to compare, what is worn is the answer: shown open. */}
+      <details className="lookup-more" data-testid="lookup-equipped" open={readiness.status === "missing"}>
+        <summary>Everything equipped</summary>
+        {equipped}
+      </details>
       <p className="small muted">
         Character data from Blizzard Entertainment&apos;s API. <Link href="/privacy">Privacy</Link>
       </p>
