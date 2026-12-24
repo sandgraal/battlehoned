@@ -14,7 +14,7 @@ export const FIRST_SEND =
 
 /** What the download of the game's data is, said once, above the command for it. */
 export const TABLES_WHAT =
-  "This needs the game's data. An up-to-date app fetches it by itself once you have let it. With an older app, running this once downloads it, once per game version, from wago.tools (no personal data is sent).";
+  "This needs the game's data. Run this once; from then on an up-to-date app keeps it current by itself, with the game closed. It comes from wago.tools; no personal data is sent.";
 
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);

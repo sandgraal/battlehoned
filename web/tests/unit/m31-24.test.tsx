@@ -59,7 +59,9 @@ describe("the shared sentences, as a page shows them", () => {
   it("the game's data, above the command for it", () => {
     const html = text(renderToStaticMarkup(<SyncSteps scope="reports" what="it" tables />));
     expect(html).toContain(TABLES_WHAT);
-    expect(TABLES_WHAT).toContain("An up-to-date app fetches it by itself once you have let it.");
+    expect(TABLES_WHAT).toBe(
+      "This needs the game's data. Run this once; from then on an up-to-date app keeps it current by itself, with the game closed. It comes from wago.tools; no personal data is sent.",
+    );
   });
 
   it("the heading of the keys list", () => {
