@@ -40,5 +40,6 @@ for (const path of ["/characters", "/c/sandgraal-rizzen"]) {
     expect(seen.text).not.toMatch(/bracket/i);
     expect(seen.text).not.toContain("Weights:");
     expect(seen.text).not.toMatch(/\$ |battlehoned (char|addon|state|sync|looks|companion|talents|binds|advise|setup|data)\b/);
+    expect(seen.text).not.toMatch(/(^|\s)--[a-z]/);
   });
 }

@@ -14,12 +14,14 @@ export const Model3dSlot: (props: { art: string | null }) => ReactNode = ({ art 
       <summary>How to make the model</summary>
       <p>
         On your computer, with the lab-addon on and after a logout or /reload, this draws the character you played last.
-        Add <code>--character</code> for another one.
       </p>
       <LabAddonLink />
       <p className="muted small">It prints where it wrote the .glb file. That folder is the one to choose above.</p>
       <InTerminal>
         <LocalCommand words={[...BATTLEHONED, "char", "model"]} label="Make the 3D model" />
+        <p className="muted small">
+          Add <code>--character</code> for another one.
+        </p>
       </InTerminal>
     </details>
   </div>

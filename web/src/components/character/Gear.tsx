@@ -18,6 +18,11 @@ function setName(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** The report's sentences say "bracket"; a player reads "level group". */
+function levelGroups(text: string): string {
+  return text.replace(/\bbracket(s?)\b/g, "level group$1");
+}
+
 function gapLabel(gap: number): string {
   return `+${oneDecimal(gap).replace(/\.0$/, "")}`;
 }
@@ -152,7 +157,7 @@ function ItemName({ c }: { c: TwinkCandidate }) {
 function TwinkDetail({ r }: { r: TwinkRow }) {
   return (
     <div className="twink-detail">
-      {r.words ? <p className="muted small">{sentence(r.words)}</p> : null}
+      {r.words ? <p className="muted small">{sentence(levelGroups(r.words))}</p> : null}
       {r.candidates.length === 0 ? (
         <p className="muted small">No candidate in the game tables for this slot.</p>
       ) : (
@@ -265,8 +270,7 @@ export function TwinkNotes({ view }: { view: TwinkView }) {
       <summary>How the scores are worked out</summary>
       <ul>
         {view.notes.map((n) => (
-          // The report's notes say "bracket"; a player reads "level".
-          <li key={n}>{n.replace(/\bbracket(s?)\b/g, "level$1")}</li>
+          <li key={n}>{levelGroups(n)}</li>
         ))}
       </ul>
     </details>
