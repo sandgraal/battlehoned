@@ -103,7 +103,7 @@ export function SetupSteps({
           <li>which game version to set up, if you have more than one (type its number or its name, not y);</li>
           <li>whether to put the addon in the game, and whether to connect to this site;</li>
           <li>which of your characters to send (one yes covers all it lists);</li>
-          <li>whether to download the game&rsquo;s data, and whether to send;</li>
+          <li>whether to download the game&rsquo;s item data, and whether to send;</li>
           <li>whether to start the companion now and each time you log in.</li>
         </ul>
         Each question shows what Enter does, for example &ldquo;(y or n; Enter for yes)&rdquo;. Type{" "}
