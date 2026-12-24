@@ -537,14 +537,10 @@ export interface Hands {
  */
 export function handsOf(main: UpgradeSlot | undefined, off: UpgradeSlot | undefined): Hands | null {
   if (!main?.best?.twoHand || !off) return null;
-  let oneHand: number | null = null;
-  let gain = 0;
-  main.candidates.forEach((c, i) => {
-    if (!c.twoHand && typeof c.gain === "number" && c.gain > gain) {
-      oneHand = i;
-      gain = c.gain;
-    }
-  });
+  // The best one-hander with a gain: its place in the list, or -1.
+  const gains = main.candidates.map((c) => (!c.twoHand && typeof c.gain === "number" ? c.gain : 0));
+  const gain = Math.max(0, ...gains);
+  const oneHand = gain > 0 ? gains.indexOf(gain) : null;
   if ((main.empty === true && oneHand === null) || main.gap >= gain + off.gap) return { dropOff: true, oneHand: null };
   return { dropOff: false, oneHand };
 }

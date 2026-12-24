@@ -372,6 +372,18 @@ describe("the projection after the next steps", () => {
   });
 });
 
+/** A slot of a constructed report, and its first listed item. */
+function slotOf(r: ReturnType<typeof report>, n: number) {
+  const s = r.twink.slots.find((x) => x.slot === n);
+  if (!s) throw new Error(`no slot ${n}`);
+  return s;
+}
+function firstOf(s: ReturnType<typeof slotOf>) {
+  const c = s.candidates[0];
+  if (!c) throw new Error(`nothing listed for slot ${s.slot}`);
+  return c;
+}
+
 describe("one side of the hands (M31-09)", () => {
   const stepGains = (v: ReadinessView) => Math.round(nextSteps(v).reduce((n, s) => n + s.gain, 0) * 100) / 100;
 
@@ -392,12 +404,12 @@ describe("one side of the hands (M31-09)", () => {
 
   it("names the one-hander beside the off hand where the pair adds more (constructed)", () => {
     const r = report([]);
-    const main = r.twink.slots.find((s) => s.slot === 16)!;
-    const off = r.twink.slots.find((s) => s.slot === 17)!;
-    const [first] = main.candidates;
-    const staff = { ...first!, item_id: 1, name: "A Staff", two_hand: true, score: 20, score_gain: 20 };
-    const sword = { ...first!, item_id: 2, name: "A Sword", two_hand: false, score: 15, score_gain: 15 };
-    const orb = { ...off.candidates[0]!, item_id: 3, name: "An Orb", suffix: null, score: 10, score_gain: 10 };
+    const main = slotOf(r, 16);
+    const off = slotOf(r, 17);
+    const first = firstOf(main);
+    const staff = { ...first, item_id: 1, name: "A Staff", two_hand: true, score: 20, score_gain: 20 };
+    const sword = { ...first, item_id: 2, name: "A Sword", two_hand: false, score: 15, score_gain: 15 };
+    const orb = { ...firstOf(off), item_id: 3, name: "An Orb", suffix: null, score: 10, score_gain: 10 };
     Object.assign(main, { candidates: [staff, sword], gap: 20, verdict: "better" });
     Object.assign(off, { candidates: [orb], gap: 10, verdict: "better" });
     r.twink.slots = [main, off];
@@ -414,9 +426,9 @@ describe("one of a kind (M31-10)", () => {
   /** A lookup with nothing worn, its two finger lists replaced (constructed). */
   function fingers(extra: Record<string, unknown>) {
     const r = report([]);
-    const slots = [11, 12].map((n) => r.twink.slots.find((s) => s.slot === n)!);
+    const slots = [11, 12].map((n) => slotOf(r, n));
     for (const s of slots) {
-      const c = s.candidates[0]!;
+      const c = firstOf(s);
       Object.assign(s, { candidates: [{ ...c, item_id: 1, name: "A Ring", suffix: null, score: 10, score_gain: 10, ...extra }], gap: 10, verdict: "better" });
     }
     r.twink.slots = slots;
@@ -470,15 +482,15 @@ describe("steps a player can act on (M31-14)", () => {
     const r = report([]);
     r.twink.sources_read = true;
     r.twink.sources_absent = null;
-    const slots = [1, 2, 5].map((n) => r.twink.slots.find((s) => s.slot === n)!);
+    const slots = [1, 2, 5].map((n) => slotOf(r, n));
     const gains: Record<number, number> = { 1: 30, 2: 20, 5: 5 };
     for (const s of slots) {
-      const c = s.candidates[0]!;
+      const c = firstOf(s);
       const drop = s.slot === 5;
       const one = {
         ...c,
-        score: gains[s.slot]!,
-        score_gain: gains[s.slot]!,
+        score: gains[s.slot],
+        score_gain: gains[s.slot],
         required_level: 1,
         binds_on_pickup: s.slot !== 2,
         source: drop ? "Drops from A Thug" : OLD,

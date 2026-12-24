@@ -132,9 +132,10 @@ function sharePairs(rows: TwinkRow[], offHand: TwinkRow | null, choice: TwinkCho
       const [winner, loser]: [TwinkRow, TwinkRow] = (a.gap ?? -Infinity) >= (b.gap ?? -Infinity) ? [a, b] : [b, a];
       const taken = winner.best as TwinkCandidate;
       const left = loser.candidates.filter((c) => !conflicts(c, taken));
-      bySlot.set(loser.slot, rowFor({ ...loser, candidates: left }, loser.slot === 16 ? offHand : null, choice, level));
+      const again = rowFor({ ...loser, candidates: left }, loser.slot === 16 ? offHand : null, choice, level);
+      bySlot.set(loser.slot, again);
       // With the default choice `rowFor` keeps the report's own best, which the report already shared.
-      if (bySlot.get(loser.slot)?.best && conflicts(bySlot.get(loser.slot)!.best!, taken)) break;
+      if (again.best && conflicts(again.best, taken)) break;
       a = bySlot.get(first);
       b = bySlot.get(second);
     }
