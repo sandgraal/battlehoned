@@ -140,6 +140,7 @@ def _panel(
     top: int = 5,
     level: int = 19,
     closed: Callable[[int], bool] | None = None,
+    once: Callable[[int], bool] | None = None,
 ) -> twink.TwinkPanel:
     # Every budget is 100, so a share of 100 per 10000 is one stamina: scores
     # are the shares over 100, times the stamina weight of 1.
@@ -177,6 +178,7 @@ def _panel(
         top=top,
         race=_race(ORC),
         closed=closed,
+        once=once,
     )
 
 
@@ -593,6 +595,45 @@ def test_the_tables_say_which_items_are_one_of_a_kind_constructed() -> None:
     ]
 
 
+def test_the_pair_is_compared_behind_a_list_of_two_handers_constructed() -> None:
+    # One-hander +10 and off hand +8 add more than the two-hander's +20: with a
+    # list of one, the one-hander still follows it and the steps name the pair.
+    items = [_item(1, TWO_HAND, 2000), _item(2, ONE_HAND, 1000), _item(3, OFF_HAND, 1200)]
+    items += [_item(4, ONE_HAND, 100), _item(5, OFF_HAND, 100)]
+    panel = _panel(items, {16: 4, 17: 5}, top=1)
+    assert [c.item_id for c in _slot(panel, 16).candidates] == [1, 2]
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [3, 2]
+    assert twink.hands_notes(panel) == {
+        16: "Item 1 is the best on its own, but Item 2 with an off hand adds more"
+    }
+
+
+def test_the_side_left_out_of_the_hands_says_why_constructed() -> None:
+    items = [_item(1, TWO_HAND, 3000), _item(2, ONE_HAND, 500), _item(3, OFF_HAND, 600)]
+    items += [_item(4, ONE_HAND, 100), _item(5, OFF_HAND, 100)]
+    panel = _panel(items, {16: 4, 17: 5}, top=2)
+    assert twink.hands_notes(panel) == {17: twink.OFF_LEFT_WORDS}
+
+
+def test_a_bound_item_only_quests_give_is_one_of_a_kind_constructed() -> None:
+    giving = lookup.ItemSources(id=1, quest_rewards=[lookup.QuestRef(id=8)])
+    assert twink.quest_only(giving, None)
+    sold = giving.model_copy(update={"vendors": [lookup.NpcRef(id=1)]})
+    assert not twink.quest_only(sold, None)
+    bound = [dataclasses.replace(_ring(1, 900), bonding=4), _ring(2, 500)]
+    panel = _panel(bound, once=lambda item: item == 1)
+    listed = {s.slot: [c.item_id for c in s.candidates] for s in panel.slots}
+    assert listed[11] == [1, 2] and listed[12] == [2]
+
+
+def test_a_numbered_test_item_is_left_out_constructed() -> None:
+    filters = twink.shipped_config().filters
+    assert twink._skipped_name("63 Green Warrior Axe", filters)
+    assert twink._skipped_name("90 Epic Warrior Helm", filters)
+    assert not twink._skipped_name("10 Pound Mud Snapper", filters)
+    assert not twink._skipped_name("Green Iron Bracers", filters)
+
+
 # ─── steps a player can act on (M31-14) ──────────────────────────────────────
 
 
@@ -615,22 +656,20 @@ def _place(n: int, name: str, kind: str = "object", zone: str | None = None) -> 
 
 def test_a_name_several_places_share_is_said_once_constructed() -> None:
     chests = [_place(n, "Solid Chest") for n in range(10)]
-    assert twink.source_words(chests) == "Found in 10 places, all named Solid Chest"
-    # More places than the names listed: it does not say they are all chests.
-    assert twink.source_words(chests, {"object": 60}) == (
-        "Found in 60 places, among them Solid Chest"
-    )
+    # Each of these is an object that stands at many spots: none is counted.
+    assert twink.source_words(chests) == "Found in Solid Chest"
+    # More objects than were listed: it does not say they are all chests.
+    assert twink.source_words(chests, {"object": 60}) == "Found in Solid Chest, among other places"
     mixed = [*chests[:3], _place(11, "Battered Chest")]
-    assert twink.source_words(mixed) == (
-        "Found in 4 places, among them Solid Chest and Battered Chest"
-    )
+    assert twink.source_words(mixed) == "Found in Solid Chest, Battered Chest"
     zones = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest", zone="Arathi")]
-    assert twink.source_words(zones) == (
-        "Found in 2 places, all named Solid Chest (in several zones)"
-    )
+    assert twink.source_words(zones) == "Found in Solid Chest (in several zones)"
+    # One object whose own places are in two zones.
+    wide = _place(1, "Solid Chest").model_copy(update={"several_zones": True})
+    assert twink.source_words([wide]) == "Found in Solid Chest (in several zones)"
     # One zone only where every one of the name is there; none named is not "several".
     half = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest")]
-    assert twink.source_words(half) == "Found in 2 places, all named Solid Chest"
+    assert twink.source_words(half) == "Found in Solid Chest"
     thugs = [_place(n, "Thug", "drop", "Westfall") for n in range(2)]
     assert twink.source_words(thugs) == "Drops from 2 creatures, all named Thug (Westfall)"
     # Different names read as they did.
@@ -643,7 +682,7 @@ def test_char_upgrades_says_two_of_a_ring_once_and_the_order_constructed(
     panel = _sourced(_panel([_ring(1, 900), _ring(2, 500)]), set())
     cli._twink_next(panel, lambda _: None, "battlehoned char upgrades --all")
     out = capsys.readouterr().out
-    assert f"{twink.ORDER_WORDS}\n" in out
+    assert "Order of" not in out  # behind --notes
     assert " and Slot 12: two of Item 1\n" in out or ": two of Item 1\n" in out
     assert "score 0 and 0 now, 9 each with it" in out
     assert out.count("Item 1") == 1

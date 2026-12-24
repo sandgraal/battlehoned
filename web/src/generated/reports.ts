@@ -56,7 +56,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char simc": "a91e2a3b14dc0497",
   "char pvp": "7142e7b049a43687",
   "char history": "342e630e9b7cbd4c",
-  "char twink": "7035a187d23176f3",
+  "char twink": "1d775d4e89055136",
   "char binds": "6726b0a225b1c75f",
   "char macros": "62a59154767ff207",
   "talents char": "14349c49ebd4337b",
@@ -4214,6 +4214,7 @@ export interface TwinkSource {
   level: number | null;
   zone: string | null;
   chance: number | null;
+  several_zones: boolean;
 }
 
 export interface TwinkStat {

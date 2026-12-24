@@ -330,7 +330,8 @@ def test_an_empty_record_has_every_slot_empty(
     )
     assert (panel.bracket, panel.bracket_from) == (19, "first")
     assert all(s.worn is None for s in panel.slots)
-    assert all(len(s.candidates) <= 1 for s in panel.slots)
+    # The main hand may name a one-hander after its two-hander, for the pair.
+    assert all(len(s.candidates) <= 1 + (s.slot == 16) for s in panel.slots)
     assert all(s.gap == s.candidates[0].score for s in panel.slots if s.candidates)
     assert "The record has no level, so the first bracket is shown." in panel.notes
 

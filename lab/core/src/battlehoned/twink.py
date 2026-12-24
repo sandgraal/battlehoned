@@ -93,7 +93,9 @@ The rules, each **[verify]** on Forever:
   slots or the two hands would name such an item twice, or name it while the
   other slot wears it, only one slot lists it: the one it adds more to. An
   item that is none of these may be listed for both, and is one step
-  ("two of these").
+  ("two of these"). An item that binds when picked up (`Bonding` 1, or 4 for
+  a quest item) and that only quests give can be had once, so it counts as
+  one of a kind too (`quest_only`).
 - **Sources.** Where an item comes from is `lookup`'s index (M22-08) over
   the QuestieDB addon in the flavor folder: the quests that reward it or
   hand it over, the NPCs that drop it, the objects and items that hold it,
@@ -127,8 +129,11 @@ __all__ = [
     "AUCTION_WORDS",
     "CONFIG_FILE",
     "HOTFIX_TABLES",
+    "MAIN_LEFT_WORDS",
     "NEXT_STEPS",
+    "OFF_LEFT_WORDS",
     "ORDER_WORDS",
+    "PAIR_WORDS",
     "PARTNER",
     "RACE_TABLE",
     "SPARE",
@@ -155,6 +160,7 @@ __all__ = [
     "build_panel",
     "closed_to",
     "default_bracket",
+    "hands_notes",
     "item_ids",
     "load_config",
     "load_tables",
@@ -162,6 +168,7 @@ __all__ = [
     "open_sources",
     "parse_config",
     "planner_link",
+    "quest_only",
     "race_of",
     "score_worn",
     "shipped_config",
@@ -240,7 +247,7 @@ _TRINKET_TYPE = 12  # Item.InventoryType of a trinket
 # ChrRaces.Alliance to QuestieDB's side letters; 2 is neither.
 _SIDE_LETTERS: Mapping[str, str] = {"0": "A", "1": "H"}
 _RACE_BITS = 64
-_BINDS_ON_PICKUP = 1  # ItemSparse.Bonding [verify]
+_BOUND = (1, 4)  # ItemSparse.Bonding: binds when picked up, quest item [verify]
 _NO_LEVEL = 1  # a RequiredLevel of 0 or 1 asks nothing of the character
 _CLASS_KEYS = frozenset({"armor", "weapons", "armor_from", "dual_wield_from"})
 _FACTION_SIDES = 4  # Faction.ReputationRaceMasks0..3 and ReputationBase_0..3
@@ -287,6 +294,9 @@ class Planner(_Model):
 class Filters(_Model):
     skip_words: list[str]  # case-folded whole words of a test or retired item's name
     skip_prefixes: list[str]  # case-sensitive word prefixes, likewise
+    # A name that starts with a number and then one of these (case-folded) is
+    # a test item ("63 Green Warrior Axe").
+    skip_numbered: list[str] = []
     no_level_margin: int  # an item with no required level above cap + this is left out
 
 
@@ -382,11 +392,15 @@ def _words(where: str, value: object) -> list[str]:
 
 
 def _filters(data: dict[str, Any], base: Filters | None) -> Filters:
-    unknown = sorted(set(data) - {"skip_words", "skip_prefixes", "no_level_margin"})
+    keys = {"skip_words", "skip_prefixes", "skip_numbered", "no_level_margin"}
+    unknown = sorted(set(data) - keys)
     if unknown:
         raise TwinkConfigError(f"[filters]: unknown key {', '.join(unknown)}")
     words = base.skip_words if base is not None else []
     prefixes = base.skip_prefixes if base is not None else []
+    numbered = base.skip_numbered if base is not None else []
+    if "skip_numbered" in data:
+        numbered = [w.casefold() for w in _words("[filters] skip_numbered", data["skip_numbered"])]
     margin = base.no_level_margin if base is not None else None
     if "skip_words" in data:
         words = [w.casefold() for w in _words("[filters] skip_words", data["skip_words"])]
@@ -400,7 +414,12 @@ def _filters(data: dict[str, Any], base: Filters | None) -> Filters:
             )
     if margin is None:
         raise TwinkConfigError("[filters] no_level_margin is missing")
-    return Filters(skip_words=words, skip_prefixes=prefixes, no_level_margin=margin)
+    return Filters(
+        skip_words=words,
+        skip_prefixes=prefixes,
+        skip_numbered=numbered,
+        no_level_margin=margin,
+    )
 
 
 def _planner(data: dict[str, Any], base: Planner | None) -> tuple[Planner, list[str]]:
@@ -818,6 +837,14 @@ StatsFrom = Literal["game tables", "hotfix cache"]
 downloads, or the game's own hotfix cache laid over them."""
 
 
+def quest_only(found: lookup.ItemSources, race: Race | None) -> bool:
+    """Whether quests are the only places `race` is known to get the item."""
+    left = open_sources(found, race)
+    return bool(left.quest_rewards or left.given_by_quests) and not (
+        left.vendors or left.drops or left.object_drops or left.containers
+    )
+
+
 def _stats_from(item: _Item) -> StatsFrom:
     return "hotfix cache" if item.from_hotfix else "game tables"
 
@@ -862,8 +889,9 @@ class TwinkSource(_Model):
     id: int
     name: str | None = None
     level: int | None = None
-    zone: str | None = None
+    zone: str | None = None  # None too when its places are in more than one
     chance: float | None = None
+    several_zones: bool = False  # its places are in more than one zone (M31-14)
 
 
 class TwinkCandidate(_Model):
@@ -1129,6 +1157,9 @@ def default_bracket(
 
 def _skipped_name(name: str, filters: Filters) -> bool:
     """Whether a name marks a test, placeholder or retired item."""
+    first, _, rest = name.partition(" ")
+    if first.isdigit() and rest.partition(" ")[0].casefold() in filters.skip_numbered:
+        return True
     for word in _SPLIT.split(name):
         if word.casefold() in filters.skip_words:
             return True
@@ -1562,10 +1593,29 @@ def _share_pairs(
             taken = winner.candidates[0]
             left = [c for c in loser.candidates if not _conflicts(c, taken)]
             by_slot[loser.slot] = _listing(loser, left, off_hand)
-    return [
-        _listing(s, s.candidates[:top], off_hand) if len(s.candidates) > top else s
-        for s in (by_slot[x.slot] for x in slots)
-    ]
+    off = by_slot.get(_OFF_HAND_SLOT)
+    off_gain = off.gap if off is not None and off.verdict == "better" else None
+    out: list[TwinkSlot] = []
+    for slot_in in slots:
+        s = by_slot[slot_in.slot]
+        cut = _cut(s, top, off_gain)
+        out.append(s if len(cut) == len(s.candidates) else _listing(s, cut, off_hand))
+    return out
+
+
+def _cut(slot: TwinkSlot, top: int, off_gain: float | None) -> list[TwinkCandidate]:
+    """The first `top` of a slot's list. Where the main hand's are all
+    two-handers, and the best one-hander with the off hand's upgrade adds more
+    than the first of them, that one-hander follows, so that the steps can
+    name the pair (`_hands`)."""
+    cut = slot.candidates[:top]
+    if slot.slot != _MAIN_HAND_SLOT or off_gain is None or not all(c.two_hand for c in cut):
+        return cut
+    one = next((c for c in slot.candidates[top:] if not c.two_hand), None)
+    two = cut[0].score_gain if cut else None
+    if one is None or one.score_gain is None or two is None or one.score_gain + off_gain <= two:
+        return cut
+    return [*cut, one]
 
 
 def build_panel(
@@ -1589,6 +1639,7 @@ def build_panel(
     race: Race | None = None,
     closed: Callable[[int], bool] | None = None,
     share: bool = True,
+    once: Callable[[int], bool] | None = None,
 ) -> TwinkPanel:
     """The panel. `race` is `race_of`'s answer and `closed` says whether an
     item's every known source is closed to the character (`closed_to`); it is
@@ -1599,7 +1650,9 @@ def build_panel(
     did to `tables` (the notes and a worn item's words say it); `ignored` the
     keys of the player's own file that no longer apply (`TwinkConfigSource.ignored`,
     one note). `share` False leaves a one-of-a-kind item on every list it
-    fits, for a list made without a character's gear. Raises `TwinkError` for a class or weight
+    fits, for a list made without a character's gear. `once` says whether an
+    item's only known sources are quests (`quest_only`); it is asked of the
+    listed items that bind when picked up. Raises `TwinkError` for a class or weight
     set the configuration does not know, or a bracket it does not list."""
     gear_types = config.classes.get(class_file)
     sets = config.weights.get(class_file, {})
@@ -1722,6 +1775,20 @@ def build_panel(
                 closed_ids.add(o.item.id)
                 continue
             kept.append(o)
+        # The main hand's best one-hander is kept past the cut, for `_cut` to
+        # list where every one of the shown is a two-hander (M31-09).
+        if share and n == _MAIN_HAND_SLOT:
+            spare = next(
+                (
+                    o
+                    for o in ranked
+                    if o.item.inventory_type != _TWO_HAND_TYPE
+                    and (closed is None or not closed(o.item.id))
+                ),
+                None,
+            )
+            if spare is not None and spare not in kept:
+                kept.append(spare)
         kept.sort(key=lambda o: (-o.score, -o.item.item_level, o.item.id))
         worn = worn_by_slot.get(n)
         against = usable.get(n)
@@ -1754,8 +1821,9 @@ def build_panel(
                     stats=_stats(o.amounts, config),
                     wowhead=wowhead_link(o.item.id, o.suffix.id if o.suffix else None, version),
                     source=None,
-                    binds_on_pickup=o.item.bonding == _BINDS_ON_PICKUP,
-                    unique=o.item.unique,
+                    binds_on_pickup=o.item.bonding in _BOUND,
+                    unique=o.item.unique
+                    or (once is not None and o.item.bonding in _BOUND and once(o.item.id)),
                     limit_category=o.item.limit_category,
                     stats_from=_stats_from(o.item),
                     worn=worn is not None
@@ -1871,9 +1939,9 @@ def build_panel(
 
 # The order of the best next steps (M31-14), as a player reads it.
 ORDER_WORDS = (
-    "Order: a weapon first when your main hand is empty; then what you can wear now; among "
-    "those, what you can go and get (a place is known, or it can be traded); then by score "
-    "gained."
+    "Order of the next steps: a weapon you can wear now first when your main hand is empty; "
+    "then what you can wear now; among those, what you can go and get (a place is known, or it "
+    "can be traded); then by score gained."
 )
 # The sources note of a panel built without the lookup; `with_sources`
 # replaces it in place with `SOURCE_READ_NOTE` or why QuestieDB was not read.
@@ -2085,7 +2153,9 @@ _QUESTIE_ABSENT: Mapping[str, str] = {
 }
 # What to say of an item no place is known for (M31-14): what the player can do
 # where it can be traded. The words name no addon.
-AUCTION_WORDS = "No vendor, drop or quest is known for it: look on the auction house"
+AUCTION_WORDS = (
+    "No vendor, drop or quest is known for it. It can be traded, so try the auction house"
+)
 UNKNOWN_WORDS = "Where it comes from is not known"
 _NAMES_SHOWN = 3  # places named per kind in the words; the rest counted
 
@@ -2102,9 +2172,11 @@ def item_ids(panel: TwinkPanel) -> list[int]:
     return list(seen)
 
 
-def _zone_of(places: Sequence[lookup.Place]) -> str | None:
-    """The zone of an NPC's or object's first place, when it is named."""
-    return places[0].zone if places else None
+def _zone_of(places: Sequence[lookup.Place], total: int | None) -> tuple[str | None, bool]:
+    """The one zone all an NPC's or object's places are in, when it is named;
+    and whether there is more than one (`places` holds one per zone)."""
+    several = len(places) > 1 or (total or 0) > 1
+    return (places[0].zone if places and not several else None), several
 
 
 def _quest_source(kind: SourceKind, quest: lookup.QuestRef) -> TwinkSource:
@@ -2114,13 +2186,15 @@ def _quest_source(kind: SourceKind, quest: lookup.QuestRef) -> TwinkSource:
 
 def _npc_source(kind: SourceKind, npc: lookup.NpcRef, chance: float | None) -> TwinkSource:
     level = npc.level_min if npc.level_min is not None and npc.level_min > 0 else None
+    zone, several = _zone_of(npc.places, npc.places_total)
     return TwinkSource(
         kind=kind,
         id=npc.id,
         name=npc.name,
         level=level,
-        zone=_zone_of(npc.places),
+        zone=zone,
         chance=chance,
+        several_zones=several,
     )
 
 
@@ -2135,6 +2209,13 @@ _KIND_LIST: Mapping[SourceKind, str] = {
 }
 
 
+def _object_source(found: lookup.ObjectRef) -> TwinkSource:
+    zone, several = _zone_of(found.places, found.places_total)
+    return TwinkSource(
+        kind="object", id=found.id, name=found.name, zone=zone, several_zones=several
+    )
+
+
 def _sources_of(found: lookup.ItemSources) -> tuple[list[TwinkSource], dict[str, int]]:
     """The places one item comes from, in the order the words name them, at
     most `lookup.LIST_LIMIT` of each kind; and the true number of each kind
@@ -2143,10 +2224,7 @@ def _sources_of(found: lookup.ItemSources) -> tuple[list[TwinkSource], dict[str,
         "quest": [_quest_source("quest", q) for q in found.quest_rewards],
         "quest_item": [_quest_source("quest_item", q) for q in found.given_by_quests],
         "drop": [_npc_source("drop", d.npc, d.chance) for d in found.drops],
-        "object": [
-            TwinkSource(kind="object", id=o.id, name=o.name, zone=_zone_of(o.places))
-            for o in found.object_drops
-        ],
+        "object": [_object_source(o) for o in found.object_drops],
         "container": [
             TwinkSource(kind="container", id=i.id, name=i.name) for i in found.containers
         ],
@@ -2216,10 +2294,10 @@ def _named(name: str, places: Sequence[TwinkSource]) -> str:
         facts.append(f"level {level}")
     zones = {s.zone for s in places}
     zone = next(iter(zones))
-    if len(zones) == 1 and zone:
-        facts.append(zone)
-    elif len(zones - {None}) > 1:
+    if any(s.several_zones for s in places) or len(zones - {None}) > 1:
         facts.append("in several zones")
+    elif len(zones) == 1 and zone:
+        facts.append(zone)
     return f"{name} ({', '.join(facts)})" if facts else name
 
 
@@ -2231,9 +2309,10 @@ def source_words(sources: Sequence[TwinkSource], counts: Mapping[str, int] | Non
     """The places in words, a few named per kind and the rest counted:
     "A reward of the quest A Rogue's Deal (level 5, Elwynn Forest); sold by
     Innkeeper Farley (Elwynn Forest)". A name several places share is said
-    once, with how many places there are (M31-14): "Found in 10 places, all
-    named Solid Chest". `counts` gives the true number of a kind when
-    `sources` holds fewer."""
+    once, with how many there are (M31-14): "Drops from 2 creatures, all named
+    Thug". Objects are never counted, each standing at many spots: "Found in
+    Solid Chest (in several zones)". `counts` gives the true number of a kind
+    when `sources` holds fewer."""
     parts: list[str] = []
     for kind, (one, many) in _SOURCE_LEAD.items():
         of_kind = [s for s in sources if s.kind == kind]
@@ -2244,6 +2323,10 @@ def source_words(sources: Sequence[TwinkSource], counts: Mapping[str, int] | Non
         for s in of_kind:
             by_name.setdefault(_source_name(s), []).append(s)
         named = [_named(name, places) for name, places in list(by_name.items())[:_NAMES_SHOWN]]
+        if kind == "object":
+            unsaid = len(by_name) > _NAMES_SHOWN or total > len(of_kind)
+            parts.append(f"{one} {', '.join(named)}" + (", among other places" if unsaid else ""))
+            continue
         if len(by_name) < len(of_kind):
             lead = f"{_SOURCE_VERB[kind]} {total} {_SOURCE_NOUN[kind]}"
             if len(by_name) == 1 and total == len(of_kind):
@@ -2400,6 +2483,35 @@ def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
     else:
         out[_MAIN_HAND_SLOT] = one
     return out
+
+
+# Where the steps choose one side of the hands, what the rows say of the other.
+PAIR_WORDS = "{two} is the best on its own, but {one} with an off hand adds more"
+OFF_LEFT_WORDS = "Not counted: a two-handed weapon in the main hand adds more"
+MAIN_LEFT_WORDS = "Not counted: your off hand upgrade adds more than this two-handed weapon"
+
+
+def _full_name(c: TwinkCandidate) -> str:
+    return c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
+
+
+def hands_notes(panel: TwinkPanel) -> dict[int, str]:
+    """By slot, what to say beside a hand's list so that it agrees with the
+    next steps: empty where there was nothing to choose between."""
+    chosen = _hands(panel)
+    by_slot = {s.slot: s for s in panel.slots}
+    main, off = by_slot.get(_MAIN_HAND_SLOT), by_slot.get(_OFF_HAND_SLOT)
+    if main is None or off is None or not (main.verdict == off.verdict == "better"):
+        return {}
+    best = main.candidates[0]
+    if not best.two_hand:
+        return {}
+    one = chosen.get(_MAIN_HAND_SLOT)
+    if chosen.get(_OFF_HAND_SLOT) is None:
+        return {_OFF_HAND_SLOT: OFF_LEFT_WORDS}
+    if one is None:
+        return {_MAIN_HAND_SLOT: MAIN_LEFT_WORDS}
+    return {_MAIN_HAND_SLOT: PAIR_WORDS.format(two=_full_name(best), one=_full_name(one))}
 
 
 def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:

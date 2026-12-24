@@ -30,7 +30,7 @@
  */
 
 import type { LookupItem, LookupView } from "./blizzard";
-import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, conflicts } from "./character";
+import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, gapWords, sharePairs, verdictOf } from "./character";
 import { wowheadItem } from "./links";
 import { readinessView, type ReadinessView } from "./readiness";
 import { loadTable, tableBracketList } from "./twinkTable";
@@ -249,22 +249,6 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
   return { ...known, score: t.score, unscored: t.unscored, stats: t.stats };
 }
 
-/** `twink._gap_words`, word for word. `offHand`: the worn off hand a two-handed `best` is also set against. */
-function gapWords(best: TwinkCandidate | null, w: TwinkWorn | null, gap: number | null, offHand: TwinkWorn | null): string {
-  if (best === null) return "no candidate in the game tables for this slot";
-  if (w !== null && w.above_cap) {
-    return `the worn item needs a level above this bracket's, so it counts as nothing; the best candidate scores ${best.score}`;
-  }
-  if (w === null && offHand === null) return `the slot is empty; the best candidate scores ${best.score}`;
-  if (gap === null) return "the worn item is not scored, so the gap is not known";
-  if (gap <= 0) {
-    return offHand !== null
-      ? "your main hand and off hand together are as good as any candidate, or better"
-      : "the worn item is as good as the best candidate, or better";
-  }
-  return `the best candidate scores ${gap} more${offHand !== null ? " than your main hand and off hand together" : ""}`;
-}
-
 const MAIN_HAND = 16;
 const OFF_HAND = 17;
 const TRINKETS: readonly number[] = [13, 14];
@@ -347,52 +331,6 @@ function slotOf(
     gap_words: words,
     verdict: verdictOf(best, gap),
   };
-}
-
-function verdictOf(best: TwinkCandidate | null, gap: number | null): TwinkSlot["verdict"] {
-  return best === null ? "no_candidates" : gap === null ? "not_scored" : gap > 0 ? "better" : "best";
-}
-
-const keyed = (c: TwinkCandidate | TwinkWorn) => ({ itemId: c.item_id, unique: c.unique, limitCategory: c.limit_category });
-
-/** `twink._listing`: a slot with its list changed, and the gap that goes with it. */
-function listing(s: TwinkSlot, candidates: TwinkCandidate[], offHand: TwinkWorn | null): TwinkSlot {
-  const best = candidates[0] ?? null;
-  let { gap, gap_words: words } = s;
-  if (words !== OFF_HAND_UNSCORED_WORDS && words !== ONE_HAND_WORDS && words !== EFFECT_WORDS) {
-    gap = best?.score_gain ?? null;
-    const both = s.slot === MAIN_HAND && best?.two_hand ? offHand : null;
-    words = gapWords(best, s.worn, gap, both);
-    if (best !== null && s.gap_words.endsWith(EFFECTS_TOO)) words += EFFECTS_TOO;
-  }
-  return { ...s, candidates, gap, gap_words: words, verdict: verdictOf(best, gap) };
-}
-
-/** `twink._share_pairs`: a one-of-a-kind item is listed for one slot of a pair, the one it adds more to. */
-function sharePairs(slots: TwinkSlot[], offHand: TwinkWorn | null, top: number): TwinkSlot[] {
-  const bySlot = new Map(slots.map((s) => [s.slot, s]));
-  for (const [first, second] of SLOT_PAIRS) {
-    for (const [n, partner] of [[first, second], [second, first]] as const) {
-      const s = bySlot.get(n);
-      const worn = bySlot.get(partner)?.worn;
-      if (!s || !worn) continue;
-      const left = s.candidates.filter((c) => !conflicts(keyed(c), keyed(worn)));
-      if (left.length !== s.candidates.length) bySlot.set(n, listing(s, left, offHand));
-    }
-    let a = bySlot.get(first);
-    let b = bySlot.get(second);
-    while (a?.candidates[0] && b?.candidates[0] && conflicts(keyed(a.candidates[0]), keyed(b.candidates[0]))) {
-      const [winner, loser]: [TwinkSlot, TwinkSlot] = (a.gap ?? -Infinity) >= (b.gap ?? -Infinity) ? [a, b] : [b, a];
-      const taken = keyed(winner.candidates[0] as TwinkCandidate);
-      bySlot.set(loser.slot, listing(loser, loser.candidates.filter((c) => !conflicts(keyed(c), taken)), offHand));
-      a = bySlot.get(first);
-      b = bySlot.get(second);
-    }
-  }
-  return slots.map((x) => {
-    const s = bySlot.get(x.slot) as TwinkSlot;
-    return s.candidates.length > top ? listing(s, s.candidates.slice(0, top), offHand) : s;
-  });
 }
 
 /** A lookup's gear against one scope and bracket of the table, as a `char twink` report. */

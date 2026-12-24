@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
+import { MAIN_LEFT_WORDS, OFF_LEFT_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, pairWords, shareReport, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -187,8 +187,9 @@ export function levelNote(level: number | null, bracket: number | null): string 
 }
 
 export function readinessView(report: CharTwinkReport): ReadinessView {
-  const tv = twinkView(report);
-  const body = rec(report);
+  const shared = shareReport(report);
+  const tv = twinkView(shared);
+  const body = rec(shared);
   const t = rec(body.twink);
   const sourced = t.sources_read === true;
   const raw = new Map(recs(t.slots).map((s) => [num(s.slot), s]));
@@ -260,6 +261,21 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     tablesBuild: shown(t.tables_build),
     notes: tv.notes,
   };
+}
+
+/**
+ * A slot as its row says it, so that the gaps a player adds up are the total:
+ * the main hand names the one-hander the steps chose, and a hand that is not
+ * counted shows no gap. `note` says why.
+ */
+export function shownSlot(view: ReadinessView, s: ReadinessSlot): { slot: ReadinessSlot; note: string | null } {
+  const hands = [16, 17].every((n) => view.slots.some((x) => x.slot === n && x.verdict === "upgrade"));
+  if (hands && s.slot === view.leftOut) return { slot: { ...s, gap: null }, note: s.slot === 17 ? OFF_LEFT_WORDS : MAIN_LEFT_WORDS };
+  if (hands && s.slot === 16 && s.oneHand && s.best) {
+    const { item, gain, gate, from } = s.oneHand;
+    return { slot: { ...s, best: item, gap: gain, gate, from, words: null }, note: pairWords(s.best.name, item.name) };
+  }
+  return { slot: s, note: null };
 }
 
 // ─── what to do next ─────────────────────────────────────────────────────────

@@ -3,24 +3,46 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { CharTwinkReport } from "@/generated/reports";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
 import { lookupReport } from "@/lib/lookupReadiness";
+import { nextSteps, readinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
 
 // The site's tables against what the local `battlehoned char upgrades` computes, from
 // outside the generator (M26-31 review). Two kinds of evidence:
 //
-// 1. fixtures/twink-parity/*.json: the CLI's own path (scripts/dump_twink_parity.py:
-//    its cache reader, config and slot table) over battlehoned's cached wago.tools
-//    tables of 1.60.1.71542, for three CONSTRUCTED characters (a class, race
-//    and level with no gear). Not the recorded fixtures the generator reads.
+// 1. fixtures/twink-parity/*.json: what Python computes (scripts/dump_twink_parity.py,
+//    with the CLI's config and slot table) over the recorded wago.tools tables of
+//    1.60.1.71542, byte copies of battlehoned's cache, for three CONSTRUCTED
+//    characters (a class, race and level with no gear); and, in steps-cases.json,
+//    the next steps and hands of constructed panels.
 // 2. fixtures/character/level-30/char-twink.json: a REAL `char twink --json`
 //    of the captured warlock (build 1.60.1.70888), whose worn items' scores
 //    must be the site's.
 
 const DIR = path.join(process.cwd(), "fixtures", "twink-parity");
 
-interface Dump {
+const NEXT_STEPS = 5;
+
+interface Steps {
+  steps: [number, number, number | null, boolean][];
+  hands: Record<string, number | null>;
+}
+
+/** The site's steps in the dump's shape, with the item each upgraded hand's step names. */
+function stepsOf(report: CharTwinkReport, hands: Steps["hands"]) {
+  const steps = nextSteps(readinessView(report));
+  return {
+    // Python keeps the first few (`twink.NEXT_STEPS`); the site keeps all.
+    steps: steps.slice(0, NEXT_STEPS).map((s) => [s.slot, s.item.itemId, s.also?.slot ?? null, s.another]),
+    hands: Object.fromEntries(
+      Object.keys(hands).map((slot) => [slot, steps.find((s) => s.slot === Number(slot))?.item.itemId ?? null]),
+    ),
+  };
+}
+
+interface Dump extends Steps {
   build: string;
   class_file: string;
   class_id: number;
@@ -36,7 +58,7 @@ function view(level: number, items: LookupItem[]): LookupView {
 }
 
 describe("the site's lists are the CLI's, for three constructed characters", () => {
-  const files = readdirSync(DIR).filter((f) => f.endsWith(".json"));
+  const files = readdirSync(DIR).filter((f) => f.endsWith(".json") && f !== "steps-cases.json");
   it("has the three samples", () => {
     expect(files).toHaveLength(3);
   });
@@ -55,6 +77,19 @@ describe("the site's lists are the CLI's, for three constructed characters", () 
     }));
     expect(got).toEqual(d.slots);
     expect(got.some((s) => s.candidates.length > 0)).toBe(true);
+    expect(stepsOf(report, d.hands)).toEqual({ steps: d.steps, hands: d.hands });
+    expect(d.steps.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the site's next steps and hands are Python's, for constructed panels", () => {
+  const cases = JSON.parse(readFileSync(path.join(DIR, "steps-cases.json"), "utf8")) as (Steps & {
+    name: string;
+    report: CharTwinkReport;
+  })[];
+  it.each(cases)("$name", (c) => {
+    expect(c.steps.length).toBeGreaterThan(0);
+    expect(stepsOf(c.report, c.hands)).toEqual({ steps: c.steps, hands: c.hands });
   });
 });
 

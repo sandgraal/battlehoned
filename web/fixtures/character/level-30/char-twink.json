@@ -6,7 +6,7 @@
     "realm": "Rizzen",
     "region": "us"
   },
-  "schema_version": "7035a187d23176f3",
+  "schema_version": "1d775d4e89055136",
   "synced_at": "2026-12-01T02:06:14Z",
   "body": {
     "character": "1/Sandgraal-Rizzen",
@@ -7391,8 +7391,8 @@
       "planner_absent": null,
       "gear_without_details": 11157,
       "gear_in_item": 19083,
-      "no_level_left_out": 323,
-      "by_name_left_out": 20,
+      "no_level_left_out": 321,
+      "by_name_left_out": 22,
       "config_file": "<path>",
       "other_side_left_out": 14,
       "hotfix_cache": {
@@ -7413,9 +7413,9 @@
         "Where each item comes from is not known: this game folder has no QuestieDB addon. battlehoned reads the quests, drops and vendors of each item from that addon when it is installed in this game folder. Items only the other side's quests or vendors give are not yet left out, and a bind-on-pickup item someone crafts needs that profession.",
         "The weights, the brackets and each class's gear types can be edited: put the values to change in <path> (create the folder if it is missing); a value there replaces the shipped one, and a weight set replaces the whole set.",
         "14 items that need standing with the other side's factions (such as the other side's battleground rewards) were left out.",
-        "20 items named as a test, placeholder or retired item were left out.",
+        "22 items named as a test, placeholder or retired item were left out.",
         "11157 of the 19083 weapons and armour pieces the game tables list have no stats in the copy battlehoned downloads, so they are never candidates. A worn green with a random suffix can still be scored from the suffix, when the character is at or below the list's level. Most of those in this game's range are sent by the server as hotfixes; the rest are other games' items or removed. This game folder has no hotfix cache, which can hold such items.",
-        "323 items with no required level were left out because the item level is more than 5 above the bracket's top level: most are quest rewards, and the quest's level is the real gate.",
+        "321 items with no required level were left out because the item level is more than 5 above the bracket's top level: most are quest rewards, and the quest's level is the real gate.",
         "6 worn items with a random suffix have no stats of their own in the game tables, so they are scored from the suffix alone, at the item level your game recorded."
       ],
       "sources_read": false,

@@ -7,9 +7,10 @@ import { BracketChoice } from "@/components/character/Gear";
 import { LookupReadinessView } from "@/components/readiness/Lookup";
 import { ReadinessBlock } from "@/components/readiness/Readiness";
 import type { LookupItem, LookupView } from "@/lib/blizzard";
-import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import { EFFECT_WORDS, EFFECTS_TOO, OFF_HAND_UNSCORED_WORDS, OFF_LEFT_WORDS, handsRows, pairWords, sharePairs, AUCTION_WORDS, ONE_HAND_WORDS, OTHER_SIDE_NOTE, UNKNOWN_WORDS, sourceWords, conflicts, twinkView, upgradeTotals } from "@/lib/character";
+import type { TwinkSlot } from "@/generated/reports";
 import { BLIZZARD_SLOT, lookupReadiness, lookupReport, type LookupReadinessReady } from "@/lib/lookupReadiness";
-import { nextSteps, percentAfter, readinessPercent, readinessView, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
+import { nextSteps, percentAfter, readinessPercent, readinessView, shownSlot, type ReadinessItem, type ReadinessSlot, type ReadinessView } from "@/lib/readiness";
 import { loadTable } from "@/lib/twinkTable";
 import { DEFAULT_CHOICE, planTwink } from "@/lib/twinkplan";
 
@@ -385,6 +386,50 @@ function firstOf(s: ReturnType<typeof slotOf>) {
 }
 
 describe("one side of the hands (M31-09)", () => {
+  it("keeps the best one-hander behind a list of two-handers only where the pair adds more (constructed)", () => {
+    const r = report([]);
+    const main = slotOf(r, 16);
+    const off = slotOf(r, 17);
+    const first = firstOf(main);
+    const staff = { ...first, item_id: 1, name: "A Staff", two_hand: true, score: 20, score_gain: 20 };
+    const sword = { ...first, item_id: 2, name: "A Sword", two_hand: false, score: 15, score_gain: 15 };
+    const orb = { ...firstOf(off), item_id: 3, name: "An Orb", suffix: null, score: 10, score_gain: 10 };
+    Object.assign(main, { candidates: [staff, sword], gap: 20, verdict: "better" });
+    Object.assign(off, { candidates: [orb], gap: 10, verdict: "better" });
+    const names = (slots: TwinkSlot[]) => sharePairs(slots, null, 1)[0]?.candidates.map((c) => c.name);
+    expect(names([main, off])).toEqual(["A Staff", "A Sword"]);
+    // 15 + 10 is no more than 25.
+    const big = { ...main, candidates: [{ ...staff, score: 25, score_gain: 25 }, sword], gap: 25 };
+    expect(names([big, off])).toEqual(["A Staff"]);
+  });
+
+  it("shows rows whose gaps add up to the total, and names the chosen one-hander (constructed)", () => {
+    const r = report([]);
+    const main = slotOf(r, 16);
+    const off = slotOf(r, 17);
+    const first = firstOf(main);
+    const staff = { ...first, item_id: 1, name: "A Staff", two_hand: true, score: 20, score_gain: 20 };
+    const sword = { ...first, item_id: 2, name: "A Sword", two_hand: false, score: 15, score_gain: 15 };
+    const orb = { ...firstOf(off), item_id: 3, name: "An Orb", suffix: null, score: 10, score_gain: 10 };
+    Object.assign(main, { candidates: [staff, sword], gap: 20, verdict: "better" });
+    Object.assign(off, { candidates: [orb], gap: 10, verdict: "better" });
+    r.twink.slots = [main, off];
+    const v = readinessView(r);
+    const rows = v.slots.map((s) => shownSlot(v, s));
+    expect(rows.map((x) => [x.slot.best?.name, x.slot.gap])).toEqual([["A Sword", 15], ["An Orb", 10]]);
+    expect(rows[0]?.note).toBe(pairWords("A Staff", "A Sword"));
+    expect(rows.reduce((n, x) => n + (x.slot.gap ?? 0), 0)).toBe(v.totalGap);
+    const planned = handsRows(twinkView(r).rows);
+    expect(planned.map((x) => [x.best?.name, x.gap])).toEqual([["A Sword", 15], ["An Orb", 10]]);
+
+    // The two-hander wins: the off hand shows no gap and says why.
+    Object.assign(main, { candidates: [{ ...staff, score: 40, score_gain: 40 }, sword], gap: 40 });
+    const w = readinessView(r);
+    const other = w.slots.map((s) => shownSlot(w, s));
+    expect(other.map((x) => [x.slot.gap, x.note])).toEqual([[40, null], [null, OFF_LEFT_WORDS]]);
+    expect(w.totalGap).toBe(40);
+  });
+
   const stepGains = (v: ReadinessView) => Math.round(nextSteps(v).reduce((n, s) => n + s.gain, 0) * 100) / 100;
 
   it("tells empty hands to get a weapon first, and the steps add up to the total", () => {

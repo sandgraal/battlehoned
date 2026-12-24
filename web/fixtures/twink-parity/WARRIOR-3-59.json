@@ -1,5 +1,5 @@
 {
- "constructed": "a class, race and level with no gear; the panel is the CLI's own path over battlehoned's cached tables",
+ "constructed": "a class, race and level with no gear, over the recorded tables of this build",
  "build": "1.60.1.71542",
  "class_file": "WARRIOR",
  "class_id": 1,
@@ -467,12 +467,6 @@
    "slot": 15,
    "candidates": [
     [
-     20283,
-     null,
-     25.2,
-     58
-    ],
-    [
      19083,
      null,
      20.8,
@@ -492,6 +486,12 @@
     ],
     [
      272578,
+     null,
+     19.2,
+     55
+    ],
+    [
+     272698,
      null,
      19.2,
      55
@@ -584,12 +584,6 @@
      0
     ],
     [
-     20285,
-     null,
-     10.8,
-     58
-    ],
-    [
      19558,
      null,
      10.4,
@@ -600,8 +594,50 @@
      null,
      10.4,
      58
+    ],
+    [
+     15324,
+     12751,
+     10.1,
+     51
     ]
    ]
   }
- ]
+ ],
+ "steps": [
+  [
+   16,
+   12782,
+   null,
+   false
+  ],
+  [
+   7,
+   22385,
+   null,
+   false
+  ],
+  [
+   1,
+   12640,
+   null,
+   false
+  ],
+  [
+   3,
+   19058,
+   null,
+   false
+  ],
+  [
+   5,
+   21997,
+   null,
+   false
+  ]
+ ],
+ "hands": {
+  "16": 12782,
+  "17": null
+ }
 }

@@ -1,5 +1,5 @@
 {
- "constructed": "a class, race and level with no gear; the panel is the CLI's own path over battlehoned's cached tables",
+ "constructed": "a class, race and level with no gear, over the recorded tables of this build",
  "build": "1.60.1.71542",
  "class_file": "MAGE",
  "class_id": 8,
@@ -603,5 +603,41 @@
     ]
    ]
   }
- ]
+ ],
+ "steps": [
+  [
+   16,
+   249453,
+   null,
+   false
+  ],
+  [
+   1,
+   10504,
+   null,
+   false
+  ],
+  [
+   5,
+   13869,
+   null,
+   false
+  ],
+  [
+   2,
+   288926,
+   null,
+   false
+  ],
+  [
+   11,
+   275043,
+   12,
+   false
+  ]
+ ],
+ "hands": {
+  "16": 249453,
+  "17": null
+ }
 }

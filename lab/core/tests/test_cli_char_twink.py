@@ -442,7 +442,7 @@ def test_another_weight_set_and_top(served: Tables, root: Path) -> None:
     r = report("--bracket", "29", "--weights", "demonology", "--top", "2")
     assert r.twink.weights_name == "demonology"
     assert r.twink.weights["stamina"] == 1.0
-    assert all(len(s.candidates) <= 2 for s in r.twink.slots)
+    assert all(len(s.candidates) <= 2 + (s.slot == 16) for s in r.twink.slots)
 
 
 def test_a_bracket_or_weight_set_not_offered_is_refused(served: Tables, root: Path) -> None:

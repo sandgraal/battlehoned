@@ -72,7 +72,7 @@ def test_json_names_each_items_source_constructed(served: Tables, root: Path) ->
     chest = slot(r, 5).worn
     assert chest is not None and chest.item_id == CHEST
     assert [(s.kind, s.id, s.name) for s in chest.sources] == [("vendor", 1001, "Innkeeper Grosk")]
-    assert chest.source == "Sold by Innkeeper Grosk"
+    assert chest.source == "Sold by Innkeeper Grosk (in several zones)"
     # A candidate the slice does not list says so.
     other = slot(r, 1).candidates[1]
     assert other.sources == []
@@ -85,7 +85,7 @@ def test_the_text_names_each_items_source_constructed(served: Tables, root: Path
     assert result.exit_code == 0, result.stderr
     out = result.stdout
     assert (
-        "  slot  5 Chest: Barbaric Linen Vest: score 3.6\n    from: Sold by Innkeeper Grosk\n"
+        "  slot  5 Chest: Barbaric Linen Vest: score 3.6\n    from: Sold by Innkeeper Grosk (in several zones)\n"
         in out
     )
     assert (
