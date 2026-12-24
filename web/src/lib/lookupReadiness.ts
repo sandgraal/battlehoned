@@ -30,7 +30,7 @@
  */
 
 import type { LookupItem, LookupView } from "./blizzard";
-import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS } from "./character";
+import { EFFECTS_TOO, EFFECT_WORDS, OFF_HAND_UNSCORED_WORDS, ONE_HAND_WORDS, gapWords, sharePairs, verdictOf } from "./character";
 import { wowheadItem } from "./links";
 import { readinessView, type ReadinessView } from "./readiness";
 import { loadTable, tableBracketList } from "./twinkTable";
@@ -45,6 +45,9 @@ export interface TableItem {
   unscored: string | null;
   stats_from: "game tables" | "hotfix cache" | null;
   stats: TwinkStat[];
+  /** Said only of a one-of-a-kind item (`twink`, "One of a kind"). */
+  unique?: boolean;
+  limit_category?: number;
   /** Bonus list id: the item scored with that suffix (`score`, `stats`), and the suffix's own part. */
   suffixes: Record<
     string,
@@ -210,6 +213,8 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     source_counts: {},
     // Forever's replies carry no item level: missing, never filled in from the table.
     item_level: item.itemLevel,
+    unique: false,
+    limit_category: 0,
   };
   if (item.itemId === null) return { ...base, unscored: UNSCORED.noId };
   const t = scope.items[String(item.itemId)];
@@ -220,6 +225,8 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     required_level: t.required_level,
     above_cap: t.required_level > bracket,
     stats_from: t.stats_from,
+    unique: t.unique === true,
+    limit_category: t.limit_category ?? 0,
   };
   const suffixIds = Object.keys(t.suffixes);
   if (suffixIds.length > 0) {
@@ -240,22 +247,6 @@ function worn(item: LookupItem, scope: TableScope, bracket: number): TwinkWorn {
     // Blizzard named the item's bonus lists and none is a suffix: its own stats, as the local tool scores a link with none.
   }
   return { ...known, score: t.score, unscored: t.unscored, stats: t.stats };
-}
-
-/** `twink._gap_words`, word for word. `offHand`: the worn off hand a two-handed `best` is also set against. */
-function gapWords(best: TwinkCandidate | null, w: TwinkWorn | null, gap: number | null, offHand: TwinkWorn | null): string {
-  if (best === null) return "no candidate in the game tables for this slot";
-  if (w !== null && w.above_cap) {
-    return `the worn item needs a level above this bracket's, so it counts as nothing; the best candidate scores ${best.score}`;
-  }
-  if (w === null && offHand === null) return `the slot is empty; the best candidate scores ${best.score}`;
-  if (gap === null) return "the worn item is not scored, so the gap is not known";
-  if (gap <= 0) {
-    return offHand !== null
-      ? "your main hand and off hand together are as good as any candidate, or better"
-      : "the worn item is as good as the best candidate, or better";
-  }
-  return `the best candidate scores ${gap} more${offHand !== null ? " than your main hand and off hand together" : ""}`;
 }
 
 const MAIN_HAND = 16;
@@ -283,7 +274,6 @@ function slotOf(
   w: TwinkWorn | null,
   offHand: TwinkWorn | null,
   twoHandWorn: boolean,
-  top: number,
 ): TwinkSlot {
   const against = usable(w);
   const effectOnly = TRINKETS.includes(s.slot) && against !== null && against.score !== null && against.score <= 0;
@@ -294,6 +284,9 @@ function slotOf(
     if (c.two_hand && pair !== null) replaced.push(pair);
     return {
       ...c,
+      // The table says these only of a one-of-a-kind item, so they may be absent here.
+      unique: (c as Partial<TwinkCandidate>).unique ?? false,
+      limit_category: (c as Partial<TwinkCandidate>).limit_category ?? 0,
       worn:
         w !== null && w.item_id === c.item_id && (w.suffix?.id ?? null) === (c.suffix?.id ?? null),
       score_gain: effectOnly || needsOneHand ? null : gainOver(c.score, replaced),
@@ -305,7 +298,7 @@ function slotOf(
   const twoHandUnknown = pair !== null && pair.score === null && mainKnown && candidates.some((c) => c.two_hand);
   // With the hands compared as a pair, what adds the most comes first (a gain
   // that is not known, last); else by score. The main hand's list holds both
-  // one-handed and two-handed weapons, so it is cut only now.
+  // one-handed and two-handed weapons; `sharePairs` cuts the lists.
   candidates.sort(
     (a, b) =>
       (pair !== null
@@ -315,7 +308,6 @@ function slotOf(
       b.item_level - a.item_level ||
       a.item_id - b.item_id,
   );
-  candidates.splice(top);
   const best = candidates[0] ?? null;
   let gap = best?.score_gain ?? null;
   // No known gain is above 0, but a two-hander, listed or cut, may be one: the
@@ -330,8 +322,6 @@ function slotOf(
     words = gapWords(best, w, gap, best !== null && best.two_hand ? pair : null);
     if (best !== null && TRINKETS.includes(s.slot) && against !== null) words += EFFECTS_TOO;
   }
-  const verdict: TwinkSlot["verdict"] =
-    best === null ? "no_candidates" : gap === null ? "not_scored" : gap > 0 ? "better" : "best";
   return {
     slot: s.slot,
     slot_name: s.slot_name,
@@ -339,7 +329,7 @@ function slotOf(
     candidates,
     gap,
     gap_words: words,
-    verdict,
+    verdict: verdictOf(best, gap),
   };
 }
 
@@ -367,7 +357,11 @@ export function lookupReport(
   const main = usable(wornIn(MAIN_HAND));
   const twoHandWorn = main !== null && main.item_id !== null && scope.two_hand.includes(main.item_id);
   const offHand = usable(wornIn(OFF_HAND));
-  const slots = lists.slots.map((s) => slotOf(s, wornIn(s.slot), offHand, twoHandWorn, table.top));
+  const slots = sharePairs(
+    lists.slots.map((s) => slotOf(s, wornIn(s.slot), offHand, twoHandWorn)),
+    offHand,
+    table.top,
+  );
   let words = `Level ${bracket} bracket, weights ${scope.weights_name}`;
   const notes = [...table.notes];
   if (view.level !== null && view.level > bracket) {

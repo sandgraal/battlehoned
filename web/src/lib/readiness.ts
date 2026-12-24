@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { ONE_HAND_WORDS, arr, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate } from "./character";
+import { MAIN_LEFT_WORDS, OFF_LEFT_WORDS, ONE_HAND_WORDS, SLOT_PAIRS, arr, handsOf, keepLeftWords, keepWords, keptOver, offPairWords, pairWords, shareReport, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -62,6 +62,12 @@ export interface ReadinessSlot {
   gate: Gate | null;
   /** Where the best item comes from, in the report's words; null when the report read no sources. */
   from: string | null;
+  /** What the steps take for a hand in place of its best: the one-hander that
+   *  with an off hand adds more than the two-handed best, or the off hand that
+   *  can be worn with it (`handsOf`); else null. */
+  oneHand: { item: ReadinessItem; gain: number; gate: Gate; from: string | null } | null;
+  /** Said of a one-handed best that stands over a two-hander because the off hand keeps what is worn. */
+  keeps: string | null;
 }
 
 export interface ReadinessView {
@@ -80,6 +86,8 @@ export interface ReadinessView {
   unknown: number;
   none: number;
   totalGap: number;
+  /** The hand whose upgrade gets no step, because the other side was chosen; else null. */
+  leftOut: 16 | 17 | null;
   slots: ReadinessSlot[];
   /** Why the report could not say where items come from, once for the page. */
   sourcesAbsent: string | null;
@@ -182,8 +190,9 @@ export function levelNote(level: number | null, bracket: number | null): string 
 }
 
 export function readinessView(report: CharTwinkReport): ReadinessView {
-  const tv = twinkView(report);
-  const body = rec(report);
+  const shared = shareReport(report);
+  const tv = twinkView(shared);
+  const body = rec(shared);
   const t = rec(body.twink);
   const sourced = t.sources_read === true;
   const raw = new Map(recs(t.slots).map((s) => [num(s.slot), s]));
@@ -208,9 +217,39 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
       words: row.words,
       gate: bestRaw === undefined ? null : gateOf(bestRaw),
       from: sourced && best ? best.source : null,
+      oneHand: null,
+      keeps: null,
     };
   });
   const upgrades = slots.filter((s) => s.verdict === "upgrade");
+  const totals = upgrades.map((s): UpgradeSlot => ({
+    slot: s.slot,
+    gap: s.gap ?? 0,
+    best: s.best,
+    candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
+    empty: s.worn === null,
+  }));
+  const mainSlot = slots.find((s) => s.slot === 16);
+  const over = keptOver(tv.rows.find((r) => r.slot === 16), tv.rows.find((r) => r.slot === 17));
+  if (mainSlot?.best && over) mainSlot.keeps = keepWords(mainSlot.best.name, over.name);
+  const main = upgrades.find((s) => s.slot === 16);
+  const hands = handsOf(
+    totals.find((u) => u.slot === 16),
+    totals.find((u) => u.slot === 17),
+  );
+  const leftOut = hands === null ? null : hands.dropOff ? 17 : hands.oneHand === null ? 16 : hands.offHand === null ? 17 : null;
+  // What the steps take for a hand in place of its best.
+  const instead = (slot: ReadinessSlot, place: number) => {
+    const view = tv.rows.find((r) => r.slot === slot.slot)?.candidates[place];
+    const rawOne = arr(raw.get(slot.slot)?.candidates)[place];
+    const item = withWowhead(view ?? null, rawOne);
+    if (item && typeof view?.gain === "number") {
+      slot.oneHand = { item, gain: view.gain, gate: gateOf(rawOne), from: sourced ? item.source : null };
+    }
+  };
+  const off = upgrades.find((s) => s.slot === 17);
+  if (main && hands && hands.oneHand !== null) instead(main, hands.oneHand);
+  if (off && hands && hands.offHand !== null && hands.offHand > 0) instead(off, hands.offHand);
   return {
     bracket: num(t.bracket),
     level: num(t.level),
@@ -221,14 +260,8 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     percent: readinessPercent(slots),
     scored: slots.filter((s) => slotTop(s) !== null).length,
     atBest: slots.filter((s) => s.verdict === "best").length,
-    ...upgradeTotals(
-      upgrades.map((s) => ({
-        slot: s.slot,
-        gap: s.gap ?? 0,
-        best: s.best,
-        candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
-      })),
-    ),
+    ...upgradeTotals(totals),
+    leftOut,
     unknown: slots.filter((s) => s.verdict === "unknown").length,
     none: slots.filter((s) => s.verdict === "none").length,
     slots,
@@ -238,6 +271,29 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     tablesBuild: shown(t.tables_build),
     notes: tv.notes,
   };
+}
+
+/**
+ * A slot as its row says it, so that the gaps a player adds up are the total:
+ * the main hand names the one-hander the steps chose, and a hand that is not
+ * counted shows no gap. `note` says why.
+ */
+export function shownSlot(view: ReadinessView, s: ReadinessSlot): { slot: ReadinessSlot; note: string | null } {
+  const hands = [16, 17].every((n) => view.slots.some((x) => x.slot === n && x.verdict === "upgrade"));
+  const main = view.slots.find((x) => x.slot === 16);
+  // A one-hander over the two-handed best, with the off hand as it is.
+  const alone = hands && view.leftOut === 17 ? (main?.oneHand?.item.name ?? null) : null;
+  if (hands && s.slot === view.leftOut) {
+    const note = s.slot === 16 ? MAIN_LEFT_WORDS : alone === null ? OFF_LEFT_WORDS : keepLeftWords(alone);
+    return { slot: { ...s, gap: null }, note };
+  }
+  if (hands && s.oneHand && s.best) {
+    const { item, gain, gate, from } = s.oneHand;
+    const slot = { ...s, best: item, gap: gain, gate, from, words: null };
+    if (s.slot === 16) return { slot, note: alone === null ? pairWords(s.best.name, item.name) : keepWords(item.name, s.best.name) };
+    return { slot, note: offPairWords(s.best.name, main?.oneHand?.item.name ?? "the one-hander", item.name) };
+  }
+  return { slot: s, note: s.keeps };
 }
 
 // ─── what to do next ─────────────────────────────────────────────────────────
@@ -251,26 +307,67 @@ export interface NextStep {
   now: boolean;
   gate: Gate | null;
   from: string | null;
+  /** The paired slot that wants the same item: one step, "two of these" (M31-10). */
+  also: { slot: number; slotName: string } | null;
+  /** The paired slot already wears one. */
+  another: boolean;
+  /** A place to get it is known: `from` names it. */
+  known: boolean;
+  /** The player can act on it: a place is known, or it can be traded. */
+  obtainable: boolean;
 }
 
-/** The upgrades, the ones you can wear now first, the biggest gain first; never a two-hander together with an off hand. */
+/** The same item and random suffix. */
+function same(a: ReadinessItem | null, b: ReadinessItem): boolean {
+  return a !== null && a.itemId === b.itemId && a.suffixId === b.suffixId;
+}
+
+/** A pair's two steps for the same item made one, and a step for an item the paired slot wears marked. */
+function twoOf(view: ReadinessView, steps: NextStep[]): NextStep[] {
+  const out: NextStep[] = [];
+  for (const step of [...steps].sort((a, b) => a.slot - b.slot)) {
+    const partner = SLOT_PAIRS.flatMap(([a, b]) => (step.slot === a ? [b] : step.slot === b ? [a] : []))[0];
+    const at = out.findIndex((o) => o.slot === partner && same(o.item, step.item));
+    const first = out[at];
+    if (first) {
+      out[at] = { ...first, gain: Math.round((first.gain + step.gain) * 100) / 100, also: { slot: step.slot, slotName: step.slotName } };
+    } else {
+      const worn = view.slots.find((s) => s.slot === partner)?.worn ?? null;
+      out.push({ ...step, another: same(worn, step.item) });
+    }
+  }
+  return out;
+}
+
+/**
+ * The upgrades: a weapon for an empty main hand first, then the ones you can
+ * wear now, among them the ones you can go and get (a place is known, or it
+ * can be traded), then the biggest gain first. In the hands, a two-hander or a one-hander
+ * with an off hand, never both: the same choice as the totals (`handsOf`).
+ */
 export function nextSteps(view: ReadinessView): NextStep[] {
+  const weaponFirst = view.slots.some((s) => s.slot === 16 && s.worn === null);
+  const first = (s: NextStep) => weaponFirst && s.slot === 16 && s.now;
   const steps = view.slots
     .flatMap((s): NextStep[] => {
       if (s.verdict !== "upgrade" || !s.best || s.gap === null) return [];
-      const need = s.gate?.level ?? null;
+      // Only while the hand it gives way to is still among the upgrades.
+      if (s.slot === view.leftOut && view.slots.some((o) => o.slot === 16 + 17 - s.slot && o.verdict === "upgrade")) return [];
+      const { item, gain, gate, from } = s.oneHand ?? { item: s.best, gain: s.gap, gate: s.gate, from: s.from };
+      const need = gate?.level ?? null;
       const now = need === null || view.level === null || need <= view.level;
-      return [{ slot: s.slot, slotName: s.slotName, item: s.best, gain: s.gap, now, gate: s.gate, from: s.from }];
-    })
-    .sort((a, b) => Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
-  let twoHand = false;
-  let offHand = false;
-  return steps.filter((s) => {
-    if ((s.slot === 17 && twoHand) || (s.item.twoHand && offHand)) return false;
-    twoHand ||= s.item.twoHand;
-    offHand ||= s.slot === 17;
-    return true;
-  });
+      const known = item.kinds.length > 0;
+      const obtainable = known || !item.binds;
+      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from, also: null, another: false, known, obtainable }];
+    });
+  return twoOf(view, steps).sort(
+      (a, b) =>
+        Number(first(b)) - Number(first(a)) ||
+        Number(b.now) - Number(a.now) ||
+        Number(b.obtainable) - Number(a.obtainable) ||
+        b.gain - a.gain ||
+        a.slot - b.slot,
+    );
 }
 
 /**
@@ -282,11 +379,15 @@ export function nextSteps(view: ReadinessView): NextStep[] {
  * no score.
  */
 export function percentAfter(view: ReadinessView, steps: NextStep[]): number | null {
-  const done = new Set(steps.map((s) => s.slot));
+  const done = new Set(steps.flatMap((s) => (s.also ? [s.slot, s.also.slot] : [s.slot])));
   const main = steps.find((s) => s.slot === 16);
   return readinessPercent(
     view.slots.map((s) => {
-      if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0 };
+      // With a one-hander for the step, the slot's top is that weapon's score.
+      if (s.slot === 16 && main && !main.item.twoHand) return { ...s, verdict: "best" as const, gap: 0, best: main.item };
+      // The step's item, which for a hand need not be the slot's best.
+      const got = steps.find((x) => x.slot === s.slot || x.also?.slot === s.slot);
+      if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0, best: got?.item ?? s.best };
       if (s.slot !== 17 || main === undefined) return s;
       if (main.item.twoHand) return { ...s, verdict: "unknown" as const, gap: null };
       return s.words === ONE_HAND_WORDS ? freedOffHand(s) : s;

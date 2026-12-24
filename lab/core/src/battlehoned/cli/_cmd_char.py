@@ -3202,26 +3202,38 @@ def _twink_all(panel: twink.TwinkPanel) -> None:
     comes from (M22-30) is a line under each item when the QuestieDB addon was
     read, else one line for the whole panel."""
     from_lines = panel.sources_read
+    hands = twink.hands_notes(panel)
     for s in panel.slots:
         _say(f"  {_slot_label(s.slot, s.slot_name)}: {_twink_worn(s.worn)}")
         if from_lines and s.worn is not None and s.worn.source:
-            _say(f"    from: {s.worn.source}")
+            _say(f"    {_from_line(s.worn.source, s.worn.sources)}")
         if not s.candidates:
             _say(f"    {s.gap_words}")
             continue
         for label, c in (("best", s.candidates[0]), *(("also", c) for c in s.candidates[1:])):
             _say(f"    {label}: {_twink_item(c)}")
             if from_lines and c.source:
-                _say(f"      from: {c.source}")
+                _say(f"      {_from_line(c.source, c.sources)}")
         _say(f"    gap: {s.gap_words}")
+        if s.slot in hands:
+            _say(f"    {hands[s.slot]}")
+
+
+def _from_line(source: str, sources: Sequence[twink.TwinkSource]) -> str:
+    """A source as a line: "from: ..." for a place, the sentence itself where
+    none is known."""
+    return f"from: {source}" if sources else source
 
 
 def _twink_from(c: twink.TwinkCandidate) -> str:
-    """Where a step's item comes from, in one short line: the first place."""
+    """Where a step's item comes from, in one short line: the first place, and
+    the others of its name."""
     if not c.sources:
-        return "not known"
-    more = sum(c.source_counts.values()) > 1
-    return twink.source_words(c.sources[:1]) + (" (and other places)" if more else "")
+        return c.source or twink.UNKNOWN_WORDS
+    first = c.sources[0]
+    same = [s for s in c.sources if (s.kind, s.name) == (first.kind, first.name)]
+    more = len(c.sources) > len(same) or sum(c.source_counts.values()) > len(c.sources)
+    return twink.source_words(same) + (" (and other places)" if more else "")
 
 
 def _twink_again(
@@ -3268,15 +3280,27 @@ def _twink_next(panel: twink.TwinkPanel, standing: Callable[[int], str | None], 
         c = step.item
         name = c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
         level = f"needs level {c.required_level}" if c.required_level > 1 else "needs no level"
+        slot = step.slot_name or f"Slot {step.slot}"
+        now = f"score {step.now:g} now, {c.score:g} with it"
+        if step.also_slot is not None and step.also_now is not None:
+            slot += f" and {step.also_slot_name or f'Slot {step.also_slot}'}"
+            name = f"two of {name}"
+            now = f"score {step.now:g} and {step.also_now:g} now, {c.score:g} each with it"
+        elif step.another:
+            name = f"another {name}"
+        # Bound, with no known place: whether a second can be had is not known.
+        doubled = step.also_slot is not None or step.another
+        if doubled and c.binds_on_pickup and not c.sources:
+            name += ", if the game lets you wear two"
         if not step.wearable and panel.level is not None:
             level += f" (you are {panel.level})"
-        _say(f"  {n}. {step.slot_name or f'Slot {step.slot}'}: {name}")
+        _say(f"  {n}. {slot}: {name}")
         needs = standing(c.item_id)
         if needs is not None:
             level += f"; {needs}"
-        _say(f"     score {step.now:g} now, {c.score:g} with it; {level}")
+        _say(f"     {now}; {level}")
         if panel.sources_read:
-            _say(f"     from: {_twink_from(c)}")
+            _say(f"     {_from_line(_twink_from(c), c.sources)}")
     _say(f"Every slot and candidate: {again}")
 
 
@@ -3375,6 +3399,10 @@ def char_upgrades(
         hit = sources.get(item)
         return hit is not None and twink.closed_to(hit, race)
 
+    def once(item: int) -> bool:
+        hit = sources.get(item)
+        return hit is not None and twink.quest_only(hit, race)
+
     try:
         panel = twink.build_panel(
             tables,
@@ -3396,6 +3424,7 @@ def char_upgrades(
             ignored=source.ignored,
             race=race,
             closed=closed,
+            once=once,
         )
     except twink.TwinkError as exc:
         raise CliError(str(exc), EXIT_USAGE) from exc
@@ -3468,6 +3497,7 @@ def char_upgrades(
         caveat = None
     standing = [
         *panel.notes,
+        *([] if every else [twink.ORDER_WORDS]),
         "Each item links to its Wowhead page in --json; the planner link opens "
         "ForeverTwinking. battlehoned sends nothing to either.",
     ]

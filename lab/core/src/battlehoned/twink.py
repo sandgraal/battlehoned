@@ -85,6 +85,17 @@ The rules, each **[verify]** on Forever:
   list is cut with every candidate of known gain ahead of the two-handers
   (M30-26); and when no known gain is above 0 while a two-hander is open to
   the character, the slot's gap is not known.
+- **One of a kind** (M31-10). An item is unique when `ItemSparse.MaxCount`
+  is 1 (only one can be carried) or `Flags_0` has bit 0x80000 (only one can
+  be worn) **[verify]**; a `LimitCategory` groups items of which a limited
+  number can be worn. How many that is sits in a table battlehoned does not
+  download, so it is read as one. Where the two ring slots, the two trinket
+  slots or the two hands would name such an item twice, or name it while the
+  other slot wears it, only one slot lists it: the one it adds more to. An
+  item that is none of these may be listed for both, and is one step
+  ("two of these"). An item that binds when picked up (`Bonding` 1, or 4 for
+  a quest item) and that only quests give can be had once, so it counts as
+  one of a kind too (`quest_only`).
 - **Sources.** Where an item comes from is `lookup`'s index (M22-08) over
   the QuestieDB addon in the flavor folder: the quests that reward it or
   hand it over, the NPCs that drop it, the objects and items that hold it,
@@ -99,6 +110,7 @@ replaces each value it sets.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import re
 import tomllib
@@ -114,10 +126,20 @@ from pydantic import BaseModel, ConfigDict
 from battlehoned import gear, hotfix, links, lookup, names, snapshot
 
 __all__ = [
+    "AUCTION_WORDS",
     "CONFIG_FILE",
     "HOTFIX_TABLES",
+    "KEEP_LEFT_WORDS",
+    "KEEP_WORDS",
+    "MAIN_LEFT_WORDS",
     "NEXT_STEPS",
+    "OFF_LEFT_WORDS",
+    "OFF_PAIR_WORDS",
+    "ORDER_WORDS",
+    "PAIR_WORDS",
+    "PARTNER",
     "RACE_TABLE",
+    "SPARE",
     "TABLES",
     "ClassGear",
     "NextStep",
@@ -141,6 +163,7 @@ __all__ = [
     "build_panel",
     "closed_to",
     "default_bracket",
+    "hands_notes",
     "item_ids",
     "load_config",
     "load_tables",
@@ -148,6 +171,7 @@ __all__ = [
     "open_sources",
     "parse_config",
     "planner_link",
+    "quest_only",
     "race_of",
     "score_worn",
     "shipped_config",
@@ -226,7 +250,7 @@ _TRINKET_TYPE = 12  # Item.InventoryType of a trinket
 # ChrRaces.Alliance to QuestieDB's side letters; 2 is neither.
 _SIDE_LETTERS: Mapping[str, str] = {"0": "A", "1": "H"}
 _RACE_BITS = 64
-_BINDS_ON_PICKUP = 1  # ItemSparse.Bonding [verify]
+_BOUND = (1, 4)  # ItemSparse.Bonding: binds when picked up, quest item [verify]
 _NO_LEVEL = 1  # a RequiredLevel of 0 or 1 asks nothing of the character
 _CLASS_KEYS = frozenset({"armor", "weapons", "armor_from", "dual_wield_from"})
 _FACTION_SIDES = 4  # Faction.ReputationRaceMasks0..3 and ReputationBase_0..3
@@ -273,6 +297,9 @@ class Planner(_Model):
 class Filters(_Model):
     skip_words: list[str]  # case-folded whole words of a test or retired item's name
     skip_prefixes: list[str]  # case-sensitive word prefixes, likewise
+    # A name that starts with a number and then one of these (case-folded) is
+    # a test item ("63 Green Warrior Axe").
+    skip_numbered: list[str] = []
     no_level_margin: int  # an item with no required level above cap + this is left out
 
 
@@ -368,11 +395,15 @@ def _words(where: str, value: object) -> list[str]:
 
 
 def _filters(data: dict[str, Any], base: Filters | None) -> Filters:
-    unknown = sorted(set(data) - {"skip_words", "skip_prefixes", "no_level_margin"})
+    keys = {"skip_words", "skip_prefixes", "skip_numbered", "no_level_margin"}
+    unknown = sorted(set(data) - keys)
     if unknown:
         raise TwinkConfigError(f"[filters]: unknown key {', '.join(unknown)}")
     words = base.skip_words if base is not None else []
     prefixes = base.skip_prefixes if base is not None else []
+    numbered = base.skip_numbered if base is not None else []
+    if "skip_numbered" in data:
+        numbered = [w.casefold() for w in _words("[filters] skip_numbered", data["skip_numbered"])]
     margin = base.no_level_margin if base is not None else None
     if "skip_words" in data:
         words = [w.casefold() for w in _words("[filters] skip_words", data["skip_words"])]
@@ -386,7 +417,12 @@ def _filters(data: dict[str, Any], base: Filters | None) -> Filters:
             )
     if margin is None:
         raise TwinkConfigError("[filters] no_level_margin is missing")
-    return Filters(skip_words=words, skip_prefixes=prefixes, no_level_margin=margin)
+    return Filters(
+        skip_words=words,
+        skip_prefixes=prefixes,
+        skip_numbered=numbered,
+        no_level_margin=margin,
+    )
 
 
 def _planner(data: dict[str, Any], base: Planner | None) -> tuple[Planner, list[str]]:
@@ -559,6 +595,8 @@ class _Item:
     min_faction: int  # ItemSparse.MinFactionID: the faction whose standing it needs, or 0
     from_hotfix: bool = False  # its ItemSparse row was read from the client's hotfix cache
     min_reputation: int = 0  # ItemSparse.MinReputation: the standing with `min_faction`
+    unique: bool = False  # `MaxCount` 1, or unique-equipped in `Flags_0` (M31-10)
+    limit_category: int = 0  # ItemSparse.LimitCategory, 0 for none
 
 
 @dataclass(frozen=True, slots=True)
@@ -597,6 +635,15 @@ def _int(table: str, row: Mapping[str, str], column: str) -> int:
             f"the game table {table} has a row ({row.get('ID', '?')}) whose {column} is "
             f"{text!r}, not a whole number"
         ) from None
+
+
+# The bit of `ItemSparse.Flags_0` that lets only one of the item be worn [verify].
+_UNIQUE_EQUIPPED = 0x80000
+
+
+def _optional(row: Mapping[str, str], column: str) -> int:
+    """A column an `ItemSparse` row may not have: 0 without it."""
+    return _int("ItemSparse", row, column) if row.get(column) else 0
 
 
 def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) -> TwinkTables:
@@ -642,6 +689,9 @@ def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) 
             min_reputation=(
                 _int("ItemSparse", row, "MinReputation") if row.get("MinReputation") else 0
             ),
+            unique=_optional(row, "MaxCount") == 1
+            or bool(_optional(row, "Flags_0") & _UNIQUE_EQUIPPED),
+            limit_category=_optional(row, "LimitCategory"),
         )
     gear_ids = [i for i, k in kinds.items() if k[0] in (_ITEM_CLASS_WEAPON, _ITEM_CLASS_ARMOR)]
     budgets: dict[int, dict[str, tuple[int, ...]]] = {}
@@ -790,6 +840,14 @@ StatsFrom = Literal["game tables", "hotfix cache"]
 downloads, or the game's own hotfix cache laid over them."""
 
 
+def quest_only(found: lookup.ItemSources, race: Race | None) -> bool:
+    """Whether quests are the only places `race` is known to get the item."""
+    left = open_sources(found, race)
+    return bool(left.quest_rewards or left.given_by_quests) and not (
+        left.vendors or left.drops or left.object_drops or left.containers
+    )
+
+
 def _stats_from(item: _Item) -> StatsFrom:
     return "hotfix cache" if item.from_hotfix else "game tables"
 
@@ -834,8 +892,9 @@ class TwinkSource(_Model):
     id: int
     name: str | None = None
     level: int | None = None
-    zone: str | None = None
+    zone: str | None = None  # None too when its places are in more than one
     chance: float | None = None
+    several_zones: bool = False  # its places are in more than one zone (M31-14)
 
 
 class TwinkCandidate(_Model):
@@ -872,6 +931,10 @@ class TwinkCandidate(_Model):
     # both None when the worn item is not scored.
     score_gain: float | None = None
     stat_changes: list[TwinkStatChange] | None = None
+    # Only one can be carried or worn, and the group of items of which a
+    # limited number can be worn (0: none); see "One of a kind" (M31-10).
+    unique: bool = False
+    limit_category: int = 0
 
 
 class TwinkWorn(_Model):
@@ -895,6 +958,8 @@ class TwinkWorn(_Model):
     # The item has no row of its own, and `score` is its random suffix's
     # alone, at `item_level` (M31-01).
     from_suffix: bool = False
+    unique: bool = False  # as `TwinkCandidate.unique`
+    limit_category: int = 0  # as `TwinkCandidate.limit_category`
 
 
 # What a slot's gap comes to (M25-12): `better` a candidate scores more
@@ -1095,6 +1160,9 @@ def default_bracket(
 
 def _skipped_name(name: str, filters: Filters) -> bool:
     """Whether a name marks a test, placeholder or retired item."""
+    first, _, rest = name.partition(" ")
+    if first.isdigit() and rest.partition(" ")[0].casefold() in filters.skip_numbered:
+        return True
     for word in _SPLIT.split(name):
         if word.casefold() in filters.skip_words:
             return True
@@ -1378,6 +1446,8 @@ def _scored_worn(
         stats_from=_stats_from(item),
         from_suffix=item is bare,
         item_level=item_level,
+        unique=item.unique,
+        limit_category=item.limit_category,
     )
 
 
@@ -1464,6 +1534,139 @@ def _gap_words(
     return f"the best candidate scores {gap:g} more{together}"
 
 
+# ─── one of a kind (M31-10) ──────────────────────────────────────────────────
+
+# The slots an item cannot fill twice over when it is one of a kind.
+PARTNER: Mapping[int, int] = {11: 12, 12: 11, 13: 14, 14: 13, 16: 17, 17: 16}
+SPARE = 3  # listed beyond `top` before the paired slot takes its pick away
+
+
+def _conflicts(a: TwinkCandidate, b: TwinkCandidate | TwinkWorn) -> bool:
+    """Whether `a` and `b` cannot be worn together."""
+    if a.limit_category and a.limit_category == b.limit_category:
+        return True
+    return a.item_id == b.item_id and (a.unique or a.limit_category > 0)
+
+
+def _listing(
+    slot: TwinkSlot, candidates: list[TwinkCandidate], off_hand: TwinkWorn | None
+) -> TwinkSlot:
+    """`slot` with its list changed, and the gap that goes with it."""
+    best = candidates[0] if candidates else None
+    gap, words = slot.gap, slot.gap_words
+    if words not in (_OFF_HAND_UNSCORED_WORDS, _ONE_HAND_WORDS, _EFFECT_WORDS):
+        gap = best.score_gain if best is not None else None
+        both = off_hand if slot.slot == _MAIN_HAND_SLOT and best and best.two_hand else None
+        words = _gap_words(best, slot.worn, gap, both)
+        if best is not None and slot.gap_words.endswith(_EFFECTS_TOO):
+            words += _EFFECTS_TOO
+    return slot.model_copy(
+        update={
+            "candidates": candidates,
+            "gap": gap,
+            "gap_words": words,
+            "verdict": _verdict(best, gap),
+        }
+    )
+
+
+def _share_hands(by_slot: dict[int, TwinkSlot], off_hand: TwinkWorn | None) -> None:
+    """Where the best one-hander and the best off hand cannot be worn together,
+    each list loses what cannot go with the other's side of the choice that
+    adds the most (`_best_pair`)."""
+    main, off = by_slot.get(_MAIN_HAND_SLOT), by_slot.get(_OFF_HAND_SLOT)
+    if main is None or off is None or not (main.candidates and off.candidates):
+        return
+    first = main.candidates[0]
+    if first.two_hand or not _conflicts(first, off.candidates[0]):
+        return
+    ones = [c for c in main.candidates if not c.two_hand]
+    one, other, _ = _best_pair(ones, off.candidates, main.worn is not None)
+    if other is not None:
+        left = [c for c in main.candidates if not _conflicts(c, other)]
+        by_slot[_MAIN_HAND_SLOT] = _listing(main, left, off_hand)
+    if one is not None:
+        left = [c for c in off.candidates if not _conflicts(c, one)]
+        by_slot[_OFF_HAND_SLOT] = _listing(off, left, off_hand)
+
+
+def _share_pairs(
+    slots: Sequence[TwinkSlot], off_hand: TwinkWorn | None, top: int
+) -> list[TwinkSlot]:
+    """Each pair of slots with no one-of-a-kind item listed for one while the
+    other wears it, nor as the best of both: the slot it adds more to keeps it
+    (the first of the two on a tie), the other names its next best."""
+    by_slot = {s.slot: s for s in slots}
+    for n, partner in PARTNER.items():
+        slot, other = by_slot.get(n), by_slot.get(partner)
+        if slot is None or other is None or other.worn is None:
+            continue
+        worn = other.worn
+        left = [c for c in slot.candidates if not _conflicts(c, worn)]
+        if len(left) != len(slot.candidates):
+            by_slot[n] = _listing(slot, left, off_hand)
+    _share_hands(by_slot, off_hand)
+    for first, second in ((11, 12), (13, 14), (16, 17)):
+        while first in by_slot and second in by_slot:
+            a, b = by_slot[first], by_slot[second]
+            if not (a.candidates and b.candidates and _conflicts(a.candidates[0], b.candidates[0])):
+                break
+            if a.candidates[0].two_hand:  # never worn with an off hand
+                break
+            a_gap = -math.inf if a.gap is None else a.gap
+            b_gap = -math.inf if b.gap is None else b.gap
+            winner, loser = (a, b) if a_gap >= b_gap else (b, a)
+            taken = winner.candidates[0]
+            left = [c for c in loser.candidates if not _conflicts(c, taken)]
+            by_slot[loser.slot] = _listing(loser, left, off_hand)
+    off = by_slot.get(_OFF_HAND_SLOT)
+    offs = off.candidates[:top] if off is not None and off.verdict == "better" else []
+    out: list[TwinkSlot] = []
+    for slot_in in slots:
+        s = by_slot[slot_in.slot]
+        cut = _cut(s, top, offs)
+        out.append(s if len(cut) == len(s.candidates) else _listing(s, cut, off_hand))
+    return out
+
+
+def _best_pair(
+    ones: Sequence[TwinkCandidate], offs: Sequence[TwinkCandidate], keep: bool
+) -> tuple[TwinkCandidate | None, TwinkCandidate | None, float]:
+    """The hands with a one-hander that add the most, and what they add: a new
+    one-hander with a new off hand it can be worn with, or with the off hand as
+    it is (None); and, with `keep` (a weapon is worn), the worn one-hander
+    (None) with a new off hand. The first listed wins a tie."""
+    left: list[TwinkCandidate | None] = [c for c in ones if _gains(c)]
+    right: list[TwinkCandidate | None] = [c for c in offs if _gains(c)]
+    if keep:
+        left.append(None)
+    right.append(None)
+    best: tuple[TwinkCandidate | None, TwinkCandidate | None, float] = (None, None, 0.0)
+    for one in left:
+        for off in right:
+            if one is not None and off is not None and _conflicts(one, off):
+                continue
+            total = sum((c.score_gain or 0.0) for c in (one, off) if c is not None)
+            if total > best[2]:
+                best = (one, off, total)
+    return best
+
+
+def _cut(slot: TwinkSlot, top: int, offs: Sequence[TwinkCandidate]) -> list[TwinkCandidate]:
+    """The first `top` of a slot's list. Where the main hand's are all
+    two-handers, and a one-hander with an off-hand upgrade it can be worn with
+    adds more than the first of them, that one-hander follows, so that the
+    steps can name the pair (`_hands`)."""
+    cut = slot.candidates[:top]
+    if slot.slot != _MAIN_HAND_SLOT or not offs or not all(c.two_hand for c in cut):
+        return cut
+    two = cut[0].score_gain if cut else None
+    one, _, total = _best_pair([c for c in slot.candidates if not c.two_hand], offs, False)
+    if one is None or two is None or total <= two:
+        return cut
+    return [*cut, one]
+
+
 def build_panel(
     tables: TwinkTables,
     config: TwinkConfig,
@@ -1484,6 +1687,8 @@ def build_panel(
     ignored: Sequence[str] = (),
     race: Race | None = None,
     closed: Callable[[int], bool] | None = None,
+    share: bool = True,
+    once: Callable[[int], bool] | None = None,
 ) -> TwinkPanel:
     """The panel. `race` is `race_of`'s answer and `closed` says whether an
     item's every known source is closed to the character (`closed_to`); it is
@@ -1493,7 +1698,10 @@ def build_panel(
     (it picks the Wowhead and planner room); `hotfix_cache` what the game's hotfix cache
     did to `tables` (the notes and a worn item's words say it); `ignored` the
     keys of the player's own file that no longer apply (`TwinkConfigSource.ignored`,
-    one note). Raises `TwinkError` for a class or weight
+    one note). `share` False leaves a one-of-a-kind item on every list it
+    fits, for a list made without a character's gear. `once` says whether an
+    item's only known sources are quests (`quest_only`); it is asked of the
+    listed items that bind when picked up. Raises `TwinkError` for a class or weight
     set the configuration does not know, or a bracket it does not list."""
     gear_types = config.classes.get(class_file)
     sets = config.weights.get(class_file, {})
@@ -1606,14 +1814,30 @@ def build_panel(
                 o.item.id,
             ),
         )
+        # A few more than `top` where the paired slot may take some away.
+        room = top + SPARE if share and n in PARTNER else top
         kept: list[_Option] = []
         for o in ranked:
-            if len(kept) >= top:
+            if len(kept) >= room:
                 break
             if closed is not None and closed(o.item.id):
                 closed_ids.add(o.item.id)
                 continue
             kept.append(o)
+        # The main hand's best one-hander is kept past the cut, for `_cut` to
+        # list where every one of the shown is a two-hander (M31-09).
+        if share and n == _MAIN_HAND_SLOT:
+            spare = next(
+                (
+                    o
+                    for o in ranked
+                    if o.item.inventory_type != _TWO_HAND_TYPE
+                    and (closed is None or not closed(o.item.id))
+                ),
+                None,
+            )
+            if spare is not None and spare not in kept:
+                kept.append(spare)
         kept.sort(key=lambda o: (-o.score, -o.item.item_level, o.item.id))
         worn = worn_by_slot.get(n)
         against = usable.get(n)
@@ -1646,7 +1870,10 @@ def build_panel(
                     stats=_stats(o.amounts, config),
                     wowhead=wowhead_link(o.item.id, o.suffix.id if o.suffix else None, version),
                     source=None,
-                    binds_on_pickup=o.item.bonding == _BINDS_ON_PICKUP,
+                    binds_on_pickup=o.item.bonding in _BOUND,
+                    unique=o.item.unique
+                    or (once is not None and o.item.bonding in _BOUND and once(o.item.id)),
+                    limit_category=o.item.limit_category,
                     stats_from=_stats_from(o.item),
                     worn=worn is not None
                     and worn.item_id == o.item.id
@@ -1707,6 +1934,8 @@ def build_panel(
                 verdict=_verdict(best, gap),
             )
         )
+    if share:
+        out = _share_pairs(out, off_hand, top)
     planner, planner_absent = planner_link(config, class_file, race_id, bracket, version=version)
     notes = _notes(
         tables,
@@ -1757,6 +1986,12 @@ def build_panel(
     )
 
 
+# The order of the best next steps (M31-14), as a player reads it.
+ORDER_WORDS = (
+    "Order of the next steps: a weapon you can wear now first when your main hand is empty; "
+    "then what you can wear now; among those, what you can go and get (a place is known, or it "
+    "can be traded); then by score gained."
+)
 # The sources note of a panel built without the lookup; `with_sources`
 # replaces it in place with `SOURCE_READ_NOTE` or why QuestieDB was not read.
 SOURCE_NOTE = (
@@ -1965,8 +2200,12 @@ _QUESTIE_ABSENT: Mapping[str, str] = {
     "not_baked": "the installed QuestieDB addon holds no data battlehoned can read",
     "unreadable": "the installed QuestieDB addon could not be read",
 }
-_NOT_LISTED = "the QuestieDB addon does not list this item"
-_NOTHING_LISTED = "the QuestieDB addon lists no quest, drop or vendor for it"
+# What to say of an item no place is known for (M31-14): what the player can do
+# where it can be traded. The words name no addon.
+AUCTION_WORDS = (
+    "No vendor, drop or quest is known for it. It can be traded, so try the auction house"
+)
+UNKNOWN_WORDS = "Where it comes from is not known"
 _NAMES_SHOWN = 3  # places named per kind in the words; the rest counted
 
 
@@ -1982,9 +2221,11 @@ def item_ids(panel: TwinkPanel) -> list[int]:
     return list(seen)
 
 
-def _zone_of(places: Sequence[lookup.Place]) -> str | None:
-    """The zone of an NPC's or object's first place, when it is named."""
-    return places[0].zone if places else None
+def _zone_of(places: Sequence[lookup.Place], total: int | None) -> tuple[str | None, bool]:
+    """The one zone all an NPC's or object's places are in, when it is named;
+    and whether there is more than one (`places` holds one per zone)."""
+    several = len(places) > 1 or (total or 0) > 1
+    return (places[0].zone if places and not several else None), several
 
 
 def _quest_source(kind: SourceKind, quest: lookup.QuestRef) -> TwinkSource:
@@ -1994,13 +2235,15 @@ def _quest_source(kind: SourceKind, quest: lookup.QuestRef) -> TwinkSource:
 
 def _npc_source(kind: SourceKind, npc: lookup.NpcRef, chance: float | None) -> TwinkSource:
     level = npc.level_min if npc.level_min is not None and npc.level_min > 0 else None
+    zone, several = _zone_of(npc.places, npc.places_total)
     return TwinkSource(
         kind=kind,
         id=npc.id,
         name=npc.name,
         level=level,
-        zone=_zone_of(npc.places),
+        zone=zone,
         chance=chance,
+        several_zones=several,
     )
 
 
@@ -2015,6 +2258,13 @@ _KIND_LIST: Mapping[SourceKind, str] = {
 }
 
 
+def _object_source(found: lookup.ObjectRef) -> TwinkSource:
+    zone, several = _zone_of(found.places, found.places_total)
+    return TwinkSource(
+        kind="object", id=found.id, name=found.name, zone=zone, several_zones=several
+    )
+
+
 def _sources_of(found: lookup.ItemSources) -> tuple[list[TwinkSource], dict[str, int]]:
     """The places one item comes from, in the order the words name them, at
     most `lookup.LIST_LIMIT` of each kind; and the true number of each kind
@@ -2023,10 +2273,7 @@ def _sources_of(found: lookup.ItemSources) -> tuple[list[TwinkSource], dict[str,
         "quest": [_quest_source("quest", q) for q in found.quest_rewards],
         "quest_item": [_quest_source("quest_item", q) for q in found.given_by_quests],
         "drop": [_npc_source("drop", d.npc, d.chance) for d in found.drops],
-        "object": [
-            TwinkSource(kind="object", id=o.id, name=o.name, zone=_zone_of(o.places))
-            for o in found.object_drops
-        ],
+        "object": [_object_source(o) for o in found.object_drops],
         "container": [
             TwinkSource(kind="container", id=i.id, name=i.name) for i in found.containers
         ],
@@ -2051,6 +2298,23 @@ _SOURCE_LEAD: Mapping[SourceKind, tuple[str, str]] = {
     "container": ("found in", "found in"),
     "vendor": ("sold by", "sold by"),
 }
+# The same for places that share a name: the verb, and what is counted.
+_SOURCE_VERB: Mapping[SourceKind, str] = {
+    "quest": "a reward of",
+    "quest_item": "given with",
+    "drop": "drops from",
+    "object": "found in",
+    "container": "found in",
+    "vendor": "sold by",
+}
+_SOURCE_NOUN: Mapping[SourceKind, str] = {
+    "quest": "quests",
+    "quest_item": "quests",
+    "drop": "creatures",
+    "object": "places",
+    "container": "containers",
+    "vendor": "vendors",
+}
 _UNNAMED: Mapping[SourceKind, str] = {
     "quest": "quest",
     "quest_item": "quest",
@@ -2062,29 +2326,64 @@ _UNNAMED: Mapping[SourceKind, str] = {
 
 
 def _source_name(s: TwinkSource) -> str:
-    name = s.name or f"{_UNNAMED[s.kind]} {s.id}"
+    return s.name or f"{_UNNAMED[s.kind]} {s.id}"
+
+
+def _named(name: str, places: Sequence[TwinkSource]) -> str:
+    """`name` once, for every place of that name: a figure only where they all
+    agree, and "in several zones" where they name more than one."""
     facts: list[str] = []
-    if s.chance is not None:
-        facts.append(f"{s.chance:g}%")
-    if s.kind in ("quest", "quest_item") and s.level is not None:
-        facts.append(f"level {s.level}")
-    if s.zone:
-        facts.append(s.zone)
+    chances = {s.chance for s in places}
+    chance = next(iter(chances))
+    if len(chances) == 1 and chance is not None:
+        facts.append(f"{chance:g}%")
+    levels = {s.level for s in places}
+    level = next(iter(levels))
+    if places[0].kind in ("quest", "quest_item") and len(levels) == 1 and level is not None:
+        facts.append(f"level {level}")
+    zones = {s.zone for s in places}
+    zone = next(iter(zones))
+    if any(s.several_zones for s in places) or len(zones - {None}) > 1:
+        facts.append("in several zones")
+    elif len(zones) == 1 and zone:
+        facts.append(zone)
     return f"{name} ({', '.join(facts)})" if facts else name
+
+
+def _and(words: Sequence[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 def source_words(sources: Sequence[TwinkSource], counts: Mapping[str, int] | None = None) -> str:
     """The places in words, a few named per kind and the rest counted:
     "A reward of the quest A Rogue's Deal (level 5, Elwynn Forest); sold by
-    Innkeeper Farley (Elwynn Forest)". `counts` gives the true number of a
-    kind when `sources` holds fewer."""
+    Innkeeper Farley (Elwynn Forest)". A name several places share is said
+    once, with how many there are (M31-14): "Drops from 2 creatures, all named
+    Thug". Objects are never counted, each standing at many spots: "Found in
+    Solid Chest (in several zones)". `counts` gives the true number of a kind
+    when `sources` holds fewer."""
     parts: list[str] = []
     for kind, (one, many) in _SOURCE_LEAD.items():
         of_kind = [s for s in sources if s.kind == kind]
         if not of_kind:
             continue
         total = max((counts or {}).get(kind, 0), len(of_kind))
-        names = ", ".join(_source_name(s) for s in of_kind[:_NAMES_SHOWN])
+        by_name: dict[str, list[TwinkSource]] = {}
+        for s in of_kind:
+            by_name.setdefault(_source_name(s), []).append(s)
+        named = [_named(name, places) for name, places in list(by_name.items())[:_NAMES_SHOWN]]
+        if kind == "object":
+            unsaid = len(by_name) > _NAMES_SHOWN or total > len(of_kind)
+            parts.append(f"{one} {', '.join(named)}" + (", among other places" if unsaid else ""))
+            continue
+        if len(by_name) < len(of_kind):
+            lead = f"{_SOURCE_VERB[kind]} {total} {_SOURCE_NOUN[kind]}"
+            if len(by_name) == 1 and total == len(of_kind):
+                parts.append(f"{lead}, all named {named[0]}")
+            else:
+                parts.append(f"{lead}, among them {_and(named)}")
+            continue
+        names = ", ".join(named)
         more = total - _NAMES_SHOWN
         if more > 0:
             names += f" and {more} more"
@@ -2098,18 +2397,21 @@ def _item_source(
     found: Mapping[int, lookup.ItemSources],
     absent: str | None,
     race: Race | None,
+    binds: bool | None = None,
 ) -> dict[str, object]:
-    """One item's `source`, `sources` and `source_counts`."""
+    """One item's `source`, `sources` and `source_counts`. `binds`: whether it
+    binds when picked up, for an item to get; None for a worn one."""
     if absent is not None:
         return {"source": f"Not known: {absent}", "sources": [], "source_counts": {}}
     hit = found.get(item_id) if item_id is not None else None
+    unknown = AUCTION_WORDS if binds is False else UNKNOWN_WORDS
     if hit is None or not hit.in_questiedb:
-        return {"source": f"Not known: {_NOT_LISTED}", "sources": [], "source_counts": {}}
+        return {"source": unknown, "sources": [], "source_counts": {}}
     if closed_to(hit, race):
         return {"source": _OTHER_SIDE_ONLY, "sources": [], "source_counts": {}}
     sources, counts = _sources_of(open_sources(hit, race))
     if not sources:
-        return {"source": f"Not known: {_NOTHING_LISTED}", "sources": [], "source_counts": {}}
+        return {"source": unknown, "sources": [], "source_counts": {}}
     return {"source": source_words(sources, counts), "sources": sources, "source_counts": counts}
 
 
@@ -2139,7 +2441,7 @@ def with_sources(
     for s in panel.slots:
         candidates = []
         for c in s.candidates:
-            update = _item_source(c.item_id, found, absent, race)
+            update = _item_source(c.item_id, found, absent, race, c.binds_on_pickup)
             if absent is None:
                 update["required_level"] = _level_needed(
                     c.required_level, found.get(c.item_id), race
@@ -2173,7 +2475,10 @@ def with_sources(
 class NextStep:
     """One thing to get: the slot, the candidate, the score of what it
     replaces (`now`), whether the character can wear it at its level and
-    whether a place to get it is known."""
+    whether a place to get it is known. Where the paired slot wants the same
+    item too (M31-10), one step holds both: `also_slot` and what is worn
+    there scores (`also_now`). `another` says the paired slot already wears
+    one."""
 
     slot: int
     slot_name: str | None
@@ -2181,19 +2486,134 @@ class NextStep:
     now: float
     wearable: bool
     known: bool
+    also_slot: int | None = None
+    also_slot_name: str | None = None
+    also_now: float | None = None
+    another: bool = False
+
+    @property
+    def obtainable(self) -> bool:
+        """The player can act on it: a place is known, or it can be traded."""
+        return self.known or not self.item.binds_on_pickup
+
+    @property
+    def gain(self) -> float:
+        """What the step adds: one item's, or both together."""
+        also = 0.0 if self.also_now is None else self.item.score - self.also_now
+        return self.item.score - self.now + also
+
+
+def _gains(c: TwinkCandidate) -> bool:
+    return c.score_gain is not None and c.score_gain > 0
+
+
+def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
+    """What each hand's step may name. A two-handed weapon and an off hand do
+    not go together, so where the main hand's best is a two-hander and the off
+    hand can do better too, one of three is chosen: the two-hander; a
+    one-hander with a new off hand it can be worn with; or a one-hander with
+    the off hand as it is. The largest gain wins, the two-hander on a tie. An
+    empty main hand always gets a weapon (M31-09)."""
+    by_slot = {s.slot: s for s in panel.slots}
+    out: dict[int, TwinkCandidate | None] = {
+        n: s.candidates[0]
+        for n, s in by_slot.items()
+        if s.verdict == "better" and s.candidates and _gains(s.candidates[0])
+    }
+    main = out.get(_MAIN_HAND_SLOT)
+    off = out.get(_OFF_HAND_SLOT)
+    if main is None or off is None or not main.two_hand:
+        return out
+    mains = by_slot[_MAIN_HAND_SLOT]
+    singles = [c for c in mains.candidates if not c.two_hand]
+    one, other, together = _best_pair(
+        singles, by_slot[_OFF_HAND_SLOT].candidates, mains.worn is not None
+    )
+    if (main.score_gain or 0.0) >= together:
+        out[_OFF_HAND_SLOT] = None
+    else:
+        out[_MAIN_HAND_SLOT] = one
+        out[_OFF_HAND_SLOT] = other
+    return out
+
+
+# Where the steps choose one side of the hands, what the rows say of the other.
+PAIR_WORDS = "{two} is the best on its own, but {one} with an off hand adds more"
+OFF_LEFT_WORDS = "Not counted: a two-handed weapon in the main hand adds more"
+MAIN_LEFT_WORDS = "Not counted: your off hand upgrade adds more than this two-handed weapon"
+# A one-hander with the off hand as it is adds more than a two-hander.
+KEEP_WORDS = "With your off hand as it is, {one} adds more than {two}"
+KEEP_LEFT_WORDS = "Not counted: {one} with your off hand as it is adds more"
+# The off hand's best cannot be worn with the chosen one-hander.
+OFF_PAIR_WORDS = "{best} cannot be worn with {one}, so {off} is named here"
+
+
+def _full_name(c: TwinkCandidate) -> str:
+    return c.name + (f" {c.suffix.name}" if c.suffix and c.suffix.name else "")
+
+
+def hands_notes(panel: TwinkPanel) -> dict[int, str]:
+    """By slot, what to say beside a hand's list so that it agrees with the
+    next steps: empty where there was nothing to choose between."""
+    chosen = _hands(panel)
+    by_slot = {s.slot: s for s in panel.slots}
+    main, off = by_slot.get(_MAIN_HAND_SLOT), by_slot.get(_OFF_HAND_SLOT)
+    if main is None or off is None or main.verdict != "better":
+        return {}
+    best = main.candidates[0]
+    one, other = chosen.get(_MAIN_HAND_SLOT), chosen.get(_OFF_HAND_SLOT)
+    if not best.two_hand:
+        # The one-hander keeps what is worn in the off hand, where a two-hander
+        # of a higher score would not.
+        higher = [
+            c
+            for c in main.candidates
+            if c.two_hand and c.score > best.score and c.score_gain is not None
+        ]
+        if one is None or other is not None or off.worn is None or not higher:
+            return {}
+        two = max(higher, key=lambda c: c.score)
+        return {_MAIN_HAND_SLOT: KEEP_WORDS.format(one=_full_name(one), two=_full_name(two))}
+    if off.verdict != "better":
+        return {}
+    if other is None and one is best:
+        return {_OFF_HAND_SLOT: OFF_LEFT_WORDS}
+    if one is None:
+        return {_MAIN_HAND_SLOT: MAIN_LEFT_WORDS}
+    if other is None:
+        return {
+            _MAIN_HAND_SLOT: KEEP_WORDS.format(one=_full_name(one), two=_full_name(best)),
+            _OFF_HAND_SLOT: KEEP_LEFT_WORDS.format(one=_full_name(one)),
+        }
+    out = {_MAIN_HAND_SLOT: PAIR_WORDS.format(two=_full_name(best), one=_full_name(one))}
+    first = off.candidates[0]
+    if other is not first:
+        out[_OFF_HAND_SLOT] = OFF_PAIR_WORDS.format(
+            best=_full_name(first), one=_full_name(one), off=_full_name(other)
+        )
+    return out
 
 
 def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
-    """At most `limit` gains of `panel`, one per slot: those the character
-    can wear now with a known source first, then by what they add. No item
-    twice, none already worn, and never a two-hander together with an off
-    hand."""
+    """At most `limit` gains of `panel`, one per slot: a weapon for an empty
+    main hand first, then those the character can wear now, among them those
+    it can go and get (a place is known, or it can be traded), then by what
+    they add (`ORDER_WORDS`). An item both slots of a pair want is one
+    step, and a two-hander or a one-hander with an off hand is chosen, never
+    both (`_hands`)."""
+    hands = _hands(panel)
+    empty_main = any(s.slot == _MAIN_HAND_SLOT and s.worn is None for s in panel.slots)
     steps: list[NextStep] = []
     for s in panel.slots:
         if s.verdict != "better":
             continue
+        chosen = hands.get(s.slot)
         for c in s.candidates:
-            if c.score_gain is None or c.score_gain <= 0:
+            if not _gains(c) or c.score_gain is None:
+                continue
+            if s.slot in (_MAIN_HAND_SLOT, _OFF_HAND_SLOT) and (
+                chosen is None or c.item_id != chosen.item_id
+            ):
                 continue
             steps.append(
                 NextStep(
@@ -2206,22 +2626,43 @@ def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
                     known=bool(c.sources),
                 )
             )
-    steps.sort(key=lambda x: (not (x.wearable and x.known), -(x.item.score - x.now), x.slot))
-    taken = {s.worn.item_id for s in panel.slots if s.worn is not None}
-    slots: set[int] = set()
-    two_hand = False
+            break  # one step per slot: the first of its list that can be had
+
+    steps = _two_of(panel, steps)
+
+    def order(x: NextStep) -> tuple[bool, bool, bool, float, int]:
+        weapon_first = empty_main and x.slot == _MAIN_HAND_SLOT and x.wearable
+        return (not weapon_first, not x.wearable, not x.obtainable, -x.gain, x.slot)
+
+    steps.sort(key=order)
+    return steps[:limit]
+
+
+def _two_of(panel: TwinkPanel, steps: list[NextStep]) -> list[NextStep]:
+    """`steps`, one per slot, with a pair's two steps for the same item made
+    one, and a step for an item the paired slot wears marked `another`."""
+    worn = {
+        s.slot: (s.worn.item_id, s.worn.suffix.id if s.worn.suffix else None)
+        for s in panel.slots
+        if s.worn is not None
+    }
     out: list[NextStep] = []
-    for step in steps:
-        if len(out) >= limit:
-            break
-        if step.slot in slots or step.item.item_id in taken:
-            continue
-        if step.slot == _OFF_HAND_SLOT and two_hand:
-            continue
-        if step.item.two_hand and _OFF_HAND_SLOT in slots:
-            continue
-        two_hand = two_hand or step.item.two_hand
-        slots.add(step.slot)
-        taken.add(step.item.item_id)
-        out.append(step)
+    for step in sorted(steps, key=lambda x: x.slot):
+        key = (step.item.item_id, step.item.suffix.id if step.item.suffix else None)
+        for n, first in enumerate(out):
+            if first.slot == PARTNER.get(step.slot) and key == (
+                first.item.item_id,
+                first.item.suffix.id if first.item.suffix else None,
+            ):
+                out[n] = dataclasses.replace(
+                    first,
+                    also_slot=step.slot,
+                    also_slot_name=step.slot_name,
+                    also_now=step.now,
+                )
+                break
+        else:
+            partner = PARTNER.get(step.slot)
+            another = partner is not None and worn.get(partner) == key
+            out.append(dataclasses.replace(step, another=another))
     return out

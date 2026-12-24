@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from battlehoned import gear, lookup, twink
+from battlehoned import cli, gear, lookup, twink
 
 WAGO = Path(__file__).resolve().parent / "fixtures" / "wago"
 ORC, HUMAN, SKYBORNE_HORDE = 2, 1, 96
@@ -140,6 +140,7 @@ def _panel(
     top: int = 5,
     level: int = 19,
     closed: Callable[[int], bool] | None = None,
+    once: Callable[[int], bool] | None = None,
 ) -> twink.TwinkPanel:
     # Every budget is 100, so a share of 100 per 10000 is one stamina: scores
     # are the shares over 100, times the stamina weight of 1.
@@ -177,6 +178,7 @@ def _panel(
         top=top,
         race=_race(ORC),
         closed=closed,
+        once=once,
     )
 
 
@@ -245,7 +247,7 @@ def _sourced(panel: twink.TwinkPanel, known: set[int]) -> twink.TwinkPanel:
 def test_the_next_steps_put_what_can_be_had_now_first_constructed() -> None:
     items = [
         _item(1, HEAD, 900, required=18),  # the biggest gain, above the level
-        _item(2, 5, 800),  # chest, no known source
+        dataclasses.replace(_item(2, 5, 800), bonding=1),  # chest: bound, no known source
         _item(3, 8, 700),  # feet, wearable and known
         _item(4, TRINKET, 100),
         _item(5, 10, 600),
@@ -258,8 +260,8 @@ def test_the_next_steps_put_what_can_be_had_now_first_constructed() -> None:
     assert all(s.wearable and s.known and s.now == 0 for s in steps)
     # Then by what each adds, and no item twice (two trinket slots).
     rest = twink.next_steps(panel, limit=9)
-    assert [s.item.item_id for s in rest] == [3, 5, 6, 7, 4, 1, 2]
-    assert rest[5].wearable is False and rest[6].known is False
+    assert [s.item.item_id for s in rest] == [3, 5, 6, 7, 4, 2, 1]
+    assert rest[5].obtainable is False and rest[6].wearable is False
 
 
 def test_the_next_steps_never_hold_a_two_hander_and_an_off_hand_constructed() -> None:
@@ -467,3 +469,290 @@ def test_the_standing_a_vendor_item_asks_constructed() -> None:
     assert twink.standing_needed(nameless, 1) == "needs a reputation standing"
     lowest = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_reputation=0)})
     assert twink.standing_needed(lowest, 1) is None
+
+
+# ─── one side of the hands (M31-09) ──────────────────────────────────────────
+
+
+def _hands_steps(panel: twink.TwinkPanel) -> list[tuple[int, int]]:
+    return [(s.slot, s.item.item_id) for s in twink.next_steps(panel, limit=9)]
+
+
+def test_empty_hands_are_told_to_get_a_weapon_first_constructed() -> None:
+    # A head that adds more than either weapon side still comes after the weapon.
+    items = [_item(1, HEAD, 2000), _item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500)]
+    assert _hands_steps(_panel(items)) == [(16, 3), (1, 1)]
+    # No one-hander listed: the two-hander, however much the off hand would add.
+    items = [_item(2, OFF_HAND, 1900), _item(3, TWO_HAND, 500)]
+    assert _hands_steps(_panel(items)) == [(16, 3)]
+    # A one-hander and an off hand that add more than the two-hander: both of them.
+    items = [_item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    assert _hands_steps(_panel(items)) == [(16, 4), (17, 2)]
+    # A two-hander that adds as much or more is chosen over the pair.
+    items = [_item(2, OFF_HAND, 400), _item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    assert _hands_steps(_panel(items)) == [(16, 3)]
+
+
+def test_an_empty_main_hand_with_an_off_hand_constructed() -> None:
+    items = [_item(1, OFF_HAND, 200), _item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500)]
+    items.append(_item(4, ONE_HAND, 1000))
+    # Worn off hand 2: the two-hander adds 15 - 2, the one-hander 10 and the off hand 7.
+    assert _hands_steps(_panel(items, {17: 1})) == [(16, 4), (17, 2)]
+    # Without the better off hand, the two-hander (13) beats the one-hander (10).
+    assert _hands_steps(_panel([items[0], items[2], items[3]], {17: 1})) == [(16, 3)]
+
+
+def test_a_two_hander_worn_gets_no_off_hand_step_constructed() -> None:
+    items = [_item(2, OFF_HAND, 900), _item(3, TWO_HAND, 700), _item(5, TWO_HAND, 900)]
+    assert _hands_steps(_panel(items, {16: 3})) == [(16, 5)]
+
+
+# ─── one of a kind (M31-10) ──────────────────────────────────────────────────
+
+RING = 11
+
+
+def _ring(item_id: int, share: int, **kind: object) -> twink._Item:
+    return dataclasses.replace(_item(item_id, TRINKET, share), inventory_type=RING, **kind)
+
+
+def _listed(panel: twink.TwinkPanel, slot: int) -> list[int]:
+    return [c.item_id for c in _slot(panel, slot).candidates]
+
+
+@pytest.mark.parametrize(
+    "kind", [{"unique": True}, {"limit_category": 5}], ids=["unique", "a limit group"]
+)
+def test_a_one_of_a_kind_ring_is_the_best_of_one_finger_only_constructed(
+    kind: dict[str, object],
+) -> None:
+    items = [_ring(1, 900, **kind), _ring(2, 500)]
+    panel = _panel(items)
+    assert (_listed(panel, 11)[0], _listed(panel, 12)) == (1, [2])
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [1, 2]
+    # It goes to the finger it adds more to: the empty one, not the one with ring 2.
+    panel = _panel(items, {11: 2})
+    assert (_listed(panel, 12)[0], _slot(panel, 12).gap) == (1, 9.0)
+    assert _listed(panel, 11) == [2] and _slot(panel, 11).verdict == "best"
+    assert "as good as" in _slot(panel, 11).gap_words
+    # Worn on one finger, it is not listed for the other.
+    assert _listed(_panel(items, {12: 1}), 11) == [2]
+
+
+def test_two_of_a_group_are_not_both_suggested_constructed() -> None:
+    items = [_ring(1, 900, limit_category=5), _ring(2, 800, limit_category=5), _ring(3, 100)]
+    panel = _panel(items)
+    assert (_listed(panel, 11)[0], _listed(panel, 12)) == (1, [3])
+
+
+def test_a_ring_that_is_not_unique_is_one_step_of_two_constructed() -> None:
+    items = [_ring(1, 900), _ring(2, 500), _item(3, HEAD, 1700)]
+    panel = _panel(items)
+    assert _listed(panel, 11)[0] == _listed(panel, 12)[0] == 1
+    both, head = twink.next_steps(panel)
+    # Together they add more than the head, so they come first.
+    assert (both.slot, both.also_slot, both.item.item_id, both.gain) == (11, 12, 1, 18.0)
+    assert head.slot == 1
+    # Wearing one already, the other finger's step is another of it.
+    (ring,) = twink.next_steps(_panel(items[:2], {11: 1}))
+    assert (ring.slot, ring.also_slot, ring.another, ring.gain) == (12, None, True, 9.0)
+
+
+def test_the_tables_say_which_items_are_one_of_a_kind_constructed() -> None:
+    # MaxCount, Flags_0, LimitCategory.
+    kinds = {
+        1: ("0", "0", "0"),
+        2: ("1", "0", "0"),
+        3: ("0", str(0x80000), "0"),
+        4: ("0", "0", "710"),
+    }
+    base = {f"StatModifier_bonusStat_{n}": "-1" for n in range(10)}
+    base |= {f"StatPercentEditor_{n}": "0" for n in range(10)}
+    base |= {"AllowableRace_0": "-1", "AllowableRace_1": "-1", "AllowableClass": "-1"}
+    for name in ("ItemLevel", "RequiredLevel", "OverallQualityID", "Flags_4", "Bonding"):
+        base[name] = "1"
+    base["MinFactionID"] = "0"
+
+    def rows(table: str) -> list[dict[str, str]]:
+        if table == "Item":
+            return [
+                {"ID": str(i), "ClassID": "4", "SubclassID": "0", "InventoryType": str(RING)}
+                for i in kinds
+            ]
+        if table == "ItemSparse":
+            return [
+                base | {"ID": str(i), "MaxCount": m, "Flags_0": f, "LimitCategory": c}
+                for i, (m, f, c) in kinds.items()
+            ]
+        return []
+
+    found = twink.load_tables("1.0.0.1", rows).items
+    assert [(found[i].unique, found[i].limit_category) for i in kinds] == [
+        (False, 0),
+        (True, 0),
+        (True, 0),
+        (False, 710),
+    ]
+
+
+def test_the_pair_is_compared_behind_a_list_of_two_handers_constructed() -> None:
+    # One-hander +10 and off hand +8 add more than the two-hander's +20: with a
+    # list of one, the one-hander still follows it and the steps name the pair.
+    items = [_item(1, TWO_HAND, 2000), _item(2, ONE_HAND, 1000), _item(3, OFF_HAND, 1200)]
+    items += [_item(4, ONE_HAND, 100), _item(5, OFF_HAND, 100)]
+    panel = _panel(items, {16: 4, 17: 5}, top=1)
+    assert [c.item_id for c in _slot(panel, 16).candidates] == [1, 2]
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [3, 2]
+    assert twink.hands_notes(panel) == {
+        16: "Item 1 is the best on its own, but Item 2 with an off hand adds more"
+    }
+
+
+def test_the_side_left_out_of_the_hands_says_why_constructed() -> None:
+    items = [_item(1, TWO_HAND, 3000), _item(2, ONE_HAND, 500), _item(3, OFF_HAND, 600)]
+    items += [_item(4, ONE_HAND, 100), _item(5, OFF_HAND, 100)]
+    panel = _panel(items, {16: 4, 17: 5}, top=2)
+    assert twink.hands_notes(panel) == {17: twink.OFF_LEFT_WORDS}
+
+
+def test_a_bound_item_only_quests_give_is_one_of_a_kind_constructed() -> None:
+    giving = lookup.ItemSources(id=1, quest_rewards=[lookup.QuestRef(id=8)])
+    assert twink.quest_only(giving, None)
+    sold = giving.model_copy(update={"vendors": [lookup.NpcRef(id=1)]})
+    assert not twink.quest_only(sold, None)
+    bound = [dataclasses.replace(_ring(1, 900), bonding=4), _ring(2, 500)]
+    panel = _panel(bound, once=lambda item: item == 1)
+    listed = {s.slot: [c.item_id for c in s.candidates] for s in panel.slots}
+    assert listed[11] == [1, 2] and listed[12] == [2]
+
+
+def test_a_numbered_test_item_is_left_out_constructed() -> None:
+    filters = twink.shipped_config().filters
+    assert twink._skipped_name("63 Green Warrior Axe", filters)
+    assert twink._skipped_name("90 Epic Warrior Helm", filters)
+    assert not twink._skipped_name("10 Pound Mud Snapper", filters)
+    assert not twink._skipped_name("Green Iron Bracers", filters)
+
+
+@pytest.mark.parametrize("top", [1, 5])
+def test_the_pair_the_hands_name_can_be_worn_together_constructed(top: int) -> None:
+    # One-hander 2 and off hand 3 are of one limit category. The next one-hander
+    # with that off hand adds 18, more than the two-hander's 16.
+    items = [
+        _item(1, TWO_HAND, 1700),
+        dataclasses.replace(_item(2, ONE_HAND, 1000), limit_category=7),
+        dataclasses.replace(_item(3, OFF_HAND, 1200), limit_category=7),
+        _item(4, ONE_HAND, 800),
+        _item(8, ONE_HAND, 100),
+        _item(9, OFF_HAND, 100),
+    ]
+    panel = _panel(items, {16: 8, 17: 9}, top=top)
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [3, 4]
+    assert 4 in _listed(panel, 16)
+    assert twink.hands_notes(panel) == {
+        16: "Item 1 is the best on its own, but Item 4 with an off hand adds more"
+    }
+
+
+def test_the_off_hand_gives_way_where_that_pair_is_the_better_one_constructed() -> None:
+    items = [
+        _item(1, TWO_HAND, 1700),
+        dataclasses.replace(_item(2, ONE_HAND, 1000), limit_category=7),
+        dataclasses.replace(_item(3, OFF_HAND, 1200), limit_category=7),
+        _item(4, ONE_HAND, 500),
+        _item(5, OFF_HAND, 1100),
+        _item(8, ONE_HAND, 100),
+        _item(9, OFF_HAND, 100),
+    ]
+    panel = _panel(items, {16: 8, 17: 9})
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [5, 2]
+    assert twink.hands_notes(panel)[17] == (
+        "Item 3 cannot be worn with Item 2, so Item 5 is named here"
+    )
+
+
+@pytest.mark.parametrize(
+    ("worn", "extra"),
+    [({16: 8, 17: 9}, True), ({16: 8, 17: 9}, False), ({17: 9}, False)],
+    ids=["an off-hand upgrade too", "no off-hand upgrade", "an empty main hand"],
+)
+def test_a_one_hander_with_the_off_hand_as_it_is_is_a_choice_constructed(
+    worn: dict[int, int], extra: bool
+) -> None:
+    # Worn weapon 1 and off hand 9: the two-hander adds 10, the one-hander 11
+    # (12 with an empty main hand), the only off-hand upgrade 1, and it is of
+    # the one-hander's limit category.
+    items = [_item(1, TWO_HAND, 2000), _item(9, OFF_HAND, 900)]
+    items.append(dataclasses.replace(_item(2, ONE_HAND, 1200), limit_category=7))
+    if extra:
+        items.append(dataclasses.replace(_item(3, OFF_HAND, 1000), limit_category=7))
+    if 16 in worn:
+        items.append(_item(8, ONE_HAND, 100))
+    panel = _panel(items, worn)
+    assert [(s.slot, s.item.item_id) for s in twink.next_steps(panel)] == [(16, 2)]
+    assert twink.hands_notes(panel) == {
+        16: "With your off hand as it is, Item 2 adds more than Item 1"
+    }
+
+
+def test_a_two_hander_never_compared_is_not_said_to_add_less_constructed() -> None:
+    # The worn off hand has no score, so the two-hander's gain is not known.
+    items = [_item(1, TWO_HAND, 2000), _item(2, ONE_HAND, 1200), _item(8, ONE_HAND, 100)]
+    panel = _panel(items, {16: 8, 17: UNSCORED})
+    assert [(s.slot, s.item.item_id) for s in twink.next_steps(panel)] == [(16, 2)]
+    assert twink.hands_notes(panel) == {}
+
+
+# ─── steps a player can act on (M31-14) ──────────────────────────────────────
+
+
+def test_an_item_that_can_be_traded_counts_as_something_to_go_and_get_constructed() -> None:
+    items = [
+        dataclasses.replace(_item(1, HEAD, 900), bonding=1),  # bound, no known source
+        _item(2, 5, 500),  # can be traded, no known source
+        dataclasses.replace(_item(3, 8, 100), bonding=1),  # bound, a known drop
+    ]
+    panel = _sourced(_panel(items), {3})
+    assert [s.item.item_id for s in twink.next_steps(panel)] == [2, 3, 1]
+    words = {s.slot: s.candidates[0].source for s in panel.slots if s.candidates}
+    assert words[1] == twink.UNKNOWN_WORDS
+    assert words[5] == twink.AUCTION_WORDS
+
+
+def _place(n: int, name: str, kind: str = "object", zone: str | None = None) -> twink.TwinkSource:
+    return twink.TwinkSource(kind=kind, id=n, name=name, zone=zone)
+
+
+def test_a_name_several_places_share_is_said_once_constructed() -> None:
+    chests = [_place(n, "Solid Chest") for n in range(10)]
+    # Each of these is an object that stands at many spots: none is counted.
+    assert twink.source_words(chests) == "Found in Solid Chest"
+    # More objects than were listed: it does not say they are all chests.
+    assert twink.source_words(chests, {"object": 60}) == "Found in Solid Chest, among other places"
+    mixed = [*chests[:3], _place(11, "Battered Chest")]
+    assert twink.source_words(mixed) == "Found in Solid Chest, Battered Chest"
+    zones = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest", zone="Arathi")]
+    assert twink.source_words(zones) == "Found in Solid Chest (in several zones)"
+    # One object whose own places are in two zones.
+    wide = _place(1, "Solid Chest").model_copy(update={"several_zones": True})
+    assert twink.source_words([wide]) == "Found in Solid Chest (in several zones)"
+    # One zone only where every one of the name is there; none named is not "several".
+    half = [_place(1, "Solid Chest", zone="Duskwood"), _place(2, "Solid Chest")]
+    assert twink.source_words(half) == "Found in Solid Chest"
+    thugs = [_place(n, "Thug", "drop", "Westfall") for n in range(2)]
+    assert twink.source_words(thugs) == "Drops from 2 creatures, all named Thug (Westfall)"
+    # Different names read as they did.
+    assert twink.source_words([_place(1, "A"), _place(2, "B")]) == "Found in A, B"
+
+
+def test_char_upgrades_says_two_of_a_ring_once_and_the_order_constructed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    panel = _sourced(_panel([_ring(1, 900), _ring(2, 500)]), set())
+    cli._twink_next(panel, lambda _: None, "battlehoned char upgrades --all")
+    out = capsys.readouterr().out
+    assert "Order of" not in out  # behind --notes
+    assert " and Slot 12: two of Item 1\n" in out or ": two of Item 1\n" in out
+    assert "score 0 and 0 now, 9 each with it" in out
+    assert out.count("Item 1") == 1
+    assert f"     {twink.AUCTION_WORDS}\n" in out and "from: " not in out

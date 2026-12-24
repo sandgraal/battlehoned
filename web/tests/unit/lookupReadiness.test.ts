@@ -97,8 +97,11 @@ describe("the generated best-item tables", () => {
       for (const scope of b.scopes) {
         for (const lists of Object.values(scope.brackets)) {
           for (const s of lists.slots) {
-            // The main hand keeps the best one-handed and two-handed weapons; the site cuts after ranking.
-            expect(s.candidates.length).toBeLessThanOrEqual(s.slot === 16 ? 2 * t.top : t.top);
+            // The main hand keeps the best one-handed and two-handed weapons, and a paired slot
+            // three more where one of those shown is one of a kind; the site cuts after sharing.
+            const paired = [11, 12, 13, 14, 16, 17].includes(s.slot);
+            const spare = paired && s.candidates.some((c) => c.unique || c.limit_category) ? 3 : 0;
+            expect(s.candidates.length).toBeLessThanOrEqual((s.slot === 16 ? 2 : 1) * (t.top + spare));
             for (const c of s.candidates) {
               seen += 1;
               expect(c.icon).toBeNull();

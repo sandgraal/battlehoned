@@ -159,12 +159,13 @@ def test_an_item_with_no_known_source_says_so_constructed(
     out = _sourced(panel, _index(tmp_path))
     rod = _candidate(out, ROD)
     assert rod.sources == []
-    assert rod.source == "Not known: the QuestieDB addon lists no quest, drop or vendor for it"
+    unknown = {True: twink.UNKNOWN_WORDS, False: twink.AUCTION_WORDS}
+    assert rod.source == unknown[rod.binds_on_pickup]
     # An item QuestieDB does not list at all.
     listed = set(ITEMS)
     other = next(c for s in out.slots for c in s.candidates if c.item_id not in listed)
     assert other.sources == []
-    assert other.source == "Not known: the QuestieDB addon does not list this item"
+    assert other.source == unknown[other.binds_on_pickup]
     # Every item says something.
     assert all(c.source for s in out.slots for c in s.candidates)
     assert twink.SOURCE_READ_NOTE in out.notes and twink.SOURCE_NOTE not in out.notes
