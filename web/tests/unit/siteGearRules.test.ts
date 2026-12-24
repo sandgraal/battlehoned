@@ -370,3 +370,41 @@ describe("the projection after the next steps", () => {
     expect(percentAfter(now, step ? [step] : [])).toBe(then.percent);
   });
 });
+
+describe("one side of the hands (M31-09)", () => {
+  const stepGains = (v: ReadinessView) => Math.round(nextSteps(v).reduce((n, s) => n + s.gain, 0) * 100) / 100;
+
+  it("tells empty hands to get a weapon first, and the steps add up to the total", () => {
+    const v = readinessView(report([]));
+    const steps = nextSteps(v);
+    expect(steps[0]?.slot).toBe(16);
+    expect(stepGains(v)).toBe(v.totalGap);
+  });
+
+  it("adds up with an empty main hand and a worn off hand, and with a two-hander worn", () => {
+    for (const items of [[item("OFF_HAND", ORB)], [item("MAIN_HAND", ICICLE_ROD)]]) {
+      const v = readinessView(report(items));
+      expect(stepGains(v)).toBe(v.totalGap);
+    }
+    expect(nextSteps(readinessView(report([item("MAIN_HAND", ICICLE_ROD)]))).map((s) => s.slot)).not.toContain(17);
+  });
+
+  it("names the one-hander beside the off hand where the pair adds more (constructed)", () => {
+    const r = report([]);
+    const main = r.twink.slots.find((s) => s.slot === 16)!;
+    const off = r.twink.slots.find((s) => s.slot === 17)!;
+    const [first] = main.candidates;
+    const staff = { ...first!, item_id: 1, name: "A Staff", two_hand: true, score: 20, score_gain: 20 };
+    const sword = { ...first!, item_id: 2, name: "A Sword", two_hand: false, score: 15, score_gain: 15 };
+    const orb = { ...off.candidates[0]!, item_id: 3, name: "An Orb", suffix: null, score: 10, score_gain: 10 };
+    Object.assign(main, { candidates: [staff, sword], gap: 20, verdict: "better" });
+    Object.assign(off, { candidates: [orb], gap: 10, verdict: "better" });
+    r.twink.slots = [main, off];
+    const v = readinessView(r);
+    expect(nextSteps(v).map((s) => [s.slot, s.item.name, s.gain])).toEqual([
+      [16, "A Sword", 15],
+      [17, "An Orb", 10],
+    ]);
+    expect([v.totalGap, v.upgrades, percentAfter(v, nextSteps(v))]).toEqual([25, 2, 100]);
+  });
+});

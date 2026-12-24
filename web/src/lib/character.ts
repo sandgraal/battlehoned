@@ -476,27 +476,58 @@ export interface UpgradeSlot {
   gap: number;
   best: { twoHand: boolean } | null;
   candidates: readonly { twoHand: boolean; gain?: number | null }[];
+  /** Nothing is worn in the slot. */
+  empty?: boolean;
+}
+
+/** Which of the two hands' upgrades count together (`twink._hands`). */
+export interface Hands {
+  /** The two-hander is the choice, so the off hand's upgrade is left out. */
+  dropOff: boolean;
+  /** The one-hander that takes the two-hander's place beside the off hand: its
+   *  place among the main hand's candidates, or null. */
+  oneHand: number | null;
+}
+
+/**
+ * A two-handed weapon and an off hand do not go together, so where the main
+ * hand's best is a two-hander and the off hand can do better too, one side is
+ * chosen: the two-hander when it adds at least as much as the best one-hander
+ * and the off hand together, or when both hands are without a weapon and no
+ * one-hander is listed (M31-09). Null when there is nothing to choose.
+ */
+export function handsOf(main: UpgradeSlot | undefined, off: UpgradeSlot | undefined): Hands | null {
+  if (!main?.best?.twoHand || !off) return null;
+  let oneHand: number | null = null;
+  let gain = 0;
+  main.candidates.forEach((c, i) => {
+    if (!c.twoHand && typeof c.gain === "number" && c.gain > gain) {
+      oneHand = i;
+      gain = c.gain;
+    }
+  });
+  if ((main.empty === true && oneHand === null) || main.gap >= gain + off.gap) return { dropOff: true, oneHand: null };
+  return { dropOff: false, oneHand };
 }
 
 /**
  * How many slots can do better, and by how much in all, counting only what can
- * be worn together: a two-handed weapon and an off hand cannot. Where both are
- * listed, the larger counts, the two-hander's gain or the best known one-handed
- * gain (if any) with the off hand's.
+ * be worn together (`handsOf`).
  */
 export function upgradeTotals(upgrades: readonly UpgradeSlot[]): { upgrades: number; totalGap: number } {
   let count = upgrades.length;
   let total = upgrades.reduce((n, u) => n + u.gap, 0);
   const main = upgrades.find((u) => u.slot === 16);
   const off = upgrades.find((u) => u.slot === 17);
-  if (main?.best?.twoHand && off) {
-    const oneHand = Math.max(0, ...main.candidates.flatMap((c) => (!c.twoHand && typeof c.gain === "number" ? [c.gain] : [])));
-    if (main.gap >= oneHand + off.gap) {
+  const hands = handsOf(main, off);
+  if (hands && main && off) {
+    if (hands.dropOff) {
       total -= off.gap;
       count -= 1;
     } else {
-      total += oneHand - main.gap;
-      if (oneHand <= 0) count -= 1;
+      const gain = hands.oneHand === null ? 0 : (main.candidates[hands.oneHand]?.gain ?? 0);
+      total += gain - main.gap;
+      if (hands.oneHand === null) count -= 1;
     }
   }
   return { upgrades: count, totalGap: Math.round(total * 100) / 100 };
@@ -572,7 +603,7 @@ export function twinkView(report: CharTwinkReport): TwinkView {
     planner: safeUrl(t.planner),
     words: shown(t.words),
     rows,
-    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0 }))),
+    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0, empty: r.worn === null }))),
     notes: playerNotes(t.notes),
   };
 }

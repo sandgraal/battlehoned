@@ -132,6 +132,6 @@ export function planTwink(view: TwinkView, choice: TwinkChoice, level: number | 
   return {
     ...view,
     rows,
-    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0 }))),
+    ...upgradeTotals(upgrades.map((r) => ({ ...r, gap: r.gap ?? 0, empty: r.worn === null }))),
   };
 }

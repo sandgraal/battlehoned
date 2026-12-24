@@ -12,7 +12,7 @@
  * same way.
  */
 
-import { ONE_HAND_WORDS, arr, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate } from "./character";
+import { ONE_HAND_WORDS, arr, handsOf, nsToIso, num, rec, recs, shown, twinkView, upgradeTotals, type TwinkCandidate, type UpgradeSlot } from "./character";
 import { siteUrl, wowheadItem } from "./links";
 import type { CharTwinkReport } from "./reports";
 
@@ -62,6 +62,9 @@ export interface ReadinessSlot {
   gate: Gate | null;
   /** Where the best item comes from, in the report's words; null when the report read no sources. */
   from: string | null;
+  /** The main hand's one-handed weapon to get with an off hand, where that
+   *  adds more than the two-handed best (`handsOf`); else null. */
+  oneHand: { item: ReadinessItem; gain: number; gate: Gate; from: string | null } | null;
 }
 
 export interface ReadinessView {
@@ -80,6 +83,8 @@ export interface ReadinessView {
   unknown: number;
   none: number;
   totalGap: number;
+  /** The hand whose upgrade gets no step, because the other side was chosen; else null. */
+  leftOut: 16 | 17 | null;
   slots: ReadinessSlot[];
   /** Why the report could not say where items come from, once for the page. */
   sourcesAbsent: string | null;
@@ -208,9 +213,32 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
       words: row.words,
       gate: bestRaw === undefined ? null : gateOf(bestRaw),
       from: sourced && best ? best.source : null,
+      oneHand: null,
     };
   });
   const upgrades = slots.filter((s) => s.verdict === "upgrade");
+  const totals = upgrades.map((s): UpgradeSlot => ({
+    slot: s.slot,
+    gap: s.gap ?? 0,
+    best: s.best,
+    candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
+    empty: s.worn === null,
+  }));
+  const main = upgrades.find((s) => s.slot === 16);
+  const hands = handsOf(
+    totals.find((u) => u.slot === 16),
+    totals.find((u) => u.slot === 17),
+  );
+  const leftOut = hands === null ? null : hands.dropOff ? 17 : hands.oneHand === null ? 16 : null;
+  if (main && hands && hands.oneHand !== null) {
+    const row = tv.rows.find((r) => r.slot === 16);
+    const view = row?.candidates[hands.oneHand];
+    const rawOne = arr(raw.get(16)?.candidates)[hands.oneHand];
+    const item = withWowhead(view ?? null, rawOne);
+    if (item && typeof view?.gain === "number") {
+      main.oneHand = { item, gain: view.gain, gate: gateOf(rawOne), from: sourced ? item.source : null };
+    }
+  }
   return {
     bracket: num(t.bracket),
     level: num(t.level),
@@ -221,14 +249,8 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
     percent: readinessPercent(slots),
     scored: slots.filter((s) => slotTop(s) !== null).length,
     atBest: slots.filter((s) => s.verdict === "best").length,
-    ...upgradeTotals(
-      upgrades.map((s) => ({
-        slot: s.slot,
-        gap: s.gap ?? 0,
-        best: s.best,
-        candidates: tv.rows.find((r) => r.slot === s.slot)?.candidates ?? [],
-      })),
-    ),
+    ...upgradeTotals(totals),
+    leftOut,
     unknown: slots.filter((s) => s.verdict === "unknown").length,
     none: slots.filter((s) => s.verdict === "none").length,
     slots,
@@ -253,24 +275,25 @@ export interface NextStep {
   from: string | null;
 }
 
-/** The upgrades, the ones you can wear now first, the biggest gain first; never a two-hander together with an off hand. */
+/**
+ * The upgrades: a weapon for an empty main hand first, then the ones you can
+ * wear now, the biggest gain first. In the hands, a two-hander or a one-hander
+ * with an off hand, never both: the same choice as the totals (`handsOf`).
+ */
 export function nextSteps(view: ReadinessView): NextStep[] {
-  const steps = view.slots
+  const weaponFirst = view.slots.some((s) => s.slot === 16 && s.worn === null);
+  const first = (s: NextStep) => weaponFirst && s.slot === 16 && s.now;
+  return view.slots
     .flatMap((s): NextStep[] => {
       if (s.verdict !== "upgrade" || !s.best || s.gap === null) return [];
-      const need = s.gate?.level ?? null;
+      // Only while the hand it gives way to is still among the upgrades.
+      if (s.slot === view.leftOut && view.slots.some((o) => o.slot === 16 + 17 - s.slot && o.verdict === "upgrade")) return [];
+      const { item, gain, gate, from } = s.oneHand ?? { item: s.best, gain: s.gap, gate: s.gate, from: s.from };
+      const need = gate?.level ?? null;
       const now = need === null || view.level === null || need <= view.level;
-      return [{ slot: s.slot, slotName: s.slotName, item: s.best, gain: s.gap, now, gate: s.gate, from: s.from }];
+      return [{ slot: s.slot, slotName: s.slotName, item, gain, now, gate, from }];
     })
-    .sort((a, b) => Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
-  let twoHand = false;
-  let offHand = false;
-  return steps.filter((s) => {
-    if ((s.slot === 17 && twoHand) || (s.item.twoHand && offHand)) return false;
-    twoHand ||= s.item.twoHand;
-    offHand ||= s.slot === 17;
-    return true;
-  });
+    .sort((a, b) => Number(first(b)) - Number(first(a)) || Number(b.now) - Number(a.now) || b.gain - a.gain || a.slot - b.slot);
 }
 
 /**
@@ -286,6 +309,8 @@ export function percentAfter(view: ReadinessView, steps: NextStep[]): number | n
   const main = steps.find((s) => s.slot === 16);
   return readinessPercent(
     view.slots.map((s) => {
+      // With a one-hander for the step, the slot's top is that weapon's score.
+      if (s.slot === 16 && main && !main.item.twoHand) return { ...s, verdict: "best" as const, gap: 0, best: main.item };
       if (done.has(s.slot)) return { ...s, verdict: "best" as const, gap: 0 };
       if (s.slot !== 17 || main === undefined) return s;
       if (main.item.twoHand) return { ...s, verdict: "unknown" as const, gap: null };

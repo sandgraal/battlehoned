@@ -467,3 +467,39 @@ def test_the_standing_a_vendor_item_asks_constructed() -> None:
     assert twink.standing_needed(nameless, 1) == "needs a reputation standing"
     lowest = dataclasses.replace(tables, items={1: dataclasses.replace(item, min_reputation=0)})
     assert twink.standing_needed(lowest, 1) is None
+
+
+# ─── one side of the hands (M31-09) ──────────────────────────────────────────
+
+
+def _hands_steps(panel: twink.TwinkPanel) -> list[tuple[int, int]]:
+    return [(s.slot, s.item.item_id) for s in twink.next_steps(panel, limit=9)]
+
+
+def test_empty_hands_are_told_to_get_a_weapon_first_constructed() -> None:
+    # A head that adds more than either weapon side still comes after the weapon.
+    items = [_item(1, HEAD, 2000), _item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500)]
+    assert _hands_steps(_panel(items)) == [(16, 3), (1, 1)]
+    # No one-hander listed: the two-hander, however much the off hand would add.
+    items = [_item(2, OFF_HAND, 1900), _item(3, TWO_HAND, 500)]
+    assert _hands_steps(_panel(items)) == [(16, 3)]
+    # A one-hander and an off hand that add more than the two-hander: both of them.
+    items = [_item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    assert _hands_steps(_panel(items)) == [(16, 4), (17, 2)]
+    # A two-hander that adds as much or more is chosen over the pair.
+    items = [_item(2, OFF_HAND, 400), _item(3, TWO_HAND, 1500), _item(4, ONE_HAND, 1000)]
+    assert _hands_steps(_panel(items)) == [(16, 3)]
+
+
+def test_an_empty_main_hand_with_an_off_hand_constructed() -> None:
+    items = [_item(1, OFF_HAND, 200), _item(2, OFF_HAND, 900), _item(3, TWO_HAND, 1500)]
+    items.append(_item(4, ONE_HAND, 1000))
+    # Worn off hand 2: the two-hander adds 15 - 2, the one-hander 10 and the off hand 7.
+    assert _hands_steps(_panel(items, {17: 1})) == [(16, 4), (17, 2)]
+    # Without the better off hand, the two-hander (13) beats the one-hander (10).
+    assert _hands_steps(_panel([items[0], items[2], items[3]], {17: 1})) == [(16, 3)]
+
+
+def test_a_two_hander_worn_gets_no_off_hand_step_constructed() -> None:
+    items = [_item(2, OFF_HAND, 900), _item(3, TWO_HAND, 700), _item(5, TWO_HAND, 900)]
+    assert _hands_steps(_panel(items, {16: 3})) == [(16, 5)]

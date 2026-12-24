@@ -2183,17 +2183,55 @@ class NextStep:
     known: bool
 
 
+def _gains(c: TwinkCandidate) -> bool:
+    return c.score_gain is not None and c.score_gain > 0
+
+
+def _hands(panel: TwinkPanel) -> dict[int, TwinkCandidate | None]:
+    """What each hand's step may name. A two-handed weapon and an off hand do
+    not go together, so where the main hand's best is a two-hander and the off
+    hand can do better too, one side is chosen: the two-hander when it adds at
+    least as much as the best one-hander and the off hand together, or when
+    both hands are without a weapon and no one-hander is listed (M31-09)."""
+    by_slot = {s.slot: s for s in panel.slots}
+    out: dict[int, TwinkCandidate | None] = {
+        n: s.candidates[0]
+        for n, s in by_slot.items()
+        if s.verdict == "better" and s.candidates and _gains(s.candidates[0])
+    }
+    main = out.get(_MAIN_HAND_SLOT)
+    off = out.get(_OFF_HAND_SLOT)
+    if main is None or off is None or not main.two_hand:
+        return out
+    singles = [c for c in by_slot[_MAIN_HAND_SLOT].candidates if not c.two_hand and _gains(c)]
+    one = max(singles, key=lambda c: c.score_gain or 0.0, default=None)
+    together = (off.score_gain or 0.0) + ((one.score_gain or 0.0) if one is not None else 0.0)
+    empty = by_slot[_MAIN_HAND_SLOT].worn is None
+    if (empty and one is None) or (main.score_gain or 0.0) >= together:
+        out[_OFF_HAND_SLOT] = None
+    else:
+        out[_MAIN_HAND_SLOT] = one
+    return out
+
+
 def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
-    """At most `limit` gains of `panel`, one per slot: those the character
-    can wear now with a known source first, then by what they add. No item
-    twice, none already worn, and never a two-hander together with an off
-    hand."""
+    """At most `limit` gains of `panel`, one per slot: a weapon for an empty
+    main hand first, then those the character can wear now with a known
+    source, then by what they add. No item twice, none already worn, and a
+    two-hander or a one-hander with an off hand, never both (`_hands`)."""
+    hands = _hands(panel)
+    empty_main = any(s.slot == _MAIN_HAND_SLOT and s.worn is None for s in panel.slots)
     steps: list[NextStep] = []
     for s in panel.slots:
         if s.verdict != "better":
             continue
+        chosen = hands.get(s.slot)
         for c in s.candidates:
-            if c.score_gain is None or c.score_gain <= 0:
+            if not _gains(c) or c.score_gain is None:
+                continue
+            if s.slot in (_MAIN_HAND_SLOT, _OFF_HAND_SLOT) and (
+                chosen is None or c.item_id != chosen.item_id
+            ):
                 continue
             steps.append(
                 NextStep(
@@ -2206,21 +2244,20 @@ def next_steps(panel: TwinkPanel, limit: int = NEXT_STEPS) -> list[NextStep]:
                     known=bool(c.sources),
                 )
             )
-    steps.sort(key=lambda x: (not (x.wearable and x.known), -(x.item.score - x.now), x.slot))
+
+    def order(x: NextStep) -> tuple[bool, bool, float, int]:
+        weapon_first = empty_main and x.slot == _MAIN_HAND_SLOT and x.wearable
+        return (not weapon_first, not (x.wearable and x.known), -(x.item.score - x.now), x.slot)
+
+    steps.sort(key=order)
     taken = {s.worn.item_id for s in panel.slots if s.worn is not None}
     slots: set[int] = set()
-    two_hand = False
     out: list[NextStep] = []
     for step in steps:
         if len(out) >= limit:
             break
         if step.slot in slots or step.item.item_id in taken:
             continue
-        if step.slot == _OFF_HAND_SLOT and two_hand:
-            continue
-        if step.item.two_hand and _OFF_HAND_SLOT in slots:
-            continue
-        two_hand = two_hand or step.item.two_hand
         slots.add(step.slot)
         taken.add(step.item.item_id)
         out.append(step)
