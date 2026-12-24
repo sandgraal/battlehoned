@@ -3,6 +3,7 @@ import type { CharPvpReport, PvpMatchTally } from "@/generated/reports";
 
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { sentAt } from "@/components/ui/SyncedAt";
 import { SyncSteps } from "@/components/ui/SyncSteps";
 import { dash, num, recs, str } from "@/lib/character";
 import { formatDate } from "@/lib/format";
@@ -257,7 +258,7 @@ export function OpponentBook({ book, pvp, synced_at, unreadable, more }: Opponen
         </div>
       ) : null}
 
-      <Panel id="pvp" title="Totals from your computer" synced={synced_at}>
+      <Panel id="pvp" title="Totals from your computer" synced={sentAt(synced_at, unreadable)}>
         {pvp ? <Totals pvp={pvp} /> : <EmptyReport words={WORDS} label="PvP record" unreadable={unreadable} />}
       </Panel>
     </>

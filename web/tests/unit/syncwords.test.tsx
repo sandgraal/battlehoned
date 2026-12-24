@@ -8,9 +8,12 @@ import { PracticeNotSynced } from "@/components/practice/Views";
 import { ComputerProvider } from "@/components/ui/ComputerContext";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { SyncSteps } from "@/components/ui/SyncSteps";
+import { SyncedAt } from "@/components/ui/SyncedAt";
+import { FIX_FIRST } from "@/lib/advice";
+import { LISTS_HOW } from "@/lib/plans";
 import { PAGE_KINDS } from "@/lib/reports";
 import { PRACTICE_KINDS } from "@/lib/practice-reports";
-import { characterArg, needsTables, notSent, scopeWords, sendWords, whatOf, type Computer } from "@/lib/syncwords";
+import { NOT_SENT_YET, UNREADABLE, characterArg, needsTables, notSent, scopeWords, sendWords, whatOf, type Computer } from "@/lib/syncwords";
 
 /** The text of a rendered node, tags dropped. */
 function text(html: string): string {
@@ -28,6 +31,18 @@ describe("syncwords", () => {
     expect(needsTables("char twink")).toBe(true);
     expect(needsTables("char gear")).toBe(false);
     expect(characterArg(undefined)).toBe("NAME");
+  });
+});
+
+describe("one wording per meaning (M31-24)", () => {
+  it("holds the words", () => {
+    expect(UNREADABLE).toBe("Update Battlehoned on your computer, and it shows again after the next send.");
+    expect(NOT_SENT_YET).toBe("Not sent yet");
+    expect(text(renderToStaticMarkup(<SyncedAt at={null} />)).trim()).toBe(NOT_SENT_YET);
+    expect(FIX_FIRST).toBe("Fix first");
+    expect(LISTS_HOW).toBe(
+      "reload in a minute. If nothing has changed, close the game and choose Sync now in the app's tray menu; otherwise the app sends your reports after you next play and close the game, or when it starts again.",
+    );
   });
 });
 

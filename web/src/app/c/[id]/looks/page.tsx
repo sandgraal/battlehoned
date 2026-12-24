@@ -8,7 +8,7 @@ import { LooksBook } from "@/components/looks/LooksBook";
 import { isLooksList, readLooks } from "@/components/looks/looks";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { EmptyReport } from "@/components/ui/EmptyReport";
-import { SyncedAt } from "@/components/ui/SyncedAt";
+import { SyncedAt, sentAt } from "@/components/ui/SyncedAt";
 import { planSetup } from "@/lib/player";
 import { getCharacterReports } from "@/lib/reportstore";
 
@@ -37,7 +37,7 @@ export default async function LooksPage({ params }: Props) {
         <p>
           <Link href={`/c/${id}`}>Back to the character</Link>
         </p>
-        <SyncedAt at={list.synced_at} />
+        <SyncedAt at={sentAt(list.synced_at, list.unreadable)} />
       </div>
 
       {read === null ? (

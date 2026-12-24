@@ -19,6 +19,7 @@ import { visible } from "@/lib/safetext";
 import { getPlayerPractice } from "@/lib/practice-reports";
 import { findCommand } from "@/lib/cliform";
 import { recentPlans } from "@/lib/planstate-server";
+import { UNREADABLE } from "@/lib/syncwords";
 import { PlanStateNote } from "@/components/ui/PlanStateNote";
 
 import { getBackupExtras } from "./data";
@@ -58,7 +59,8 @@ export default async function BackupsPage() {
   const last =
     lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
   const made = plans.find((p) => p.kind === "snap_create" || p.kind === "undo");
-  // The companion sends no new list after a plan, so say when this one is older than a backup.
+  // A companion from 0.8.2 on sends the list right after a plan, an older one does not: say when
+  // this one is older than a backup.
   const since = snap ? backupSince(plans, snap.synced_at) : null;
   const undone = last && doctor ? undoneSince(plans, last.id, doctor.synced_at) : null;
   // A later change from this site: the report's "last change" is no longer the last one.
@@ -122,8 +124,7 @@ export default async function BackupsPage() {
             <div data-testid="not-synced-snap-list">
               {unreadable.has("snap list") ? (
                 <p>
-                  The list of backups could not be read. Update the app on your computer; the list shows again once it
-                  has sent it.
+                  The list of backups could not be read. {UNREADABLE}
                 </p>
               ) : (
                 <SetupNote adds="Your backups show here once the app is on your computer. It makes and restores them." />

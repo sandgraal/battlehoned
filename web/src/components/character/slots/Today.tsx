@@ -1,6 +1,7 @@
 import { BATTLEHONED } from "@/lib/command";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { sentAt } from "@/components/ui/SyncedAt";
 import type { ReportKind } from "@/generated/reports";
 import { formatDate } from "@/lib/format";
 import { planSetup } from "@/lib/player";
@@ -57,7 +58,7 @@ function Kept({ rows }: { rows: KeptRow[] }) {
 
 function KeptPanel({ loaded }: { loaded: LoadedReport<unknown> }) {
   return (
-    <Panel id="kept" title="Kept only in a backup" synced={loaded.unreadable ? null : loaded.synced_at}>
+    <Panel id="kept" title="Kept only in a backup" synced={sentAt(loaded.synced_at, loaded.unreadable)}>
       {loaded.report ? (
         <Kept rows={keptRows(loaded.report)} />
       ) : (
@@ -82,7 +83,7 @@ export async function TodaySlot({ characterId }: { characterId: string }) {
   const kept = player.reports[KEPT];
   return (
     <>
-      <Panel id="note-links" title="Note and links" synced={gear.unreadable ? null : gear.synced_at}>
+      <Panel id="note-links" title="Note and links" synced={sentAt(gear.synced_at, gear.unreadable)}>
         {gear.report ? (
           <NoteAndLinks view={noteView(gear.report)} setup={await planSetup()} />
         ) : (

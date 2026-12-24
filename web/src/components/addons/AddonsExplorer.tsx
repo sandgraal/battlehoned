@@ -11,6 +11,7 @@ import { SyncSteps } from "@/components/ui/SyncSteps";
 import { ViewTabs } from "@/components/ui/Tabs";
 import type { AddonRow, FlavorView } from "@/lib/addons";
 import { updatesFolder, type PlanRecord } from "@/lib/planstate";
+import { NOT_SENT_YET } from "@/lib/syncwords";
 
 import { planKey, updateAllPlan, updatePlan } from "./actionPlans";
 import { StatusChip } from "./StatusChip";
@@ -436,8 +437,10 @@ export function AddonsExplorer({
       ))}
       {missing.length ? (
         <details className="panel" data-testid="not-synced">
-          <summary>Not synced yet ({missing.length})</summary>
-          <p className="small muted">These reports did not come up with the last sync. Locally, each command prints one:</p>
+          <summary>
+            {NOT_SENT_YET} ({missing.length})
+          </summary>
+          <p className="small muted">Your computer has not sent these reports yet. To print one on your computer, run its command:</p>
           <ul className={styles.missing}>
             {missing.map((m) => (
               <li key={m.kind} className="mono small">

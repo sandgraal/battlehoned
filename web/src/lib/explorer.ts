@@ -23,7 +23,7 @@ export interface GapsView {
   groups: { name: string; kind: string; note: string | null; places: number; files: number; bytes: number; examples: string[] }[];
 }
 
-export type GapsResult = { kind: "ok"; view: GapsView | null } | { kind: "signed-out" } | { kind: "unreadable" };
+export type GapsResult = { kind: "ok"; view: GapsView | null } | { kind: "signed-out" } | { kind: "unreadable"; syncedAt: string };
 
 /** A `filemap gaps` body as the page shows it, or null when it lacks what the page reads. */
 export function gapsView(body: unknown, syncedAt: string | null): GapsView | null {
@@ -67,7 +67,7 @@ export async function getGaps(env: Record<string, string | undefined> = process.
   }
   if (newest === null) return { kind: "ok", view: null };
   const view = gapsView(newest.body, newest.at);
-  return view ? { kind: "ok", view } : { kind: "unreadable" };
+  return view ? { kind: "ok", view } : { kind: "unreadable", syncedAt: newest.at };
 }
 
 export type { GapGroup, GapReport };

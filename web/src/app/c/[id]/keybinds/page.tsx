@@ -11,7 +11,7 @@ import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
-import { assistantText, keyLabels, macroIdeas, type MacroAdvice } from "@/lib/advice";
+import { FIX_FIRST, assistantText, keyLabels, macroIdeas, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
 import { keysAdvice } from "@/lib/fixfirst";
 import { HisLine } from "@/components/HisLine";
@@ -108,7 +108,7 @@ export default async function KeybindsPage({ params }: Props) {
       </header>
       <nav className="char-jump" aria-label="On this page">
         <a href="#keys">Keys</a>
-        <a href="#advice">Fix first</a>
+        <a href="#advice">{FIX_FIRST}</a>
         <a href="#answers">Interrupts and defensives</a>
         <a href="#changes">Your changes</a>
         <a href="#macros">Macros</a>

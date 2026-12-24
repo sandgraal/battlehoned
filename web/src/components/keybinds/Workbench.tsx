@@ -35,7 +35,7 @@ import {
   type MacroView,
   type UnusedView,
 } from "@/lib/keybinds";
-import { commandWithContent, OFTEN, type Advice, type MacroAdvice, type MacroIdea } from "@/lib/advice";
+import { commandWithContent, FIX_FIRST, OFTEN, type Advice, type MacroAdvice, type MacroIdea } from "@/lib/advice";
 import {
   applyCommands,
   commandUnknown,
@@ -75,7 +75,7 @@ export interface WorkbenchProps {
   unused: UnusedView | null;
   /** What to deal with first (M28-07). */
   advice: Advice[];
-  /** Said under "Fix these first" when the whole check found nothing. */
+  /** Said under "Fix first" when the whole check found nothing. */
   allClear?: ReactNode;
   /** Each macro's verdict, by `scope:id`. */
   macroAdvice: Record<string, MacroAdvice>;
@@ -201,7 +201,7 @@ export function Workbench(props: WorkbenchProps) {
 
 type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
 
-// ─── fix these first ────────────────────────────────────────────────────────
+// ─── fix first ──────────────────────────────────────────────────────────────
 
 const SHOWN_FIRST = 5;
 
@@ -251,7 +251,7 @@ function AdvicePanel({
   const unkeyed = coach?.sections.some((s) => s.id === "cast-without-bind" && s.items.length > 0) ?? false;
   return (
     <section id="advice" className="panel" aria-labelledby="advice-title" data-testid="advice">
-      <h2 id="advice-title">Fix these first</h2>
+      <h2 id="advice-title">{FIX_FIRST}</h2>
       {warning && fromLog ? (
         <p className="note small" data-testid="advice-warning">
           {warning}

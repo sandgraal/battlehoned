@@ -18,6 +18,7 @@ import { STILL_SAVING, formatDate, formatDuration, formatLevels, formatNumber } 
 import type { LiveRecap } from "@/lib/live";
 import { length } from "@/lib/practice-segments";
 import { visible } from "@/lib/safetext";
+import { UNREADABLE, notSent } from "@/lib/syncwords";
 
 import type { CastsView, LiveFeed, MatchView, RecapView } from "./feed";
 
@@ -117,8 +118,8 @@ function SyncedMatch({ match, character }: { match: LiveRecap | null; character:
 }
 
 const NO_CASTS: Record<Exclude<CastsView["kind"], "ok">, string> = {
-  "not-synced": "What you cast has not synced yet.",
-  unreadable: "The synced list of casts could not be read. Update battlehoned on your computer and sync again.",
+  "not-synced": notSent("what you cast"),
+  unreadable: `The synced list of casts could not be read. ${UNREADABLE}`,
   "other-log": "The synced casts are from another combat log or character than this match.",
   "no-times": "The synced casts cannot be matched to this match's times.",
   none: "The synced list holds no casts of yours in this match's time.",
@@ -236,7 +237,7 @@ function LogMatch({ match, character }: { match: MatchView; character: string | 
 
 function Recap({ recap, character }: { recap: RecapView; character: string | null }) {
   return (
-    <Panel title="Latest match in your combat log" synced={recap.kind === "ok" ? recap.synced_at : null}>
+    <Panel title="Latest match in your combat log" synced={recap.kind === "not-synced" ? null : recap.synced_at}>
       {recap.kind !== "ok" ? (
         <EmptyReport words={[...BATTLEHONED, "live", "recap"]} label="Latest match" scope="reports" unreadable={recap.kind === "unreadable"} />
       ) : recap.match ? (

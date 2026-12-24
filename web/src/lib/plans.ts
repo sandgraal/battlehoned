@@ -226,11 +226,12 @@ export function queueWords(result: QueueResult): string {
 }
 
 /**
- * How the site gets new lists after a change: the companion sends none for a
- * plan. "Sync now" is the tray menu's own label.
+ * How the site gets new lists after a change. A companion from 0.8.2 on sends
+ * them right after it applies a plan, an older one does not: the words are
+ * true for both. "Sync now" is the tray menu's own label.
  */
 export const LISTS_HOW =
-  "with the game closed, choose Sync now in the app's tray menu; otherwise the app sends your reports after you next play and close the game, or when it starts again.";
+  "reload in a minute. If nothing has changed, close the game and choose Sync now in the app's tray menu; otherwise the app sends your reports after you next play and close the game, or when it starts again.";
 
 export const LISTS_LATER = `This page's lists may not show it yet. To update them, ${LISTS_HOW}`;
 

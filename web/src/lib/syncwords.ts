@@ -12,9 +12,9 @@ export type SyncScope = "reports" | "matches" | "gear_talents" | "crew";
 export const FIRST_SEND =
   "battlehoned sync --show prints everything it would send and asks for a yes first. Plain battlehoned sync sends what your scopes allow right away, except the very first send, which always asks.";
 
-/** What the download of the item data is, said once. */
+/** What the download of the game's data is, said once, above the command for it. */
 export const TABLES_WHAT =
-  "This needs the game's item data. Running this once downloads it, once per game version, from wago.tools (no personal data is sent).";
+  "This needs the game's data. Run this once; from then on an up-to-date app keeps it current by itself, with the game closed. It comes from wago.tools; no personal data is sent.";
 
 /** The report kinds a sync builds only from game tables already downloaded (`--cached-only`). */
 const NEEDS_TABLES: ReadonlySet<string> = new Set(["char twink"]);
@@ -40,7 +40,7 @@ export function sendWords(): string[] {
   return [...BATTLEHONED, "sync", "--show"];
 }
 
-/** `battlehoned char upgrades --character <folder>`, as words: it downloads its own game tables. */
+/** `battlehoned char upgrades --character <folder>`, as words: it downloads the game's data it needs. */
 export function tablesWords(character: string | null | undefined): string[] {
   return [...BATTLEHONED, "char", "upgrades", "--character", characterArg(character)];
 }
@@ -112,7 +112,10 @@ export function notSent(what: string, scope: SyncScope = "reports", computer: Co
   return `${missing}: that happens ${when}, if ${chosen}.`;
 }
 
-/** Said where something arrived that this page cannot read. */
+/** Said where a report's time would be, when none has arrived. */
+export const NOT_SENT_YET = "Not sent yet";
+
+/** Said where something arrived that this page cannot read, after what it was. */
 export const UNREADABLE = "Update Battlehoned on your computer, and it shows again after the next send.";
 
 /** `battlehoned addon install lab`, as words: setup does it, this is by hand. */

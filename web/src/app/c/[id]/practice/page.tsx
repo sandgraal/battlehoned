@@ -15,6 +15,7 @@ import { characterName, Subhead } from "@/components/practice/Subhead";
 import { Creatures, NextGoals } from "@/components/practice/WorkOn";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
+import { sentAt } from "@/components/ui/SyncedAt";
 import { learnedSpells } from "@/lib/advice";
 import { attempt } from "@/lib/character";
 import { isDemo } from "@/lib/characters";
@@ -91,7 +92,7 @@ export default async function PracticePage({ params }: Props) {
           <Killers id={id} groups={groups} answers={mine} />
         </Panel>
 
-        <Panel id="segments" title="Segments" synced={loaded?.synced_at ?? null} className="report-panel">
+        <Panel id="segments" title="Segments" synced={loaded ? sentAt(loaded.synced_at, loaded.unreadable) : null} className="report-panel">
           {segments ? (
             <Segments view={segments} />
           ) : (
@@ -106,7 +107,7 @@ export default async function PracticePage({ params }: Props) {
         ) : null}
 
         {deaths ? (
-          <Panel id="deaths" title="Your deaths" synced={loaded?.synced_at ?? null} className="report-panel">
+          <Panel id="deaths" title="Your deaths" synced={loaded ? sentAt(loaded.synced_at, loaded.unreadable) : null} className="report-panel">
             <Deaths view={deaths} />
           </Panel>
         ) : null}

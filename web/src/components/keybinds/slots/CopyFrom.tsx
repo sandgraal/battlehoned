@@ -12,7 +12,7 @@ import { BATTLEHONED } from "@/lib/command";
 import { AddToChanges } from "@/components/keybinds/Workbench";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
-import { SyncedAt } from "@/components/ui/SyncedAt";
+import { SyncedAt, sentAt } from "@/components/ui/SyncedAt";
 import type { CharBindsReport } from "@/generated/reports";
 import { accessToken } from "@/lib/sessiontoken";
 import { demoRoster } from "@/lib/characters";
@@ -77,7 +77,7 @@ export async function CopyFromSlot({ characterId }: { characterId: string }) {
 export function CopyFromView({ mine, sources }: { mine: LoadedReports<Kinds>; sources: CopySource[] }) {
   const binds = mine["char binds"];
   return (
-    <Panel id="copy-from" title="Copy from another character" synced={binds.synced_at} className="kb-changes">
+    <Panel id="copy-from" title="Copy from another character" synced={sentAt(binds.synced_at, binds.unreadable)} className="kb-changes">
       {!binds.report ? (
         <EmptyReport words={[...BATTLEHONED, "char", "binds"]} label="This character's keys" unreadable={binds.unreadable} />
       ) : sources.length === 0 ? (

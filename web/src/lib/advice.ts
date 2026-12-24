@@ -357,7 +357,10 @@ export function macroIdeas(
   return { condition: visible(condition), ideas: ideas.sort((a, b) => b.casts - a.casts).slice(0, 3) };
 }
 
-// ─── fix these first ─────────────────────────────────────────────────────────
+// ─── fix first ─────────────────────────────────────────────────────────
+
+/** The heading of this list, and every link to it. */
+export const FIX_FIRST = "Fix first";
 
 export interface Advice {
   id: string;
