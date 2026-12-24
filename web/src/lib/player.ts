@@ -2,7 +2,7 @@
  * The signed-in player's own session and rows (M27-30). Server-only.
  *
  * Everything here asks with the publishable key and the player's access token
- * from the `wl_access` cookie, after `getUser` has accepted it, so row-level
+ * from the session cookie (`sessiontoken.ts`), after `getUser` has accepted it, so row-level
  * security returns only that player's rows. The service key is never used, and
  * another player's character reads as not found.
  */

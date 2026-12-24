@@ -49,16 +49,29 @@ function Since({ gains }: { gains: Gains | null }) {
   );
 }
 
-function Card({ card }: { card: SyncedCard }) {
+/** One synced character. `compact` (the home page) keeps who it is, its level and item level. */
+export function Card({
+  card,
+  compact = false,
+  failed = false,
+}: {
+  card: SyncedCard;
+  compact?: boolean;
+  /** The reports behind the card could not be read just now. */
+  failed?: boolean;
+}) {
+  const Name = compact ? "h3" : "h2";
   return (
     <li className={`panel ${styles.card}`} style={classStyle(card.classToken)} data-testid="roster-card">
-      <h2 className={styles.name}>
+      <Name className={styles.name}>
         <Link href={`/c/${card.id}`}>{card.name}</Link>
-      </h2>
+      </Name>
       <p className="muted">{[card.realm, card.region?.toUpperCase()].filter(Boolean).join(" · ")}</p>
-      <p className="small" data-testid="roster-ways">
-        <Link href={`/c/${card.id}`}>Gear</Link> · <Link href={`/c/${card.id}/readiness`}>Readiness</Link>
-      </p>
+      {compact ? null : (
+        <p className="small" data-testid="roster-ways">
+          <Link href={`/c/${card.id}`}>Gear</Link> · <Link href={`/c/${card.id}/readiness`}>Readiness</Link>
+        </p>
+      )}
       <ul className={styles.tokens}>
         <Token kind="class" of={card.cls} />
         <Token kind="race" of={card.race} />
@@ -71,16 +84,18 @@ function Card({ card }: { card: SyncedCard }) {
         </div>
         <div>
           <dt>Item level</dt>
-          <dd data-testid="roster-ilvl">{card.itemLevel ?? "—"}</dd>
+          <dd data-testid="roster-ilvl">{failed ? <span className="small muted">could not be read</span> : (card.itemLevel ?? "—")}</dd>
         </div>
       </dl>
-      <div data-testid="roster-gains">
-        <Since gains={card.gains} />
-      </div>
+      {compact ? null : (
+        <div data-testid="roster-gains">
+          <Since gains={card.gains} />
+        </div>
+      )}
       {card.unreadable ? (
         <p className="muted">Some of this character could not be read. Update battlehoned on your computer and sync again.</p>
       ) : null}
-      <SyncedAt at={card.syncedAt} />
+      {compact ? null : <SyncedAt at={card.syncedAt} />}
     </li>
   );
 }

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { Banner as BannerData, SiteButton } from "@/lib/character";
 import { formatDate } from "@/lib/format";
 import { classBackdrop } from "@/lib/scenery";
@@ -61,12 +63,15 @@ export function CharacterBanner({
   buttons,
   synced,
   art = null,
+  href,
 }: {
   banner: BannerData;
   buttons: SiteButton[];
   synced: string | null;
   /** The player's own pinned `background` picture (a signed URL); the class colour when null. */
   art?: string | null;
+  /** Where the name goes, on a page that is not the character's own. */
+  href?: string;
 }) {
   // The player's own picture wins; else the class's, and a class with none keeps the colour.
   const backdrop = art ?? classBackdrop(banner.classToken);
@@ -100,7 +105,7 @@ export function CharacterBanner({
         </div>
         <div className="char-who">
           <h1 className="char-name" data-testid="char-name">
-            {banner.name}
+            {href ? <Link href={href}>{banner.name}</Link> : banner.name}
           </h1>
           <p className="char-line">
             <span className="char-class">{banner.line}</span>
@@ -138,15 +143,17 @@ export function CharacterBanner({
           ) : null}
         </dl>
       </div>
-      <div className="char-hero-foot">
-        <SiteButtons buttons={buttons} />
-        {synced ? (
-          <p className="synced synced-hero" data-testid="synced-banner">
-            <span className="synced-dot" aria-hidden="true" />
-            Gear synced <time dateTime={synced}>{formatDate(synced)}</time>
-          </p>
-        ) : null}
-      </div>
+      {buttons.length > 0 || synced ? (
+        <div className="char-hero-foot">
+          <SiteButtons buttons={buttons} />
+          {synced ? (
+            <p className="synced synced-hero" data-testid="synced-banner">
+              <span className="synced-dot" aria-hidden="true" />
+              Gear synced <time dateTime={synced}>{formatDate(synced)}</time>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

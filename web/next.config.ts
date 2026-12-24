@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     "/search": ["./src/generated/twink-best/**/*.json"],
     "/search/example": ["./src/generated/twink-best/**/*.json"],
     "/c/[id]": ["./src/generated/twink-best/**/*.json"],
+    "/home-signed-in": ["./src/generated/twink-best/**/*.json"],
     "/characters/listed/[region]/[name]": ["./src/generated/twink-best/**/*.json"],
   },
   // Pages that moved: the 3D viewer is in the centre of the character page (M28-03),
