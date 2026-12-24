@@ -8,6 +8,9 @@ import coach from "../../fixtures/reports/binds-coach.json";
 import check from "../../fixtures/reports/macros-check.json";
 import macros from "../../fixtures/reports/macros-list.json";
 import snap from "../../fixtures/reports/snap-list.json";
+import binds from "../../fixtures/reports/binds-list.json";
+import held_keys from "../../fixtures/reports/char-binds.json";
+import spells from "../../fixtures/reports/char-spells.json";
 
 // M31-17: `/` for a signed-in player. The database is a stand-in, every row is
 // constructed around the site's own report fixtures, and nothing leaves the test.
@@ -73,6 +76,7 @@ vi.mock("next/navigation", () => ({
 
 const SignedInHome = (await import("@/app/home-signed-in/page")).default;
 const ReadinessPage = (await import("@/app/c/[id]/readiness/page")).default;
+const KeybindsPage = (await import("@/app/c/[id]/keybinds/page")).default;
 const { demoLookup } = await import("@/lib/demoblizzard");
 
 async function html(node: ReactNode): Promise<string> {
@@ -277,6 +281,36 @@ describe("signed in with a synced character", () => {
     const out = await home();
     expect(out).toContain("could not be read");
     expect(out).not.toContain('data-testid="roster-none"');
+  });
+});
+
+describe("the keys card against the keys page", () => {
+  const first = (s: string) => /href="\/c\/[^"]*\/keybinds#advice">([^<]*)</.exec(s)?.[1];
+  const listed = (s: string) =>
+    [...s.matchAll(/data-testid="advice-item"><p class="coach-title"><strong>([^<]*)</g)].map((m) => m[1]);
+  it.each([
+    ["the site's demo reports", [report("char gear", gear), report("binds coach", coach), report("macros list", macros), report("macros check", check)]],
+    [
+      "with the spellbook, the bindings and the keys the game held",
+      [
+        report("char gear", gear),
+        report("char spells", spells),
+        report("binds list", binds),
+        report("char binds", held_keys),
+        report("binds coach", coach),
+        report("macros list", macros),
+        report("macros check", check),
+      ],
+    ],
+  ])("says what the keys page puts first, or that there is nothing: %s", async (_what, rows) => {
+    tables = { characters, reports: rows };
+    const out = await home();
+    const page = await html(await KeybindsPage({ params: Promise.resolve({ id: LAST }) }));
+    const titles = listed(page);
+    expect(first(out)).toBe(titles[0]);
+    const more = Number(/and (\d+) more to fix/.exec(out)?.[1] ?? 0);
+    expect(titles.length).toBe(titles.length ? more + 1 : 0);
+    if (!titles.length) expect(out).toContain("Nothing to fix first.");
   });
 });
 

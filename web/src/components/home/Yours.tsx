@@ -22,7 +22,7 @@ import { SetupNote } from "@/components/ui/SetupNote";
 import { matchHref } from "@/lib/anchors";
 import { cachedLookup, parseLookup, type LookupView } from "@/lib/blizzard";
 import { attempt, banner } from "@/lib/character";
-import { fixFirstOf } from "@/lib/fixfirst";
+import { keysAdvice } from "@/lib/fixfirst";
 import { formatDuration, plural } from "@/lib/format";
 import {
   cardOf,
@@ -36,6 +36,7 @@ import {
   reportsOf,
   type Backups,
   type HomeSession,
+  type Keys as KeysRead,
   type LastMatch,
   type People,
   type Reports,
@@ -46,6 +47,7 @@ import { backupSince } from "@/lib/planstate";
 import { backupsView, whenShown } from "@/lib/practice";
 import { readinessView } from "@/lib/readiness";
 import type { Base, ListedCard } from "@/lib/roster";
+import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
 
 // ─── what stands in a part's place while it is read ─────────────────────────
@@ -306,23 +308,28 @@ async function Backup({ read }: { read: Promise<Backups | null> }) {
   );
 }
 
-async function Keys({ id, reports }: { id: string; reports: Promise<Reports | null> }) {
-  const got = await reports;
+async function Keys({ id, read }: { id: string; read: Promise<KeysRead | null> }) {
+  const got = await read;
   const page = `/c/${id}/keybinds`;
-  const fix = got ? fixFirstOf(got.reports) : null;
-  const first = fix?.kind === "ok" ? fix.advice[0] : undefined;
+  const sent = got && ["binds coach", "macros list", "macros check"].some((k) => k in got.reports.reports);
+  const unreadable = new Set<PageKind>(got?.reports.unreadable);
+  const advice = got && sent ? attempt(() => keysAdvice(got.reports.reports, got.record, unreadable).advice) : null;
+  const all = advice?.ok ? advice.value : [];
+  const first = all[0];
+  // Nothing to fix is only said when everything it would be worked out from was read.
+  const failed = got === null || advice?.ok === false || (!first && unreadable.size > 0);
   return (
     <Part title="Keys and macros" testId="home-keys">
-      {fix === null || fix.kind === "unreadable" || (fix.kind === "none" && got?.unreadable.length) ? (
+      {failed ? (
         cannot("Your keys and macros")
-      ) : fix.kind === "none" ? (
+      ) : !sent ? (
         <p className="muted">Keys and macros show here once the app has sent them.</p>
       ) : first ? (
         <>
           <p className="home-fact">
             <Link href={`${page}#advice`}>{first.title}</Link>
           </p>
-          {fix.advice.length > 1 ? <p className="small muted">and {fix.advice.length - 1} more to fix</p> : null}
+          {all.length > 1 ? <p className="small muted">and {all.length - 1} more to fix</p> : null}
         </>
       ) : (
         <p className="muted">Nothing to fix first.</p>
@@ -436,7 +443,9 @@ async function Synced({ session, people, asked }: { session: HomeSession; people
   const nothing = (id: string) => Promise.resolve(reportsOf(id, []));
   const rows = readCardRows(session, people.synced);
   const twink = has("char twink") ? readTwink(session, current.id) : nothing(current.id);
-  const keys = has("binds coach", "macros list", "macros check") ? readKeys(session, current.id) : nothing(current.id);
+  const keys = has("binds coach", "macros list", "macros check")
+    ? readKeys(session, current.id)
+    : nothing(current.id).then((reports) => ({ reports, record: null }));
   const backups =
     sent === null || sent.some((r) => r.kind === "snap list")
       ? readBackups(session)
@@ -459,7 +468,7 @@ async function Synced({ session, people, asked }: { session: HomeSession; people
           <Backup read={backups} />
         </Suspense>
         <Suspense fallback={waitingKeys}>
-          <Keys id={current.id} reports={keys} />
+          <Keys id={current.id} read={keys} />
         </Suspense>
       </div>
       <Others synced={people.synced.filter((c) => c.id !== current.id)} rows={rows} listed={people.listed} />

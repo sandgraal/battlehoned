@@ -11,6 +11,8 @@
 
 import "server-only";
 
+import type { CharBindsReport } from "@/generated/reports";
+
 import { collectReports, type CharacterResult } from "./characters";
 import { supabaseConfig } from "./data";
 import { LIVE_COLUMNS, liveRecapFromRow, type LiveRecap } from "./live";
@@ -156,9 +158,26 @@ function readReports({ db }: HomeSession, id: string, kinds: readonly PageKind[]
 export const readTwink = (session: HomeSession, id: string): Promise<Reports | null> =>
   readReports(session, id, ["char twink"]);
 
-/** What the keys page works "Fix first" out from. */
-export const readKeys = (session: HomeSession, id: string): Promise<Reports | null> =>
-  readReports(session, id, ["binds coach", "macros list", "macros check", "char spells"]);
+export interface Keys {
+  reports: Reports;
+  /** `char binds`, the keys the game held; null when not sent or of another shape, as on the keys page. */
+  record: CharBindsReport | null;
+}
+
+/** What the keys page works "Fix first" out from, in one read. */
+export function readKeys({ db }: HomeSession, id: string): Promise<Keys | null> {
+  return orNull(async () => {
+    const rows = rowsOf(
+      await db
+        .from("reports")
+        .select("character_id,kind,schema_version,body,synced_at")
+        .eq("character_id", id)
+        .in("kind", ["binds list", "char binds", "binds coach", "macros list", "macros check", "char spells", "char gear"]),
+    );
+    const binds = loadRows(rows, ["char binds"], { "char binds": (body) => Array.isArray(body.keys) });
+    return { reports: reportsOf(id, rows), record: binds["char binds"].report };
+  });
+}
 
 export type LastMatch = { match: LiveRecap; characterId: string } | { match: null };
 

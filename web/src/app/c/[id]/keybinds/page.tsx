@@ -10,9 +10,10 @@ import { Workbench } from "@/components/keybinds/Workbench";
 import { attempt, banner } from "@/lib/character";
 import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
-import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
+import { assistantText, keyLabels, macroIdeas, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
-import { bindingNotes, characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, currentSpells, keysSentSince, PET_CLASSES, spellKeys, unusedView } from "@/lib/keybinds";
+import { keysAdvice } from "@/lib/fixfirst";
+import { bindingNotes, characterFolder, characterSpec, keyRows, keysSentSince, unusedView } from "@/lib/keybinds";
 import { recentPlans } from "@/lib/planstate-server";
 import { gameKeys } from "@/lib/gamekeys";
 import type { PageKind } from "@/lib/reports";
@@ -60,33 +61,18 @@ export default async function KeybindsPage({ params }: Props) {
   const coach = reports["binds coach"]?.body ?? null;
   const list = reports["macros list"]?.body ?? null;
   const check = reports["macros check"]?.body ?? null;
-  const gear = reports["char gear"]?.body ?? null;
 
   const record = await gameKeys(id);
-  const savedSpells = reports["char spells"]?.body ?? null;
-  const spellsBody =
-    view("char spells", () => (savedSpells ? currentSpells(savedSpells, binds, record) : null)) ?? null;
-  const keyed = view("char spells", () => spellKeys(spellsBody)) ?? undefined;
-  const coachV = view("binds coach", () => (coach ? coachView(coach, keyed) : null));
+  const { spellsBody, coachV, learned, macros, banner: b, checkV, judged, advice } = keysAdvice(reports, record, unreadable);
   const sent = keysSentSince(await recentPlans(), characterSpec(binds, list, coach, check), record);
   const labels = view("char spells", () => keyLabels(spellsBody)) ?? undefined;
-  const learned = (spellsBody ? view("char spells", () => learnedSpells(spellsBody)) : null) ?? [];
   const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels, record, sent).values()] : null));
-  const macros = view("macros list", () => (list ? macroViews(list, check) : null));
-  const b = view("char gear", () => (gear ? banner(gear) : null));
-  const petClass = PET_CLASSES.has(b?.classToken ?? "");
-  const checkV = view("macros check", () => (check ? macroCheckView(check, petClass) : null));
   const unused = view("macros check", () => (check ? unusedView(check) : null));
   const folder = characterFolder(binds, list, coach, check);
   const sources = await getKeySources(id);
   const name = b ? b.name : folder ? visible(folder) : "This character";
 
   const who = b ? `level ${b.level ?? "?"} ${b.className ?? "character"}` : null;
-  const suggested = view("macros check", () => suggestionsOf(check));
-  const judged = (macros ?? []).map((macro) => ({
-    macro,
-    advice: macroAdvice(macro, checkV !== null, suggested?.get(`${macro.scope}:${macro.id}`), petClass),
-  }));
   const verdicts: Record<string, MacroAdvice> = {};
   const assistant: Record<string, string> = {};
   for (const { macro, advice } of judged) {
@@ -95,7 +81,6 @@ export default async function KeybindsPage({ params }: Props) {
     const text = assistantText(macro, advice, learned, who);
     if (text !== null) assistant[at] = text;
   }
-  const advice = fixFirst(coachV, judged, oldRanks(learned));
   const ideas = macros && coachV && !coachV.warning ? macroIdeas(macros, learned, coach, check) : null;
 
   const synced: Partial<Record<PageKind, string | null>> = {};
