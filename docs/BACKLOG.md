@@ -6731,7 +6731,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** each finding fixed on the page where it shows: talents without tables read "unknown"; "Bound but not used" keeps the coach's minimum of 200 casts; professions by name; automatic backups named for the change they came before; a match with no level group says nothing about it; sentences about setup only when the app is not set up; the "Synced" line says what it means; Explorer's answer as a page a player can read, and a first folder that can be answered. What only the app can supply (names of professions, a smaller answer) is reported as its own ticket.
 - **Acceptance:** a test per finding; before and after of each text.
 
-## [ ] M31-16 — The site knows a signed-in player
+## [x] M31-16 — The site knows a signed-in player (#1047, #1051)
 **Size:** S · findings 17 to 19
 - **What:** signed in, the home page no longer asks the player to sign in: the button and those sentences lead to My characters, and the layout stays. The menu opens the character played last, unless the site already remembers a choice. My account folds the setup steps once a computer is connected.
 - **Not in this ticket:** a home page made of the player's own characters and next step (M31-17).
@@ -6742,3 +6742,15 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Why:** the owner asked for it on 2026-12-24 ("Build it now"; ADR-0050, amendment of that date). A returning player gets the same sales page as a stranger.
 - **What:** signed in, `/` opens on the player's own things, from data the site already has: the character played last with its level, gear readiness and the first "Do next" steps; the last match; the last backup; links to keys and macros; the other characters below. A part with no data says in one line what it needs, or is left out. Signed out, the page is unchanged.
 - **Acceptance:** tests signed out; signed in with nothing, with characters from Blizzard only, and with a synced character; one failed read leaves the rest standing; the page is never cached for anyone else; before and after on desktop and phone.
+
+## [ ] M31-18 — A sign-in lasts 30 days
+**Size:** M
+- **Why:** a sign-in ended after one hour, because no refresh token was kept (seen with the owner's account on 2026-12-24). A returning friend would have to sign in at almost every visit. Owner's decision of that date: ADR-0050, amendment.
+- **What:** the session is renewed in the background for 30 days from the sign-in. The refresh token is in a cookie page scripts cannot read. Sign out, Unlink and Delete my account end the session at once, on this browser as now.
+- **Acceptance:** tests for renewal on a page and on an API call, ten requests in parallel, a refused token, an auth server that is down or slow, sign-out with only the refresh cookie, and the end after 30 days; a response that sets a session cookie is never cached; no token in a log, a URL or a page; reviewed by `code-reviewer` and `security-reviewer`; the privacy page says it.
+
+## [ ] M31-19 — The app fetches the data the site's pages need
+**Size:** S · **Python:** yes
+- **Why:** the owner's Talents page said "0 points" until they ran `battlehoned talents char --fetch` by hand, and professions arrive without names. The companion already keeps the item data current by itself (M30-23), but only the item tables: today `docs/NETWORK.md` promises that talent and name tables download only when the player runs the command. The owner agreed to change that on 2026-12-24 (ADR-0050, amendment).
+- **What:** the same rule covers the talent tables, and the names of classes, specializations and professions: fetched for a player who has already agreed to download item data, with every version of the game closed. The report carries the talent trees' names if the tables have them.
+- **Acceptance:** companion-loop tests as M30-23 and M30-28 have; `docs/NETWORK.md` and setup's question about downloads say it; a synced talents report shows the tree without a command typed.
