@@ -6670,7 +6670,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 - **What:** `/backups` by the page rules: back up, the list with Restore, undo; commands in one closed "In a terminal" per section; backups described by date, label and size, not by folder and build. "Desired state" (the tab here and `/c/[id]/state`) gets a name a player understands.
 - **Acceptance:** before and after of the first screen; no command outside "In a terminal" (a test); the web checks green.
 
-## [ ] M31-05 — Readiness and lookup: the list first
+## [x] M31-05 — Readiness and lookup: the list first (#1043)
 **Size:** M · **Depends on:** M31-01
 - **What:** `/c/[id]/readiness`, `/search`, `/search/example` and the listed-character page by the page rules: the percentage and "Do next" first, slots next, method closed; an example that shows a well-geared character.
 - **Acceptance:** before and after of the first screen for each page; the example's share of scored slots; the web checks green.
@@ -6680,7 +6680,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 - **What:** `/c/[id]/matches`, a match and `/matches` by the page rules: results first; "Provisional" and "Final" in plain words; figures rounded; singular and plural right.
 - **Acceptance:** before and after of the first screen for the list and one match; unit tests for numbers and plurals; the web checks green.
 
-## [ ] M31-07 — Owner and conductor: click every button with real data
+## [x] M31-07 — Owner and conductor: click every button with real data
 **Size:** S · **Owner**
 - **What:** signed in with the owner's account in the app's browser, the conductor presses every button on the four main pages and lists what breaks; each finding is fixed or filed.
 - **Acceptance:** the list of buttons pressed with what each did, in `docs/handoffs/M31-07.md`.
@@ -6700,7 +6700,7 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 ## [ ] M31-10 — One unique item is not suggested for two slots
 **Size:** S · **Python:** yes
 - **Why:** review of M31-05. Finger 1 and Finger 2 (and the two trinkets) are ranked each on its own, so the same ring can be the best for both. A unique-equipped item cannot be worn twice.
-- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
+- **What:** read the item's unique-equipped flag from the game tables; a unique item is suggested for one slot, and the other slot gets the next best. Check the ring the owner's page suggested twice (`docs/handoffs/M31-07.md`, finding 7): if it is not unique, say so and what a player with one of it should read. The app and the site's own comparison agree. If the flag is not in a table the app already downloads, stop and report: new data needs the owner.
 - **Acceptance:** tests with a unique and a non-unique ring; the demo's listed character no longer shows one ring twice if it is unique.
 
 ## [ ] M31-11 — The companion sends its lists again after it applies a plan
@@ -6713,3 +6713,26 @@ Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, ame
 **Size:** S
 - **What:** the share recap (`/r/`), the live page and `/me` still say "Provisional", "Final" and "KB"; the example lookup says Blizzard has no item levels beside "Average item level 29"; banner art entries in `Scenery.tsx` that no page uses; a game folder such as `_ptr_` reads "Ptr" where a backup names its game; the recorded coach reports under `web/fixtures/` still carry a sentence about the removed `battlehoned ui`, which the site strips (regenerate them); `web/fixtures/character/sourced/char-twink.json` keeps the old "hotfix" reason; `tests/scripts/test_lab_capture_outside.py` fails when `XDG_*` variables are set outside the run.
 - **Acceptance:** each item fixed or shown to need no change, with a test where a page's words change.
+
+The next four come from the click-through with the owner's real data (`docs/handoffs/M31-07.md`, whose finding numbers they cite).
+
+## [ ] M31-13 — The keys page tells the truth about real keys
+**Size:** M · findings 1 to 5
+- **What:** a spell that a bound macro casts counts as having a key, everywhere on the page; keys on the main action bar can be rebound and swapped, or the page says plainly why not; movement keys and other game defaults are not shown as "nothing on it"; a pet's spell in a macro is not flagged as missing from the spellbook; the coach's sentences in plain words.
+- **Acceptance:** a unit test per finding on a report shaped like the real one; before and after of "Fix these first"; if the bindings report lacks the game's defaults, say what the app must add and file it.
+
+## [ ] M31-14 — Gear steps a player can act on
+**Size:** S · **Python:** maybe · findings 6 and 8 · **Depends on:** M31-09, M31-10
+- **What:** a step whose source is unknown says what the player can do ("can be traded: look on the auction house") and does not name an addon's database; steps with a known source are not buried under steps with none; repeated source names are said once.
+- **Acceptance:** tests for unknown, tradeable and repeated sources; the order rule written in "How this works".
+
+## [ ] M31-15 — Unknown is not zero, and no raw values
+**Size:** M · **Python:** no (the label of finding 12 is reworded where it is shown; `guard.py` is not touched) · findings 9 to 16
+- **What:** each finding fixed on the page where it shows: talents without tables read "unknown"; "Bound but not used" keeps the coach's minimum of 200 casts; professions by name; automatic backups named for the change they came before; a match with no level group says nothing about it; sentences about setup only when the app is not set up; the "Synced" line says what it means; Explorer's answer as a page a player can read, and a first folder that can be answered. What only the app can supply (names of professions, a smaller answer) is reported as its own ticket.
+- **Acceptance:** a test per finding; before and after of each text.
+
+## [ ] M31-16 — The site knows a signed-in player
+**Size:** S · findings 17 to 19
+- **What:** signed in, the home page no longer asks the player to sign in: the button and those sentences lead to My characters, and the layout stays. The menu opens the character played last, unless the site already remembers a choice. My account folds the setup steps once a computer is connected.
+- **Not in this ticket:** a home page made of the player's own characters and next step. That is a new page state and needs the owner's word.
+- **Acceptance:** tests signed in and signed out, with and without a connected computer; nothing new is stored.
