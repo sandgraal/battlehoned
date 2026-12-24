@@ -6,7 +6,7 @@ import empty from "../../fixtures/blizzard/user-wow-empty.json";
 import userWow from "../../fixtures/blizzard/user-wow.json";
 import userinfo from "../../fixtures/blizzard/userinfo.json";
 import token from "../../fixtures/blizzard/token.json";
-import { handleCallback, handleDeleteAccount, handlePurge, handlePurgeArt, handleSignOut, handleStart, ACCESS_COOKIE } from "@/lib/authRoutes";
+import { handleCallback, handleDeleteAccount, handlePurge, handlePurgeArt, handleSignOut, handleStart } from "@/lib/authRoutes";
 import {
   accountEmail,
   pepper,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/bnetauth";
 import { playerStore } from "@/lib/playerstore";
 import { RateLimiter } from "@/lib/ratelimit";
+import { ACCESS_COOKIE } from "@/lib/sessioncookies";
 
 // Every Blizzard answer is constructed (fixtures/blizzard/README.md). Nothing
 // reaches Blizzard or Supabase: fetch and the store are stand-ins.
@@ -63,7 +64,7 @@ function store(calls: Calls): PlayerStore {
     signIn(email) {
       calls.emails.push(email);
       return Promise.resolve({
-        session: { accessToken: "ACCESSTOKEN123", expiresIn: 3600 },
+        session: { accessToken: "ACCESSTOKEN123", expiresIn: 3600, refreshToken: "refreshtok01" },
         userId: "user-1",
       });
     },
@@ -132,7 +133,7 @@ describe("start", () => {
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/SameSite=Lax/);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     // The secret never leaves the server.
     expect(res.headers.get("location")).not.toContain(ENV.BLIZZARD_CLIENT_SECRET);
     const verifier = cookie.split("=")[1]?.split(";")[0]?.split(".")[1] ?? "";
@@ -199,8 +200,8 @@ describe("callback", () => {
     const cookies = res.headers.getSetCookie().join("\n");
     expect(cookies).toContain("wl_access=ACCESSTOKEN123");
     expect(cookies).toMatch(/wl_access=[^\n]*HttpOnly/);
-    // Nothing reads a refresh token, so none is given to the browser.
-    expect(cookies).not.toContain("wl_refresh");
+    // The renewal key, for 30 days, out of the page's reach (M31-18).
+    expect(cookies).toContain("__Host-wl_refresh=refreshtok01; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure");
     // The Battle.net token is in no cookie and no redirect.
     expect(cookies + (res.headers.get("location") ?? "")).not.toContain(token.access_token);
     const profile = asked.find((a) => a.url.startsWith("https://us.api.blizzard.com/profile/user/wow"));
@@ -400,7 +401,7 @@ describe("delete account (unlink)", () => {
 
   it("deletes the signed-in player's account and clears the cookies", async () => {
     const c = calls();
-    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) });
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) });
     expect(res.status).toBe(200);
     expect(c.deleted).toEqual(["user-1"]);
     expect(res.headers.getSetCookie().join("\n")).toMatch(/wl_access=; .*Max-Age=0/);
@@ -413,7 +414,7 @@ describe("delete account (unlink)", () => {
     const res = await handleDeleteAccount(
       new Request("https://site.example/api/account/delete?player=victim", {
         method: "POST",
-        headers: { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` },
+        headers: { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` },
         body: JSON.stringify({ userId: "victim" }),
       }),
       {
@@ -432,7 +433,7 @@ describe("delete account (unlink)", () => {
 
   it("keeps the account and says so when the art files cannot be removed", async () => {
     const c = calls();
-    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), {
+    const res = await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), {
       env: ENV,
       store: { ...store(c), removeArt: () => Promise.reject(new Error("art remove")) },
     });
@@ -444,24 +445,59 @@ describe("delete account (unlink)", () => {
 
   it("refuses a foreign origin, a missing origin and a signed-out caller", async () => {
     const c = calls();
-    expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
-    expect((await handleDeleteAccount(req({ cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
-    expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
+    expect((await handleDeleteAccount(req({ origin: "https://evil.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` }), { env: ENV, store: store(c) })).status).toBe(403);
+    expect((await handleDeleteAccount(req({ origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=nope` }), { env: ENV, store: store(c) })).status).toBe(401);
     expect(c.deleted).toEqual([]);
     expect(c.art).toEqual([]);
+  });
+});
+
+describe("signing in over an earlier session (M31-18)", () => {
+  const over = async (st: Partial<PlayerStore>, c: Calls) => {
+    const s = startThenCookie();
+    const work: (() => Promise<void>)[] = [];
+    const lines: string[] = [];
+    const res = await handleCallback(
+      new Request(`https://site.example/api/auth/bnet/callback?code=abc&state=${s.state}`, {
+        headers: { cookie: `wl_bnet_oauth=${s.cookie}; __Host-${ACCESS_COOKIE}=EARLIER-TOKEN` },
+      }),
+      {
+        env: ENV,
+        fetch: blizzard(),
+        store: { ...store(c), userOf: () => Promise.resolve("user-0"), ...st },
+        later: (w) => work.push(w),
+        log: (l) => lines.push(l),
+      },
+    );
+    expect(res.headers.get("location")).toBe("/characters?signin=ok");
+    expect(c.revoked).toEqual([]);
+    for (const w of work) await w();
+    return lines;
+  };
+
+  it("ends the earlier one, after the answer", async () => {
+    const c = calls();
+    expect(await over({}, c)).toEqual([]);
+    expect(c.revoked).toEqual(["EARLIER-TOKEN"]);
+  });
+
+  it("signs in all the same when that fails, and says so in the log", async () => {
+    const lines = await over({ signOut: () => Promise.reject(new Error("signOut")) }, calls());
+    expect(lines).toEqual(["bnet sign-in: the earlier session was not ended"]);
   });
 });
 
 describe("sign out", () => {
   const req = (headers: Record<string, string>) =>
     new Request("https://site.example/api/auth/signout", { method: "POST", headers });
-  const mine = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+  const mine = { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` };
 
   it("revokes the session and clears both cookies", async () => {
     const c = calls();
     const res = await handleSignOut(req(mine), { env: ENV, store: store(c) });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(c.revoked).toEqual(["ACCESSTOKEN123"]);
     expect(c.deleted).toEqual([]);
     const cookies = res.headers.getSetCookie().join("\n");
@@ -481,7 +517,7 @@ describe("sign out", () => {
 
   it("clears an expired session's cookies, and keeps them when revoking fails", async () => {
     const c = calls();
-    const stale = await handleSignOut(req({ origin: mine.origin, cookie: `${ACCESS_COOKIE}=nope` }), {
+    const stale = await handleSignOut(req({ origin: mine.origin, cookie: `__Host-${ACCESS_COOKIE}=nope` }), {
       env: ENV,
       store: store(c),
     });

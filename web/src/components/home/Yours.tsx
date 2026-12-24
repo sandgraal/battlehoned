@@ -201,7 +201,7 @@ function Switch({ current, others }: { current: string; others: Base[] }) {
           .filter((c) => c.id !== current)
           .map((c) => (
             <li key={c.id}>
-              <Link href={`/?c=${c.id}`}>
+              <Link href={`/?c=${c.id}`} prefetch={false}>
                 {visible(c.name.replace("-", " "))}
                 {c.level === null ? "" : ` · ${c.level}`}
               </Link>

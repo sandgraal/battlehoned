@@ -92,7 +92,7 @@ function upload(body: Uint8Array | string, headers: Record<string, string> = {})
       origin: ORIGIN,
       "content-type": "image/png",
       "content-length": String(bytes.length),
-      cookie: `wl_access=${TOKEN}`,
+      cookie: `__Host-wl_access=${TOKEN}`,
       ...headers,
     },
     body: bytes,
@@ -150,7 +150,7 @@ describe("upload", () => {
   it("refuses a missing length", async () => {
     const req = new Request(`${ORIGIN}/api/art`, {
       method: "POST",
-      headers: { origin: ORIGIN, "content-type": "image/png", cookie: `wl_access=${TOKEN}` },
+      headers: { origin: ORIGIN, "content-type": "image/png", cookie: `__Host-wl_access=${TOKEN}` },
       body: new ReadableStream({
         start(c) {
           c.enqueue(new Uint8Array(4));
@@ -220,7 +220,7 @@ describe("upload", () => {
   it("needs this site's origin, a session and a configured store", async () => {
     const d = { env: ENV, client: fake().client, store: store().s, ...fresh() };
     expect((await handleUpload(upload(await png(), { origin: "https://evil.example" }), d)).status).toBe(403);
-    expect((await handleUpload(upload(await png(), { cookie: "wl_access=wrong.token.val" }), d)).status).toBe(401);
+    expect((await handleUpload(upload(await png(), { cookie: "__Host-wl_access=wrong.token.val" }), d)).status).toBe(401);
     expect((await handleUpload(upload(await png(), { cookie: "" }), d)).status).toBe(401);
     expect((await handleUpload(upload(await png()), { ...d, store: null })).status).toBe(503);
   });
@@ -243,7 +243,7 @@ function json(path: string, body: unknown, headers: Record<string, string> = {})
       origin: ORIGIN,
       "content-type": "application/json",
       "content-length": String(Buffer.byteLength(JSON.stringify(body))),
-      cookie: `wl_access=${TOKEN}`,
+      cookie: `__Host-wl_access=${TOKEN}`,
       ...headers,
     },
     body: JSON.stringify(body),
@@ -322,7 +322,7 @@ describe("pin, unpin, remove", () => {
     const d = { env: ENV, client: fake().client, ...fresh() };
     const chunked = new Request(`${ORIGIN}/api/art/remove`, {
       method: "POST",
-      headers: { origin: ORIGIN, "content-type": "application/json", cookie: `wl_access=${TOKEN}` },
+      headers: { origin: ORIGIN, "content-type": "application/json", cookie: `__Host-wl_access=${TOKEN}` },
       body: new ReadableStream({
         start(c) {
           c.enqueue(Buffer.from('{"picture":"x"}'));

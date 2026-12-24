@@ -143,7 +143,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve({ get: (name: string) => (name === "wl_access" && cookie ? { value: cookie } : undefined) }),
+  cookies: () => Promise.resolve({ get: (name: string) => (name === "__Host-wl_access" && cookie ? { value: cookie } : undefined) }),
   headers: () => Promise.resolve(new Headers()),
 }));
 
@@ -417,7 +417,7 @@ describe("the session cookie", { timeout: 30_000 }, () => {
 describe("GET /api/me/recent", () => {
   const ask = (who?: string) =>
     Recent.GET(
-      new Request("https://site.example/api/me/recent", who ? { headers: { cookie: `wl_access=${who}` } } : {}),
+      new Request("https://site.example/api/me/recent", who ? { headers: { cookie: `__Host-wl_access=${who}` } } : {}),
     );
 
   it("gives the player their own rows, private and uncached, without the summary's names", async () => {

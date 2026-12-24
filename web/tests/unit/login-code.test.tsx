@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { LoginCode, SetupSteps } from "@/components/account/LoginCode";
 import { createInvite, type Invite } from "@/lib/account";
-import { ACCESS_COOKIE, handleLoginCode } from "@/lib/authRoutes";
+import { handleLoginCode } from "@/lib/authRoutes";
 import { companionSite } from "@/lib/companion";
+import { ACCESS_COOKIE } from "@/lib/sessioncookies";
 import { setupLine } from "@/lib/setupline";
 
 // Constructed values and stand-ins: nothing reaches Supabase.
@@ -19,7 +20,7 @@ const ENV = {
   NEXT_PUBLIC_SUPABASE_URL: CONFIG.url,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY,
 };
-const MINE = { origin: "https://site.example", cookie: `${ACCESS_COOKIE}=ACCESSTOKEN123` };
+const MINE = { origin: "https://site.example", cookie: `__Host-${ACCESS_COOKIE}=ACCESSTOKEN123` };
 
 const post = (headers: Record<string, string>) =>
   new Request("https://site.example/api/account/login-code", { method: "POST", headers });
@@ -79,7 +80,7 @@ describe("POST /api/account/login-code", () => {
     const g = giving({ kind: "code", code: CODE });
     const res = await handleLoginCode(post(MINE), g.deps);
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(await res.json()).toEqual({ code: CODE });
     expect(g.tokens).toEqual(["ACCESSTOKEN123"]);
@@ -104,7 +105,7 @@ describe("POST /api/account/login-code", () => {
     ] as const) {
       const res = await handleLoginCode(post(MINE), giving(made).deps);
       expect(res.status).toBe(status);
-      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(await res.json()).toEqual({ error });
     }
   });

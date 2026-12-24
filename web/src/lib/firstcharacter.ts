@@ -1,8 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
-
-import { ACCESS_COOKIE } from "./authRoutes";
+import { accessToken } from "./sessiontoken";
 import { demoRoster } from "./characters";
 import { dataSource, supabaseConfig } from "./data";
 import { readShellState } from "./shellstate";
@@ -16,6 +14,6 @@ export async function menuCharacter(): Promise<string | null> {
   if (dataSource().mode === "demo") return demoRoster()[0]?.id ?? null;
   const config = supabaseConfig(process.env);
   if (!config) return null;
-  const state = await readShellState(config, (await cookies()).get(ACCESS_COOKIE)?.value);
+  const state = await readShellState(config, await accessToken());
   return state.characters[0]?.id ?? null;
 }

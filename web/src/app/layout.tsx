@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </div>
           <header className="site-header">
             <div className="wrap header-row">
-              <Link href="/" className="brand">
+              <Link href="/" prefetch={false} className="brand">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the site's mark, one file as made */}
                 <img className="mark" src="/art/emblem.webp" alt="" width={26} height={26} />
                 {SITE_NAME}

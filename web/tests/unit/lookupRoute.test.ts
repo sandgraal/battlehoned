@@ -49,7 +49,7 @@ describe("GET /api/lookup", () => {
       limiter: new RateLimiter(10, 60_000),
     });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     const body = (await res.json()) as { character: { name: string; missing: string[] }; fetched_at: string; source: string };
     expect(body.character.name).toBe("Sandgraal Rizzen");
     expect(body.fetched_at).toBe(NOW.toISOString());

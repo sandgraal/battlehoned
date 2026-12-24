@@ -18,7 +18,7 @@ const call = (post: typeof deleteRoute, path: string) =>
   post(
     new Request(`https://site.example/api/account/${path}`, {
       method: "POST",
-      headers: { origin: "https://site.example", cookie: "wl_access=TOKEN" },
+      headers: { origin: "https://site.example", cookie: "__Host-wl_access=TOKEN" },
     }),
   );
 

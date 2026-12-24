@@ -271,7 +271,7 @@ export function queueWords(result: QueueRequestResult): string {
     case "queued":
       return WAITING_WORDS;
     case "signed-out":
-      return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
+      return "You are signed out, so nothing was queued. Reload this page, and sign in again if it asks.";
     case "no-device":
       return "Follow \"Set up your computer\" on My account first, then ask again.";
     case "too-many":

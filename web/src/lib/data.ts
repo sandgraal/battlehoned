@@ -5,6 +5,7 @@ import { buildHistory, type History } from "./history";
 import { readMyHistory, type HistoryClient } from "./myhistory";
 import type { PlayerDeps } from "./player";
 import { toPublicRecap } from "./privacy";
+import { supabaseConfig, type SupabaseConfig } from "./supabaseconfig";
 import type { MatchSummary, PublicRecap } from "./types";
 import { parseMatchSummary, publicRecapFromRow } from "./validate";
 
@@ -46,23 +47,9 @@ export interface DataSource {
   getHistory(characterId?: string): Promise<HistoryResult>;
 }
 
-export interface SupabaseConfig {
-  url: string;
-  publishableKey: string;
-}
+export { supabaseConfig, type SupabaseConfig };
 
 type Env = Record<string, string | undefined>;
-
-/** Both values, trimmed and non-empty, or null. */
-export function supabaseConfig(env: Env): SupabaseConfig | null {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  const publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
-  if (!url || !publishableKey) return null;
-  if (!/^https:\/\//.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(url)) {
-    return null;
-  }
-  return { url, publishableKey };
-}
 
 /** A recap id is a short slug or a UUID; anything else is never queried. */
 export function isRecapId(id: string): boolean {

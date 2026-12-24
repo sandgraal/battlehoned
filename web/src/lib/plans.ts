@@ -215,7 +215,7 @@ export function queueWords(result: QueueResult): string {
     case "queued":
       return `Waiting for the app on your computer. The app applies it as soon as the game is closed; if nothing happens, start the app there. A change to your game folder gets a backup first, so you can undo it. The request waits ${PLAN_HOURS} hours.`;
     case "signed-out":
-      return "Your sign-in expired, so nothing was queued. Reload this page and sign in again.";
+      return "You are signed out, so nothing was queued. Reload this page, and sign in again if it asks.";
     case "no-device":
       return "Follow \"Set up your computer\" on My account first, then press again.";
     case "too-many":
@@ -254,6 +254,6 @@ export function followWords(follow: Follow, lists = true): string {
     case "gave-up":
       return "Not done yet, and this page stopped checking. Start the app on your computer if it is not running, then check again or reload the page.";
     case "signed-out":
-      return "Your sign-in expired, so this page cannot check any more. The plan stays queued: reload and sign in to see it.";
+      return "You are signed out, so this page cannot check any more. The plan stays queued: reload this page, and sign in again if it asks.";
   }
 }

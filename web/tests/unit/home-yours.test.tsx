@@ -65,7 +65,7 @@ vi.mock("@/lib/blizzard", async (original) => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve({ get: (name: string) => (name === "wl_access" ? { value: TOKEN } : undefined) }),
+  cookies: () => Promise.resolve({ get: (name: string) => (name === "__Host-wl_access" ? { value: TOKEN } : undefined) }),
   headers: () => Promise.resolve(new Headers()),
 }));
 

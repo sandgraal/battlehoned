@@ -110,7 +110,7 @@ const WORDS: Record<WatchState, string> = {
   expired: "This setup line has expired. Press the button to make a new one.",
   stopped:
     "Your computer is connected, but nothing has arrived yet, and this page has stopped looking. It arrives after you have played with the addon and logged out. If setup said there is no character to send yet, play one, log out, close the game and run `battlehoned setup` again. Reload this page later.",
-  "signed-out": "Your sign-in ended, so this page cannot look any more. Reload it and sign in again.",
+  "signed-out": "You are signed out, so this page cannot look any more. Reload it, and sign in again if it asks.",
   unchecked: "This page cannot look for your computer by itself. Reload it after you have pasted the line.",
 };
 

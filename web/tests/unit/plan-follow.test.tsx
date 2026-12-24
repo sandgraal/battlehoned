@@ -149,7 +149,7 @@ describe("what the page says", () => {
     [{ phase: "expired", at: "x" }, "Not done: it expired"],
     [{ phase: "missing" }, "no longer on the site"],
     [{ phase: "gave-up" }, "stopped checking"],
-    [{ phase: "signed-out" }, "sign-in expired"],
+    [{ phase: "signed-out" }, "You are signed out"],
   ] as [Follow, string][])("says %j", (f, words) => {
     expect(followWords(f)).toContain(words);
   });
@@ -328,7 +328,7 @@ function database(failing = false) {
   return { client, selected };
 }
 
-function get(query: string, cookie = "wl_access=alice.token.value"): Request {
+function get(query: string, cookie = "__Host-wl_access=alice.token.value"): Request {
   return new Request(`https://site.example/api/plans${query}`, { headers: { cookie } });
 }
 
@@ -352,7 +352,7 @@ describe("GET /api/plans?id=", () => {
 
   it.each([
     ["no cookie", get(`?id=${MINE}`, ""), 401],
-    ["a refused token", get(`?id=${MINE}`, "wl_access=other.token.value"), 401],
+    ["a refused token", get(`?id=${MINE}`, "__Host-wl_access=other.token.value"), 401],
     ["no id", get(""), 400],
     ["another parameter", get(`?id=${MINE}&x=1`), 400],
   ])("refuses %s", async (_, request, status) => {

@@ -28,7 +28,7 @@ const STATE_TEXT: Record<LiveState, string> = {
   connecting: "Checking for new recaps…",
   live: "Live: while this page is open, a new recap appears here within half a minute of syncing.",
   reconnecting: "Reconnecting…",
-  "signed-out": "Your sign-in expired. Reload this page and sign in again.",
+  "signed-out": "You are signed out. Reload this page, and sign in again if it asks.",
 };
 
 interface ListState {

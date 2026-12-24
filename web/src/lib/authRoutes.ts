@@ -7,9 +7,9 @@
  * unit tests hand them a request, an environment, a stand-in `fetch` and a
  * stand-in store.
  *
- * Every answer is `no-store`. Failures redirect to `/me?signin=<word>` with
- * a fixed word; Blizzard's text never appears. Session cookies are HttpOnly,
- * SameSite=Lax, and Secure on https.
+ * Every answer is `private, no-store`. Failures redirect to `/me?signin=<word>` with
+ * a fixed word; Blizzard's text never appears. The session cookies are in
+ * `sessioncookies.ts`; `proxy.ts` renews them before a route here runs.
  */
 
 import "server-only";
@@ -36,20 +36,18 @@ import { supabaseConfig, type SupabaseConfig } from "./data";
 import { LIVE_COLUMNS, recentRowsFetcher } from "./live";
 import { ownOrigin, siteOrigin } from "./origin";
 import { readPlan, queuePlan, type PlansClient } from "./plans";
-import { ACCESS_COOKIE, playerSession, type AuthClient } from "./player";
+import { playerSession, type AuthClient } from "./player";
 import { playerStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
-
-export { ACCESS_COOKIE };
-/**
- * No longer set: nothing reads a refresh token until a refresh route exists.
- * Sign-out and delete still clear it, so a cookie set earlier goes.
- */
-export const REFRESH_COOKIE = "wl_refresh";
+import { renewSession, type Renewer } from "./renew";
+import { clearedCookies, heldSession, sessionCookies, SIGNED_IN_S, type Held } from "./sessioncookies";
 
 export interface AuthRouteDeps extends AuthDeps {
   store?: PlayerStore | null;
   limiter?: RateLimiter;
+  renew?: Renewer;
+  /** Runs what the answer does not wait for (`after` in the route). */
+  later?: (work: () => Promise<void>) => void;
 }
 
 /** Ten sign-in starts a minute per address. */
@@ -69,7 +67,7 @@ function onOrigin(request: Request, origin: string): boolean {
 }
 
 function redirect(to: string, cookies: string[]): Response {
-  const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+  const h = new Headers({ Location: to, "Cache-Control": "private, no-store" });
   for (const c of cookies) h.append("Set-Cookie", c);
   return new Response(null, { status: 303, headers: h });
 }
@@ -94,7 +92,7 @@ export function handleStart(request: Request, deps: AuthRouteDeps = {}): Respons
   if (!limit.ok) {
     return new Response("Too many sign-in attempts.", {
       status: 429,
-      headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "no-store" },
+      headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "private, no-store" },
     });
   }
   const started = startSignIn(origin, creds, deps.random);
@@ -117,24 +115,68 @@ export async function handleCallback(request: Request, deps: AuthRouteDeps = {})
   );
   if (!result.ok) return fail(result.failure, origin);
   const s = secure(origin);
-  const flags = `Path=/; HttpOnly; SameSite=Lax${s ? "; Secure" : ""}`;
+  // The session this browser held until now is ended behind the answer: its
+  // cookies are replaced here, and nothing else would ever end it (M31-18).
+  const before = heldSession(request.headers);
+  if (before.access || before.refresh) {
+    const later = deps.later ?? ((work) => void work());
+    later(async () => {
+      if (!(await endSession(before, request.headers, store, deps))) {
+        (deps.log ?? serverLog)("bnet sign-in: the earlier session was not ended");
+      }
+    });
+  }
   // The player lands on their characters; failures stay on /me (M30-01).
   return redirect("/characters?signin=ok", [
     clearStateCookieHeader(s),
-    `${ACCESS_COOKIE}=${result.session.accessToken}; Max-Age=${Math.max(60, Math.min(result.session.expiresIn, 86400))}; ${flags}`,
+    ...sessionCookies(result.session, SIGNED_IN_S, s),
   ]);
 }
 
 function json(status: number, body: unknown, cookies: string[] = []): Response {
-  const h = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  const h = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" });
   for (const c of cookies) h.append("Set-Cookie", c);
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 
 /** The session cookies, expired. */
-function clearedSession(origin: string): string[] {
-  const gone = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure(origin) ? "; Secure" : ""}`;
-  return [`${ACCESS_COOKIE}=; ${gone}`, `${REFRESH_COOKIE}=; ${gone}`];
+const clearedSession = (origin: string): string[] => clearedCookies(secure(origin));
+
+/** What the browser's session comes to: whose it is and a token that works, over, or nobody can say. */
+type Live = { kind: "live"; access: string; userId: string } | { kind: "none" } | { kind: "unknown" };
+
+/**
+ * The browser's session, through the refresh token when the access token is
+ * refused. `proxy.ts` has renewed an expired one by now, or left the refresh
+ * token alone because it could not: that is "unknown", never "none".
+ */
+async function liveSession(held: Held, headers: Headers, store: PlayerStore, deps: AuthRouteDeps): Promise<Live> {
+  try {
+    const userId = held.access ? await store.userOf(held.access) : null;
+    if (held.access && userId !== null) return { kind: "live", access: held.access, userId };
+    if (!held.refresh) return { kind: "none" };
+    const config = supabaseConfig(deps.env ?? process.env);
+    if (!config) return { kind: "unknown" };
+    const got = await (deps.renew ?? renewSession)(config, held, headers);
+    if (got.kind === "ended") return { kind: "none" };
+    if (got.kind !== "renewed") return { kind: "unknown" };
+    const again = await store.userOf(got.accessToken);
+    return again === null ? { kind: "none" } : { kind: "live", access: got.accessToken, userId: again };
+  } catch {
+    return { kind: "unknown" };
+  }
+}
+
+/** End the browser's session at Supabase; false when it may still be there. */
+async function endSession(held: Held, headers: Headers, store: PlayerStore, deps: AuthRouteDeps): Promise<boolean> {
+  const live = await liveSession(held, headers, store, deps);
+  if (live.kind !== "live") return live.kind === "none";
+  try {
+    await store.signOut(live.access);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The site's origin when the POST names exactly it, else the refusal. */
@@ -157,20 +199,19 @@ function ownPost(request: Request, deps: AuthRouteDeps): Response | { origin: st
 }
 
 /**
- * Revoke this session and clear its cookies. With no valid session there is
- * nothing to revoke, and the cookies are cleared all the same. When the
- * revocation fails the cookies stay, so the player can try again.
+ * Revoke this session and clear its cookies. With no session there is nothing
+ * to revoke, and the cookies are cleared all the same. When it cannot be
+ * revoked the cookies stay, so the player can try again, or ask with
+ * `?anyway=1` to have them cleared: `ended` then says whether the session is
+ * over at Supabase too.
  */
 export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
-  try {
-    if (access && (await own.store.userOf(access)) !== null) await own.store.signOut(access);
-  } catch {
-    return json(502, { error: "unavailable" });
-  }
-  return json(200, { signedOut: true }, clearedSession(own.origin));
+  const ended = await endSession(heldSession(request.headers), request.headers, own.store, deps);
+  const anyway = new URL(request.url).searchParams.get("anyway") === "1";
+  if (!ended && !anyway) return json(502, { error: "unavailable" });
+  return json(200, { signedOut: true, ended }, clearedSession(own.origin));
 }
 
 /**
@@ -182,9 +223,10 @@ export async function handleSignOut(request: Request, deps: AuthRouteDeps = {}):
 export async function handleDeleteAccount(request: Request, deps: AuthRouteDeps = {}): Promise<Response> {
   const own = ownPost(request, deps);
   if (own instanceof Response) return own;
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
-  const userId = access ? await own.store.userOf(access) : null;
-  if (userId === null) return json(401, { error: "signed-out" });
+  const live = await liveSession(heldSession(request.headers), request.headers, own.store, deps);
+  if (live.kind === "unknown") return json(502, { error: "unavailable" });
+  if (live.kind === "none") return json(401, { error: "signed-out" });
+  const { userId } = live;
   // The pictures go first, through the Storage API, for the id of the
   // verified session. When they cannot be removed the account is kept and the
   // player is told to retry. The alternative, deleting anyway and leaving the
@@ -220,7 +262,7 @@ export async function handleLoginCode(request: Request, deps: LoginCodeDeps = {}
   if (own instanceof Response) return own;
   const config = supabaseConfig(env);
   if (!config) return json(503, { error: "not-configured" });
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   const made = await (deps.invite ?? createInvite)(config, access);
   if (made.kind === "code") return json(200, { code: made.code });
   if (made.kind === "signed-out") return json(401, { error: "signed-out" });
@@ -246,7 +288,7 @@ export interface PlayerRouteDeps<C> extends AuthRouteDeps {
 
 /** This request's player, from its own cookie, asking with the publishable key only. */
 async function cookiePlayer<C extends AuthClient>(request: Request, config: SupabaseConfig, deps: PlayerRouteDeps<C>) {
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   return playerSession<C>(config, {
     accessToken: () => Promise.resolve(access),
     client:
@@ -319,41 +361,34 @@ export interface PlanReadClient extends AuthClient {
  */
 export async function handleReadPlan(request: Request, deps: PlayerRouteDeps<PlanReadClient> = {}): Promise<Response> {
   const config = supabaseConfig(deps.env ?? process.env);
-  if (!config) return privately(503, { error: "not-configured" });
+  if (!config) return json(503, { error: "not-configured" });
   const params = new URL(request.url).searchParams;
   const id = params.get("id");
-  if (id === null || [...params.keys()].some((k) => k !== "id")) return privately(400, { error: "bad-request" });
+  if (id === null || [...params.keys()].some((k) => k !== "id")) return json(400, { error: "bad-request" });
   const limit = (deps.limiter ?? planPollLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
-  if (!limit.ok) return privately(429, { error: "rate-limited" });
+  if (!limit.ok) return json(429, { error: "rate-limited" });
   try {
     const session = await cookiePlayer(request, config, deps);
-    if (!session?.userId) return privately(401, { error: "signed-out" });
-    if (!PLAN_ID.test(id)) return privately(200, { status: "missing" });
+    if (!session?.userId) return json(401, { error: "signed-out" });
+    if (!PLAN_ID.test(id)) return json(200, { status: "missing" });
     const got = await session.db
       .from("plans")
       .select("status, created_at, decided_at, expires_at")
       .eq("player_id", session.userId)
       .eq("id", id)
       .maybeSingle();
-    if (got.error) return privately(502, { error: "unavailable" });
-    if (typeof got.data !== "object" || got.data === null) return privately(200, { status: "missing" });
+    if (got.error) return json(502, { error: "unavailable" });
+    if (typeof got.data !== "object" || got.data === null) return json(200, { status: "missing" });
     const row = got.data as Record<string, unknown>;
-    return privately(200, {
+    return json(200, {
       status: row.status,
       createdAt: row.created_at,
       decidedAt: row.decided_at ?? null,
       expiresAt: row.expires_at ?? null,
     });
   } catch {
-    return privately(502, { error: "unavailable" });
+    return json(502, { error: "unavailable" });
   }
-}
-
-/** `private, no-store`: the answer is one player's own rows. */
-function privately(status: number, body: unknown): Response {
-  const answer = json(status, body);
-  answer.headers.set("Cache-Control", "private, no-store");
-  return answer;
 }
 
 type RecentClient = AuthClient & Parameters<typeof recentRowsFetcher>[0];
@@ -370,13 +405,13 @@ function listed(row: unknown): Record<string, unknown> {
  */
 export async function handleRecent(request: Request, deps: PlayerRouteDeps<RecentClient> = {}): Promise<Response> {
   const config = supabaseConfig(deps.env ?? process.env);
-  if (!config) return privately(503, { error: "not-configured" });
+  if (!config) return json(503, { error: "not-configured" });
   try {
     const session = await cookiePlayer(request, config, deps);
-    if (!session?.userId) return privately(401, { error: "signed-out" });
-    return privately(200, { rows: (await recentRowsFetcher(session.db, session.userId)()).map(listed) });
+    if (!session?.userId) return json(401, { error: "signed-out" });
+    return json(200, { rows: (await recentRowsFetcher(session.db, session.userId)()).map(listed) });
   } catch {
-    return privately(502, { error: "unavailable" });
+    return json(502, { error: "unavailable" });
   }
 }
 
@@ -434,16 +469,16 @@ export async function handleConnection(
   deps: PlayerRouteDeps<ConnectionClient> = {},
 ): Promise<Response> {
   const config = supabaseConfig(deps.env ?? process.env);
-  if (!config) return privately(503, { error: "not-configured" });
+  if (!config) return json(503, { error: "not-configured" });
   const limit = (deps.limiter ?? connectionLimiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
-  if (!limit.ok) return privately(429, { error: "rate-limited" });
+  if (!limit.ok) return json(429, { error: "rate-limited" });
   try {
     const session = await cookiePlayer(request, config, deps);
-    if (!session) return privately(401, { error: "signed-out" });
+    if (!session) return json(401, { error: "signed-out" });
     const computers = await computersOf(session.db);
-    return computers ? privately(200, computers) : privately(502, { error: "unavailable" });
+    return computers ? json(200, computers) : json(502, { error: "unavailable" });
   } catch {
-    return privately(502, { error: "unavailable" });
+    return json(502, { error: "unavailable" });
   }
 }
 

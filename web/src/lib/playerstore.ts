@@ -30,6 +30,11 @@ function ours(meta: unknown): boolean {
   return typeof meta === "object" && meta !== null && (meta as Record<string, unknown>).wowlab_bnet === true;
 }
 
+/** Supabase says the token or its session is no good, as opposed to not answering. */
+function refused(error: { status?: number }): boolean {
+  return error.status === 401 || error.status === 403 || error.status === 404;
+}
+
 const OPTS = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } as const;
 
 /** The service-role client, or null when the site is not set up for it. */
@@ -114,7 +119,7 @@ export function playerStore(env: Env = process.env, log: Log = serverLog): Playe
       if (!s || !user) throw new StoreError("verifyOtp", { code: "no-session" });
       if (!ours(user.app_metadata)) throw new StoreError("verifyOtp", { code: "not-ours" });
       return {
-        session: { accessToken: s.access_token, expiresIn: s.expires_in },
+        session: { accessToken: s.access_token, expiresIn: s.expires_in, refreshToken: s.refresh_token },
         userId: user.id,
       };
     },
@@ -153,11 +158,13 @@ export function playerStore(env: Env = process.env, log: Log = serverLog): Playe
     async signOut(accessToken) {
       // "local": this session and its refresh token, not the player's other browsers.
       const r = await admin.auth.admin.signOut(accessToken, "local");
-      if (r.error) throw new Error("signOut");
+      if (r.error && !refused(r.error)) throw new Error("signOut");
     },
     async userOf(accessToken) {
       const r = await anon.auth.getUser(accessToken);
-      return r.error ? null : r.data.user.id;
+      if (!r.error) return r.data.user.id;
+      if (refused(r.error)) return null;
+      throw new StoreError("getUser", r.error);
     },
   };
 }

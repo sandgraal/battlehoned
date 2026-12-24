@@ -13,12 +13,10 @@
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import type { CharGearReport, CharHistoryReport } from "@/generated/reports";
 
 import { playerClient } from "./account";
-import { ACCESS_COOKIE } from "./authRoutes";
+import { accessToken } from "./sessiontoken";
 import { timelineView } from "./character";
 import { demoRoster, demoRows } from "./characters";
 import { DEMO_LISTED_NAMES } from "./demoblizzard";
@@ -256,7 +254,7 @@ const TOKEN = /^[A-Za-z0-9._-]{8,4096}$/;
 export async function getRoster(deps: RosterDeps = {}): Promise<RosterResult> {
   const config = supabaseConfig(deps.env ?? process.env);
   if (!config) return demo();
-  const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = deps.accessToken ? await deps.accessToken() : await accessToken();
   if (!token || !TOKEN.test(token)) return { kind: "signed-out" };
   const make =
     deps.client ??

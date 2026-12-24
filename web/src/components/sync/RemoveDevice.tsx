@@ -24,7 +24,7 @@ export function RemoveDevice({ id, label }: { id: string; label: string }) {
       }
       setFailed(
         res.status === 401
-          ? "Your sign-in expired, so nothing was removed. Reload this page and sign in again."
+          ? "You are signed out, so nothing was removed. Reload this page, and sign in again if it asks."
           : "That did not work, so nothing was removed. Try again in a minute.",
       );
     } catch {

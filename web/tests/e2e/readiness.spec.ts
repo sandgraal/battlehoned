@@ -127,7 +127,7 @@ test("the lookup route reports not configured, and refuses bad input, as JSON", 
   const ok = await request.get("/api/lookup?region=us&name=Sandgraal&realm=Rizzen");
   expect(ok.status()).toBe(503);
   expect(await ok.json()).toMatchObject({ error: "not-configured" });
-  expect(ok.headers()["cache-control"]).toBe("no-store");
+  expect(ok.headers()["cache-control"]).toBe("private, no-store");
   const bad = await request.get("/api/lookup?region=us&name=Sandgraal&realm=..%2F..%2Foauth");
   expect(bad.status()).toBe(400);
   expect(await bad.json()).toMatchObject({ error: "invalid", field: "realm" });

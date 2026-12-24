@@ -202,7 +202,7 @@ export function LoginCode({ site }: { site: CompanionSite | null }) {
         res.status === 429
           ? TOO_MANY
           : res.status === 401
-            ? "Your sign-in expired, so no code was made. Reload this page and sign in again."
+            ? "You are signed out, so no code was made. Reload this page, and sign in again if it asks."
             : "No code could be made. Try again in a minute.",
       );
     } catch {

@@ -53,7 +53,7 @@ describe("GET /api/account/connection", () => {
     SUPABASE_SERVICE_ROLE_KEY: "sb_secret_x",
   };
   const TOKEN = "alice.token.value";
-  const request = (cookie = `wl_access=${TOKEN}`) =>
+  const request = (cookie = `__Host-wl_access=${TOKEN}`) =>
     new Request("https://site.example/api/account/connection", { headers: cookie ? { cookie } : {} });
 
   function database(tables: Record<string, { data: unknown[] | null; error: unknown }>) {
@@ -94,7 +94,7 @@ describe("GET /api/account/connection", () => {
 
   it("refuses a request with no session, or one the database refuses, and asks nothing", async () => {
     const db = database({});
-    for (const cookie of ["", "wl_access=someone.else.token"]) {
+    for (const cookie of ["", "__Host-wl_access=someone.else.token"]) {
       const res = await handleConnection(request(cookie), { env: ENV, client: db.client, limiter: limiter() });
       expect(res.status).toBe(401);
       expect(res.headers.get("cache-control")).toBe("private, no-store");

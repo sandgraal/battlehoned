@@ -23,7 +23,7 @@ export function RequestState({ progress, retry }: { progress: Progress; retry?: 
         </div>
       );
     case "signed-out":
-      return <p role="alert" data-testid="request-signed-out">Your sign-in expired. Reload this page and sign in again.</p>;
+      return <p role="alert" data-testid="request-signed-out">You are signed out. Reload this page, and sign in again if it asks.</p>;
     case "gave-up":
       return (
         <div role="alert" data-testid="request-gave-up">

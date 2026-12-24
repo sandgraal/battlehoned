@@ -3,7 +3,7 @@ import { type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_COOKIE } from "@/lib/authRoutes";
+import { ACCESS_COOKIE } from "@/lib/sessioncookies";
 import { PRIVATE_PATHS } from "@/lib/headers";
 
 // M31-16: what `/` signed out, `/me` and the menu do for a signed-in player. The database
@@ -45,7 +45,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve({ get: (name: string) => (name === "wl_access" && cookie ? { value: cookie } : undefined) }),
+  cookies: () => Promise.resolve({ get: (name: string) => (name === "__Host-wl_access" && cookie ? { value: cookie } : undefined) }),
   headers: () => Promise.resolve(new Headers()),
 }));
 
@@ -191,17 +191,17 @@ describe("the character the menu opens", () => {
 });
 
 describe("how `/` is served", () => {
-  const rewritten = (path: string, withCookie: boolean) => {
+  const rewritten = async (path: string, withCookie: boolean) => {
     const request = new NextRequest(`https://example.test${path}`, {
-      headers: withCookie ? { cookie: `${ACCESS_COOKIE}=${TOKEN}` } : {},
+      headers: withCookie ? { cookie: `__Host-${ACCESS_COOKIE}=${TOKEN}` } : {},
     });
-    return proxy(request).headers.get("x-middleware-rewrite");
+    return (await proxy(request)).headers.get("x-middleware-rewrite");
   };
 
-  it("draws it for a visitor with a session cookie, and leaves it static without", () => {
-    expect(rewritten("/", true)).toBe("https://example.test/home-signed-in");
-    expect(rewritten("/", false)).toBeNull();
-    expect(rewritten("/privacy", true)).toBeNull();
+  it("draws it for a visitor with a session cookie, and leaves it static without", async () => {
+    expect(await rewritten("/", true)).toBe("https://example.test/home-signed-in");
+    expect(await rewritten("/", false)).toBeNull();
+    expect(await rewritten("/privacy", true)).toBeNull();
     expect(PRIVATE_PATHS).toContain("/home-signed-in");
   });
 });

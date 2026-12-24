@@ -11,13 +11,11 @@
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import { isPracticeBody } from "@/lib/practice-segments";
 import { isRecapBody, recapView, type LiveFeed } from "@/components/live/feed";
 import { playerClient } from "@/lib/account";
 import { DEMO_CHARACTER } from "@/lib/characters";
-import { ACCESS_COOKIE } from "@/lib/authRoutes";
+import { accessToken } from "@/lib/sessiontoken";
 import { demoSummaries, supabaseConfig, type SupabaseConfig } from "@/lib/data";
 import { LIVE_COLUMNS, liveRecapFromSummary, reconcileRows, type LiveRecap } from "@/lib/live";
 import { getPlayerReports, loadRows } from "@/lib/reportstore";
@@ -100,7 +98,7 @@ export async function liveFeed(deps: FeedDeps = {}): Promise<FeedResult> {
       feed: { match, matchCharacter: DEMO_CHARACTER, recapCharacter: DEMO_CHARACTER, recap: recapView(got.reports["live recap"], got.reports["log practice"]) },
     };
   }
-  const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = deps.accessToken ? await deps.accessToken() : await accessToken();
   if (!token || !TOKEN.test(token)) return { kind: "signed-out" };
   const make =
     deps.client ??
