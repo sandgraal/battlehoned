@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { boundNotCast, killedBy, logCasts, oldRanks, learnedSpells, unboundSpells, type Death } from "@/lib/advice";
 import { attempt } from "@/lib/character";
+import { castWords } from "@/lib/keybinds";
 import { getMatchBook } from "@/lib/matchbook";
 import type { BindsCoachReport, CharSpellsReport } from "@/lib/reports";
 
@@ -46,7 +47,11 @@ export async function SpellAdvice({
       {s.name}
       <span className="muted small">
         {" "}
-        {s.casts ? `you cast it ${s.casts} times in the log` : s.onBar ? "on a bar, so you click it" : "not on a bar"}
+        {s.casts
+          ? `${castWords(s.casts).toLowerCase()} in the log`
+          : s.onBar
+            ? "on a bar, so you click it"
+            : "not on a bar"}
       </span>
     </li>
   );
