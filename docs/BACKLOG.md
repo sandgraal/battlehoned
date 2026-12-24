@@ -6734,5 +6734,11 @@ The next four come from the click-through with the owner's real data (`docs/hand
 ## [ ] M31-16 — The site knows a signed-in player
 **Size:** S · findings 17 to 19
 - **What:** signed in, the home page no longer asks the player to sign in: the button and those sentences lead to My characters, and the layout stays. The menu opens the character played last, unless the site already remembers a choice. My account folds the setup steps once a computer is connected.
-- **Not in this ticket:** a home page made of the player's own characters and next step. That is a new page state and needs the owner's word.
+- **Not in this ticket:** a home page made of the player's own characters and next step (M31-17).
 - **Acceptance:** tests signed in and signed out, with and without a connected computer; nothing new is stored.
+
+## [ ] M31-17 — Signed in, the home page is yours
+**Size:** M · **Depends on:** M31-16
+- **Why:** the owner asked for it on 2026-12-24 ("Build it now"; ADR-0050, amendment of that date). A returning player gets the same sales page as a stranger.
+- **What:** signed in, `/` opens on the player's own things, from data the site already has: the character played last with its level, gear readiness and the first "Do next" steps; the last match; the last backup; links to keys and macros; the other characters below. A part with no data says in one line what it needs, or is left out. Signed out, the page is unchanged.
+- **Acceptance:** tests signed out; signed in with nothing, with characters from Blizzard only, and with a synced character; one failed read leaves the rest standing; the page is never cached for anyone else; before and after on desktop and phone.
