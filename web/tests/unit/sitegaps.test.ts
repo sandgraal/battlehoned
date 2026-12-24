@@ -161,11 +161,11 @@ describe("talent advice", () => {
       recorded: { 5: { rank: 1, entry: null } },
       plans: [{ name: "pvp", tree: 1, build: "b", picks: { 5: { rank: 2, entry: null } } }],
       spells: [spell("Sprint", ["1"])],
-      casts: new Map(),
+      casts: new Map([["heal", 200]]), // at the coach's minimum
       killers: [{ ability: "Frostbolt", count: 2 }],
     }).join(" ");
     expect(lines).toContain("Sprint 1 to 2");
-    expect(lines).toContain("9 of 10 points");
+    expect(lines).not.toContain("not spent"); // no total held is given
     expect(lines).toContain("did not cast it");
     expect(lines).toContain("Frostbolt (2)");
   });

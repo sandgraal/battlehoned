@@ -47,7 +47,7 @@ export function VerifyStatus({
           )}
           {syncedAt ? (
             <p className="small muted">
-              As of <LocalTime iso={syncedAt} />.
+              Answer last sent <LocalTime iso={syncedAt} />.
             </p>
           ) : null}
         </>

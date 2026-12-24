@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { classStyle } from "@/components/character/Banner";
 import { SignedOut } from "@/components/character/SignedOut";
+import { SentHow } from "@/components/ui/SentHow";
 import { CopyFromSlot } from "@/components/keybinds/slots/CopyFrom";
 import { Answers } from "@/components/keybinds/Answers";
 import { Workbench } from "@/components/keybinds/Workbench";
@@ -131,6 +132,7 @@ export default async function KeybindsPage({ params }: Props) {
         planSetup={await planSetup()}
       />
       <CopyFromSlot characterId={id} />
+      <SentHow />
     </div>
   );
 }

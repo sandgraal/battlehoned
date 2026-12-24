@@ -18,7 +18,7 @@ export function Today({ view }: { view: TodayView }) {
         {view.note ? (
           <blockquote>{view.note}</blockquote>
         ) : (
-          <p className="muted small">No note. Write one in the local tool; the site shows it read-only.</p>
+          <p className="muted small">No note yet.</p>
         )}
       </div>
       <h3 className="sub-title">Professions</h3>
@@ -26,8 +26,8 @@ export function Today({ view }: { view: TodayView }) {
         <p className="muted small">{view.professionsAbsent ?? "No profession recorded."}</p>
       ) : (
         <ul className="profs">
-          {view.professions.map((p) => (
-            <li key={p.name}>
+          {view.professions.map((p, i) => (
+            <li key={`${p.name}-${i}`}>
               <div className="prof-row">
                 <span>{p.name}</span>
                 <span className="mono small">

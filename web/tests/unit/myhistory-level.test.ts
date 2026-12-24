@@ -34,16 +34,16 @@ const characters = new Map([
 ]);
 
 describe("a match with an unknown level in the player's history", () => {
-  it("keeps its level unknown, not the character's level now, and has its own bucket", () => {
+  it("keeps its level unknown, not the character's level now, and has no row by level (M31-15)", () => {
     const known = summaryOf(row("0b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7a", 29, null), characters);
     const unknown = summaryOf(row("0b6f1c9e-2f43-4d8e-9a51-6b0f3c2d1e7b", null, null), characters);
     expect(known?.summary.player.level).toBe(29);
     expect(unknown?.summary.player.level).toBeNull();
-    expect(unknown?.summary.bracket).toBe("Bracket unknown");
+    expect(unknown?.summary.bracket).toBe("");
     if (!known || !unknown) throw new Error("rows not read");
     const history = buildHistory([known.summary, unknown.summary]);
     const labels = history.byBracket.map((b) => b.key);
     expect(labels).toContain("Level 29");
-    expect(labels).toContain("Bracket unknown");
+    expect(labels).toEqual(["Level 29"]);
   });
 });

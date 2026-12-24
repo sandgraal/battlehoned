@@ -32,7 +32,7 @@ test("a card for each synced character, with its icons, level and item level", a
       /^https:\/\/render\.worldofwarcraft\.com\/us\/icons\/56\/[a-z0-9_]+\.jpg$/,
     );
   }
-  await expect(first.getByTestId("synced-at")).toContainText("Synced");
+  await expect(first.getByTestId("synced-at")).toContainText("Last sent");
 });
 
 test("the gains are char history's last save against the one before", async ({ page }) => {

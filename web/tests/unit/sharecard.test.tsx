@@ -62,19 +62,17 @@ describe("the share card's content", () => {
     expect(html).toContain("An unclaimed character");
   });
 
-  it("a match sent with no level says so on the card, never null or undefined", () => {
+  it("a match sent with no level says nothing about it on the card, never null or undefined", () => {
     // Constructed: the old matches M26-42 sends with the level marked unknown;
     // the character's level now (29) is not borrowed for it.
     const row = { ...constructedRow(), level: null, bracket: null };
     const recap = publicRecapFromRow(row);
     expect(recap.player.level).toBeNull();
     const card = shareCard(recap);
-    expect(card.levelNote).toBe("level unknown");
     const html = renderToStaticMarkup(<ShareCardImage card={card} />);
-    expect(html).toContain("Warsong Gulch · level unknown");
+    expect(html).toContain("Warsong Gulch");
+    expect(html).not.toContain("unknown");
     expect(html).not.toMatch(/undefined|null/);
-    // A known level or bracket adds no note.
-    expect(shareCard(publicRecapFromRow(constructedRow())).levelNote).toBeNull();
   });
 
   it("a database row carrying opponent and killer names puts neither on the card", () => {
