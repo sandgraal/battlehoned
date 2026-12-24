@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { SentWords } from "@/components/ui/SentHow";
 import { changeWords } from "@/components/backups/changeNames";
 import { Status } from "@/components/Art";
 import { BackupList } from "@/components/backups/BackupList";
@@ -66,7 +67,7 @@ export function PracticePanel({
       {has ? (
         <p className="synced" data-testid={`synced-${practiceSlug(kind)}`}>
           <span className="synced-dot" aria-hidden="true" />
-          Last changed <LocalTime iso={synced} />
+          Last sent <LocalTime iso={synced} />
         </p>
       ) : null}
       {has ? children : (empty ?? <PracticeNotSynced kind={kind} unreadable={unreadable} />)}
@@ -482,6 +483,7 @@ export function Backups({ view, plans = [] }: { view: BackupsView; plans?: PlanR
           Restore puts a backup back once the app on your computer is running and the game is closed. A new backup is
           taken first, so you can undo the restore.
         </p>
+        <SentWords />
       </details>
     </div>
   );

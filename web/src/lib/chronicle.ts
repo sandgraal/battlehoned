@@ -254,17 +254,20 @@ export function thenViews(history: CharHistoryReport, gear: CharGearReport | nul
           };
         });
 
+      const shownLines = new Set<number>();
       const professions = [...profNames].flatMap(([line, name]) => {
         const { past, next } = around("profession_changes", "professions_not_compared", "skill_line", line);
         const rank = past ? num(past.after) : next ? num(next.before) : null;
         const max = past ? num(past.max_after) : next ? num(next.max_before) : null;
         if (rank === null) return [];
+        shownLines.add(line);
         return [{ name, rank: max === null ? `${rank}` : `${rank} of ${max}` }];
       });
       // A profession no save ever changed is only known to be as it is now.
       if (i === rows.length - 1) {
         for (const p of nowProfs) {
-          if (!professions.some((q) => q.name === p.name)) {
+          // By skill line, not by name: two unnamed ones are both "A profession".
+          if (p.line === null || !shownLines.has(p.line)) {
             professions.push({ name: p.name, rank: `${dash(p.rank)} of ${dash(p.max)}` });
           }
         }

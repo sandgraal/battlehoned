@@ -97,8 +97,8 @@ export function CodexBook({ result }: { result: Extract<CharacterResult, { kind:
             <p className="muted">{today.professionsAbsent ?? "None recorded."}</p>
           ) : (
             <ul className="codex-list">
-              {today.professions.map((p) => (
-                <li key={p.name}>
+              {today.professions.map((p, i) => (
+                <li key={`${p.name}-${i}`}>
                   {p.name}: {dash(p.rank)} of {dash(p.max)}
                 </li>
               ))}

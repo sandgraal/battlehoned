@@ -88,11 +88,11 @@ describe("the change the undo section names", () => {
 
   it("reads as a sentence with and without a label, before an undo", () => {
     expect(said("", null)).toContain("The last change battlehoned made is done. If a newer change");
-    expect(said("addon remove lab", null)).toContain("The last change was removing the lab-addon (done). If a newer");
+    expect(said("addon remove lab", null)).toContain("The last change was removing the Battlehoned addon (done). If a newer");
   });
 
   it("and after one", () => {
     expect(said("", "today")).toContain("That change was undone on your computer today.");
-    expect(said("addon remove lab", "today")).toContain("The change (removing the lab-addon) was undone on your computer today.");
+    expect(said("addon remove lab", "today")).toContain("The change (removing the Battlehoned addon) was undone on your computer today.");
   });
 });

@@ -1,4 +1,6 @@
 import { dash, type TalentsView } from "@/lib/character";
+import { BATTLEHONED } from "@/lib/command";
+import { pointsWords } from "@/lib/talentpoints";
 
 import { TalentGlyph } from "@/components/talents/TalentGlyph";
 
@@ -6,6 +8,16 @@ import { LocalCommand } from "@/components/ui/LocalCommand";
 import { InTerminal } from "@/components/ui/InTerminal";
 
 import { CopyButton } from "./CopyButton";
+
+const NO_TREE_WORDS = {
+  tables:
+    "Your computer read this character before it had the game's talent data. Download it there once, and the tree and your points show after the next sync.",
+  "not-recorded":
+    "The Battlehoned addon saved no talents for this character. Log in on them, then log out or type /reload, with the game's addon on.",
+  "not-in-data":
+    "The talent data on your computer does not hold this character's talent tree, so it cannot be drawn.",
+  unsaid: "Your computer sent no talent tree for this character.",
+} as const;
 
 function SavedTrees({ folded, children }: { folded: boolean; children: React.ReactNode }) {
   if (!folded) return children;
@@ -36,9 +48,8 @@ export function Talents({
             <strong className="gold">Points spent: unknown</strong>
           </p>
         ) : (
-          <p>
-            <strong className="gold">{view.spent}</strong>
-            {view.pool !== null ? <span className="muted"> of {view.pool}</span> : null} points spent
+          <p data-testid="talents-points">
+            <strong className="gold">{pointsWords(view.spent, view.held, view.pool)}</strong>
             {view.trees.length ? (
               <span className="muted"> · {view.trees.map((t) => dash(t.spent)).join(" / ")}</span>
             ) : null}
@@ -53,25 +64,23 @@ export function Talents({
 
       {view.trees.length === 0 ? (
         <div data-testid="talents-no-tree">
-          <p>
-            Your computer read this character before it had the game&apos;s talent data. Download it there once, and the
-            tree and your points show after the next sync.
-          </p>
-          {view.ranks ? (
-            <p className="muted">
-              Points tree by tree, as the game saved them: <span className="mono">{view.ranks}</span>
-            </p>
-          ) : null}
-          <InTerminal>
-            <LocalCommand words={fetchWords} label="Download the talent data" />
-          </InTerminal>
-          {view.missing.length ? (
-            <details className="explain">
-              <summary>How this works</summary>
-              <p className="small muted">
-                The talent data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
-              </p>
-            </details>
+          <p>{NO_TREE_WORDS[view.noTree ?? "unsaid"]}</p>
+          {view.noTree === "tables" ? (
+            <>
+              <InTerminal>
+                <LocalCommand words={fetchWords} label="Download the talent data" />
+                <p className="small muted">
+                  Then, with the game closed, choose Sync now in the app&apos;s menu, or run:
+                </p>
+                <LocalCommand words={[...BATTLEHONED, "sync"]} label="Send" switcher={false} />
+              </InTerminal>
+              <details className="explain">
+                <summary>How this works</summary>
+                <p className="small muted">
+                  The talent data is a set of game tables. Missing on your computer: {view.missing.join(", ")}.
+                </p>
+              </details>
+            </>
           ) : null}
         </div>
       ) : (

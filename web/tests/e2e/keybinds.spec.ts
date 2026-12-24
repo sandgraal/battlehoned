@@ -46,7 +46,7 @@ test("the real reports draw every panel", async ({ page }, info) => {
   expect(res?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(page.getByTestId("keybinds-title")).toHaveText("Keybinds: Sandgraal Rizzen");
   for (const kind of ["binds-list", "binds-coach", "macros-list", "macros-check"]) {
-    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Last changed");
+    await expect(page.getByTestId(`synced-${kind}`).first()).toContainText("Last sent");
     await expect(page.getByTestId(`not-synced-${kind}`)).toHaveCount(0);
   }
   // binds list's Q, named by what the spellbook record puts on it, and the

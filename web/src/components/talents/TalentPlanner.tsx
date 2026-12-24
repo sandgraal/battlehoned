@@ -20,6 +20,7 @@ import {
   type SavedTalentPlan,
   type Tree,
 } from "@/lib/talentplan";
+import { pointsWords } from "@/lib/talentpoints";
 
 import { TalentGlyph } from "./TalentGlyph";
 import styles from "./talents.module.css";
@@ -192,8 +193,7 @@ export function TalentPlanner({
           <SourceSelect label="Start from" sources={stored} value={start} onChange={from} testId="talent-start" />
         </div>
         <p data-testid="talent-spent">
-          <strong className="gold">{spent(picks)}</strong>
-          {tree.cap !== null ? <span className="muted"> of {tree.cap}</span> : null} points spent
+          <strong className="gold">{pointsWords(spent(picks), null, tree.cap)}</strong>
         </p>
         <p className="small muted">
           Press a talent to add a rank, and − to take one off. The page holds you to the maximum ranks and points the

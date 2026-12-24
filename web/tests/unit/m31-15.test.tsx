@@ -15,6 +15,7 @@ import { MatchCard } from "@/components/matches/shared";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import { logCasts, tooShortToTell } from "@/lib/advice";
 import { OTHER_SIDE_NOTE, talentsView, type TodayView } from "@/lib/character";
+import { goalLines, type OwnTalentData } from "@/lib/talentadvice";
 import { explainAnswer } from "@/lib/explainanswer";
 import { treeRows } from "@/lib/exploretree";
 import type { BindsCoachReport, TalentsCharReport } from "@/lib/reports";
@@ -25,7 +26,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 describe("talents read without the talent tables (finding 9)", () => {
   // Constructed: the shape of a report built with no tables, its points a false zero.
   const report = {
-    plan: { spent: 0, pool: null, nodes: [] },
+    plan: null,
     tree: null,
     loadout: "CONSTRUCTEDLOADOUT",
     tables_missing: ["TraitTree", "TraitNode"],
@@ -90,8 +91,12 @@ describe("professions by name (finding 11)", () => {
 describe("automatic backups (finding 12)", () => {
   it("names the change a known label came before", () => {
     expect(backupLabel("guard pre-write: move to the new name")).toBe("Before: moving your files to the app's new name");
-    expect(backupLabel("guard pre-write: addon install lab (## Interface: 16001)")).toBe("Before: installing the lab-addon");
-    expect(backupLabel("guard pre-write: sync apply --proposal Constructed-Name")).toBe("Before: a change to your keys or macros");
+    expect(backupLabel("guard pre-write: addon install lab (## Interface: 16001)")).toBe(
+      "Before: installing or updating the Battlehoned addon",
+    );
+    expect(backupLabel("guard pre-write: sync apply --proposal 1/Madeup-Name")).toBe("Before: a change to Madeup's keys or macros");
+    expect(backupLabel("profile:raid ui,binds")).toBe("Saved profile raid");
+    expect(backupLabel("guard pre-write: profile apply raid")).toBe("Before: applying the saved profile raid");
   });
 
   it("says nothing raw for one it does not know, and leaves a player's own label", () => {
@@ -134,9 +139,9 @@ describe("sentences about setup (finding 14)", () => {
 });
 
 describe("the age line (finding 15)", () => {
-  it("says when the data last changed, not that it was last synced then", () => {
+  it("says when the report was last sent", () => {
     const html = text(renderToStaticMarkup(<SyncedAt at="2026-12-23T15:55:00Z" />));
-    expect(html).toContain("Last changed");
+    expect(html).toContain("Last sent");
     expect(html).not.toContain("Synced");
   });
 });
@@ -163,9 +168,29 @@ describe("the Explorer's answer (finding 16)", () => {
     expect(open).toContain("The game&#x27;s settings.");
     expect(open).toContain("the client");
     expect(open).toContain("2 KB");
-    expect(open).toContain("battlehoned can edit");
+    expect(open).toContain("Yes, with the game closed and a backup taken first.");
     expect(open).not.toMatch(/stat\.kind|hints\[0\]|argv|cvar list|snap create/);
-    expect(html).toContain("battlehoned cvar list --scope global");
+    // A view is not shown on its own: only the computer's quoted hint.
+    expect(html).not.toContain("cvar list --scope global");
+    expect(html).toContain("battlehoned snap create");
+  });
+
+  it("answers the edit question in one plain sentence, and a missing path with one line", () => {
+    const say = (over: object) => explainAnswer({ ...result, ...over })?.may;
+    expect(say({})).toBe("Yes, with the game closed and a backup taken first.");
+    expect(say({ stat: { kind: "folder" } })).toBe("Judged file by file.");
+    expect(say({ verdict: { level: "no", label: "x" } })).toBe("No: battlehoned never changes it.");
+    const answer = explainAnswer({ ...result, absent: true, stat: null });
+    if (!answer) throw new Error("not read");
+    const html = renderToStaticMarkup(<Answer answer={answer} result={result} />);
+    const open = html.replace(/<details[\s\S]*?<\/details>/g, "");
+    expect(open).toContain("Nothing is at this path.");
+    expect(open).not.toContain("May battlehoned edit it?");
+  });
+
+  it("does not let a command with a private part taken out be copied", () => {
+    const answer = explainAnswer({ ...result, hints: [{ command: "battlehoned sv dump x --root '<install>'", does: "read" }] });
+    expect(answer?.commands[0]?.refused).toContain("private part");
   });
 
   it("is no answer for another report", () => {
@@ -180,5 +205,68 @@ describe("the Explorer's answer (finding 16)", () => {
   it("asks for a folder that fits, and says what to do when an answer does not", () => {
     expect(DEFAULT_FOLDER).toBe("WTF");
     expect(TOO_LARGE_WORDS).toContain("further in");
+  });
+});
+
+describe("why no talent tree is drawn", () => {
+  const why = (over: object) =>
+    talentsView({ plan: null, tree: null, tables_missing: [], absent: null, tree_id: null, ...over } as unknown as TalentsCharReport).noTree;
+
+  it("blames the talent data only when the tables are missing", () => {
+    expect(why({ tables_missing: ["TraitTree", "SpellName"] })).toBe("tables");
+    expect(why({ absent: "the class talent record is not in the file" })).toBe("not-recorded");
+    expect(why({ tree_id: 7, tables_missing: ["SpellName"] })).toBe("not-in-data");
+    expect(why({})).toBe("unsaid");
+  });
+});
+
+describe("talent advice under the coach's minimum", () => {
+  const node = { id: 1, name: "Smite", entries: [{ id: 2, name: "Smite", max_ranks: 1 }] };
+  const tree = { id: 9, cap: null, nodes: new Map([[1, node]]) } as unknown as OwnTalentData["tree"];
+  const lines = (mine: number) =>
+    goalLines("pvp", {
+      tree,
+      recorded: { 1: { rank: 1, entry: 2 } },
+      plans: [],
+      spells: [{ name: "Smite", passive: false, keys: ["1"], macros: [], actionSlots: [] }],
+      casts: new Map([["heal", mine]]),
+      killers: [],
+    } as unknown as OwnTalentData).join(" ");
+
+  it("says nothing about a talent not cast in a short log", () => {
+    expect(lines(2)).not.toContain("did not cast it");
+    expect(lines(200)).toContain("did not cast it");
+  });
+});
+
+describe("talent points the character holds (finding 9, second pass)", () => {
+  // Constructed: 29 held and spent, in a tree whose own maximum is 51.
+  const report = (held: number | null) =>
+    ({ plan: { spent: 29, pool: 51, points_held: held, nodes: [] }, tree: null, tables_missing: [] }) as unknown as TalentsCharReport;
+  const shown = (held: number | null) =>
+    text(renderToStaticMarkup(<Talents view={talentsView(report(held))} fetchWords={[]} />));
+
+  it("never calls the tree's maximum unspent", () => {
+    expect(shown(29)).toContain("All 29 points you have are spent; the most at the top level is 51");
+    expect(shown(31)).toContain("2 of your 31 points are free; the most at the top level is 51");
+    expect(shown(null)).toContain("29 points spent; the most at the top level is 51");
+    for (const held of [29, 31, null]) expect(shown(held)).not.toMatch(/not spent|of 51/);
+  });
+
+  it("says the same in the advice", () => {
+    const tree = { id: 9, cap: 51, nodes: new Map() } as unknown as OwnTalentData["tree"];
+    const lines = (held: number | null) =>
+      goalLines("pvp", {
+        tree,
+        recorded: { 1: { rank: 29, entry: null } },
+        plans: [],
+        spells: [],
+        casts: null,
+        killers: [],
+        held,
+      }).join(" ");
+    expect(lines(29)).not.toMatch(/not spent|free/);
+    expect(lines(null)).not.toMatch(/not spent|free/);
+    expect(lines(31)).toContain("2 of your 31 points are free");
   });
 });

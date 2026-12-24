@@ -106,7 +106,7 @@ export function BackupList({ view, plans }: { view: BackupsView; plans: PlanReco
   const game = new Set(view.snapshots.map((s) => s.game).filter(Boolean)).size > 1;
   const needle = words.trim().toLowerCase();
   const found = view.snapshots.filter((s, i) =>
-    `${names[i]?.name} ${names[i]?.date} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
+    `${names[i]?.name} ${names[i]?.date} ${s.label} ${game ? s.game : ""} ${s.idShown}`.toLowerCase().includes(needle),
   );
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const at = Math.min(page, pages - 1);

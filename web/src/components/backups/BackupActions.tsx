@@ -193,7 +193,7 @@ export function UndoLast({
       <h2 id="undo-title">Undo the last change</h2>
       {undoSays}
       {last?.label && newer === null ? (
-        <details className="explain" data-testid="undo-details">
+        <details className="notes" data-testid="undo-details">
           <summary>Details</summary>
           <p className="small muted">
             Saved as <span className="mono">{last.label}</span>

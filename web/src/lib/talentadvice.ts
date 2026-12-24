@@ -7,6 +7,8 @@
  */
 
 import type { Learned } from "./advice";
+import { NEVER_CAST_MIN_CASTS } from "./advice";
+import { pointsWords } from "./talentpoints";
 import { comparePicks, maxRank, spent, type Picks, type SavedTalentPlan, type Tree } from "./talentplan";
 
 export type Goal = "pvp" | "solo" | "dungeon" | "raid";
@@ -26,6 +28,10 @@ export interface OwnTalentData {
   spells: Learned[];
   /** Casts by spell name (lower case) in the newest combat log, or null when no log can be used. */
   casts: Map<string, number> | null;
+  /** The log is too short to say what you never cast (`tooShortToTell`). */
+  castsShort?: boolean;
+  /** All the points the character had at its last save, spent and unspent; null or absent when not sent. */
+  held?: number | null;
   /** The abilities that killed you most in synced battlegrounds. */
   killers: { ability: string; count: number }[];
 }
@@ -37,10 +43,15 @@ const list = (items: string[]): string =>
 /** What the character's own data says about these talents, for any goal. */
 function buildLines(data: OwnTalentData): string[] {
   const { tree, recorded, spells, casts } = data;
+  // The coach's minimum: under it, "did not cast it" says nothing about you.
+  const short =
+    data.castsShort ?? (casts !== null && [...casts.values()].reduce((n, c) => n + c, 0) < NEVER_CAST_MIN_CASTS);
   if (!tree || !recorded) return [];
   const out: string[] = [];
-  if (tree.cap !== null && spent(recorded) < tree.cap) {
-    out.push(`${tree.cap - spent(recorded)} of ${tree.cap} points are not spent (the cap; your level may allow fewer).`);
+  // Points are free only against what the character holds, never against the tree's maximum.
+  const used = spent(recorded);
+  if (data.held !== null && data.held !== undefined && data.held > used) {
+    out.push(`${pointsWords(used, data.held, tree.cap)}.`);
   }
   const half: string[] = [];
   const taken: string[] = [];
@@ -56,7 +67,8 @@ function buildLines(data: OwnTalentData): string[] {
       taken.push(`You took ${node.name}, but it is on no key, macro or action bar.`);
     } else if (casts) {
       const n = casts.get(node.name.toLowerCase()) ?? 0;
-      taken.push(n ? `You took ${node.name}: cast ${n} times in your newest combat log.` : `You took ${node.name} but did not cast it in your newest combat log.`);
+      if (n) taken.push(`You took ${node.name}: cast ${n} times in your newest combat log.`);
+      else if (!short) taken.push(`You took ${node.name} but did not cast it in your newest combat log.`);
     }
   }
   if (half.length) out.push(`Not filled: ${list(half)}. Finishing one, or moving those points, is the first thing to weigh.`);
