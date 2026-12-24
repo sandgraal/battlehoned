@@ -98,7 +98,7 @@ describe("removing a computer", () => {
     const db = remover([{ id: ID }]);
     const res = await handleRevoke(post({ id: ID }), { env: ENV, client: db.client });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(db.calls).toEqual([`devices id=${ID} returning id`]);
   });
 

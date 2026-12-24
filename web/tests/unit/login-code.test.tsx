@@ -79,7 +79,7 @@ describe("POST /api/account/login-code", () => {
     const g = giving({ kind: "code", code: CODE });
     const res = await handleLoginCode(post(MINE), g.deps);
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(await res.json()).toEqual({ code: CODE });
     expect(g.tokens).toEqual(["ACCESSTOKEN123"]);
@@ -104,7 +104,7 @@ describe("POST /api/account/login-code", () => {
     ] as const) {
       const res = await handleLoginCode(post(MINE), giving(made).deps);
       expect(res.status).toBe(status);
-      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(await res.json()).toEqual({ error });
     }
   });

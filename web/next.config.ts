@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 import { PRIVATE_PATHS, privateHeaders, securityHeaders } from "./src/lib/headers";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "./src/lib/sessioncookies";
+
+const SESSION_COOKIES = [ACCESS_COOKIE, REFRESH_COOKIE];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -26,13 +29,33 @@ const nextConfig: NextConfig = {
       { source: "/lookup/example", destination: "/search/example", permanent: false },
     ]);
   },
+  // `/` fetched ahead by the router, which proxy.ts does not see: the same
+  // choice between the static page and the signed-in one.
+  rewrites() {
+    return Promise.resolve({
+      beforeFiles: SESSION_COOKIES.map((key) => ({
+        source: "/",
+        has: [
+          { type: "cookie" as const, key },
+          { type: "header" as const, key: "next-router-prefetch" },
+        ],
+        destination: "/home-signed-in",
+      })),
+      afterFiles: [],
+      fallback: [],
+    });
+  },
   headers() {
     const dev = process.env.NODE_ENV === "development";
     return Promise.resolve([
       { source: "/:path*", headers: securityHeaders(dev) },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: privateHeaders() })),
       // `/` is public and static, but not once a session cookie draws it (proxy.ts).
-      { source: "/", has: [{ type: "cookie" as const, key: "wl_access" }], headers: privateHeaders() },
+      ...SESSION_COOKIES.map((key) => ({
+        source: "/",
+        has: [{ type: "cookie" as const, key }],
+        headers: privateHeaders(),
+      })),
     ]);
   },
 };

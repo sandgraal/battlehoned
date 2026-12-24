@@ -149,7 +149,7 @@ describe("what the page says", () => {
     [{ phase: "expired", at: "x" }, "Not done: it expired"],
     [{ phase: "missing" }, "no longer on the site"],
     [{ phase: "gave-up" }, "stopped checking"],
-    [{ phase: "signed-out" }, "sign-in expired"],
+    [{ phase: "signed-out" }, "You are signed out"],
   ] as [Follow, string][])("says %j", (f, words) => {
     expect(followWords(f)).toContain(words);
   });

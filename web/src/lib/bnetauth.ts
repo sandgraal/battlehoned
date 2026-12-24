@@ -352,15 +352,17 @@ export interface PlayerStore {
   sweepArt(): Promise<number>;
   /** Delete the account; every table cascades from it. */
   deleteAccount(userId: string): Promise<void>;
-  /** Revoke the session this access token belongs to. */
+  /** Revoke the session this access token belongs to; one already gone is fine. */
   signOut(accessToken: string): Promise<void>;
-  /** The user id for a session access token, or null. */
+  /** The user id for a session access token, or null when it is refused. Throws when nobody could say. */
   userOf(accessToken: string): Promise<string | null>;
 }
 
 export interface SessionTokens {
   accessToken: string;
   expiresIn: number;
+  /** What renews the session (`renew.ts`); without one the sign-in lasts as long as the access token. */
+  refreshToken?: string;
 }
 
 export type CallbackResult =

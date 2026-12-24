@@ -1,0 +1,189 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+import { AuthStandIn } from "../authstandin";
+import { startStandIn, type StandIn } from "./standin";
+
+// M31-18 on the built app: a sign-in lasts 30 days. Two servers that share no
+// memory, one stand-in for Supabase Auth that rotates refresh tokens as the
+// real one documents; every token and row is constructed.
+
+const DAY = 86_400_000;
+const auth = new AuthStandIn();
+let one: StandIn;
+let two: StandIn;
+
+const characters = [
+  { id: "00000001-0000-4000-8000-000000000000", name: "Aaron", realm: "Testrealm", region: "us", class_name: "WARLOCK", level: 9, snapshot_at: "2026-12-01T10:00:00Z" },
+];
+
+test.describe.configure({ mode: "serial" });
+test.beforeAll(async () => {
+  const tables = (table: string) => (table === "characters" ? characters : []);
+  [one, two] = await Promise.all([startStandIn(tables, auth), startStandIn(tables, auth)]);
+});
+test.afterAll(async () => {
+  await Promise.all([one.close(), two.close()]);
+});
+test.beforeEach(async ({ page }) => {
+  auth.mode = "up";
+  auth.asked = 0;
+  auth.rotated = 0;
+  auth.sessions.clear();
+  await page.route(
+    (url) => ![one.origin, two.origin].includes(url.origin),
+    (route) => route.abort(),
+  );
+});
+
+/** The browser as it is an hour after signing in: the access cookie has run out. */
+async function idle(context: BrowserContext, refresh: string): Promise<void> {
+  await context.addCookies([{ name: "wl_refresh", value: refresh, url: one.origin, httpOnly: true, sameSite: "Lax" }]);
+}
+const cookie = async (context: BrowserContext, name: string) => (await context.cookies()).find((c) => c.name === name);
+const signedOut = (page: Page) => expect(page.getByTestId("signed-out")).toBeVisible();
+
+test("a page is drawn signed in on the same request, and both cookies are renewed", async ({ page, context }) => {
+  const s = auth.signIn(10 * DAY);
+  await idle(context, s.refresh);
+  const res = await page.request.get(`${one.origin}/`);
+  const html = await res.text();
+  expect(html).toContain('data-testid="home-characters"');
+  expect(html).not.toContain("Sign in with Battle.net");
+  expect(res.headers()["cache-control"]).toBe("private, no-store");
+  const access = await cookie(context, "wl_access");
+  const refresh = await cookie(context, "wl_refresh");
+  for (const c of [access, refresh]) expect(c).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", domain: "127.0.0.1" });
+  // Twenty of the thirty days are left.
+  expect(Math.abs((refresh?.expires ?? 0) - (Date.now() + 20 * DAY) / 1000)).toBeLessThan(60);
+  expect(refresh?.value).not.toBe(s.refresh);
+  // No token in what is drawn, for the page or for the router, nor in another header.
+  const rsc = await page.request.get(`${one.origin}/me`, { headers: { rsc: "1" } });
+  for (const t of [s.refresh, access?.value ?? "", refresh?.value ?? ""]) {
+    expect(html).not.toContain(t);
+    expect(await rsc.text()).not.toContain(t);
+    for (const [name, value] of Object.entries(res.headers())) if (name !== "set-cookie") expect(value, name).not.toContain(t);
+  }
+  expect(auth.asked).toBe(1);
+  await page.goto(`${one.origin}/me`);
+  await expect(page.getByTestId("signout")).toBeVisible();
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+});
+
+test("an API call renews too, and a post keeps its body", async ({ page, context }) => {
+  await idle(context, auth.signIn().refresh);
+  const shell = await page.request.get(`${one.origin}/api/shell`);
+  expect(await shell.text()).toContain("Aaron");
+  expect(shell.headers()["cache-control"]).toBe("private, no-store");
+  expect(shell.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie")).toHaveLength(2);
+  await context.clearCookies({ name: "wl_access" });
+  const post = await page.request.post(`${one.origin}/api/plans`, { headers: { origin: one.origin }, data: { not: "a plan" } });
+  expect([post.status(), await post.json()]).toEqual([400, { error: "bad-plan" }]);
+  await context.clearCookies({ name: "wl_access" });
+  const recent = await page.request.get(`${one.origin}/api/me/recent`);
+  expect([recent.status(), recent.headers()["cache-control"]]).toEqual([200, "private, no-store"]);
+});
+
+test("a static page that renews is not kept by a cache, and stays static for visitors", async ({ page, context, playwright }) => {
+  await idle(context, auth.signIn().refresh);
+  const res = await page.request.get(`${one.origin}/privacy`);
+  expect(res.headers()["cache-control"]).toBe("private, no-store");
+  expect(res.headers()["set-cookie"]).toContain("wl_refresh=");
+  const visitor = await playwright.request.newContext();
+  for (const path of ["/", "/privacy"]) {
+    const plain = await visitor.get(`${one.origin}${path}`);
+    expect(plain.headers()["x-nextjs-cache"]).toBe("HIT");
+    expect(plain.headers()["set-cookie"]).toBeUndefined();
+    expect(plain.headers()["cache-control"]).not.toContain("no-store");
+  }
+  await visitor.dispose();
+});
+
+test("ten requests at once on two servers end signed in, with one session", async ({ page, context }) => {
+  const s = auth.signIn();
+  await idle(context, s.refresh);
+  await page.goto(`${one.origin}/robots.txt`);
+  const all = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      page.request.get(`${i % 2 ? one.origin : two.origin}/api/me/recent`, { headers: { cookie: `wl_refresh=${s.refresh}` } }),
+    ),
+  );
+  expect(all.map((r) => r.status())).toEqual(Array(10).fill(200));
+  expect([...auth.sessions.keys()]).toEqual([s.session]);
+  expect(auth.rotated).toBe(1);
+  // What the browser kept works for the next request, and an hour later.
+  for (let i = 0; i < 2; i++) {
+    expect((await page.request.get(`${one.origin}/api/me/recent`)).status()).toBe(200);
+    await context.clearCookies({ name: "wl_access" });
+  }
+  expect(auth.sessions.size).toBe(1);
+});
+
+test("a link fetched ahead does not renew, and `/` ahead is the signed-in page", async ({ page, context }) => {
+  const s = auth.signIn();
+  await idle(context, s.refresh);
+  const headers = { rsc: "1", "next-router-prefetch": "1" };
+  for (const path of ["/characters", "/"]) {
+    const res = await page.request.get(`${one.origin}${path}`, { headers });
+    expect(res.headers()["set-cookie"]).toBeUndefined();
+  }
+  expect(auth.asked).toBe(0);
+  const ahead = await page.request.get(`${one.origin}/`, { headers });
+  expect(ahead.headers()["x-nextjs-cache"]).toBeUndefined();
+});
+
+for (const [what, start] of [
+  ["a refresh token Supabase refuses", () => "refresh00000"],
+  ["a sign-in 30 days old", () => auth.signIn(30 * DAY + 1000).refresh],
+] as const) {
+  test(`${what} signs out cleanly, once`, async ({ page, context }) => {
+    await idle(context, start());
+    await page.goto(`${one.origin}/me`);
+    await signedOut(page);
+    expect(await context.cookies()).toEqual([]);
+    expect(auth.sessions.size).toBe(0);
+    await page.goto(`${one.origin}/`);
+    await expect(page.getByTestId("home-signin")).toBeVisible();
+    expect(auth.asked).toBe(1);
+  });
+}
+
+test("Sign out with only the refresh cookie ends the session, and Back shows nothing", async ({ page, context }) => {
+  await idle(context, auth.signIn().refresh);
+  await page.goto(`${one.origin}/characters`);
+  await expect(page.getByText("Aaron").first()).toBeAttached();
+  await page.goto(`${one.origin}/me`);
+  await expect(page.getByTestId("signout")).toBeVisible();
+  await context.clearCookies({ name: "wl_access" });
+  await page.getByTestId("signout").click();
+  await signedOut(page);
+  expect(auth.sessions.size).toBe(0);
+  expect(await context.cookies()).toEqual([]);
+  await page.goBack();
+  await expect(page.getByTestId("signout")).toHaveCount(0);
+  await page.goto(`${one.origin}/me`);
+  await page.goBack();
+  await expect(page.getByText("Aaron")).toHaveCount(0);
+});
+
+// Last, because each leaves its server not asking for ten seconds.
+test("an auth server that is down or silent costs one short wait, and keeps the cookies", async ({ page, context }) => {
+  const s = auth.signIn();
+  await idle(context, s.refresh);
+  for (const [site, mode] of [[one, "down"], [two, "silent"]] as const) {
+    auth.mode = mode;
+    const from = Date.now();
+    await page.goto(`${site.origin}/me`);
+    await signedOut(page);
+    expect(Date.now() - from).toBeLessThan(6000);
+    const next = Date.now();
+    expect((await page.request.get(`${site.origin}/me`)).status()).toBe(200);
+    expect(Date.now() - next).toBeLessThan(1500);
+    const out = await page.request.post(`${site.origin}/api/auth/signout`, { headers: { origin: site.origin } });
+    expect(out.status()).toBe(502);
+    expect((await cookie(context, "wl_refresh"))?.value).toBe(s.refresh);
+  }
+  auth.mode = "up";
+  await expect
+    .poll(async () => (await page.request.get(`${one.origin}/api/me/recent`)).status(), { timeout: 20_000 })
+    .toBe(200);
+});

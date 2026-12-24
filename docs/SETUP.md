@@ -203,6 +203,28 @@ repository; set each in Vercel (and `.env` for local runs).
    Leave the provider as it is until the manual live check below says
    otherwise; do not rely on switching it off.
 
+6. Staying signed in for 30 days (M31-18; `web/src/lib/renew.ts`) relies on
+   these settings of the Supabase project (Authentication, Sessions and Rate
+   Limits). The defaults are right; check that nobody changed them:
+   - **Access token (JWT) expiry:** 3600 seconds. Under two minutes, most
+     requests would renew; a long one keeps a copied token good after Sign out.
+   - **Detect and revoke compromised refresh tokens:** on. Off, a stolen old
+     token is refused but does not end the session.
+   - **Refresh token reuse interval:** 10 seconds. At 0, only
+     the token before the newest is still accepted, so a request that is two
+     renewals behind ends the session.
+   - **Time-box user sessions:** 0 (never), or 30 days or more. Shorter signs
+     players out sooner than the privacy page says.
+   - **Inactivity timeout:** 0 (never), or 30 days or more, for the same reason.
+   - **Single session per user:** off. On, signing in on a phone signs the
+     computer out within the hour.
+   - **Token refreshes rate limit:** counted by address, and the site's servers
+     share few. When it is used up, players look signed out until it refills.
+     The server log then says `session renewal: status=429`; raise the limit.
+   - **Customize Access Token hook:** none, or one that keeps the `amr` claim.
+     The 30 days are counted from it; without it every sign-in ends with its
+     access token (the log says `no sign-in time in the token`).
+
 Manual live check (once the Battle.net client is registered; never in CI):
 with sign-up disabled and the e-mail provider as it is, run one sign-in and
 confirm a session cookie is set; then try with the provider off and write

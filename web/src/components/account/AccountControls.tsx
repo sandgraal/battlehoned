@@ -28,7 +28,7 @@ export function AccountControls() {
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
       setFailed(
         res.status === 401
-          ? "Your sign-in expired, so nothing was removed. Reload this page and sign in again."
+          ? "You are signed out, so nothing was removed. Reload this page, and sign in again if it asks."
           : body?.error === "art-kept"
             ? "We could not remove your pictures, so your account was kept. Some pictures may already be gone. Try again in a minute."
             : "That did not work, and some of your data may already be gone. Try again in a minute.",

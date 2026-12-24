@@ -15,9 +15,9 @@ import { playerClient } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import type { LiveSetup } from "./live";
 import type { PlanSetup } from "./plans";
+import { ACCESS_COOKIE } from "./sessioncookies";
 
-/** The session cookie Battle.net sign-in sets (M26-09). */
-export const ACCESS_COOKIE = "wl_access";
+export { ACCESS_COOKIE };
 
 const TOKEN = /^[A-Za-z0-9._-]{8,4096}$/;
 

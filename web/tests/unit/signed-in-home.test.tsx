@@ -213,17 +213,17 @@ describe("the character the menu opens", () => {
 });
 
 describe("how `/` is served", () => {
-  const rewritten = (path: string, withCookie: boolean) => {
+  const rewritten = async (path: string, withCookie: boolean) => {
     const request = new NextRequest(`https://example.test${path}`, {
       headers: withCookie ? { cookie: `${ACCESS_COOKIE}=${TOKEN}` } : {},
     });
-    return proxy(request).headers.get("x-middleware-rewrite");
+    return (await proxy(request)).headers.get("x-middleware-rewrite");
   };
 
-  it("draws it for a visitor with a session cookie, and leaves it static without", () => {
-    expect(rewritten("/", true)).toBe("https://example.test/home-signed-in");
-    expect(rewritten("/", false)).toBeNull();
-    expect(rewritten("/privacy", true)).toBeNull();
+  it("draws it for a visitor with a session cookie, and leaves it static without", async () => {
+    expect(await rewritten("/", true)).toBe("https://example.test/home-signed-in");
+    expect(await rewritten("/", false)).toBeNull();
+    expect(await rewritten("/privacy", true)).toBeNull();
     expect(PRIVATE_PATHS).toContain("/home-signed-in");
   });
 });

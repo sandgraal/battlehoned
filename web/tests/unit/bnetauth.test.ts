@@ -63,7 +63,7 @@ function store(calls: Calls): PlayerStore {
     signIn(email) {
       calls.emails.push(email);
       return Promise.resolve({
-        session: { accessToken: "ACCESSTOKEN123", expiresIn: 3600 },
+        session: { accessToken: "ACCESSTOKEN123", expiresIn: 3600, refreshToken: "refreshtok01" },
         userId: "user-1",
       });
     },
@@ -132,7 +132,7 @@ describe("start", () => {
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/SameSite=Lax/);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     // The secret never leaves the server.
     expect(res.headers.get("location")).not.toContain(ENV.BLIZZARD_CLIENT_SECRET);
     const verifier = cookie.split("=")[1]?.split(";")[0]?.split(".")[1] ?? "";
@@ -199,8 +199,8 @@ describe("callback", () => {
     const cookies = res.headers.getSetCookie().join("\n");
     expect(cookies).toContain("wl_access=ACCESSTOKEN123");
     expect(cookies).toMatch(/wl_access=[^\n]*HttpOnly/);
-    // Nothing reads a refresh token, so none is given to the browser.
-    expect(cookies).not.toContain("wl_refresh");
+    // The renewal key, for 30 days, out of the page's reach (M31-18).
+    expect(cookies).toContain("wl_refresh=refreshtok01; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure");
     // The Battle.net token is in no cookie and no redirect.
     expect(cookies + (res.headers.get("location") ?? "")).not.toContain(token.access_token);
     const profile = asked.find((a) => a.url.startsWith("https://us.api.blizzard.com/profile/user/wow"));
@@ -461,7 +461,7 @@ describe("sign out", () => {
     const c = calls();
     const res = await handleSignOut(req(mine), { env: ENV, store: store(c) });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(c.revoked).toEqual(["ACCESSTOKEN123"]);
     expect(c.deleted).toEqual([]);
     const cookies = res.headers.getSetCookie().join("\n");

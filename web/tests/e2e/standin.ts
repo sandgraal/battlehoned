@@ -4,11 +4,13 @@ import type { AddressInfo } from "node:net";
 
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 
+import { STANDIN_USER, type AuthStandIn } from "../authstandin";
+
 // The built app served a second time against a stand-in for Supabase on this
 // machine (ADR-0012: nothing leaves it), for what needs a signed-in player:
 // nobody signs in in demo mode. A spec says what each table answers.
 
-const USER = "99999999-9999-4999-8999-999999999999";
+const USER = STANDIN_USER;
 
 /** The rows a table answers this request with. */
 export type Tables = (table: string, method: string) => Record<string, unknown>[];
@@ -34,9 +36,22 @@ function shut(server: Server): Promise<void> {
   });
 }
 
-export async function startStandIn(tables: Tables): Promise<StandIn> {
+/** With `auth`, sessions are its own (M31-18); without, any token is the player's. Two sites may share one. */
+export async function startStandIn(tables: Tables, auth?: AuthStandIn): Promise<StandIn> {
   const database = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://stand.in");
+    if (auth && url.pathname.startsWith("/auth/v1/")) {
+      let sent = "";
+      req.on("data", (chunk: Buffer) => (sent += chunk.toString()));
+      req.on("end", () => {
+        const bearer = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+        const reply = auth.answer(url.pathname.replace("/auth/v1/", ""), bearer, sent);
+        if (reply === null) return;
+        res.writeHead(reply.status, { "content-type": "application/json" });
+        res.end(reply.status === 204 ? undefined : JSON.stringify(reply.body));
+      });
+      return;
+    }
     const one = (req.headers.accept ?? "").includes("vnd.pgrst.object");
     let body: unknown = { id: USER, aud: "authenticated" };
     if (url.pathname !== "/auth/v1/user") {
@@ -61,7 +76,8 @@ export async function startStandIn(tables: Tables): Promise<StandIn> {
         NEXT_PUBLIC_SITE_URL: origin,
         NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${databasePort}`,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_stand_in",
-        SUPABASE_SERVICE_ROLE_KEY: "",
+        // Signing out goes through it; the stand-in is all it can reach.
+        SUPABASE_SERVICE_ROLE_KEY: auth ? "constructed-service-key" : "",
         BLIZZARD_CLIENT_ID: "none",
         BLIZZARD_CLIENT_SECRET: "none",
       },

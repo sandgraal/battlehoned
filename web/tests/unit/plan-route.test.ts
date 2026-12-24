@@ -83,7 +83,7 @@ describe("POST /api/plans", () => {
     const db = database();
     const reply = await send(post(body), db);
     expect(reply.status).toBe(200);
-    expect(reply.headers.get("cache-control")).toBe("no-store");
+    expect(reply.headers.get("cache-control")).toBe("private, no-store");
     expect(await reply.json()).toEqual({ kind: "queued", id: "p1", expiresAt: "later" });
     expect(db.inserted).toEqual([{ kind: "profile", body: profile.body }]);
     expect(db.asked).toEqual([{ key: "sb_publishable_x", token: TOKEN }]);
@@ -102,7 +102,7 @@ describe("POST /api/plans", () => {
     const db = database();
     const reply = await send(request, db);
     expect(reply.status).toBe(status);
-    expect(reply.headers.get("cache-control")).toBe("no-store");
+    expect(reply.headers.get("cache-control")).toBe("private, no-store");
     expect(db.inserted).toEqual([]);
   });
 
