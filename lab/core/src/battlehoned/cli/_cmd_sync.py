@@ -4175,6 +4175,10 @@ def _item_data_update(
                 failed.pop(key, None)
                 if why:
                     failed[key] = time.monotonic()
+            # Talent and name tables that arrived beside one that failed make
+            # the reports due too; the failure still waits its hour.
+            if key.startswith(_MORE_FAILED) and _any_arrived(names, version):
+                done = True
             if not why:
                 done = done or not optional
             elif optional:
@@ -4195,6 +4199,16 @@ def _item_data_update(
                     why[0],
                 )
     return done
+
+
+def _any_arrived(names: Sequence[str], version: str) -> bool:
+    """Whether any of the tables `names`, missing before this try, is cached now."""
+    from battlehoned import gamedata
+
+    try:
+        return len(gamedata.missing_tables(names, version)) < len(names)
+    except (ValueError, OSError):
+        return False
 
 
 def _tell_talent_data() -> None:

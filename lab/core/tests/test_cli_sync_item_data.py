@@ -979,3 +979,33 @@ def test_the_talents_report_built_after_the_download_has_the_tree_constructed(
     after = report()
     assert after["tables_missing"] == [] and after["tree"]["nodes"]
     assert after["class_name"] is not None
+
+
+def test_a_retry_that_brings_some_of_the_talent_tables_makes_the_reports_due_once_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _items_current(version)
+    data.unpublished = {"SkillLine"}
+    key = f"more:{version}"
+    failed = {key: time.monotonic() - _cmd_sync._ITEM_DATA_WAIT_S - 1}
+    assert _cmd_sync._item_data_retry(None, None, failed)
+    assert gamedata.missing_tables(MORE, version) == ["SkillLine"]
+    # The failure still holds the next try for the hour.
+    assert list(failed) == [key]
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    # A later try that brings nothing new makes nothing due.
+    failed[key] -= _cmd_sync._ITEM_DATA_WAIT_S + 1
+    data.asked.clear()
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert _asked(data) == ["SkillLine"] and list(failed) == [key]
+
+
+def test_a_retry_that_brings_no_talent_table_makes_nothing_due_constructed(
+    data: Data, built: list[list[str]], version: str
+) -> None:
+    _items_current(version)
+    data.down_after = 0
+    key = f"more:{version}"
+    failed = {key: time.monotonic() - _cmd_sync._ITEM_DATA_WAIT_S - 1}
+    assert not _cmd_sync._item_data_retry(None, None, failed)
+    assert _asked(data) == [MORE[0]] and list(failed) == [key]
