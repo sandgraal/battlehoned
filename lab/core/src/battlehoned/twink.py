@@ -1684,12 +1684,6 @@ TWO_HAND_NOTE = (
     "A two-handed weapon is compared with your main hand and off hand together, and while you "
     "wear one an off hand needs a one-handed weapon."
 )
-# For the site's best-item tables (`scripts/gen_web_twink.py`), whose gaps are
-# worked out per slot.
-TWO_HAND_TABLE_NOTE = (
-    "A two-handed weapon also takes the off hand: compare it with the main hand and off hand "
-    "together."
-)
 LEVEL_NOTE = (
     "An armour type a class learns later (mail or plate at 40) is left out of a lower bracket, "
     "and a one-handed weapon fills the off hand only for a class that dual wields by then."
