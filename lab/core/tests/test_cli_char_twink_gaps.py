@@ -82,7 +82,11 @@ def test_an_empty_slot_gains_the_whole_candidate(served: Tables, root: Path) -> 
     assert _changes(best) == [("stamina", 12, 9.6), ("shadow_damage", 14, 14.0)]
 
 
-def test_a_worn_item_not_scored_has_no_gain(served: Tables, root: Path) -> None:
+def test_a_worn_item_not_scored_has_no_gain(
+    served: Tables, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As for a worn item whose suffix cannot be scored either (constructed).
+    monkeypatch.setattr(twink, "_from_suffix", lambda *args: None)
     waist = slot(report("--bracket", "29"), 6)
     assert waist.verdict == "not_scored" and waist.gap is None
     # The record's item level, though the downloaded tables lack the item.

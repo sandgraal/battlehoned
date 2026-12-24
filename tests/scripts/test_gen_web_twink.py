@@ -328,13 +328,14 @@ def test_item_scores_are_score_worn(whole_tables: twink.TwinkTables) -> None:
 
 def test_scores_agree_with_real_char_twink_output() -> None:
     """Every worn item the real level 30 report scores has the same score in
-    the 70888 table (same build, same weights), and every best item it lists
-    at 29 or below the table lists too."""
+    the table of the tables it used (same build, same weights), and every best
+    item it lists the table knows. A worn item scored from its suffix alone
+    (M31-01: no item row) is in no table."""
     report = json.loads(LEVEL_30.read_text(encoding="utf-8"))["body"]["twink"]
-    assert report["tables_build"] == SUBSET
+    assert report["tables_build"] == WHOLE
     assert (report["class_file"], report["race_id"]) == ("WARLOCK", 5)
-    scores = _read(f"{SUBSET}/WARLOCK.{report['weights_name']}.scores.json")
-    facts = _read(f"{SUBSET}/items.json")
+    scores = _read(f"{WHOLE}/WARLOCK.{report['weights_name']}.scores.json")
+    facts = _read(f"{WHOLE}/items.json")
     checked = 0
     for slot in report["slots"]:
         worn = slot["worn"]
@@ -344,7 +345,9 @@ def test_scores_agree_with_real_char_twink_output() -> None:
         if worn["score"] is None:
             assert key not in scores or scores[key][0] is None, worn["item_id"]
             continue
-        assert key in scores, worn["item_id"]
+        if key not in scores:
+            assert worn["suffix"] is not None and worn["required_level"] is None
+            continue
         assert worn["suffix"] is None
         assert scores[key][0] == worn["score"]
         assert facts[key][1] == worn["required_level"]

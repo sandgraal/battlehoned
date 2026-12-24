@@ -91,6 +91,7 @@ function Row({ s, planner }: { s: ReadinessSlot; planner: string | null }) {
           <p className="ready-label">Worn</p>
           <Item item={s.worn} />
           {s.unscored ? <p className="small muted">Not scored: {s.unscored}</p> : null}
+          {s.fromSuffix ? <p className="small muted">Scored from its suffix</p> : null}
         </div>
         <div>
           <p className="ready-label">Best for this level</p>

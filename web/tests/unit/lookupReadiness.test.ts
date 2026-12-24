@@ -223,7 +223,7 @@ describe("readiness for the constructed Undead warlock (level 30)", () => {
       const s = slot(r, n);
       expect(s.verdict).toBe("unknown");
       expect(s.gap).toBeNull();
-      expect(s.unscored).toContain("does not hold this item");
+      expect(s.unscored).toBe("the public game data has no stats for this item");
     }
     // The shirt has no twink slot, so it is not set against anything.
     expect(r.view.slots.some((s) => s.slot === 4)).toBe(false);
@@ -273,7 +273,7 @@ describe("readiness rules on constructed gear", () => {
     const r = ready(onSubsetReadiness(view({ equipment: withItem(row("OFF_HAND", 15972, "Ritual Stein of the Eagle")) }), 29));
     const off = slot(r, 17);
     expect(off.verdict).toBe("unknown");
-    expect(off.unscored).toContain("Blizzard did not say which one");
+    expect(off.unscored).toContain("Blizzard did not say which random suffix");
   });
 
   it("scores a random-suffix item with the suffix its bonus_list names (constructed)", () => {

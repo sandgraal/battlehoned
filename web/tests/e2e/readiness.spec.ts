@@ -44,29 +44,32 @@ test("readiness shows the percentage, each slot's gap, gate and links, from the 
 
   await expect(page.getByTestId("ready-title")).toContainText("Sandgraal Rizzen");
   await expect(page.getByTestId("synced-char-twink")).toContainText("Synced");
-  await expect(page.getByTestId("ready-percent")).toHaveText("77%");
-  await expect(page.getByTestId("ready-summary")).toContainText("77% ready against the best gear for level 39");
-  await expect(page.getByTestId("ready-counts")).toContainText("0 of 7 scored slots");
-  await expect(page.getByTestId("ready-counts")).toContainText("10 worn items are not scored");
+  await expect(page.getByTestId("ready-percent")).toHaveText("60%");
+  await expect(page.getByTestId("ready-summary")).toContainText("60% ready against the best gear for level 39");
+  await expect(page.getByTestId("ready-counts")).toContainText("0 of 12 scored slots");
+  await expect(page.getByTestId("ready-counts")).toContainText("3 worn items are not scored");
   await expect(page.getByTestId("ready-planner")).toHaveAttribute(
     "href",
     "https://forevertwinking.com/planner?class=warlock&race=undead&bracket=l39",
   );
   await expect(page.getByTestId("ready-sources-absent")).toContainText("no QuestieDB addon");
 
-  // Legs: an upgrade of 5.15, with both items and their Wowhead pages.
+  // Legs: an upgrade of 7.8, with both items and their Wowhead pages.
   const legs = page.getByTestId("ready-7");
   await expect(legs).toContainText("Filigreed Shadow Leggings");
-  await expect(legs).toContainText("Shadow Leggings");
-  await expect(legs.locator(".gap-chip")).toHaveText("+5.2");
-  await expect(legs).toContainText("Requires level 25");
+  await expect(legs).toContainText("Shadoweave Pants");
+  await expect(legs.locator(".gap-chip")).toHaveText("+7.8");
+  await expect(legs).toContainText("Requires level 37");
   await expect(page.getByTestId("ready-wowhead-best-7")).toHaveAttribute("href", /^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
   await expect(page.getByTestId("ready-wowhead-worn-7")).toHaveAttribute("href", /^https:\/\/www\.wowhead\.com\/forever\/item=\d+$/);
   await expect(page.getByTestId("ready-planner-7")).toHaveAttribute("href", /^https:\/\/forevertwinking\.com\/planner\?/);
   await expect(page.getByTestId("ready-wowhead-best-7")).toHaveAttribute("rel", "noopener noreferrer");
 
-  // Head: not scored, with the report's reason.
-  await expect(page.getByTestId("ready-1")).toContainText("Not scored");
+  // Waist: not scored, with the report's reason. Head: a suffix green, scored.
+  await expect(page.getByTestId("ready-6")).toContainText("Not scored: the public game data has no stats for this item");
+  await expect(page.getByTestId("ready-1")).not.toContainText("Not scored");
+  await expect(page.getByTestId("ready-1")).toContainText("Scored from its suffix");
+  await expect(page.getByTestId("ready-7")).not.toContainText("Scored from its suffix");
   // Off hand: empty, the best item has no level gate.
   await expect(page.getByTestId("ready-17")).toContainText("Empty");
   await expect(page.getByTestId("ready-17")).toContainText("No level required");
@@ -179,7 +182,7 @@ test("the example answer shows readiness for the looked-up gear at a bracket the
   await expect(feet.locator(".gap-chip")).toHaveText("+1.6");
   await expect(feet).toContainText("Requires level 28");
   // Head: an item the table does not hold is not scored, and says why; never guessed.
-  await expect(ready.getByTestId("ready-1")).toContainText("Not scored: the site's best-item table does not hold this item");
+  await expect(ready.getByTestId("ready-1")).toContainText("Not scored: the public game data has no stats for this item");
   // Legs: empty, so the gap is the best item's whole score.
   await expect(ready.getByTestId("ready-7").locator(".gap-chip")).toHaveText("+23.2");
   await expect(ready.getByTestId("ready-sources-absent")).toContainText("QuestieDB");

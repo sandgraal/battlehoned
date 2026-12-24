@@ -88,6 +88,8 @@ def test_a_worn_item_the_tables_lack_is_scored_from_the_cache_constructed() -> N
     assert waist.score is not None and waist.score > 0 and waist.unscored is None
     assert waist.stats_from == "hotfix cache"
     assert waist.required_level == 10
+    # The real item row (from the recorded cache) scores what the suffix alone does.
+    assert waist.score == 2.6
     cache_report = r.twink.hotfix_cache
     assert cache_report is not None and cache_report.applied
     assert cache_report.file == "Cache/ADB/enUS/DBCache.bin" and cache_report.cache_build == 70888
@@ -107,8 +109,9 @@ def test_a_worn_item_the_tables_lack_is_scored_from_the_cache_constructed() -> N
 def test_a_cache_of_another_build_is_not_used_and_says_why_constructed() -> None:
     r = report("--bracket", "29", "--notes")
     waist = slot(r, 6).worn
-    assert waist is not None and waist.score is None
-    assert waist.unscored == "a hotfix the copy of the game tables battlehoned downloads lacks"
+    # The suffix alone, as with no cache at all.
+    assert waist is not None and waist.score == 2.6 and waist.stats_from == "game tables"
+    assert waist.required_level is None
     cache_report = r.twink.hotfix_cache
     assert cache_report is not None and not cache_report.applied
     assert cache_report.cache_build == 71037

@@ -522,6 +522,6 @@ def test_score_worn_says_why_an_item_is_not_scored_constructed(
 ) -> None:
     missing = _score(tables, config, 10289, [])  # no ItemSparse row in the copy
     assert missing.score is None and missing.unscored is not None
-    assert "hotfix" in missing.unscored
+    assert missing.unscored == "the public game data has no stats for this item"
     with pytest.raises(twink.TwinkError, match="no weight set 'nope'"):
         _score(tables, config, 4320, [], weights="nope")
