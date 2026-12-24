@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import raw from "../../fixtures/matches.json";
 
 // M30-15: what a page shows says neither "twink" nor the project's first name,
-// and none calls the app Sandgraal. Title, description, link-preview tags and
+// and none calls the app Sandgraal (where he speaks: sandgraal.spec.ts). Title, description, link-preview tags and
 // the words on the page, for every public page and the ones a signed-in
 // player sees in the demo. (tests/unit/page-words.test.ts reads the source for
 // the sentences no page renders here.)
@@ -19,6 +19,7 @@ const PAGES = [
   "/",
   "/me",
   "/privacy",
+  "/sandgraal",
   "/search",
   "/search/example",
   "/commands",

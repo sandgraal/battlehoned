@@ -14,6 +14,8 @@ import { planSetup } from "@/lib/player";
 import { assistantText, keyLabels, macroIdeas, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
 import { keysAdvice } from "@/lib/fixfirst";
+import { HisLine } from "@/components/HisLine";
+import { nothingToFix } from "@/lib/sandgraal";
 import { bindingNotes, characterFolder, characterSpec, keyRows, keysSentSince, unusedView } from "@/lib/keybinds";
 import { recentPlans } from "@/lib/planstate-server";
 import { gameKeys } from "@/lib/gamekeys";
@@ -64,7 +66,8 @@ export default async function KeybindsPage({ params }: Props) {
   const check = reports["macros check"]?.body ?? null;
 
   const record = await gameKeys(id);
-  const { spellsBody, coachV, learned, macros, banner: b, checkV, judged, advice } = keysAdvice(reports, record, unreadable);
+  const worked = keysAdvice(reports, record, unreadable);
+  const { spellsBody, coachV, learned, macros, banner: b, checkV, judged, advice } = worked;
   const sent = keysSentSince(await recentPlans(), characterSpec(binds, list, coach, check), record);
   const labels = view("char spells", () => keyLabels(spellsBody)) ?? undefined;
   const keys = view("binds list", () => (binds ? [...keyRows(binds, coachV ? coach : null, labels, record, sent).values()] : null));
@@ -112,6 +115,7 @@ export default async function KeybindsPage({ params }: Props) {
         <Link href={`/c/${id}/keybinds/sheet`}>Cheat sheet</Link>
       </nav>
       <Workbench
+        allClear={nothingToFix(worked, reports, unreadable) ? <HisLine line="nothingToFix" /> : null}
         answers={<Answers list={answers(learned, coach && !coachV?.warning ? coach : null)} />}
         character={folder}
         characterSpec={characterSpec(binds, list, coach, check)}

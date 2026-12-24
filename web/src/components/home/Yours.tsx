@@ -10,6 +10,7 @@ import { Suspense, type ReactNode } from "react";
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
 import { snapCreatePlan } from "@/components/backups/backupPlans";
 import { CharacterBanner, classStyle } from "@/components/character/Banner";
+import { HisLine } from "@/components/HisLine";
 import { NotSynced } from "@/components/character/ReportPanel";
 import { STILL_SAVING } from "@/components/matches/shared";
 import { NextSteps, ReadinessSummary } from "@/components/readiness/Readiness";
@@ -450,6 +451,7 @@ function WaitingBody({ synced, current }: { synced: Base[]; current: Base }) {
       {synced.length > 1 ? <Switch current={current.id} others={synced} /> : null}
       <div className="home-rest" aria-busy="true">
         <p className="muted">Loading…</p>
+        <HisLine line="loading" />
       </div>
     </>
   );

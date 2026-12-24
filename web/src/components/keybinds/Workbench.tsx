@@ -75,6 +75,8 @@ export interface WorkbenchProps {
   unused: UnusedView | null;
   /** What to deal with first (M28-07). */
   advice: Advice[];
+  /** Said under "Fix these first" when the whole check found nothing. */
+  allClear?: ReactNode;
   /** Each macro's verdict, by `scope:id`. */
   macroAdvice: Record<string, MacroAdvice>;
   /** The text "Ask an assistant" copies, by `scope:id`. */
@@ -146,7 +148,7 @@ export function Workbench(props: WorkbenchProps) {
         {props.keys ? <KeyMap rows={rows} notes={props.bindNotes.beside} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
 
-      <AdvicePanel advice={props.advice} coach={props.coach} changes={changes} setChanges={setChanges} />
+      <AdvicePanel allClear={props.allClear} advice={props.advice} coach={props.coach} changes={changes} setChanges={setChanges} />
 
       {props.answers}
 
@@ -208,7 +210,8 @@ function AdvicePanel({
   coach,
   changes,
   setChanges,
-}: { advice: Advice[]; coach: CoachView | null } & Edit) {
+  allClear,
+}: { advice: Advice[]; coach: CoachView | null; allClear?: ReactNode } & Edit) {
   const warning = coach?.warning ?? null;
   const detail = coach?.warningDetail ?? null;
   const item = (a: Advice) => (
@@ -255,7 +258,10 @@ function AdvicePanel({
         </p>
       ) : null}
       {advice.length === 0 ? (
-        <p className="muted">Nothing to fix first.</p>
+        <>
+          <p className="muted">Nothing to fix first.</p>
+          {allClear}
+        </>
       ) : (
         <ul className="coach-list">{advice.slice(0, SHOWN_FIRST).map(item)}</ul>
       )}
