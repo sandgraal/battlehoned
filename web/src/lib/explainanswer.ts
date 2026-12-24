@@ -46,12 +46,19 @@ const TAKEN_OUT = /<[A-Za-z_-]+>/;
 export const TAKEN_OUT_WORDS =
   "your computer left a private part out (the words in < >). Put yours there before you run it.";
 
-/** The verdict as a sentence a player reads: no level code, no name of a table of ours. */
+/**
+ * The verdict as a sentence a player reads: no level code, no name of a table
+ * of ours. "Yes" only for a file the answer says can be written back
+ * (`restorable`); anything not known here is left alone, never a yes.
+ */
 function maySentence(verdict: Record<string, unknown>, folder: boolean): string {
   if (verdict.link === true) return "No: it is a link, and battlehoned does not follow links.";
   if (folder || verdict.level === "folder") return "Judged file by file.";
   if (verdict.placeholder === true || verdict.level === "no") return "No: battlehoned never changes it.";
-  if (verdict.level === "gate") {
+  if (verdict.level === "gate" && verdict.restorable === false) {
+    return "No: battlehoned does not write a file with this name or in this place.";
+  }
+  if (verdict.level === "gate" && verdict.restorable === true) {
     const but =
       verdict.server_may_replace === true
         ? "; the game's server may replace it at your next login"
@@ -61,7 +68,7 @@ function maySentence(verdict: Record<string, unknown>, folder: boolean): string 
     return `Yes, with the game closed and a backup taken first${but}.`;
   }
   if (verdict.level === "not_applicable") return "battlehoned does not use it.";
-  return "battlehoned does not know this one, so it leaves it alone.";
+  return "battlehoned leaves this one alone.";
 }
 
 /** The commands the computer quoted for its shell (its `hints`), each once. */

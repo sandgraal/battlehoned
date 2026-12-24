@@ -21,6 +21,7 @@ import { treeRows } from "@/lib/exploretree";
 import type { BindsCoachReport, TalentsCharReport } from "@/lib/reports";
 import { professionName, SKILL_LINES } from "@/lib/skillLines";
 import { readTree } from "@/lib/talentplan";
+import { pointsWords } from "@/lib/talentpoints";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -152,7 +153,7 @@ describe("the Explorer's answer (finding 16)", () => {
   const result = {
     query: "WTF/Config.wtf",
     result: { status: "classified", path: "WTF/Config.wtf", base: "flavor" },
-    verdict: { level: "gate", label: "battlehoned can edit", words: "yes, with the game closed" },
+    verdict: { level: "gate", restorable: true, label: "battlehoned can edit", words: "yes, with the game closed" },
     plain: { what: "The game's settings.", written_by: "the client" },
     stat: { kind: "file", size: 2048, mtime: "2026-12-20T10:00:00Z" },
     snapshot: { holds: true, created_at: "2026-12-21T10:00:00Z", differs: false },
@@ -181,6 +182,10 @@ describe("the Explorer's answer (finding 16)", () => {
     expect(say({})).toBe("Yes, with the game closed and a backup taken first.");
     expect(say({ stat: { kind: "folder" } })).toBe("Judged file by file.");
     expect(say({ verdict: { level: "no", label: "x" } })).toBe("No: battlehoned never changes it.");
+    expect(say({ verdict: { level: "gate", restorable: false } })).toMatch(/^No: /);
+    for (const verdict of [{ level: "gate", restorable: null }, { level: "gate" }, { level: "new-level" }]) {
+      expect(say({ verdict })).toBe("battlehoned leaves this one alone.");
+    }
     const answer = explainAnswer({ ...result, absent: true, stat: null });
     if (!answer) throw new Error("not read");
     const html = renderToStaticMarkup(<Answer answer={answer} result={result} />);
@@ -289,5 +294,15 @@ describe("a tree with nodes and no classic trees", () => {
     expect(text(html)).toContain("All 3 points you have are spent");
     expect(html).not.toContain("talents-no-tree");
     expect(html).not.toContain("talent data");
+  });
+});
+
+describe("one point, or none", () => {
+  it("is worded for the number", () => {
+    expect(pointsWords(0, 0, null)).toBe("No talent points yet");
+    expect(pointsWords(1, 1, null)).toBe("Your 1 talent point is spent");
+    expect(pointsWords(28, 29, null)).toBe("1 of your 29 points is free");
+    expect(pointsWords(0, 1, null)).toBe("Your 1 talent point is free");
+    expect(pointsWords(27, 29, 51)).toBe("2 of your 29 points are free; the most at the top level is 51");
   });
 });
