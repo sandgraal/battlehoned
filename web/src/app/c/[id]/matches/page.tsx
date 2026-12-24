@@ -71,8 +71,7 @@ export default async function MatchesPage({ params, searchParams }: Props) {
       {book.matches.length === 0 ? (
         <section className="panel" data-testid="no-matches">
           <EmptyArt name="matches" />
-          <p className="muted">No battlegrounds synced for this character yet.</p>
-          <SyncSteps scope="matches" subject="Your history" />
+          <SyncSteps scope="matches" what="a battleground for this character" />
         </section>
       ) : (
         <section className="panel" aria-label="All history">

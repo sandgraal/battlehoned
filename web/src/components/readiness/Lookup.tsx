@@ -12,13 +12,15 @@ const COMPANION_ADDS: Record<string, string> = {
   specialization: "specialization",
   "average item level": "item levels",
   "equipped item level": "item levels",
-  "item level of each item": "item levels",
+  "item level of each item": "per-item levels",
   equipment: "gear",
 };
 
 /** The one quiet line at the end: only what is missing and what the companion adds. */
 export function missingNote(missing: string[], companion = false): string | null {
-  const what = [...new Set(missing.flatMap((m) => COMPANION_ADDS[m] ?? []))];
+  let what = [...new Set(missing.flatMap((m) => COMPANION_ADDS[m] ?? []))];
+  // With no average either, "item levels" says it; beside a shown average it would not be true.
+  if (what.includes("item levels")) what = what.filter((w) => w !== "per-item levels");
   if (what.length === 0) return null;
   const list = what.length === 1 ? (what[0] as string) : `${what.slice(0, -1).join(", ")} or ${what.at(-1)}`;
   return `Blizzard's public profile has no ${list} for this character${companion ? `; the companion adds ${what.length === 1 ? "it" : "them"}` : ""}.`;

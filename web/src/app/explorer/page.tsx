@@ -67,7 +67,7 @@ export default async function ExplorerPage() {
               </ul>
             </>
           ) : (
-            <EmptyReport words={[...BATTLEHONED, "sync"]} label="filemap gaps" unreadable={gaps.kind === "unreadable"} />
+            <EmptyReport words={[...BATTLEHONED, "sync"]} label="Send now" sends unreadable={gaps.kind === "unreadable"} />
           )}
         </Panel>
       ) : null}

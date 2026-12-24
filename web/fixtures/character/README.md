@@ -61,7 +61,8 @@ the game tables are the whole recorded ones of 1.60.1.71542, so the sandbox's
 `.build.info` is given that version (**constructed**; the icon and race tables
 are the older recordings), and the report is wrapped and scrubbed by
 `syncpacket.make_report_item`. `sourced/char-twink.json` was not rewritten: it
-is still the earlier row over the 70888 subsets.
+is still the earlier row over the 70888 subsets. Its reason for an unscored item
+was reworded by hand (M31-12) to the words the app writes now.
 
 ## `hostile/` and `damaged/`: constructed
 

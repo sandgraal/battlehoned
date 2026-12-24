@@ -76,7 +76,7 @@ test("practice: trends as charts and goals", async ({ page }, info) => {
 
 test("practice: not synced, M26-11's empty report and a damaged one", async ({ page }) => {
   await page.goto("/c/sandgraal-rizzen-first-sync/practice");
-  await expect(page.getByTestId("not-synced-log-practice-trends").first()).toContainText("Nothing here yet");
+  await expect(page.getByTestId("not-synced-log-practice-trends").first()).toContainText("Your computer has not sent");
   await page.goto("/c/sandgraal-rizzen-13/practice");
   await expect(page.getByTestId("trends-empty")).toContainText("No kept sessions yet");
   await expect(page.getByTestId("goals-empty")).toBeVisible();
