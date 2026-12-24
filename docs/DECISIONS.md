@@ -1281,6 +1281,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-24, owner decision in session: "Yes, 30 days"):** a sign-in on the site lasts 30 days instead of one hour. The session is renewed in the background with a refresh token kept in a cookie that page scripts cannot read, and Sign out ends it at once. The accepted cost: on a shared computer someone could open the site while the player is still signed in. What the site keeps about a player, and Blizzard's 30-day limit on its data, are unchanged (M31-18).
 
+**Amendment (2026-12-24, owner decision in session: "Yes, download it"):** the companion downloads the game's talent tables, and the names of classes, specializations and professions, by itself, as it does the item tables (amendment of 2026-12-23): only for a player who said yes to downloading the item data, and only while every version of the game is closed. They come from wago.tools, which is sent the game version and nothing about the player. Setup's question and `docs/NETWORK.md` say so before it ships (M31-19).
+
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
 **Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").
