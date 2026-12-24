@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { NOT_SENT_YET } from "@/lib/syncwords";
 
 /**
  * When a synced report was last sent (M31-15). A sync sends a report only when
@@ -13,7 +14,7 @@ export function SyncedAt({ at }: { at: string | null }) {
           Last sent <time dateTime={at}>{formatDate(at)}</time>
         </>
       ) : (
-        "Not synced yet"
+        NOT_SENT_YET
       )}
     </p>
   );

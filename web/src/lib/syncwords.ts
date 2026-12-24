@@ -112,7 +112,10 @@ export function notSent(what: string, scope: SyncScope = "reports", computer: Co
   return `${missing}: that happens ${when}, if ${chosen}.`;
 }
 
-/** Said where something arrived that this page cannot read. */
+/** Said where a report's time would be, when none has arrived. */
+export const NOT_SENT_YET = "Not sent yet";
+
+/** Said where something arrived that this page cannot read, after what it was. */
 export const UNREADABLE = "Update Battlehoned on your computer, and it shows again after the next send.";
 
 /** `battlehoned addon install lab`, as words: setup does it, this is by hand. */

@@ -23,7 +23,7 @@ import { getCharacterReports } from "@/lib/reportstore";
 import { visible } from "@/lib/safetext";
 import { classMatchups } from "@/lib/season";
 import { allGoalLines, type OwnTalentData } from "@/lib/talentadvice";
-import { scopeWords, sendWords } from "@/lib/syncwords";
+import { UNREADABLE, scopeWords, sendWords } from "@/lib/syncwords";
 import { isTalentsList, readTree, recordedPicks, savedPlans } from "@/lib/talentplan";
 
 import "../../character.css";
@@ -101,7 +101,7 @@ function Missing({
   return (
     <div data-testid="empty-report">
       {unreadable ? (
-        <p>This could not be read. Update battlehoned on your computer and sync again.</p>
+        <p>This could not be read. {UNREADABLE}</p>
       ) : sends ? (
         <p className="muted">{says}</p>
       ) : (

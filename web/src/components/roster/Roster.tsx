@@ -10,6 +10,7 @@ import { SyncedAt } from "@/components/ui/SyncedAt";
 import { formatDate } from "@/lib/format";
 import type { ListedProfile } from "@/lib/listed";
 import type { Gains, Named, RosterResult, SyncedCard } from "@/lib/roster";
+import { UNREADABLE } from "@/lib/syncwords";
 
 import styles from "./roster.module.css";
 
@@ -93,7 +94,7 @@ export function Card({
         </div>
       )}
       {card.unreadable ? (
-        <p className="muted">Some of this character could not be read. Update battlehoned on your computer and sync again.</p>
+        <p className="muted">Some of this character could not be read. {UNREADABLE}</p>
       ) : null}
       {compact ? null : <SyncedAt at={card.syncedAt} />}
     </li>

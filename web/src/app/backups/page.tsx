@@ -19,6 +19,7 @@ import { visible } from "@/lib/safetext";
 import { getPlayerPractice } from "@/lib/practice-reports";
 import { findCommand } from "@/lib/cliform";
 import { recentPlans } from "@/lib/planstate-server";
+import { UNREADABLE } from "@/lib/syncwords";
 import { PlanStateNote } from "@/components/ui/PlanStateNote";
 
 import { getBackupExtras } from "./data";
@@ -122,8 +123,7 @@ export default async function BackupsPage() {
             <div data-testid="not-synced-snap-list">
               {unreadable.has("snap list") ? (
                 <p>
-                  The list of backups could not be read. Update the app on your computer; the list shows again once it
-                  has sent it.
+                  The list of backups could not be read. {UNREADABLE}
                 </p>
               ) : (
                 <SetupNote adds="Your backups show here once the app is on your computer. It makes and restores them." />

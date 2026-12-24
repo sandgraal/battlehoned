@@ -11,7 +11,7 @@ import { CopyButton } from "./CopyButton";
 
 const NO_TREE_WORDS = {
   tables:
-    "Your computer read this character before it had the game's talent data. Download it there once, and the tree and your points show after the next sync.",
+    "Your computer read this character before it had the game's talent data. An up-to-date app downloads it by itself, with the game closed, if you have let it download the game's data. The tree and your points show after the next send.",
   "not-recorded":
     "The Battlehoned addon saved no talents for this character. Log in on them, then log out or type /reload, with the game's addon on.",
   "not-in-data":
@@ -70,7 +70,7 @@ export function Talents({
               <InTerminal>
                 <LocalCommand words={fetchWords} label="Download the talent data" />
                 <p className="small muted">
-                  Then, with the game closed, choose Sync now in the app&apos;s menu, or run:
+                  Then, with the game closed, choose Sync now in the app&apos;s tray menu, or run:
                 </p>
                 <LocalCommand words={[...BATTLEHONED, "sync"]} label="Send" switcher={false} />
               </InTerminal>

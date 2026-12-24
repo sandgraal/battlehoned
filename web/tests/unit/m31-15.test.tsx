@@ -224,6 +224,13 @@ describe("why no talent tree is drawn", () => {
     expect(why({ tree_id: 7, tables_missing: ["SpellName"] })).toBe("not-in-data");
     expect(why({})).toBe("unsaid");
   });
+
+  it("does not ask for a download an up-to-date app does itself (M31-24)", () => {
+    const view = talentsView({ plan: null, tree: null, tables_missing: ["TraitTree"], absent: null, tree_id: null } as unknown as TalentsCharReport);
+    const said = text(renderToStaticMarkup(<Talents view={view} fetchWords={[]} />));
+    expect(said).toContain("An up-to-date app downloads it by itself, with the game closed, if you have let it download the game");
+    expect(said).not.toContain("Download it there once");
+  });
 });
 
 describe("talent advice under the coach's minimum", () => {
