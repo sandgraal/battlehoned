@@ -9,14 +9,12 @@
  */
 
 import { BATTLEHONED } from "@/lib/command";
-import { cookies } from "next/headers";
-
 import { AddToChanges } from "@/components/keybinds/Workbench";
 import { EmptyReport } from "@/components/ui/EmptyReport";
 import { Panel } from "@/components/ui/Panel";
 import { SyncedAt } from "@/components/ui/SyncedAt";
 import type { CharBindsReport } from "@/generated/reports";
-import { ACCESS_COOKIE } from "@/lib/authRoutes";
+import { accessToken } from "@/lib/sessiontoken";
 import { demoRoster } from "@/lib/characters";
 import { characterFolder, rawName } from "@/lib/keybinds";
 import { diffBinds, diffMacros, SKIP_WORDS, type MacroCopy } from "@/lib/copybinds";
@@ -51,7 +49,7 @@ async function reportsOf(id: string): Promise<LoadedReports<Kinds> | null> {
 async function others(id: string): Promise<CopySource[]> {
   const config = supabaseConfig(process.env);
   const roster = config
-    ? await readShellState(config, (await cookies()).get(ACCESS_COOKIE)?.value).then((s) =>
+    ? await readShellState(config, await accessToken()).then((s) =>
         s.signedIn ? s.characters : [],
       )
     : demoRoster();

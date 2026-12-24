@@ -24,7 +24,7 @@ describe("RequestState", () => {
   it("shows a retry after the page gave up, and a sign-in notice on 401", () => {
     const html = renderToStaticMarkup(<RequestState progress={{ phase: "gave-up", id: "x" }} retry={() => undefined} />);
     expect(html).toContain("request-retry");
-    expect(renderToStaticMarkup(<RequestState progress={{ phase: "signed-out" }} />)).toContain("sign-in expired");
+    expect(renderToStaticMarkup(<RequestState progress={{ phase: "signed-out" }} />)).toContain("You are signed out");
   });
 
   it("shows a result as text, never markup", () => {
@@ -96,7 +96,7 @@ describe("the arguments cap", () => {
     let read = false;
     const request = new Request("https://site.example/api/requests", {
       method: "POST",
-      headers: { origin: "https://site.example", "content-type": "application/json", cookie: "wl_access=alice.token.value", "content-length": "9999999" },
+      headers: { origin: "https://site.example", "content-type": "application/json", cookie: "__Host-wl_access=alice.token.value", "content-length": "9999999" },
       body: "{}",
     });
     request.text = () => {

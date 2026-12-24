@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import { PRIVATE_PATHS, privateHeaders, securityHeaders } from "./src/lib/headers";
+import { SESSION_COOKIES } from "./src/lib/sessioncookies";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -33,7 +34,11 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders(dev) },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: privateHeaders() })),
       // `/` is public and static, but not once a session cookie draws it (proxy.ts).
-      { source: "/", has: [{ type: "cookie" as const, key: "wl_access" }], headers: privateHeaders() },
+      ...SESSION_COOKIES.map((key) => ({
+        source: "/",
+        has: [{ type: "cookie" as const, key }],
+        headers: privateHeaders(),
+      })),
     ]);
   },
 };

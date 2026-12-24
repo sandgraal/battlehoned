@@ -3,7 +3,7 @@
  * The route file only calls this, so the unit tests can give it a request,
  * an environment, a stand-in `fetch` and their own limiter.
  *
- * Answers, each with `Cache-Control: no-store` and the site's own words
+ * Answers, each with `Cache-Control: private, no-store` and the site's own words
  * (Blizzard's are never passed on):
  * - 400 `invalid`: a field failed the check; nothing was asked.
  * - 503 `not-configured`: no API client in the environment.
@@ -25,7 +25,7 @@ const STATUS = { "not-configured": 503, "not-found": 404, busy: 503, unavailable
 function json(status: number, body: unknown, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store", ...extra },
   });
 }
 

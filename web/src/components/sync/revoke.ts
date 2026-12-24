@@ -9,10 +9,9 @@
 import "server-only";
 
 import { playerClient } from "@/lib/account";
-import { ACCESS_COOKIE } from "@/lib/authRoutes";
-import { cookieValue } from "@/lib/bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "@/lib/data";
 import { ownOrigin } from "@/lib/origin";
+import { heldSession } from "@/lib/sessioncookies";
 
 import { isDeviceId } from "./rows";
 
@@ -35,7 +34,7 @@ export interface RevokeDeps {
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" },
   });
 }
 
@@ -56,7 +55,7 @@ export async function handleRevoke(request: Request, deps: RevokeDeps = {}): Pro
   const config = supabaseConfig(env);
   if (!origin || !config) return json(503, { error: "not-configured" });
   if (request.headers.get("origin") !== origin) return json(403, { error: "forbidden" });
-  const token = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE);
+  const token = heldSession(request.headers).access;
   if (!token || !TOKEN.test(token)) return json(401, { error: "signed-out" });
   const id = await namedDevice(request);
   if (id === null) return json(400, { error: "bad-request" });

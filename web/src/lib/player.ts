@@ -2,22 +2,18 @@
  * The signed-in player's own session and rows (M27-30). Server-only.
  *
  * Everything here asks with the publishable key and the player's access token
- * from the `wl_access` cookie, after `getUser` has accepted it, so row-level
+ * from the session cookie (`sessiontoken.ts`), after `getUser` has accepted it, so row-level
  * security returns only that player's rows. The service key is never used, and
  * another player's character reads as not found.
  */
 
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import { playerClient } from "./account";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import type { LiveSetup } from "./live";
 import type { PlanSetup } from "./plans";
-
-/** The session cookie Battle.net sign-in sets (M26-09). */
-export const ACCESS_COOKIE = "wl_access";
+import { accessToken } from "./sessiontoken";
 
 const TOKEN = /^[A-Za-z0-9._-]{8,4096}$/;
 
@@ -63,7 +59,7 @@ export async function playerSession<C extends AuthClient = StoreClient>(
   config: SupabaseConfig,
   deps: PlayerDeps<C> = {},
 ): Promise<PlayerSession<C> | null> {
-  const token = deps.accessToken ? await deps.accessToken() : (await cookies()).get(ACCESS_COOKIE)?.value;
+  const token = deps.accessToken ? await deps.accessToken() : await accessToken();
   if (!token || !TOKEN.test(token)) return null;
   const make =
     deps.client ??

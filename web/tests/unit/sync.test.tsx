@@ -88,7 +88,7 @@ function remover(deleted: unknown[] | null, user = true) {
 function post(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request("https://site.example/sync/revoke", {
     method: "POST",
-    headers: { origin: "https://site.example", cookie: "wl_access=ACCESSTOKEN123", ...headers },
+    headers: { origin: "https://site.example", cookie: "__Host-wl_access=ACCESSTOKEN123", ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -98,7 +98,7 @@ describe("removing a computer", () => {
     const db = remover([{ id: ID }]);
     const res = await handleRevoke(post({ id: ID }), { env: ENV, client: db.client });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(db.calls).toEqual([`devices id=${ID} returning id`]);
   });
 

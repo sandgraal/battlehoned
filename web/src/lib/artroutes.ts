@@ -29,10 +29,10 @@ import {
 } from "@/components/art/model";
 import { playerClient } from "./account";
 import { kindOfType, pictureIds, reencode, signedPicture, sniff, type ArtClient, type Encoded } from "./art";
-import { cookieValue } from "./bnetauth";
 import { supabaseConfig, type SupabaseConfig } from "./data";
 import { ownOrigin } from "./origin";
-import { ACCESS_COOKIE, playerSession } from "./player";
+import { heldSession } from "./sessioncookies";
+import { playerSession } from "./player";
 import { artStore } from "./playerstore";
 import { clientKey, RateLimiter } from "./ratelimit";
 
@@ -107,7 +107,7 @@ async function ownPost(
   if (early) return early;
   const limit = (deps.limiter ?? limiter).take(clientKey(request.headers), (deps.now?.() ?? new Date()).getTime());
   if (!limit.ok) return refuse("rate-limited");
-  const access = cookieValue(request.headers.get("cookie"), ACCESS_COOKIE) ?? undefined;
+  const access = heldSession(request.headers).access ?? undefined;
   let who;
   try {
     who = await playerSession<ArtClient>(config, {

@@ -203,6 +203,48 @@ repository; set each in Vercel (and `.env` for local runs).
    Leave the provider as it is until the manual live check below says
    otherwise; do not rely on switching it off.
 
+6. Staying signed in for 30 days (M31-18; `web/src/lib/renew.ts`) relies on
+   these settings of the Supabase project (Authentication, Sessions and Rate
+   Limits). The time-box has to be set; the other defaults are right, so check
+   that nobody changed them:
+   - **Access token (JWT) expiry:** 3600 seconds. Under two minutes, most
+     requests would renew; a long one keeps a copied token good after Sign out.
+   - **Detect and revoke compromised refresh tokens:** on. Off, a stolen old
+     token is refused but does not end the session.
+   - **Refresh token reuse interval:** 10 seconds. At 0, only
+     the token before the newest is still accepted, so a request that is two
+     renewals behind ends the session.
+   - **Time-box user sessions:** exactly **720** hours (30 days), set at
+     `https://supabase.com/dashboard/project/_/auth/sessions`, under User
+     Sessions (Pro plan). The default, 0, is never. The site ends its own
+     sign-ins after 30 days, but someone who copied a refresh token could use
+     it directly against Supabase for ever; only this setting stops them. It
+     counts from the sign-in and is checked at each renewal, so the last
+     access token may work for up to an hour more. Shorter signs players out
+     sooner than the privacy page says. It applies to sessions that exist
+     already: one older than 30 days ends at its next renewal.
+   - **Inactivity timeout:** 0 (never), or more than 720 hours.
+   - **JWT signing key:** ES256 (`/auth/v1/.well-known/jwks.json` lists it).
+     The site checks a token's signature with these keys before it asks for a
+     renewal. With the old shared secret (HS256) or an RSA key nothing is
+     renewed and players look signed out after an hour (the log says `Supabase
+     lists no ES256 signing key`); the same while the keys cannot be fetched.
+     The token's issuer must be `NEXT_PUBLIC_SUPABASE_URL` plus `/auth/v1`, so
+     that variable stays the address Supabase puts in its tokens. Rotate
+     through a standby key, made at least 20 minutes before, and revoke the
+     previous key no sooner than 30 days after: a player who was away has to
+     sign in again if their key is gone.
+   - **Single session per user:** off. On, signing in on a phone signs the
+     computer out within the hour.
+   - **Anonymous sign-ins:** off, or anyone can make a session that counts as
+     proof.
+   - **Token refreshes rate limit:** counted by address, and the site's servers
+     share few. When it is used up, players look signed out until it refills.
+     The server log then says `session renewal: status=429`; raise the limit.
+   - **Customize Access Token hook:** none, or one that keeps the `amr` claim.
+     The 30 days are counted from it; without it every sign-in ends with its
+     access token (the log says `no sign-in time in the token`).
+
 Manual live check (once the Battle.net client is registered; never in CI):
 with sign-up disabled and the e-mail provider as it is, run one sign-in and
 confirm a session cookie is set; then try with the provider off and write
