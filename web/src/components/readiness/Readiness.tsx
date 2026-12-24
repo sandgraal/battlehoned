@@ -329,8 +329,8 @@ export function ReadinessBlock({
   return (
     <>
       <ReadinessSummary view={view} />
-      {levels}
       <NextSteps view={view} />
+      {levels}
       {setup && unscored > 0 ? (
         <div className="ready-setup" data-testid="ready-setup">
           <p className="small">

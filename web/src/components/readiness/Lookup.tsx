@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { ItemIcon } from "@/components/character/ItemIcon";
 import { ReadinessBlock } from "@/components/readiness/Readiness";

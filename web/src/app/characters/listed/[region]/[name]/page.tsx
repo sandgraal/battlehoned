@@ -78,7 +78,7 @@ export default async function ListedCharacterPage({ params, searchParams }: Prop
           bracketHref={(b) => `${base}?bracket=${b}`}
         />
       ) : (
-        <p data-testid={`lookup-${result.status}`}>{LISTED_WORDS[result.status]}</p>
+        result.status !== "ok" && <p data-testid={`lookup-${result.status}`}>{LISTED_WORDS[result.status]}</p>
       )}
       {offered ? null : (
         <SetupNote adds="Setting up the companion adds this character's gear history, talents, matches and backups, and installs the lab-addon." />

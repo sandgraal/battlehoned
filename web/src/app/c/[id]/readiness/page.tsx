@@ -11,6 +11,7 @@ import { characterSpec } from "@/lib/keybinds";
 import { getCharacter } from "@/lib/characters";
 import { formatDate } from "@/lib/format";
 import { readinessView } from "@/lib/readiness";
+import { kindSlug } from "@/lib/reports";
 
 import "../../character.css";
 import "../../../readiness.css";
@@ -59,7 +60,7 @@ export default async function ReadinessPage({ params }: Props) {
       </header>
 
       {view && twink && !unreadable ? (
-        <section id="readiness" className="panel report-panel" aria-label="Your gear against the best for its level" data-testid="panel-char-twink">
+        <section id="readiness" className="panel report-panel" aria-label="Your gear against the best for its level" data-testid={`panel-${kindSlug("char twink")}`}>
           {view.keptAt ? (
             <p className="small muted" data-testid="ready-kept">
               This is gear from {formatDate(view.keptAt)}: a later session ended before the gear was read again.

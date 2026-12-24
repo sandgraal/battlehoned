@@ -151,7 +151,7 @@ test("the example answer leaves out every field Blizzard does not return and say
   );
   await expect(page.getByTestId("lookup-item-HEAD").locator("a")).toHaveAttribute(
     "href",
-    "https://www.wowhead.com/forever/item=10289",
+    "https://www.wowhead.com/forever/item=253981",
   );
   // A level 29 character is compared with the level 29 lists (build 1.60.1.71542); every other level is offered.
   await expect(page.getByTestId("lookup-readiness").getByTestId("ready-summary")).toContainText("ready for level 29");
