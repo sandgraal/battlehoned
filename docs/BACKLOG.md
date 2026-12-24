@@ -6625,3 +6625,62 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 **Size:** S · **Depends on:** M30-22, M30-23, M30-24
 - **What:** what the owner asked for on 2026-12-23 after using v0.8.0, for the friend test (ADR-0050, amendment of that date). The version, the release notes (`.github/release-notes.md`), and after publishing `docs/INSTALL.md` with the new hashes and the wiki's gear and companion pages.
 - **Acceptance:** the live L1 sweep on the commit to be tagged; the release notes reviewed; the owner tags and approves.
+
+## [x] M30-26 — Two-handers no longer hide a better one-hander (#1033)
+**Size:** S
+- **What:** with a worn off hand that cannot be scored, `char upgrades` ranked two-handers as if they replaced only the main hand, so they pushed known one-handed upgrades out of the list. Known gains now rank first, and the slot says it cannot compare a two-hander instead of calling the worn weapon the best.
+
+## [x] M30-27 — The site's gear comparison follows the app's rules (#1034)
+**Size:** M
+- **What:** the site's own comparison (lookup, and the character page at another level) gets the v0.8.1 rules: two hands together, no upgrade over an unscored trinket effect, worn stats carried, totals that count only what can be worn together, and one sentence on items of the other side.
+
+## [ ] M30-28 — Item data skipped for another open game is fetched later
+**Size:** S · PR 1035
+- **What:** the companion remembers an item data download it skipped because another version of the game was open, and fetches it once every version is closed.
+
+## [ ] M30-29 — A button shows when your computer has done it
+**Size:** S · PR 1036
+- **What:** plan buttons on the site ("Back up now", "Restore", "Update", "Apply on my PC") follow the request to its end instead of staying on "Queued".
+- **Follow-ups found:** the companion does not send the list of backups again after applying a plan; `useReadRequest.ts` may call `fetch` unbound (Explorer and Share strings would never show an answer): confirm, then fix.
+
+---
+
+# Milestone M31 — The first five minutes (owner, 2026-12-23)
+
+Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, amendment of 2026-12-23). The findings, the page rules and the order are in `docs/handoffs/M31-first-five-minutes.md`. Every ticket follows those rules and reports a before and after of its page's first screen.
+
+## [ ] M31-01 — Worn items that come up "Not scored"
+**Size:** M · **Python:** maybe
+- **Why:** the demo character is scored on 7 of 17 slots and the example lookup on almost none, so the main feature looks broken where it is first seen.
+- **What:** find out, with numbers, why worn items are not scored on the site and in the app (random-suffix items, items the recorded tables lack, hotfixes), for the recorded tables and the demo and example characters. Fix what the site's own lists and code can fix. Where a real limit remains, the slot says so in a few plain words and the page does not lead with it. Report what needs new data before fetching any.
+- **Acceptance:** the share of scored worn slots before and after, for the demo character, the example lookup and a constructed character per class; tests for each cause fixed.
+
+## [ ] M31-02 — The character page shows the character first
+**Size:** M
+- **What:** `/characters` and `/c/[id]` by the page rules: gear first; real icons or text for the profile and tool links; the 3D box out of the middle of the gear; "How this works" closed; no project words. Owns `Gear.tsx` and the `.explain` style.
+- **Acceptance:** before and after of the first screen on desktop and phone; no two-letter badge and no project word on either page (a test); the web checks green.
+
+## [ ] M31-03 — Keys and macros: the keyboard first
+**Size:** M
+- **What:** `/c/[id]/keybinds` and its sheet by the page rules: the keyboard and what to fix first; readable names for bindings; the method text closed; a note about another character's combat log only when it changes the advice, in plain words.
+- **Acceptance:** before and after of the first screen; unit tests for the binding labels; the web checks green.
+
+## [ ] M31-04 — Backups: buttons first
+**Size:** S · **Depends on:** M30-29
+- **What:** `/backups` by the page rules: back up, the list with Restore, undo; commands in one closed "In a terminal" per section; backups described by date, label and size, not by folder and build. "Desired state" (the tab here and `/c/[id]/state`) gets a name a player understands.
+- **Acceptance:** before and after of the first screen; no command outside "In a terminal" (a test); the web checks green.
+
+## [ ] M31-05 — Readiness and lookup: the list first
+**Size:** M · **Depends on:** M31-01
+- **What:** `/c/[id]/readiness`, `/search`, `/search/example` and the listed-character page by the page rules: the percentage and "Do next" first, slots next, method closed; an example that shows a well-geared character.
+- **Acceptance:** before and after of the first screen for each page; the example's share of scored slots; the web checks green.
+
+## [ ] M31-06 — Matches: the result first
+**Size:** S
+- **What:** `/c/[id]/matches`, a match and `/matches` by the page rules: results first; "Provisional" and "Final" in plain words; figures rounded; singular and plural right.
+- **Acceptance:** before and after of the first screen for the list and one match; unit tests for numbers and plurals; the web checks green.
+
+## [ ] M31-07 — Owner and conductor: click every button with real data
+**Size:** S · **Owner**
+- **What:** signed in with the owner's account in the app's browser, the conductor presses every button on the four main pages and lists what breaks; each finding is fixed or filed.
+- **Acceptance:** the list of buttons pressed with what each did, in `docs/handoffs/M31-07.md`.
