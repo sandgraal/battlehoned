@@ -1864,8 +1864,8 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats even with the hotfix cache read, so they "
-            "are never candidates. A worn green with a random suffix is still scored from the "
-            "suffix. Some are other games' items or "
+            "are never candidates. A worn green with a random suffix can still be scored "
+            "from the suffix, when the character is at or below the list's level. Some are other games' items or "
             "removed ones; others may be items your game has not shown you yet."
         )
     elif tables.gear_without_details:
@@ -1880,7 +1880,8 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats in the copy battlehoned downloads, so they are "
-            "never candidates. A worn green with a random suffix is still scored from the suffix. "
+            "never candidates. A worn green with a random suffix can still be scored "
+            "from the suffix, when the character is at or below the list's level. "
             "Most of those in this game's range "
             "are sent by the server as hotfixes; the rest are other games' items or removed."
             f"{unread}"
