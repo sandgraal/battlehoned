@@ -152,7 +152,9 @@ def test_the_default_bracket_is_the_first_at_or_above_the_level(served: Tables, 
     # required level 1, item level 43) is left out: a required level of 1 is
     # none, and its item level is far above 19.
     assert ids(slot(r, 1)) == [4368, 4373]
-    assert ids(slot(r, 16)) == [16889, 3452, 16894, 5613, 276888]
+    # By what each adds: the worn dagger is scored (from its suffix), so a
+    # two-hander also gives up the off hand's score.
+    assert ids(slot(r, 16)) == [16889, 3452, 16894, 276888, 5613]
     # No trinket with a stat the affliction weights count, at 19.
     assert slot(r, 13).candidates == [] and slot(r, 13).gap is None
     assert slot(r, 13).gap_words == "no candidate in the game tables for this slot"
@@ -392,11 +394,14 @@ def test_the_worn_items_and_the_gap(served: Tables, root: Path) -> None:
         3.6,
     )
     assert chest.gap == 17.6 and chest.gap_words == "the best candidate scores 17.6 more"
-    # Not in the downloaded ItemSparse: listed, not scored, no gap.
+    # Not in the downloaded ItemSparse, but a green with a random suffix: the
+    # suffix at the item level the game recorded (M31-01). How much it needs
+    # is not known.
     waist = slot(r, 6)
     assert waist.worn is not None and waist.worn.item_id == 14113
-    assert waist.worn.score is None and waist.gap is None
-    assert waist.worn.unscored == "a hotfix the copy of the game tables battlehoned downloads lacks"
+    assert waist.worn.score == 2.6 and waist.gap == 12.8
+    assert waist.worn.required_level is None and waist.worn.unscored is None
+    assert any("scored from the suffix alone" in n for n in r.twink.notes)
     # The suffix is the link's bonus id that is a suffix list (12720, of the Owl).
     off = slot(r, 17).worn
     assert off is not None and off.suffix is not None
@@ -533,7 +538,7 @@ def test_the_text_answer(served: Tables, root: Path) -> None:
     )
     assert "    best: Durable Rod of Shadow Wrath (requires level 29): score 10" in out
     assert "    also: Durable Rod of Shadow Wrath (requires level 29): score 10" not in out
-    assert "  slot  6 Waist: Aboriginal Sash of the Sorcerer: not scored (" in out
+    assert "Aboriginal Sash of the Sorcerer: score 2.6, scored from its suffix\n" in out
     assert "  slot  5 Chest: Barbaric Linen Vest: score 3.6" in out
     assert "    gap: the best candidate scores 17.6 more" in out
     assert f"Plan on ForeverTwinking: {PLANNER}" in out

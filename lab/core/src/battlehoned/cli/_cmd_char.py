@@ -3193,7 +3193,8 @@ def _twink_worn(w: twink.TwinkWorn | None) -> str:
         return f"{w.name}: not scored ({w.unscored})"
     above = ", above this bracket's level" if w.above_cap else ""
     cache = ", stats from the hotfix cache" if w.stats_from == "hotfix cache" else ""
-    return f"{w.name}: score {w.score:g}{above}{cache}"
+    suffix = ", scored from its suffix" if w.from_suffix else ""
+    return f"{w.name}: score {w.score:g}{above}{cache}{suffix}"
 
 
 def _twink_all(panel: twink.TwinkPanel) -> None:

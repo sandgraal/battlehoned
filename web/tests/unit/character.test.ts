@@ -150,10 +150,11 @@ describe("the paperdoll", () => {
     const off = doll.bottom.find((s) => s.slot === 17);
     expect(off?.empty).toBe(true);
     expect(off?.slotName).toBe("Off Hand");
-    expect(off?.gap).toBe(13.3);
-    expect(doll.right.find((s) => s.slot === 7)?.gap).toBe(5.15);
-    // Not scored: no gap is claimed.
-    expect(doll.left.find((s) => s.slot === 1)?.gap).toBeNull();
+    // Behind a two-handed staff an off hand is not a gain.
+    expect(off?.gap).toBeNull();
+    expect(doll.right.find((s) => s.slot === 7)?.gap).toBe(7.8);
+    // Not scored (no item row, no suffix): no gap is claimed.
+    expect(doll.right.find((s) => s.slot === 6)?.gap).toBeNull();
   });
 
   it("draws no gaps without the twink report", () => {
@@ -167,9 +168,8 @@ describe("twink gaps", () => {
 
   it("sums the upgrades for the bracket", () => {
     expect(view.bracket).toBe(39);
-    // Seven slots can do better, but the two-hander (+2) and the off hand (+13.3) cannot both be worn.
-    expect(view.upgrades).toBe(6);
-    expect(view.totalGap).toBe(25.5);
+    expect(view.upgrades).toBe(12);
+    expect(view.totalGap).toBe(103.35);
     expect(view.planner).toMatch(/^https:\/\/forevertwinking\.com\/planner/);
   });
 
@@ -177,11 +177,11 @@ describe("twink gaps", () => {
     const legs = view.rows.find((r) => r.slot === 7);
     expect(legs?.verdict).toBe("upgrade");
     expect(legs?.worn?.name).toBe("Filigreed Shadow Leggings");
-    expect(legs?.best?.name).toBe("Shadow Leggings");
-    expect(legs?.best?.stats).toContain("intellect");
-    const head = view.rows.find((r) => r.slot === 1);
-    expect(head?.verdict).toBe("unknown");
-    expect(head?.gap).toBeNull();
+    expect(legs?.best?.name).toBe("Shadoweave Pants");
+    expect(legs?.best?.stats).toContain("shadow damage");
+    const waist = view.rows.find((r) => r.slot === 6);
+    expect(waist?.verdict).toBe("unknown");
+    expect(waist?.gap).toBeNull();
   });
 
   it("shows the report's verdict 'best' as best, even when the first candidate is not the worn item", () => {

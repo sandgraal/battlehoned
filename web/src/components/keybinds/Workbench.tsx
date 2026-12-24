@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApplyOnMyPc } from "@/components/ApplyOnMyPc";
+import { InTerminal } from "@/components/ui/InTerminal";
 import { CopyButton } from "@/components/character/CopyButton";
 import { ShellSwitch, useShell } from "@/components/shell/ShellSwitch";
 import { LabAddonLink } from "@/components/ui/LabAddonLink";
@@ -18,6 +19,7 @@ import {
   LAYERS,
   layerOf,
   LENGTH_LIMIT,
+  rawName,
   bodyLength,
   type CoachView,
   type FixView,
@@ -58,7 +60,9 @@ export interface WorkbenchProps {
   /** Not read since M27-14: copying another character's keys is `AddToChanges`, from the panel below. */
   sources?: KeySource[];
   keys: KeyRow[] | null;
-  bindNotes: string[];
+  bindNotes: { beside: string[]; how: string[] };
+  /** Drawn after what to fix first (the interrupts and defensives). */
+  answers?: ReactNode;
   macros: MacroView[] | null;
   check: MacroCheckView | null;
   coach: CoachView | null;
@@ -132,16 +136,19 @@ export function Workbench(props: WorkbenchProps) {
 
   return (
     <>
-      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} changes={changes} setChanges={setChanges} />
-
       <ReportPanel id="keys" title="Your keys" kind="binds list" character={props.characterSpec ?? props.character} synced={synced("binds list")} unreadable={bad("binds list")}>
-        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
+        {props.keys ? <KeyMap rows={rows} notes={props.bindNotes.beside} sheetHref={props.sheetHref} changes={changes} setChanges={setChanges} /> : null}
       </ReportPanel>
+
+      <AdvicePanel advice={props.advice} warning={props.coach?.warning ?? null} detail={props.coach?.warningDetail ?? null} changes={changes} setChanges={setChanges} />
+
+      {props.answers}
 
       <ChangesPanel
         character={props.character}
         characterSpec={props.characterSpec}
         planSetup={props.planSetup}
+        notes={props.bindNotes.how}
         changes={changes}
         setChanges={setChanges}
       />
@@ -189,7 +196,13 @@ type Edit = { changes: Change[]; setChanges: (c: Change[]) => void };
 
 const SHOWN_FIRST = 5;
 
-function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[]; warning: string | null } & Edit) {
+function AdvicePanel({
+  advice,
+  warning,
+  detail,
+  changes,
+  setChanges,
+}: { advice: Advice[]; warning: string | null; detail: string | null } & Edit) {
   const item = (a: Advice) => (
     <li key={a.id} className="coach-item" data-testid="advice-item">
       <p className="coach-title">
@@ -221,10 +234,16 @@ function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[
     </li>
   );
   const rest = advice.slice(SHOWN_FIRST);
+  // Only these two come from the combat log: without one of them, whose log it was changes nothing here.
+  const fromLog = advice.some((a) => a.id.startsWith("cast-without-bind") || a.id.startsWith("frequent-on-high-cost"));
   return (
     <section id="advice" className="panel" aria-labelledby="advice-title" data-testid="advice">
       <h2 id="advice-title">Fix these first</h2>
-      {warning ? <p className="note small">{warning}</p> : null}
+      {warning && fromLog ? (
+        <p className="note small" data-testid="advice-warning">
+          {warning}
+        </p>
+      ) : null}
       {advice.length === 0 ? (
         <p className="muted">Nothing to fix in what was synced.</p>
       ) : (
@@ -234,6 +253,12 @@ function AdvicePanel({ advice, warning, changes, setChanges }: { advice: Advice[
         <details data-testid="advice-more">
           <summary>{words(rest.length, "more thing", "more things")}</summary>
           <ul className="coach-list">{rest.map(item)}</ul>
+        </details>
+      ) : null}
+      {warning && fromLog && detail ? (
+        <details className="explain" data-testid="advice-how">
+          <summary>How this works</summary>
+          <p>{detail}</p>
         </details>
       ) : null}
     </section>
@@ -355,8 +380,6 @@ function KeyMap({
           </button>
         ))}
       </div>
-      <p className="muted small kb-hold">Hold Shift, Ctrl or Alt on your keyboard to see that layer.</p>
-      <Legend />
       {swapFrom !== null ? (
         <p className="kb-swap-say" role="status" data-testid="swap-say">
           Pick the key to swap with {visible(swapFrom)}.{" "}
@@ -425,17 +448,17 @@ function KeyMap({
           }}
         />
       ) : (
-        <p className="muted small">Pick a key to see what it does, and to bind, unbind or swap it.</p>
+        <p className="muted small">Pick a key to see it or change it.</p>
       )}
+      <Legend />
 
       {others.length || changedOnly.length ? (
         <div className="kb-others" data-testid="other-keys">
           <h3>Keys the drawing does not hold</h3>
-          <p className="muted small">Chords of two or more modifiers, Cmd (Meta), a left or right modifier, and keys not on the drawing.</p>
           <ul>
             {others.map((r) => (
               <li key={r.key}>
-                <button type="button" className={`kb-chip kind-${r.kind}`} data-testid={`other-${r.keyShown}`} onClick={() => {
+                <button type="button" className={`kb-chip kind-${r.kind}`} data-testid={`other-${r.keyShown}`} title={rawName(r.command)} onClick={() => {
                   pick(r.key);
                 }}>
                   <span className="kbd">{r.keyShown}</span> {r.what || r.commandShown}
@@ -445,19 +468,27 @@ function KeyMap({
             ))}
             {changedOnly.map((c) => (
               <li key={c.key}>
-                <span className="kbd">{visible(c.key)}</span> <span className="kb-changed-tag">{changeWords(c, commandWords)}</span>
+                <span className="kbd">{visible(c.key)}</span>{" "}
+                <span className="kb-changed-tag" title={rawName(c.op === "bind" ? c.command : null)}>{changeWords(c, commandWords)}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      <p className="small muted">
+      <p className="small">
         <a href={sheetHref} data-testid="sheet-link">
-          Open the cheat sheet
-        </a>{" "}
-        to print the keys as they are saved; your changes are not on it until you apply them.
+          Print a cheat sheet
+        </a>
       </p>
+      <details className="explain">
+        <summary>How this works</summary>
+        <p>
+          Hold Shift, Ctrl or Alt on your keyboard to see that layer. Keys the drawing does not hold are chords of two or
+          more modifiers, Cmd (Meta), a left or right modifier, and keys not drawn. The cheat sheet shows your keys as they
+          are saved: your changes are not on it until you apply them.
+        </p>
+      </details>
       {notes.length ? (
         <ul className="char-notes small muted">
           {notes.map((n, i) => (
@@ -509,13 +540,14 @@ function KeyCap({
   const kind = row ? row.kind : "free";
   const what = change ? (change.op === "bind" ? commandWords(change.command) : "unbound") : row ? row.what || row.commandShown : "";
   const said = `${visible(full)}: ${what || KIND_WORDS.free}${change ? " (your change)" : ""}`;
+  const raw = rawName(change ? (change.op === "bind" ? change.command : null) : row?.command);
   return (
     <button
       type="button"
       className={`kb-key kind-${kind}${width ? ` ${width}` : ""}${change ? " changed" : ""}${selected ? " selected" : ""}${swapping ? " swapping" : ""}`}
       aria-pressed={selected}
       aria-label={said}
-      title={said}
+      title={raw ? `${said} [${raw}]` : said}
       data-testid={`key-${full}`}
       onClick={() => {
         onPick(full);
@@ -574,13 +606,13 @@ function KeyDetail({
       {row ? (
         <dl className="kb-facts">
           <dt>Holds</dt>
-          <dd data-testid="key-holds">
+          <dd data-testid="key-holds" title={rawName(row.command)}>
             {row.what || row.commandShown || "—"} <span className="muted">({KIND_WORDS[row.kind]})</span>
           </dd>
           {row.command !== null ? (
             <>
               <dt>Command</dt>
-              <dd className="mono">{visible(row.command)}</dd>
+              <dd title={rawName(row.command)}>{commandWords(row.command)}</dd>
             </>
           ) : null}
           <dt>Read from</dt>
@@ -620,7 +652,7 @@ function KeyDetail({
             >
               <option value="">a command…</option>
               {commands.map((c) => (
-                <option key={c} value={c}>
+                <option key={c} value={c} title={rawName(c)}>
                   {commandWithContent(c, holds.get(c))}
                 </option>
               ))}
@@ -679,7 +711,13 @@ function fixAdded(changes: Change[], fix: FixView): boolean {
   });
 }
 
+/** A note that names a command's option belongs with the commands. */
+const NAMES_OPTION = /(^|\s)--[a-z]/;
+
 function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
+  const notes = [...view.caveats, ...view.notes];
+  const terminal = notes.filter((n) => NAMES_OPTION.test(n));
+  const plain = notes.filter((n) => !NAMES_OPTION.test(n));
   return (
     <div className="coach" data-testid="coach">
       <p>
@@ -760,15 +798,25 @@ function Coach({ view, changes, setChanges }: { view: CoachView } & Edit) {
           </ul>
         </div>
       ) : null}
-      {view.caveats.length || view.notes.length ? (
-        <details className="small muted">
-          <summary>How the coach reads your keys</summary>
+      {plain.length || view.warningDetail ? (
+        <details className="explain">
+          <summary>How this works</summary>
+          {view.warningDetail ? <p>{view.warningDetail}</p> : null}
           <ul>
-            {[...view.caveats, ...view.notes].map((n, i) => (
+            {plain.map((n, i) => (
               <li key={i}>{n}</li>
             ))}
           </ul>
         </details>
+      ) : null}
+      {terminal.length ? (
+        <InTerminal>
+          <ul className="small muted">
+            {terminal.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </InTerminal>
       ) : null}
     </div>
   );
@@ -1012,10 +1060,13 @@ function Macros({
       {ideas?.ideas.length ? (
         <div data-testid="macro-ideas">
           <h3>Macros you could add</h3>
-          <p className="muted small">
-            Your macros use <code>{ideas.condition}</code>. You cast these often and no macro names them. Add one only for a
-            spell you cast on a target, then drag it to a bar in the game.
-          </p>
+          <p className="muted small">Add one only for a spell you cast on a target, then drag it to a bar in the game.</p>
+          <details className="explain">
+            <summary>How this works</summary>
+            <p>
+              Your macros use <code>{ideas.condition}</code>. You cast these spells often and no macro names them.
+            </p>
+          </details>
           <ul className="no-bar-list">
             {ideas.ideas.map((i) => {
               const held = added.some((c) => c.name === i.name && c.body === i.body);
@@ -1042,10 +1093,13 @@ function Macros({
         </div>
       ) : null}
       {Object.keys(assistant).length ? (
-        <p className="muted small">
-          “Ask an assistant” copies the macro, what was found and your spell list. Paste it into the assistant you use, then
-          put its answer in with Edit.
-        </p>
+        <details className="explain">
+          <summary>How this works</summary>
+          <p>
+            “Ask an assistant” copies the macro, what was found and your spell list. Paste it into the assistant you use,
+            then put its answer in with Edit.
+          </p>
+        </details>
       ) : null}
       <NewMacro changes={changes} setChanges={setChanges} />
     </div>
@@ -1159,9 +1213,10 @@ function ChangesPanel({
   character,
   characterSpec,
   planSetup,
+  notes,
   changes,
   setChanges,
-}: { character: string | null; characterSpec: string | null; planSetup: PlanSetup } & Edit) {
+}: { character: string | null; characterSpec: string | null; planSetup: PlanSetup; notes: string[] } & Edit) {
   const problems = proposalProblems(character, changes);
   const ready = changes.length > 0 && problems.length === 0 && character !== null;
   const text = ready && character ? proposalToml(proposalDocument(character, changes)) : "";
@@ -1203,19 +1258,25 @@ function ChangesPanel({
           </div>
         ) : null}
       </header>
-      <p className="muted small">
-        Nothing changes the game until you apply it. Each edit is a line below; together they make one proposal. Apply on
-        my PC has your computer apply it as soon as the game is closed, without asking again; or download the file and
-        apply it with battlehoned, which asks first. Either way battlehoned checks it against your character, takes a snapshot, and{" "}
-        <code>battlehoned undo</code> puts every file back.
-      </p>
+      <p className="muted small">Nothing in the game changes until you apply it.</p>
+      <details className="explain" data-testid="changes-how">
+        <summary>How this works</summary>
+        <p>
+          Each edit is a line below; together they make one proposal. Apply on my PC has your computer apply it as soon as
+          the game is closed, without asking again; or download the file and apply it with battlehoned, which asks first.
+          Either way battlehoned checks it against your character and takes a snapshot first, so every file can be put back.
+        </p>
+        {notes.map((n) => (
+          <p key={n}>{n}</p>
+        ))}
+      </details>
       {changes.length === 0 ? (
         <p data-testid="changes-none">No changes yet: bind, unbind or swap a key, edit a macro, or add a coach&apos;s fix.</p>
       ) : (
         <ol className="change-list" data-testid="change-list">
           {changes.map((c, i) => (
             <li key={i} data-testid="change">
-              <span>{changeWords(c, commandWords)}</span>
+              <span title={rawName(c.op === "bind" ? c.command : null)}>{changeWords(c, commandWords)}</span>
               <button
                 type="button"
                 className="linkish small"
@@ -1249,20 +1310,20 @@ function ChangesPanel({
             <ApplyOnMyPc key={text} setup={planSetup} plan={proposalPlan(characterSpec, character, changes)} />
           </div>
           {commands ? (
-            <>
-          <p className="small">Then, in a terminal on your computer, with the game closed:</p>
-          <ShellSwitch />
-          <ol className="proposal-steps small">
-            <li>
-              Check it (writes nothing): <code data-testid="command-check" data-shell={shell}>{commands.check}</code>{" "}
-              <CopyButton text={commands.check} label="Copy" testId="copy-check" />
-            </li>
-            <li>
-              Apply it: <code data-testid="command-apply" data-shell={shell}>{commands.apply}</code>{" "}
-              <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
-            </li>
-          </ol>
-            </>
+            <InTerminal>
+              <p className="small">With the game closed:</p>
+              <ShellSwitch />
+              <ol className="proposal-steps small">
+                <li>
+                  Check it (writes nothing): <code data-testid="command-check" data-shell={shell}>{commands.check}</code>{" "}
+                  <CopyButton text={commands.check} label="Copy" testId="copy-check" />
+                </li>
+                <li>
+                  Apply it: <code data-testid="command-apply" data-shell={shell}>{commands.apply}</code>{" "}
+                  <CopyButton text={commands.apply} label="Copy" testId="copy-apply" />
+                </li>
+              </ol>
+            </InTerminal>
           ) : (
             <p className="small warn" data-testid="commands-none">
               The reports name this character in a way a command cannot carry: apply the file with battlehoned binds coach

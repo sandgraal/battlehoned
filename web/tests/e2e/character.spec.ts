@@ -81,19 +81,20 @@ test("the character page draws every panel from its synced report", async ({ pag
   );
   await expect(page.getByTestId("slot-6").locator("a.doll-item")).toHaveClass(/q-rare/);
   await expect(page.getByTestId("slot-17")).toContainText("Empty");
-  await expect(page.getByTestId("gap-17")).toHaveText("+13.3");
+  // An empty off hand behind a two-handed staff is not a gain.
+  await expect(page.getByTestId("gap-17")).toHaveCount(0);
+  await expect(page.getByTestId("gap-7")).toHaveText("+7.8");
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.every((u) => u.startsWith("https://wow.zamimg.com/images/wow/icons/large/"))).toBe(true);
 
   // Twink gaps in place: a slot shows its suggestions; Today is behind its summary.
-  // Seven slots can do better, but the two-hander and the off hand cannot both be worn.
-  await expect(page.getByTestId("twink")).toContainText("6 slots");
-  await page.getByTestId("gap-17").click();
-  await expect(page.getByTestId("slot-suggestions")).toContainText("Off Hand: suggestions");
-  await expect(page.getByTestId("pick-17")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("twink")).toContainText("12 slots");
+  await page.getByTestId("gap-7").click();
+  await expect(page.getByTestId("slot-suggestions")).toContainText("Legs: suggestions");
+  await expect(page.getByTestId("pick-7")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("slot-suggestions")).toHaveCount(0);
-  await expect(page.getByTestId("pick-17")).toBeFocused();
+  await expect(page.getByTestId("pick-7")).toBeFocused();
   await expect(page.getByTestId("note")).toContainText("Level 30 now");
   await expect(page.getByTestId("bags")).toContainText("Bags nearly full: 1 of 20 slots free in general bags");
   await expect(page.getByTestId("char-links").getByRole("link", { name: /Armory/ })).toHaveAttribute(

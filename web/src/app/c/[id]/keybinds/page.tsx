@@ -12,7 +12,7 @@ import { getCharacter, getKeySources, isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { assistantText, fixFirst, keyLabels, learnedSpells, macroAdvice, macroIdeas, oldRanks, suggestionsOf, type MacroAdvice } from "@/lib/advice";
 import { answers } from "@/lib/keyspells";
-import { characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
+import { bindingNotes, characterFolder, characterSpec, coachView, keyRows, macroCheckView, macroViews, unusedView } from "@/lib/keybinds";
 import type { PageKind } from "@/lib/reports";
 import { visible } from "@/lib/safetext";
 
@@ -108,26 +108,22 @@ export default async function KeybindsPage({ params }: Props) {
       </div>
       <header className="page-head">
         <h1 data-testid="keybinds-title">Keybinds: {name}</h1>
-        <p className="muted page-says" data-testid="page-says">
-          Your keys and macros as the game saved them at the last logout or /reload, with checks for your macros; this
-          needs the app on your computer to read and send them.
-        </p>
       </header>
       <nav className="char-jump" aria-label="On this page">
+        <a href="#keys">Keys</a>
         <a href="#advice">Fix first</a>
         <a href="#answers">Interrupts and defensives</a>
-        <a href="#keys">Keys</a>
         <a href="#changes">Your changes</a>
         <a href="#macros">Macros</a>
         <Link href={`/c/${id}/keybinds/sheet`}>Cheat sheet</Link>
       </nav>
-      <Answers list={answers(learned, coach && !coachV?.warning ? coach : null)} />
       <Workbench
+        answers={<Answers list={answers(learned, coach && !coachV?.warning ? coach : null)} />}
         character={folder}
         characterSpec={characterSpec(binds, list, coach, check)}
         sources={sources}
         keys={keys}
-        bindNotes={(binds?.notes ?? []).filter((n): n is string => typeof n === "string").map(visible)}
+        bindNotes={bindingNotes(binds?.notes)}
         macros={macros}
         check={checkV}
         coach={coachV}

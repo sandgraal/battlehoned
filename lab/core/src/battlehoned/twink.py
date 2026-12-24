@@ -59,8 +59,11 @@ The rules, each **[verify]** on Forever:
   `ItemNameDescription` row), WoWSims' rule. Each suffix is scored on its
   own; a candidate is the item with its best suffix, the others listed.
 - **Worn items.** Each filled slot's item is scored the same way, with the
-  link's bonus id that is a suffix list as its suffix. An item without an
-  `ItemSparse` row is listed unscored.
+  link's bonus id that is a suffix list as its suffix. One without an
+  `ItemSparse` row is listed unscored, except a green with a suffix from its
+  own tree (M31-01): when the game recorded its item level, that level has a
+  stat budget and the character is at or below the list's level, the suffix
+  is scored alone (`from_suffix`; the required level stays unknown).
 - **Score.** The sum of each stat's amount times its weight (`upgrades.toml`,
   `[weights.<class>.<set>]`; a stat without a weight counts 0). Weapon
   damage and armour are not scored.
@@ -578,6 +581,9 @@ class TwinkTables:
     suffixes: Mapping[int, _Suffix]  # bonus list id: the suffix
     factions: Mapping[int, tuple[tuple[int, int], ...]]  # faction: (race mask, base standing)
     faction_names: Mapping[int, str] = field(default_factory=dict)
+    # Weapons and armour of `Item` with no `ItemSparse` row: (class, subclass,
+    # inventory type), for a worn random-suffix item (`_from_suffix`).
+    bare: Mapping[int, tuple[int, int, int]] = field(default_factory=dict)
 
 
 def _int(table: str, row: Mapping[str, str], column: str) -> int:
@@ -704,6 +710,7 @@ def load_tables(build: str, rows: Callable[[str], Iterable[Mapping[str, str]]]) 
         suffixes=suffixes,
         factions=factions,
         faction_names=faction_names,
+        bare={i: kinds[i] for i in gear_ids if i not in items},
     )
 
 
@@ -885,6 +892,9 @@ class TwinkWorn(_Model):
     # The client's item level as the record holds it (`gear.GearSlot.item_level`),
     # None when it recorded none (M25-12).
     item_level: int | None = None
+    # The item has no row of its own, and `score` is its random suffix's
+    # alone, at `item_level` (M31-01).
+    from_suffix: bool = False
 
 
 # What a slot's gap comes to (M25-12): `better` a candidate scores more
@@ -1176,6 +1186,52 @@ def _usable(
     return _admits(item.allowable_class, class_id) and _admits(item.allowable_race, race_row)
 
 
+# The slot table's word for a green. Of the 88 greens with suffixes that have
+# an `ItemSparse` row in the recorded tables of 1.60.1.71542, 87 have no stats
+# of their own: the suffix is all of them. Multicolored Band (20692) is the
+# exception; scored from its suffix alone it would be low, never high.
+_GREEN_WORD, _GREEN = "Uncommon", 2
+
+
+def _from_suffix(
+    tables: TwinkTables,
+    item_id: int | None,
+    bonus_ids: Sequence[int],
+    item_level: int | None,
+    quality: str | None,
+) -> _Item | None:
+    """A worn green random-suffix item the tables have no `ItemSparse` row
+    for, as far as the game's own record describes it: its item level and
+    quality, with no stats of its own, so that its suffix can be scored. None
+    for anything else: an item with a row, one with no suffix of its own in
+    the link, another quality, or an item level with no stat budget."""
+    if item_id is None or item_level is None or quality != _GREEN_WORD:
+        return None
+    kind = tables.bare.get(item_id)
+    options = tables.suffix_options.get(item_id, ())
+    if kind is None or item_level not in tables.budgets:
+        return None
+    if not any(b in options and b in tables.suffixes for b in bonus_ids):
+        return None
+    item = _Item(
+        id=item_id,
+        name="",
+        class_id=kind[0],
+        subclass_id=kind[1],
+        inventory_type=kind[2],
+        item_level=item_level,
+        required_level=0,  # not known; it is worn, so the character meets it
+        quality=_GREEN,
+        allowable_class=-1,
+        allowable_race=-1,
+        shares=(),
+        flags_4=0,
+        bonding=0,
+        min_faction=0,
+    )
+    return item if _column(item) is not None else None
+
+
 def _worn(
     tables: TwinkTables,
     slot: gear.GearSlot,
@@ -1184,7 +1240,27 @@ def _worn(
     bracket: int,
     version: str | None,
     cache_read: bool,
+    level: int | None,
 ) -> TwinkWorn:
+    # Above the bracket's top level, or with no level known, whether the item
+    # needs more than that level is not known, so it stays unscored, and says so.
+    bare = (
+        _from_suffix(tables, slot.item_id, slot.bonus_ids, slot.item_level, slot.quality)
+        if slot.item_id in tables.bare
+        else None
+    )
+    why_not = None
+    if bare is not None and (level is None or level > bracket):
+        who = (
+            "this character's level is not known"
+            if level is None
+            else f"this character is above level {bracket}"
+        )
+        why_not = (
+            f"only its random suffix can be scored, and {who}, so whether it could be worn "
+            f"at level {bracket} is not known"
+        )
+        bare = None
     return _scored_worn(
         tables,
         slot.item_id,
@@ -1196,6 +1272,8 @@ def _worn(
         bracket,
         version,
         cache_read,
+        bare,
+        why_not,
     )
 
 
@@ -1240,20 +1318,24 @@ def _scored_worn(
     bracket: int,
     version: str | None,
     cache_read: bool,
+    bare: _Item | None = None,
+    why_not: str | None = None,
 ) -> TwinkWorn:
-    item = tables.items.get(item_id) if item_id is not None else None
+    item = tables.items.get(item_id, bare) if item_id is not None else None
     suffix_id = next((b for b in bonus_ids if b in tables.suffixes), None)
     link = wowhead_link(item_id, suffix_id, version) if item_id is not None else None
     if item is None:
         if item_id is None:
             why = "the link has no item id"
+        elif why_not is not None:
+            why = why_not
         elif cache_read:
             why = (
-                "the game tables have no stats for it, even with your game's hotfix cache as "
-                "your game last saved it"
+                "neither the public game data nor the game's own cache of item data on this "
+                "computer has its stats"
             )
         else:
-            why = "a hotfix the copy of the game tables battlehoned downloads lacks"
+            why = "the public game data has no stats for this item"
 
         return TwinkWorn(
             item_id=item_id,
@@ -1290,10 +1372,11 @@ def _scored_worn(
         score=None if unscored else _score(total, weights),
         unscored=unscored,
         stats=_stats(total, config),
-        required_level=item.required_level,
+        required_level=None if item is bare else item.required_level,
         above_cap=item.required_level > bracket,
         wowhead=link,
         stats_from=_stats_from(item),
+        from_suffix=item is bare,
         item_level=item_level,
     )
 
@@ -1479,7 +1562,8 @@ def build_panel(
         for n in slots:
             by_slot.setdefault(n, []).append(option)
     worn_by_slot = {
-        s.slot: _worn(tables, s, config, weights, bracket, version, cache_read) for s in filled
+        s.slot: _worn(tables, s, config, weights, bracket, version, cache_read, level)
+        for s in filled
     }
     # What the candidates are set against: the worn item, unless the
     # bracket's characters cannot wear it (its required level is above the
@@ -1487,8 +1571,13 @@ def build_panel(
     usable = {n: w for n, w in worn_by_slot.items() if not w.above_cap}
 
     def inventory_type(w: TwinkWorn | None) -> int | None:
-        item = tables.items.get(w.item_id) if w is not None and w.item_id is not None else None
-        return item.inventory_type if item is not None else None
+        if w is None or w.item_id is None:
+            return None
+        item = tables.items.get(w.item_id)
+        if item is not None:
+            return item.inventory_type
+        kind = tables.bare.get(w.item_id)
+        return kind[2] if kind is not None else None
 
     two_hand_worn = inventory_type(usable.get(_MAIN_HAND_SLOT)) == _TWO_HAND_TYPE
     off_hand = usable.get(_OFF_HAND_SLOT)
@@ -1629,6 +1718,15 @@ def build_panel(
         hotfix_cache,
         ignored,
     )
+    from_suffix = sum(1 for w in worn_by_slot.values() if w.from_suffix and w.score is not None)
+    if from_suffix:
+        one = from_suffix == 1
+        notes.append(
+            f"{_plural(from_suffix, 'worn item', 'worn items')} with a random suffix "
+            f"{'has no stats of its' if one else 'have no stats of their'} own in the game "
+            f"tables, so {'it is' if one else 'they are'} scored from the suffix alone, at the "
+            "item level your game recorded."
+        )
     words = f"Level {bracket} bracket, weights {weights_name}"
     if level is not None and level > bracket:
         words += f": this character is level {level}, above the bracket's top level"
@@ -1766,7 +1864,8 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats even with the hotfix cache read, so they "
-            "are never candidates and a worn one is not scored. Some are other games' items or "
+            "are never candidates. A worn green with a random suffix can still be scored "
+            "from the suffix, when the character is at or below the list's level. Some are other games' items or "
             "removed ones; others may be items your game has not shown you yet."
         )
     elif tables.gear_without_details:
@@ -1781,7 +1880,9 @@ def _notes(
         notes.append(
             f"{tables.gear_without_details} of the {tables.gear_in_item} weapons and armour "
             "pieces the game tables list have no stats in the copy battlehoned downloads, so they are "
-            "never candidates and a worn one is not scored. Most of those in this game's range "
+            "never candidates. A worn green with a random suffix can still be scored "
+            "from the suffix, when the character is at or below the list's level. "
+            "Most of those in this game's range "
             "are sent by the server as hotfixes; the rest are other games' items or removed."
             f"{unread}"
         )

@@ -53,6 +53,8 @@ export interface ReadinessSlot {
   worn: ReadinessItem | null;
   /** Why the worn item has no score, in the report's words. */
   unscored: string | null;
+  /** The worn score is its random suffix's alone: the game tables have no row for the item. */
+  fromSuffix: boolean;
   best: ReadinessItem | null;
   /** How much more the best scores; 0 for a slot at its best, null when unknown. */
   gap: number | null;
@@ -196,6 +198,7 @@ export function readinessView(report: CharTwinkReport): ReadinessView {
       verdict,
       worn,
       unscored: worn && worn.score === null ? shown(rec(s.worn).unscored) : null,
+      fromSuffix: worn !== null && worn.score !== null && rec(s.worn).from_suffix === true,
       best,
       gap: verdict === "upgrade" ? (gap !== null && gap > 0 ? gap : null) : verdict === "best" ? 0 : null,
       words: row.words,

@@ -56,7 +56,7 @@ export const REPORT_SCHEMA_VERSIONS = {
   "char simc": "a91e2a3b14dc0497",
   "char pvp": "7142e7b049a43687",
   "char history": "342e630e9b7cbd4c",
-  "char twink": "aa4db17fa39ae3cc",
+  "char twink": "011a1a11ed7ff042",
   "char binds": "6726b0a225b1c75f",
   "char macros": "62a59154767ff207",
   "talents char": "14349c49ebd4337b",
@@ -4255,6 +4255,7 @@ export interface TwinkWorn {
   sources: TwinkSource[];
   source_counts: Record<string, number>;
   item_level: number | null;
+  from_suffix: boolean;
 }
 
 export interface UncheckedLocation {

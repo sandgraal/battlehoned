@@ -64,11 +64,8 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
       </div>
       <article className="codex-book kb-sheet">
         <h1 className="codex-title">Keys of {name}</h1>
-        <p className="small" data-testid="sheet-about">
-          Print it and keep it by your keyboard while you learn your keys.{" "}
-          {all ? "It lists every key saved in your bindings file" : "It lists your spells, macros, items and action bar keys"}
-          , and keys your spellbook or the combat log coach name. Other keys left at the game&apos;s default are not listed.{" "}
-          <Link className="no-print" data-testid="sheet-all" href={`/c/${id}/keybinds/sheet${all ? "" : "?all=1"}`}>
+        <p className="small no-print">
+          <Link data-testid="sheet-all" href={`/c/${id}/keybinds/sheet${all ? "" : "?all=1"}`}>
             {all ? "Leave out movement and menu keys" : "Show movement and menu keys too"}
           </Link>
         </p>
@@ -87,7 +84,7 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
                       <th scope="row" className="mono">
                         {r.cap}
                       </th>
-                      <td>{r.what}</td>
+                      <td title={r.raw}>{r.what}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -95,10 +92,15 @@ export default async function CheatSheetPage({ params, searchParams }: Props) {
             ))}
           </div>
         )}
-        <p className="codex-foot">
-          {binds ? `As the game's files had them when synced on ${formatDate(binds.synced_at)}. ` : ""}Changes you make on the
-          Keybinds page are not on it until you apply them with battlehoned.
-        </p>
+        {binds ? <p className="codex-foot">Keys as saved on {formatDate(binds.synced_at)}.</p> : null}
+        <details className="explain no-print" data-testid="sheet-about">
+          <summary>How this works</summary>
+          <p>
+            {all ? "It lists every key saved in your bindings file" : "It lists your spells, macros, items and action bar keys"}
+            , and keys your spellbook or your combat log name. Other keys left at the game&apos;s default are not listed.
+            Changes you make on the Keybinds page are not on it until you apply them.
+          </p>
+        </details>
       </article>
     </div>
   );
