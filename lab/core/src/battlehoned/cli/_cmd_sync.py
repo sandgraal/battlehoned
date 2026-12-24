@@ -4098,7 +4098,10 @@ def _item_data_update(
         if failed is not None:
             if not _game_closed(root):
                 if _OWED not in failed:  # said once for as long as it waits
-                    _note("The missing item data is downloaded once the game is closed.")
+                    _note(
+                        "The missing item data is downloaded once every version of the game is "
+                        "closed."
+                    )
                 failed[_OWED] = failed[_GAME_SEEN] = time.monotonic()
                 return False
             failed.pop(_OWED, None)

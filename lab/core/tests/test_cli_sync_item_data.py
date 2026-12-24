@@ -438,7 +438,7 @@ def test_a_sync_by_hand_downloads_with_the_game_open_constructed(
     done = run("--yes")
     assert done.exit_code == 0, done.output
     assert len(data.asked) == len(ALL) and "char twink" in sent_kinds(site)
-    assert "once the game is closed" not in done.output
+    assert "item data is downloaded once" not in done.output
 
 
 def test_an_unpublished_icon_table_holds_nothing_back_and_is_no_reason_to_retry_constructed(
@@ -738,7 +738,7 @@ def waiting(
     return Waiting(monkeypatch)
 
 
-HELD = "The missing item data is downloaded once the game is closed."
+HELD = "The missing item data is downloaded once every version of the game is closed."
 
 
 @pytest.mark.parametrize("running", [True, None], ids=["running", "cannot be told"])
