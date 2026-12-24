@@ -1,100 +1,68 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-
 import { expect, test } from "@playwright/test";
 
-// A pressed button follows its plan to the end (M30-29). Nobody signs in in
-// demo mode, so this spec serves the built app a second time against a
-// stand-in for Supabase on this machine (ADR-0012: nothing leaves it). The
-// stand-in holds one plan; the test moves its status as the companion would.
+import doctor from "../../fixtures/reports/doctor.json" with { type: "json" };
+import snapList from "../../fixtures/reports/snap-list.json" with { type: "json" };
+import { signIn, startStandIn, type StandIn } from "./standin";
+
+// A pressed button follows its plan to the end (M30-29), against a stand-in
+// (`standin.ts`) holding one plan; the test moves its status as the companion
+// would.
 
 const PLAN = "11111111-1111-4111-8111-111111111111";
-const USER = "99999999-9999-4999-8999-999999999999";
+const CHANGE = "constructed-change";
 
-let database: Server;
-let site: ChildProcess;
-let origin = "";
+let standIn: StandIn;
 let plan: Record<string, unknown> | null = null;
 
-function listen(server: Server): Promise<number> {
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      resolve((server.address() as AddressInfo).port);
-    });
-  });
+const sent = "2026-12-14T00:00:00Z";
+const reports = [
+  { ...snapList, synced_at: sent },
+  {
+    ...doctor,
+    synced_at: sent,
+    body: {
+      ...doctor.body,
+      store: { ...doctor.body.store, last_transaction: { id: CHANGE, label: "constructed change", state: "committed" } },
+    },
+  },
+];
+
+function queued(kind: string, body: Record<string, unknown>): Record<string, unknown> {
+  const now = Date.now();
+  return {
+    id: PLAN,
+    kind,
+    body,
+    status: "pending",
+    created_at: new Date(now).toISOString(),
+    decided_at: null,
+    expires_at: new Date(now + 86_400_000).toISOString(),
+    snapshot_id: null,
+  };
 }
 
-/** A port nothing holds, for `next start` to take. */
-async function freePort(): Promise<number> {
-  const probe = createServer();
-  const port = await listen(probe);
-  await new Promise((resolve) => probe.close(resolve));
-  return port;
+/** As the companion would move it. */
+function move(status: string): void {
+  plan = { ...plan, status, decided_at: status === "applied" ? new Date().toISOString() : null };
 }
 
 test.beforeAll(async () => {
-  database = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://stand.in");
-    const one = (req.headers.accept ?? "").includes("vnd.pgrst.object");
-    const answer = (body: unknown, status = 200) => {
-      res.writeHead(status, { "content-type": "application/json" });
-      res.end(JSON.stringify(body));
-    };
-    const rows = () => (one ? plan : plan ? [plan] : []);
-    if (url.pathname === "/auth/v1/user") {
-      answer({ id: USER, aud: "authenticated" });
-    } else if (url.pathname !== "/rest/v1/plans") {
-      answer([]);
-    } else if (req.method === "POST") {
-      const now = Date.now();
-      plan = {
-        id: PLAN,
-        kind: "snap_create",
-        body: {},
-        status: "pending",
-        created_at: new Date(now).toISOString(),
-        decided_at: null,
-        expires_at: new Date(now + 86_400_000).toISOString(),
-      };
-      answer(rows(), 201);
-    } else {
-      answer(rows());
-    }
+  standIn = await startStandIn((table, method) => {
+    if (table === "reports") return reports;
+    if (table !== "plans") return [];
+    if (method === "POST") plan = queued("snap_create", {});
+    return plan ? [plan] : [];
   });
-  const databasePort = await listen(database);
-  const port = await freePort();
-  origin = `http://127.0.0.1:${port}`;
-  site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-    env: {
-      ...process.env,
-      NEXT_PUBLIC_SITE_URL: origin,
-      NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${databasePort}`,
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_stand_in",
-      SUPABASE_SERVICE_ROLE_KEY: "",
-      BLIZZARD_CLIENT_ID: "none",
-      BLIZZARD_CLIENT_SECRET: "none",
-    },
-    stdio: "ignore",
-  });
-  await expect
-    .poll(async () => (await fetch(`${origin}/api/plans`).catch(() => null))?.status ?? 0, { timeout: 60_000 })
-    .toBe(400);
 });
 
 test.afterAll(async () => {
-  site.kill();
-  await new Promise((resolve) => database.close(resolve));
+  await standIn.close();
 });
 
 test("Back up now goes from pressed to waiting to done", async ({ page, context }) => {
   plan = null;
-  await context.addCookies([{ name: "wl_access", value: "stand.in.token", url: origin }]);
-  await page.route(
-    (url) => url.origin !== origin,
-    (route) => route.abort(),
-  );
-  await page.goto(`${origin}/backups`);
+  await signIn(page, context, standIn.origin);
+  await page.goto(`${standIn.origin}/backups`);
   const box = page.getByTestId("take-backup");
   const button = box.getByTestId("apply-on-pc");
   await button.click();
@@ -107,15 +75,33 @@ test("Back up now goes from pressed to waiting to done", async ({ page, context 
   await page.reload();
   const note = page.getByTestId("plan-state").first();
   await expect(note).toHaveAttribute("data-state", "waiting");
+  await expect(note).toContainText("Start the app");
   await button.click();
   await expect(box.getByTestId("plan-follow")).toHaveAttribute("data-phase", "waiting");
 
-  // The companion applies it.
-  plan = { ...(plan as unknown as Record<string, unknown>), status: "applied", decided_at: new Date().toISOString() };
+  // The companion takes it, then applies it.
+  move("claimed");
+  await expect(note).toContainText("Being applied", { timeout: 40_000 });
+  await expect(note).not.toContainText("Start the app");
+  move("applied");
   await expect(box.getByTestId("plan-follow")).toHaveAttribute("data-phase", "applied", { timeout: 40_000 });
   await expect(box.getByTestId("apply-on-pc-said")).toContainText("Done: applied on your computer.");
   await expect(button).toBeEnabled();
   await expect(button).toHaveText("Back up now");
-  // The page's own data was read again.
+
+  // The page's own data was read again, and it says the list is behind, once.
   await expect(note).toHaveAttribute("data-state", "applied");
+  await expect(page.getByTestId("backup-status")).toContainText("does not show it yet");
+  await expect(page.getByTestId("backup-behind")).toContainText("Sync now");
+  await expect(box.getByTestId("apply-on-pc-said")).toHaveText(/Done: applied on your computer\.$/);
+  await expect(page.getByText("Sync now")).toHaveCount(1);
+});
+
+test("an applied undo is not offered a second time", async ({ page, context }) => {
+  plan = { ...queued("undo", { expect: CHANGE }), status: "applied", decided_at: new Date().toISOString() };
+  await signIn(page, context, standIn.origin);
+  await page.goto(`${standIn.origin}/backups`);
+  const undo = page.getByTestId("undo-last");
+  await expect(undo.getByTestId("undo-done")).toContainText("was undone on your computer");
+  await expect(undo.getByTestId("apply-on-pc")).toHaveCount(0);
 });

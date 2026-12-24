@@ -225,12 +225,17 @@ export function queueWords(result: QueueResult): string {
   }
 }
 
-/** The site has no list from after this change until the computer sends one (the companion does not send one for a plan). */
-export const LISTS_LATER =
-  "This page's lists may not show it yet: they change when the app next sends your reports, which it does after you play and close the game, or when the app starts again.";
+/**
+ * How the site gets new lists after a change: the companion sends none for a
+ * plan. "Sync now" is the tray menu's own label.
+ */
+export const LISTS_HOW =
+  "with the game closed, choose Sync now in the app's tray menu; otherwise the app sends your reports after you next play and close the game, or when it starts again.";
 
-/** What the page says about a queued plan as it is followed (M30-29). */
-export function followWords(follow: Follow): string {
+export const LISTS_LATER = `This page's lists may not show it yet. To update them, ${LISTS_HOW}`;
+
+/** What the page says about a queued plan as it is followed (M30-29); `lists` false where the page says it already. */
+export function followWords(follow: Follow, lists = true): string {
   switch (follow.phase) {
     case "waiting": {
       const said = follow.claimed
@@ -239,9 +244,9 @@ export function followWords(follow: Follow): string {
       return follow.unreachable ? `${said} The site could not be reached just now; still checking.` : said;
     }
     case "applied":
-      return `Done: applied on your computer. ${LISTS_LATER}`;
+      return lists ? `Done: applied on your computer. ${LISTS_LATER}` : "Done: applied on your computer.";
     case "not-applied":
-      return "Not done: your computer refused it. The app on that computer says why. You can press again.";
+      return "Not done: your computer did not apply it. If that computer is still connected, the app there shows why. You can press again.";
     case "expired":
       return `Not done: it expired before your computer applied it (a plan waits ${PLAN_HOURS} hours). Start the app on your computer, then press again.`;
     case "missing":

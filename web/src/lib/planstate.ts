@@ -18,6 +18,8 @@ export interface PlanRecord extends PlanTimes {
   id?: string;
   kind: string;
   body: Record<string, unknown>;
+  /** A snapshot was taken on the computer before it was applied. */
+  snapshot?: boolean;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -33,7 +35,7 @@ export function readPlanRows(rows: unknown[]): PlanRecord[] {
       const createdAt = isoOrNull(r.created_at);
       return createdAt === null
         ? []
-        : [{ ...(typeof r.id === "string" ? { id: r.id } : {}), kind: r.kind, body: r.body, status: r.status, createdAt, decidedAt: isoOrNull(r.decided_at), expiresAt: isoOrNull(r.expires_at) }];
+        : [{ ...(typeof r.id === "string" ? { id: r.id } : {}), ...(typeof r.snapshot_id === "string" ? { snapshot: true } : {}), kind: r.kind, body: r.body, status: r.status, createdAt, decidedAt: isoOrNull(r.decided_at), expiresAt: isoOrNull(r.expires_at) }];
     })
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
@@ -69,4 +71,21 @@ export function updatesFolder(plan: PlanRecord, folders: readonly string[]): boo
 
 export function restoresSnapshot(plan: PlanRecord, id: string): boolean {
   return plan.kind === "snap_restore" && plan.body.snapshot === id;
+}
+
+const appliedAfter = (plan: PlanRecord, sent: string): boolean =>
+  plan.status === "applied" && plan.decidedAt !== null && Date.parse(plan.decidedAt) > Date.parse(sent);
+
+/** When the newest backup made after the list was sent was made (M30-29), or null when the list is not behind. */
+export function backupSince(plans: readonly PlanRecord[], sent: string): string | null {
+  const times = plans
+    .filter((p) => (p.kind === "snap_create" || p.snapshot === true) && appliedAfter(p, sent))
+    .flatMap((p) => (p.decidedAt === null ? [] : [p.decidedAt]))
+    .sort((a, b) => Date.parse(b) - Date.parse(a));
+  return times[0] ?? null;
+}
+
+/** When the change `id` was undone, if that was after the report naming it was sent. */
+export function undoneSince(plans: readonly PlanRecord[], id: string, sent: string): string | null {
+  return plans.find((p) => p.kind === "undo" && p.body.expect === id && appliedAfter(p, sent))?.decidedAt ?? null;
 }

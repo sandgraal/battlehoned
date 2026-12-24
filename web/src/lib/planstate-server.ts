@@ -15,7 +15,7 @@ export async function recentPlans(): Promise<PlanRecord[]> {
   try {
     const session = await playerSession<PlansReader>(config);
     if (!session) return [];
-    const got = await session.db.from("plans").select("id, kind, body, status, created_at, decided_at, expires_at");
+    const got = await session.db.from("plans").select("id, kind, body, status, created_at, decided_at, expires_at, snapshot_id");
     return got.error ? [] : readPlanRows(got.data ?? []);
   } catch {
     // The page still works without the history of its buttons.

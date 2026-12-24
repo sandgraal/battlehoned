@@ -5,7 +5,9 @@ import { PageBanner } from "@/components/Scenery";
 import { PlanSetupProvider } from "@/components/PlanSetup";
 import { Backups, PracticePanel, Store } from "@/components/practice/Views";
 import { attempt } from "@/lib/character";
-import { LISTS_LATER } from "@/lib/plans";
+import { LISTS_HOW } from "@/lib/plans";
+import { backupSince, undoneSince } from "@/lib/planstate";
+import { ListsSaidProvider } from "@/components/plans/ListsSaid";
 import { isDemo } from "@/lib/characters";
 import { planSetup } from "@/lib/player";
 import { backupsView, whenShown } from "@/lib/practice";
@@ -53,10 +55,9 @@ export default async function BackupsPage() {
   const last =
     lastTx && lastTx.state === "committed" ? { id: lastTx.id, label: visible(lastTx.label), state: "done" } : null;
   const made = plans.find((p) => p.kind === "snap_create" || p.kind === "undo");
-  // The companion sends no new list after a plan, so say when this one is older than the change.
-  const behind =
-    made?.status === "applied" && made.decidedAt !== null && snap !== null &&
-    Date.parse(made.decidedAt) > Date.parse(snap.synced_at);
+  // The companion sends no new list after a plan, so say when this one is older than a backup.
+  const since = snap ? backupSince(plans, snap.synced_at) : null;
+  const undone = last && doctor ? undoneSince(plans, last.id, doctor.synced_at) : null;
   const commandOnly = ["snap rm", "snap export", "snap import"].map((command) => ({
     command,
     why:
@@ -64,65 +65,72 @@ export default async function BackupsPage() {
       "it reads a file from anywhere on your computer, which this site never touches",
   }));
   return (
-    <div className="practice-page" data-testid="backups-page">
-      <PageBanner name="banner-backups" />
-      <header className="page-head">
-        <p className="private-note" data-testid="private-note">
-          <span aria-hidden="true">🔒</span> Only you see this page.
-          {isDemo() ? " In this preview it shows backups taken of a test install." : null}
-        </p>
-        <h1>Backups</h1>
-        <p className="page-says" data-testid="page-says">
-          Back up your game settings and put them back later; this needs the app on your computer, which makes and
-          restores the backups while this page shows them and asks for one.
-        </p>
-        <p className="backup-status" data-testid="backup-status">
-          {newest ? (
-            <>
-              Last backup <strong>{whenShown(newest.created)}</strong> ({newest.label || "no label"}).{" "}
-              {view?.snapshots.length} kept on your computer.
-            </>
-          ) : (
-            "The backups battlehoned keeps on your computer."
-          )}
-        </p>
-        <PlanStateNote plan={made} />
-        {behind ? (
-          <p className="small muted" data-testid="backup-behind">
-            That happened after this page&apos;s list was sent. {LISTS_LATER}
+    <ListsSaidProvider said={since !== null}>
+      <div className="practice-page" data-testid="backups-page">
+        <PageBanner name="banner-backups" />
+        <header className="page-head">
+          <p className="private-note" data-testid="private-note">
+            <span aria-hidden="true">🔒</span> Only you see this page.
+            {isDemo() ? " In this preview it shows backups taken of a test install." : null}
           </p>
+          <h1>Backups</h1>
+          <p className="page-says" data-testid="page-says">
+            Back up your game settings and put them back later; this needs the app on your computer, which makes and
+            restores the backups while this page shows them and asks for one.
+          </p>
+          <p className="backup-status" data-testid="backup-status">
+            {since !== null ? (
+              <>
+                Last backup <strong>{whenShown(since)}</strong>. The list below was sent before it and does not show it
+                yet.
+              </>
+            ) : newest ? (
+              <>
+                Last backup <strong>{whenShown(newest.created)}</strong> ({newest.label || "no label"}).{" "}
+                {view?.snapshots.length} kept on your computer.
+              </>
+            ) : (
+              "The backups battlehoned keeps on your computer."
+            )}
+          </p>
+          <PlanStateNote plan={made} />
+          {since !== null ? (
+            <p className="small muted" data-testid="backup-behind">
+              To bring the list up to date, {LISTS_HOW}
+            </p>
+          ) : null}
+        </header>
+        <PlanSetupProvider setup={setup}>
+          <BackupNow last={last} undone={undone === null ? null : whenShown(undone)} />
+        </PlanSetupProvider>
+        <PracticePanel
+          id="snapshots"
+          title="Your backups"
+          kind="snap list"
+          synced={unreadable.has("snap list") ? null : (snap?.synced_at ?? null)}
+          unreadable={unreadable.has("snap list")}
+        >
+          {view ? (
+            <PlanSetupProvider setup={setup}>
+              <Backups view={view} plans={plans} />
+            </PlanSetupProvider>
+          ) : null}
+        </PracticePanel>
+        {view?.store ? (
+          <section className="panel" aria-labelledby="store-title" data-testid="panel-store">
+            <h2 id="store-title">Changes and undo</h2>
+            <Store store={view.store} />
+          </section>
         ) : null}
-      </header>
-      <PlanSetupProvider setup={setup}>
-        <BackupNow last={last} />
-      </PlanSetupProvider>
-      <PracticePanel
-        id="snapshots"
-        title="Your backups"
-        kind="snap list"
-        synced={unreadable.has("snap list") ? null : (snap?.synced_at ?? null)}
-        unreadable={unreadable.has("snap list")}
-      >
-        {view ? (
-          <PlanSetupProvider setup={setup}>
-            <Backups view={view} plans={plans} />
-          </PlanSetupProvider>
-        ) : null}
-      </PracticePanel>
-      {view?.store ? (
-        <section className="panel" aria-labelledby="store-title" data-testid="panel-store">
-          <h2 id="store-title">Changes and undo</h2>
-          <Store store={view.store} />
-        </section>
-      ) : null}
-      <PlanSetupProvider setup={setup}>
-        <BackupActionsSection
-          snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
-          verify={extras.verify}
-          profiles={extras.profiles}
-          commandOnly={commandOnly}
-        />
-      </PlanSetupProvider>
-    </div>
+        <PlanSetupProvider setup={setup}>
+          <BackupActionsSection
+            snapshots={(view?.snapshots ?? []).map((x) => ({ id: x.id, label: x.label, when: whenShown(x.created) }))}
+            verify={extras.verify}
+            profiles={extras.profiles}
+            commandOnly={commandOnly}
+          />
+        </PlanSetupProvider>
+      </div>
+    </ListsSaidProvider>
   );
 }

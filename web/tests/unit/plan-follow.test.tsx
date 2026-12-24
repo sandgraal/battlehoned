@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { FollowSaid } from "@/components/plans/FollowSaid";
 import { handleReadPlan, type PlanReadClient } from "@/lib/authRoutes";
 import { FIRST_MS, followPlan, FOLLOW_LIMIT_MS, planEnded, SLOWEST_MS, type Follow } from "@/lib/planfollow";
-import { followWords, LISTS_LATER } from "@/lib/plans";
+import { followWords, LISTS_HOW, LISTS_LATER } from "@/lib/plans";
+import { planFollowers, type Run } from "@/lib/planshare";
+import { backupSince, readPlanRows, undoneSince } from "@/lib/planstate";
+import { followed } from "@/components/ui/PlanStateNote";
 import { RateLimiter } from "@/lib/ratelimit";
 
 // Following a queued plan to its end (M30-29). No network, no clock.
@@ -140,7 +143,7 @@ describe("what the page says", () => {
   });
 
   it.each([
-    [{ phase: "not-applied", at: "x" }, "Not done: your computer refused it"],
+    [{ phase: "not-applied", at: "x" }, "If that computer is still connected"],
     [{ phase: "expired", at: "x" }, "Not done: it expired"],
     [{ phase: "missing" }, "no longer on the site"],
     [{ phase: "gave-up" }, "stopped checking"],
@@ -149,10 +152,118 @@ describe("what the page says", () => {
     expect(followWords(f)).toContain(words);
   });
 
+  it("names Sync now first, and leaves the lists out where the page says it", () => {
+    expect(LISTS_HOW.indexOf("Sync now")).toBeLessThan(LISTS_HOW.indexOf("play and close"));
+    expect(followWords({ phase: "applied", at: "x" }, false)).toBe("Done: applied on your computer.");
+  });
+
   it("offers Check again only after giving up", () => {
     const again = () => undefined;
     expect(renderToStaticMarkup(<FollowSaid follow={{ phase: "gave-up" }} again={again} />)).toContain("plan-look-again");
     expect(renderToStaticMarkup(<FollowSaid follow={waiting} again={again} />)).not.toContain("plan-look-again");
+  });
+});
+
+// ─── one follower per plan ───────────────────────────────────────────────────
+
+describe("two components on one plan", () => {
+  /** Followers whose waits the test releases by hand, answering `statuses` in turn. */
+  function harness(statuses: string[]) {
+    const sleeps: (() => void)[] = [];
+    let at = 0;
+    const send = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(view(statuses[at++] ?? "applied"))));
+    const open = vi.fn((): Run => ({
+      deps: {
+        send,
+        sleep: () => new Promise<void>((resolve) => sleeps.push(resolve)),
+        visible: () => Promise.resolve(),
+        now: () => NOW,
+      },
+      cancel: () => undefined,
+    }));
+    const step = async () => {
+      sleeps.shift()?.();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    return { followers: planFollowers(open), send, open, step };
+  }
+
+  it("make one GET at a time and one re-read at the end", async () => {
+    const h = harness(["claimed", "pending", "applied"]);
+    const refresh = vi.fn();
+    const [a, b] = [vi.fn(), vi.fn()];
+    h.followers.subscribe("p", a, refresh);
+    h.followers.subscribe("p", b, refresh);
+    await h.step();
+    expect(h.followers.get("p").claimed).toBe(true);
+    await h.step();
+    // Claimed, then handed back: pending again.
+    expect(h.followers.get("p").claimed).toBe(false);
+    await h.step();
+    expect(h.followers.get("p").follow?.phase).toBe("applied");
+    expect(h.open).toHaveBeenCalledTimes(1);
+    expect(h.send).toHaveBeenCalledTimes(3);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(a).toHaveBeenCalledTimes(3);
+    expect(b).toHaveBeenCalledTimes(3);
+  });
+
+  it("do not ask or re-read again when one comes back after the end", async () => {
+    const h = harness(["applied"]);
+    const refresh = vi.fn();
+    const off = h.followers.subscribe("p", vi.fn(), refresh);
+    await h.step();
+    off();
+    h.followers.subscribe("p", vi.fn(), refresh);
+    await h.step();
+    expect(h.send).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("stop asking when the last one goes", async () => {
+    const h = harness(["pending"]);
+    const [a, b] = [vi.fn(), vi.fn()];
+    const offA = h.followers.subscribe("p", a, vi.fn());
+    const offB = h.followers.subscribe("p", b, vi.fn());
+    offA();
+    offB();
+    await h.step();
+    expect(h.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("the note's words", () => {
+  const [plan] = readPlanRows([
+    { id: "p", kind: "snap_create", body: {}, status: "claimed", created_at: "2026-12-23T11:00:00Z", expires_at: "2999-01-01T00:00:00Z" },
+  ]);
+
+  it("says waiting again once a claimed plan is handed back", () => {
+    if (!plan) throw new Error("no plan");
+    const waiting: Follow = { phase: "waiting", claimed: false, unreachable: false };
+    expect(followed(waiting, plan, false).words).toBe("Waiting for your computer");
+    expect(followed(null, plan, true).words).toBe("Being applied on your computer");
+  });
+});
+
+describe("what the Backups page knows is behind", () => {
+  const plans = readPlanRows(
+    [
+      { kind: "snap_create", body: {}, status: "applied", decided_at: "2026-12-23T12:00:00Z" },
+      { kind: "cvar_set", body: {}, status: "applied", decided_at: "2026-12-23T13:00:00Z", snapshot_id: "s" },
+      { kind: "cvar_set", body: {}, status: "applied", decided_at: "2026-12-23T14:00:00Z" },
+      { kind: "undo", body: { expect: "tx1" }, status: "applied", decided_at: "2026-12-23T12:30:00Z" },
+    ].map((r) => ({ ...r, created_at: "2026-12-23T11:00:00Z" })),
+  );
+
+  it("takes the newest backup made after the list was sent", () => {
+    expect(backupSince(plans, "2026-12-23T11:00:00Z")).toBe("2026-12-23T13:00:00Z");
+    expect(backupSince(plans, "2026-12-23T13:30:00Z")).toBeNull();
+  });
+
+  it("knows the named change was undone since the report", () => {
+    expect(undoneSince(plans, "tx1", "2026-12-23T12:00:00Z")).toBe("2026-12-23T12:30:00Z");
+    expect(undoneSince(plans, "tx2", "2026-12-23T12:00:00Z")).toBeNull();
+    expect(undoneSince(plans, "tx1", "2026-12-23T12:45:00Z")).toBeNull();
   });
 });
 

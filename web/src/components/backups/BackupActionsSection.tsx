@@ -11,11 +11,17 @@ import { CommandLineOnly, ProfileList, VerifyStatus } from "./Status";
 type Verify = { body: VerifyReport; syncedAt: string | null } | null;
 
 /** The two things done most, at the top: a backup now, and the last change taken back. */
-export function BackupNow({ last }: { last: { id: string; label: string; state: string } | null }) {
+export function BackupNow({
+  last,
+  undone = null,
+}: {
+  last: { id: string; label: string; state: string } | null;
+  undone?: string | null;
+}) {
   return (
     <div className="backup-now">
       <TakeBackup />
-      <UndoLast last={last} />
+      <UndoLast last={last} undone={undone} />
     </div>
   );
 }
