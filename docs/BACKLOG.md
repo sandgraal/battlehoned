@@ -6647,7 +6647,7 @@ Withdrawn by the owner on 2026-12-22, before any code was pushed: ItemTree alrea
 
 # Milestone M31 — The first five minutes (owner, 2026-12-23)
 
-Polish, no new feature. The findings, the page rules and the order are in `docs/handoffs/M31-first-five-minutes.md`. Every ticket follows those rules and reports a before and after of its page's first screen.
+Polish, no new feature: an owner-approved exception to the freeze (ADR-0050, amendment of 2026-12-23). The findings, the page rules and the order are in `docs/handoffs/M31-first-five-minutes.md`. Every ticket follows those rules and reports a before and after of its page's first screen.
 
 ## [ ] M31-01 — Worn items that come up "Not scored"
 **Size:** M · **Python:** maybe
@@ -6657,24 +6657,30 @@ Polish, no new feature. The findings, the page rules and the order are in `docs/
 
 ## [ ] M31-02 — The character page shows the character first
 **Size:** M
-- **What:** `/characters` and `/c/[id]` by the page rules: gear first; real icons or text for the profile and tool links; the 3D box out of the middle of the gear; "How this works" closed; no project words.
+- **What:** `/characters` and `/c/[id]` by the page rules: gear first; real icons or text for the profile and tool links; the 3D box out of the middle of the gear; "How this works" closed; no project words. Owns `Gear.tsx` and the `.explain` style.
+- **Acceptance:** before and after of the first screen on desktop and phone; no two-letter badge and no project word on either page (a test); the web checks green.
 
 ## [ ] M31-03 — Keys and macros: the keyboard first
 **Size:** M
 - **What:** `/c/[id]/keybinds` and its sheet by the page rules: the keyboard and what to fix first; readable names for bindings; the method text closed; a note about another character's combat log only when it changes the advice, in plain words.
+- **Acceptance:** before and after of the first screen; unit tests for the binding labels; the web checks green.
 
 ## [ ] M31-04 — Backups: buttons first
 **Size:** S · **Depends on:** M30-29
-- **What:** `/backups` by the page rules: back up, the list with Restore, undo; commands in one closed "In a terminal" per section; backups described by date, label and size, not by folder and build.
+- **What:** `/backups` by the page rules: back up, the list with Restore, undo; commands in one closed "In a terminal" per section; backups described by date, label and size, not by folder and build. "Desired state" (the tab here and `/c/[id]/state`) gets a name a player understands.
+- **Acceptance:** before and after of the first screen; no command outside "In a terminal" (a test); the web checks green.
 
 ## [ ] M31-05 — Readiness and lookup: the list first
 **Size:** M · **Depends on:** M31-01
 - **What:** `/c/[id]/readiness`, `/search`, `/search/example` and the listed-character page by the page rules: the percentage and "Do next" first, slots next, method closed; an example that shows a well-geared character.
+- **Acceptance:** before and after of the first screen for each page; the example's share of scored slots; the web checks green.
 
 ## [ ] M31-06 — Matches: the result first
 **Size:** S
 - **What:** `/c/[id]/matches`, a match and `/matches` by the page rules: results first; "Provisional" and "Final" in plain words; figures rounded; singular and plural right.
+- **Acceptance:** before and after of the first screen for the list and one match; unit tests for numbers and plurals; the web checks green.
 
 ## [ ] M31-07 — Owner and conductor: click every button with real data
 **Size:** S · **Owner**
 - **What:** signed in with the owner's account in the app's browser, the conductor presses every button on the four main pages and lists what breaks; each finding is fixed or filed.
+- **Acceptance:** the list of buttons pressed with what each did, in `docs/handoffs/M31-07.md`.

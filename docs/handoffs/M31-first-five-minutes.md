@@ -2,9 +2,11 @@
 
 Owner decision, 2026-12-23, after reading the README and the wiki and using
 the site: "it feels still new and not checked". The owner approved phase 1
-of the plan below the same day. This wave is polish. It adds no feature,
-which is what the freeze of 2026-12-22 allows (ADR-0050, amendments of that
-date).
+of the plan below the same day ("Start phase 1"). This wave is polish and
+adds no feature. It is an owner-approved exception to the freeze of
+2026-12-22, which allows bug fixes only: it rewords and reorders pages of
+frozen areas too (match recaps, the 3D box). ADR-0050 carries the amendment
+of 2026-12-23.
 
 ## What was found (2026-12-23, the live site signed out and a demo copy)
 
@@ -63,7 +65,13 @@ its page (what a player reads without scrolling, as text).
 
 M31-02 adds the `.explain` style to `web/src/app/globals.css`. The other
 tickets use `<details className="explain">` and do not edit `globals.css`;
-a page's own stylesheet is that ticket's.
+a page's own stylesheet is that ticket's. Until M31-02 merges the element
+shows as a plain closed disclosure, which is acceptable.
+
+Who owns which file while tickets run together: M31-02 owns
+`web/src/components/character/Gear.tsx` and the character pages; M31-01
+keeps to library code, generators, fixtures and reason strings, and its
+reason strings in `Gear.tsx` go through M31-02's branch or after it.
 
 ## Order
 
