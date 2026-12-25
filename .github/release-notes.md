@@ -13,11 +13,23 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-Better gear advice, and an app that keeps the site up to date by itself.
+Two fixes to the companion, the small program behind the icon.
 
-**If you have v0.8.0 or v0.8.1**, quit the companion first (Quit on its icon, or Control-C in its terminal). Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
+- **Quit answers at once.** The menu says "Quitting after this step" as soon as you click, and the companion stops sooner. A change to your game files that has begun is always finished first, with its backup. Before, nothing showed that the click was heard, and the companion could go on for a minute or more.
+- **Starting it again too early says why.** If the old one is still finishing after Quit, you are told so.
+- **It uses much less of your processor while it waits.** It no longer works out again, every two seconds, what each of your settings files is.
+
+**If you have an earlier v0.8**, in this order:
+
+1. Quit the companion (Quit on its icon, or Control-C in its terminal). The earlier versions can take a few minutes to stop, and do not show it. Wait until the icon is gone.
+2. Run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`).
+3. Start the companion again. If it says "The companion is already running", the old one has not stopped yet: wait and try once more.
 
 **If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
+
+## New in v0.8.2
+
+Better gear advice, and an app that keeps the site up to date by itself.
 
 **Your gear**
 
@@ -105,7 +117,9 @@ The `#sha256=` at the end of the install line is the wheel's hash from `SHA256SU
 
 Scripts that read `battlehoned … --json` depend on the models behind it. Each release lists here every model whose shape changed, what changed, and what a script reading it has to do.
 
-Since v0.8.1, in `CharTwinkReport`:
+Nothing changed since v0.8.2.
+
+From v0.8.1 to v0.8.2, in `CharTwinkReport`:
 
 - **Fields added:** each candidate and worn item has `unique` (true when you can have or wear only one, and, on a candidate, for an item that binds to you and comes only from quests, as far as QuestieDB knows) and `limit_category` (0 for none; you can wear only a limited number of items that share one). A worn item has `from_suffix`, true when it was scored from its random suffix alone. Each entry of `sources` has `several_zones`; when it is true, `zone` is null.
 - **Values changed:** an item you can have only one of is a candidate for one of two paired slots, not for both. `binds_on_pickup` is also true for quest items. A two-handed candidate comes last when your worn off hand cannot be scored.
