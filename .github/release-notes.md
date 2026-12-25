@@ -13,19 +13,27 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-Two fixes to the companion, the small program behind the icon.
+The companion, the small program behind the icon, no longer repeats work.
 
-- **Quit answers at once.** The menu says "Quitting after this step" as soon as you click, and the companion stops sooner. A change to your game files that has begun is always finished first, with its backup. Before, nothing showed that the click was heard, and the companion could go on for a minute or more.
-- **Starting it again too early says why.** If the old one is still finishing after Quit, you are told so.
-- **It uses much less of your processor while it waits.** It no longer works out again, every two seconds, what each of your settings files is.
+- **It starts faster when nothing has changed.** It remembers what your reports were made from. If nothing has changed since it last sent them, it builds only the health check again, instead of every report of every character. After you have played, it builds them all as before, and it also does so once a week.
+- **It uses less of your processor while it waits.** It looks through the settings folder once per check, not twice.
+- **Sync now always does the full work**, and so does `battlehoned sync`.
 
 **If you have an earlier v0.8**, in this order:
 
-1. Quit the companion (Quit on its icon, or Control-C in its terminal). The earlier versions can take a few minutes to stop, and do not show it. Wait until the icon is gone.
+1. Quit the companion (Quit on its icon, or Control-C in its terminal). Wait until the icon is gone. Versions before v0.8.3 can take a few minutes to stop, and do not show it.
 2. Run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`).
 3. Start the companion again. If it says "The companion is already running", the old one has not stopped yet: wait and try once more.
 
 **If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
+
+## New in v0.8.3
+
+Two fixes to the companion.
+
+- **Quit answers at once.** The companion stops sooner, and until it has stopped its menu says "Quitting after this step". A change to your game files that has begun is always finished first, with its backup. Before, nothing showed that the click was heard, and the companion could go on for a minute or more.
+- **Starting it again too early says why.** If the old one is still finishing after Quit, you are told so.
+- **It uses much less of your processor while it waits.** It no longer works out again, every two seconds, what each of your settings files is.
 
 ## New in v0.8.2
 
@@ -117,7 +125,7 @@ The `#sha256=` at the end of the install line is the wheel's hash from `SHA256SU
 
 Scripts that read `battlehoned … --json` depend on the models behind it. Each release lists here every model whose shape changed, what changed, and what a script reading it has to do.
 
-Nothing changed since v0.8.2.
+Nothing changed since v0.8.2, in v0.8.3 or in this version.
 
 From v0.8.1 to v0.8.2, in `CharTwinkReport`:
 
