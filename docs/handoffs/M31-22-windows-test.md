@@ -11,9 +11,19 @@ this test, because Battlehoned would run there as a Linux program.
 - Install Windows 11 in the virtual machine, and take a snapshot of the machine
   before step 2, so that the setup can be tried again from a clean Windows.
 - The game may not start there, because it needs the graphics card. Then do this
-  instead of step 1: log in once on a character on Ubuntu, close the game, and
-  copy the whole `World of Warcraft` folder into the virtual machine, to
-  `C:\Program Files (x86)\World of Warcraft`.
+  instead of step 1:
+  1. With the game closed, copy the addon's folder
+     `_forever_/Interface/AddOns/Battlehoned` from the Mac's game into the same
+     place in the Ubuntu game. Without the addon the characters have no record,
+     and nothing about them reaches the site.
+  2. Log in on Ubuntu on a character with the addon on, log out, close the game.
+  3. Copy the whole `World of Warcraft` folder into the virtual machine, to
+     `C:\World of Warcraft`. Not into Program Files: Windows may refuse changes
+     to a folder copied there by hand.
+- Use a character that the Mac's game has not been logged in on, if you can. Then
+  what the site shows for it in steps 8 and 9 came from the virtual machine.
+- **Quit the companion on the Mac before step 10**, and start it again at step 15.
+  A change queued on the site goes to whichever computer asks first.
 - Without a running game, leave out steps 6, 7 and 14 and the last part of steps
   11 and 12 (looking at the key in the game). Write them down as not done.
 - A virtual machine shows that Battlehoned works on Windows. It does not show how
@@ -51,7 +61,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 8. [ ] **Gear.** Open the character and its gear page. *See:* next steps that make sense for that character.
 9. [ ] **Talents.** *See:* the talent tree, with nothing typed.
-10. [ ] **Back up now**, on the Backups page, with the game closed. *See:* the button says it is done, and the new backup is in the list.
+10. [ ] **Back up now**, on the Backups page, with the game closed and the Mac's companion not running. *See:* the button says it is done, and the new backup is in the list.
 11. [ ] **Change one key.** On the keys page, give a spare key to something harmless and press Apply on my PC. *See:* the button says it is done. Start the game: the key works.
 12. [ ] **Undo it.** Close the game, then press Undo the last change on the Backups page. If the button is not there, wait a minute and reload. *See:* the button says it is done. In the game, the key is back as it was.
 13. [ ] **Restore** the backup from step 10. *See:* a new backup made just before, and the restore done.
@@ -59,7 +69,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 ## Two computers, and coming back
 
-15. [ ] **The Mac still works.** Sync on the Mac. *See:* the site has both computers' characters, and nothing from the PC is gone.
+15. [ ] **The Mac still works.** Start the companion on the Mac again and choose Sync now. *See:* the site has both computers' characters, and nothing from the PC is gone.
 16. [ ] **Restart Windows.** *See:* the icon comes back by itself, with no black window.
 17. [ ] **Replace the program.** Quit the companion from its icon. *See:* the icon goes away. If that takes a while, open its menu again: it says "Quitting after this step". Then run `uv tool install --python 3.12 --reinstall "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. It replaces the program's files, as an upgrade does. *See:* no "Access is denied", and the icon is back.
 18. [ ] **Health check.** Run `battlehoned doctor`. *See:* no problems. If there are some, `battlehoned doctor --redact` prints a version with names taken out, to send.

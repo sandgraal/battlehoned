@@ -1283,6 +1283,8 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-24, owner decision in session: "Yes, download it"):** the companion downloads the game's talent tables, and the names of classes, specializations and professions, by itself, as it does the item tables (amendment of 2026-12-23): only for a player who said yes to downloading the item data, and only while every version of the game is closed. They come from wago.tools, which is sent the game version and nothing about the player. Setup's question and `docs/NETWORK.md` say so before it ships (M31-19).
 
+**Amendment (2026-12-25, owner decision in session; recorded by the conductor):** the owner does the setup test of 2027-01-05 themself. The amendment of 2026-12-22 has the owner's first friend set it up in under 30 minutes, with the owner not touching that computer. The owner said "i will test myself from there instead of asking", and then "yes, proton for playing and a windows vm for testing": Windows 11 in a virtual machine on their Ubuntu laptop, with `docs/handoffs/M31-22-windows-test.md`. It shows whether Battlehoned works on Windows. It does not show whether someone new can set it up alone; that is left to the test of 2027-01-26 with at least 3 friends, which stays as it is.
+
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
 **Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").
