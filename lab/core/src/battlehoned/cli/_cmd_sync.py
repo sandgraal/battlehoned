@@ -688,11 +688,17 @@ def _request_opted(state: sync.SyncState, token: sync.DeviceToken) -> list[syncr
 
 
 def _answer_requests(
-    site: sync.Site, token: sync.DeviceToken, root: Path | None
+    site: sync.Site,
+    token: sync.DeviceToken,
+    root: Path | None,
+    *,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> tuple[list[RequestAnswer], list[str]]:
     """Fetch the pending read requests and answer each: its cleaned report,
     or why not. A request this battlehoned cannot read yet, or whose time is up,
     is left alone. What was sent goes in the sync log."""
+    if stopping():
+        return [], []
     state = sync.read_state()
     opted = _request_opted(state, token)
     if not opted and any("reports" in r.scopes for r in state.characters):
@@ -724,6 +730,8 @@ def _answer_requests(
     sent_bytes = 0
     with syncpacket.cleaning_pass():
         for entry in entries:
+            if stopping():
+                break  # what was answered is logged below; the rest wait
             # The player may have paused, turned requests off, logged in again or
             # opted out meanwhile (the companion runs for hours): look again
             # before each answer.
@@ -1434,7 +1442,13 @@ class _ReportPool:
     still running (`futures`). A command line with `--character` differs per
     character, so is never shared. Submit from one thread only."""
 
-    def __init__(self, run: _RunReport | None, cache: _MatchCache | None) -> None:
+    def __init__(
+        self,
+        run: _RunReport | None,
+        cache: _MatchCache | None,
+        stopping: Callable[[], bool] = lambda: False,
+    ) -> None:
+        self.stopping = stopping
         self.run = run or _run_report
         self.cache = cache
         self.executor = ThreadPoolExecutor(max_workers=_report_workers())
@@ -1461,6 +1475,8 @@ class _ReportPool:
             return held
 
         def work() -> tuple[int, str]:
+            if self.stopping():  # queued, and the companion is quitting
+                return _REPORT_FAILED, ""
             result = self.run(argv)
             if self.cache is not None:
                 self.cache[key] = result
@@ -1522,9 +1538,13 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
     check` and the like exit 1 on a finding)."""
     row, ref, install_root, jobs = run.row, run.ref, run.install_root, run.jobs
     while _wait_futures(run.futures, timeout=_PROGRESS_EVERY_S).not_done:
+        if run.pool.stopping():
+            continue
         every = run.pool.futures.values()
         _note("Still building reports: {} of {} done...", sum(f.done() for f in every), len(every))
     outputs = [future.result() for future in run.futures]
+    if run.pool.stopping():
+        return [], []  # some were never run; the caller sends nothing
     run.pool.ready += 1
     _note("Reports for {} are ready.", ref.name)
     # `char kept` lists an account's characters: only those opted into
@@ -1720,18 +1740,26 @@ def _sync_each(
     *,
     dest: str | None = None,
     remarks: list[str] | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> list[_ItemsFound]:
     """`_sync_items` of each row, in order, with the same result for each as
     if it were run alone. The reports of all the rows run on one pool
     (M26-47): every row is read and its reports started first, then each
     row's reports are collected in turn, so no character waits for another's
     slowest one."""
-    with _ReportPool(run_report, cache) as pool:
-        started = [
-            _sync_items(row, root, cache, dest=dest, remarks=remarks, pool=pool) for row in rows
-        ]
-        found = [s.finish() if isinstance(s, _Pending) else s for s in started]
-        if pool.started is not None:
+    with _ReportPool(run_report, cache, stopping) as pool:
+        # Once `stopping`, the list is short and the caller must not use it.
+        started: list[_ItemsFound | _Pending] = []
+        for row in rows:
+            if stopping():
+                break
+            started.append(_sync_items(row, root, cache, dest=dest, remarks=remarks, pool=pool))
+        found: list[_ItemsFound] = []
+        for one in started:
+            if stopping():
+                break
+            found.append(one.finish() if isinstance(one, _Pending) else one)
+        if pool.started is not None and not stopping():
             _note(
                 "Built the reports for {} in {}.",
                 _plural(pool.ready, "character"),
@@ -2076,12 +2104,15 @@ def _send_packets(
     *,
     due: bool,
     notes: list[str],
+    stopping: Callable[[], bool] = lambda: False,
 ) -> list[sync.IngestResult]:
     """Send the packets the player agreed to (`sync`, `sync setup`), looking
     again before each at what changed meanwhile; log each and remember what
     was sent. `due`: this run showed or asked about the first packet."""
     results: list[sync.IngestResult] = []
     for packet in packets:
+        if stopping():
+            break
         # The player may have paused, or opted a character out, since this
         # run read the state (the companion runs for hours): look again.
         now_state = sync.read_state()
@@ -2216,6 +2247,7 @@ def _sync_send(
     require_shown: bool = False,
     on_report: Callable[[SyncReport], None] | None = None,
     item_data_failed: dict[str, float] | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> None:
     """`battlehoned sync`: build, show when due, ask, send, remember.
 
@@ -2223,7 +2255,9 @@ def _sync_send(
     instead of printing it, and `matches_only`, which narrows each
     character's scopes to match summaries for this call. `item_data_failed`
     is the companion's memory of item data downloads that failed
-    (`_item_data_update`)."""
+    (`_item_data_update`). `stopping` is the companion's too: once it says
+    so (Quit, M31-26), the next safe point ends the call, with no report
+    unless something was already sent."""
     if flavor is not None:
         # Refused before anything else, paused or logged out too. Rows are
         # kept under the folder's own name, whatever case was typed.
@@ -2251,7 +2285,7 @@ def _sync_send(
             and token is not None
             and sync.read_state().requests
         ):
-            answers, more = _answer_requests(site, token, root)
+            answers, more = _answer_requests(site, token, root, stopping=stopping)
             report = report.model_copy(
                 update={"requests": answers, "notes": [*report.notes, *more]}
             )
@@ -2353,11 +2387,12 @@ def _sync_send(
     skipped: list[str] = []
     cache: _MatchCache = {}
     if not dry_run and not matches_only:
-        _item_data_update(root, rows, item_data_failed)
+        _item_data_update(root, rows, item_data_failed, stopping)
     with syncpacket.cleaning_pass(), _realms_kept(not dry_run):
-        for row, (found, why) in zip(
-            rows, _sync_each(rows, root, cache, remarks=notes, dest=dest), strict=True
-        ):
+        each = _sync_each(rows, root, cache, remarks=notes, dest=dest, stopping=stopping)
+        if stopping():
+            return  # quitting: not every character was built, so nothing is sent
+        for row, (found, why) in zip(rows, each, strict=True):
             skipped += [w for w in why if w not in skipped]
             key = json.dumps([row.flavor, row.account, row.character], ensure_ascii=False)
             allowed[key] = list(row.scopes)
@@ -2418,7 +2453,9 @@ def _sync_send(
                 if line in told:
                     _say_prose(line)
         _confirm(_send_question(site), yes)
-    results = _send_packets(site, token, packets, owner_of, due=due, notes=notes)
+    results = _send_packets(site, token, packets, owner_of, due=due, notes=notes, stopping=stopping)
+    if stopping() and not results:
+        return
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
     reports = sum(r.reports for r in results)
@@ -3046,6 +3083,7 @@ def _take_plans(
     seen: set[str],
     gate: Callable[[syncplan.Plan], bool] | None = None,
     tally: _PlanTally | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> _PlanTally:
     """Fetch the pending plans and apply each one, no question asked (the
     button pressed on the site is the yes, ADR-0054); the caller has checked
@@ -3072,12 +3110,19 @@ def _take_plans(
             tally.busy = True
             return tally
         for row in sync.read_state().plans:
+            if stopping():
+                return tally
             _tell_site(site, token, row)
+        if stopping():
+            return tally
         entries = sync.pending_plans(site, token)[: syncplan.MAX_PLANS]
         tally.fetched = len(entries)
         store = snapshot.SnapshotStore()
         total = len(entries)
         for number, entry in enumerate(entries, 1):
+            if stopping():  # between plans only: one that began is finished
+                tally.waiting += total - number + 1
+                break
             state = sync.read_state()
             if state.paused:
                 tally.waiting += total - number + 1
@@ -3996,13 +4041,15 @@ def _setup_download(
     optional: bool = False,
     until: float | None = None,
     stopped: list[str] | None = None,
+    stopping: Callable[[], bool] | None = None,
 ) -> list[str]:
     """Download the missing tables with the game-data client's one fetch path
     (wago.tools, each table once, never replacing one); why any failed. With
     `optional` (the icon tables) each gets one attempt, with no backoff, as
     `char upgrades` gives them. Nothing goes on past `until` (monotonic). Why
     the source cannot be had (no connection, too slow) is added to `stopped`,
-    and no table is tried after that."""
+    and no table is tried after that. Once `stopping` says so (the companion
+    is quitting), no further table is asked for and no backoff is waited out."""
     from battlehoned.cli._cmd_char import _ICON_CONNECT_S, _ICON_DEADLINE_S
     from battlehoned.cli._cmd_doctor import _open_gamedata
     from battlehoned.cli._cmd_names import _fetch_tables
@@ -4016,6 +4063,7 @@ def _setup_download(
         if optional
         else contextlib.nullcontext(),
         data.finish_by(until) if until is not None else contextlib.nullcontext(),
+        data.stop_when(stopping) if stopping is not None else contextlib.nullcontext(),
         _still_downloading(missing),
     ):
         for version, names in missing.items():
@@ -4083,7 +4131,10 @@ def _game_closed(root: Path | None) -> bool:
 
 
 def _item_data_update(
-    root: Path | None, rows: Sequence[sync.CharacterScopes], failed: dict[str, float] | None
+    root: Path | None,
+    rows: Sequence[sync.CharacterScopes],
+    failed: dict[str, float] | None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> bool:
     """Fetch what a game update or a new battlehoned left missing
     (`_item_data_behind`), with setup's download. `failed` is the companion's:
@@ -4131,6 +4182,8 @@ def _item_data_update(
     until = None if failed is None else time.monotonic() + _ITEM_DATA_BUDGET_S
     stopped: list[str] = []  # no connection, or too slow: nothing more this pass
     for version, (tables, more, icons) in due.items():
+        if stopping():
+            break
         if stopped:
             if failed is not None:
                 if tables or not more:
@@ -4165,14 +4218,22 @@ def _item_data_update(
                 if failed is not None:
                     failed[key] = time.monotonic()
                 continue
+            if stopping():
+                return done
             if key.startswith(_MORE_FAILED):
                 _tell_talent_data()
             try:
                 why = _setup_download(
-                    {version: names}, optional=optional, until=until, stopped=stopped
+                    {version: names},
+                    optional=optional,
+                    until=until,
+                    stopped=stopped,
+                    stopping=stopping,
                 )
             except Exception as exc:  # the other reports must still go
                 why = [type(exc).__name__]
+            if stopping():
+                return done  # cut short on purpose: not a failure to report
             if failed is not None:
                 failed.pop(key, None)
                 if why:
@@ -4227,7 +4288,12 @@ def _tell_talent_data() -> None:
         return  # said again next time rather than a failed sync
 
 
-def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, float]) -> bool:
+def _item_data_retry(
+    root: Path | None,
+    flavor: str | None,
+    failed: dict[str, float],
+    stopping: Callable[[], bool] = lambda: False,
+) -> bool:
     """The companion's later try of an item table download that failed, once
     its wait is over, or that was skipped for a running game (M30-28);
     whether it worked, so the reports are due again."""
@@ -4255,7 +4321,7 @@ def _item_data_retry(root: Path | None, flavor: str | None, failed: dict[str, fl
         return False
     failed.pop(_GAME_SEEN, None)
     failed.pop(_OWED, None)  # tried once; a failure has its own wait
-    return _item_data_update(root, rows, failed)
+    return _item_data_update(root, rows, failed, stopping)
 
 
 def _setup_game_tables(root: Path | None, flavor: str | None) -> None:

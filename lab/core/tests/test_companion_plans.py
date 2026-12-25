@@ -291,9 +291,7 @@ def test_the_command_runs_the_plans_pass(
 ) -> None:
     """`battlehoned companion` wires the plans pass in: one tick applies a plan."""
     sync.save_state(sync.read_state().model_copy(update={"shown": True}))
-    monkeypatch.setattr(
-        cli._cmd_companion, "_one_pass", lambda root, flavor: companion.PassResult()
-    )
+    monkeypatch.setattr(cli._cmd_companion, "_one_pass", lambda *_args: companion.PassResult())
     monkeypatch.setattr(companion.Companion, "run", lambda self: self.tick())
     plan = _addons_plan()
     site.plans = [plan]
@@ -413,9 +411,7 @@ def _snap_lists(packets: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _tick_once(monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(
-        cli._cmd_companion, "_one_pass", lambda root, flavor: companion.PassResult()
-    )
+    monkeypatch.setattr(cli._cmd_companion, "_one_pass", lambda *_args: companion.PassResult())
 
     def one_tick(loop: companion.Companion) -> None:
         # The start-up send is over: only a plan makes the full pass due.

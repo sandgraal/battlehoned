@@ -272,7 +272,7 @@ def test_a_companion_that_stops_itself_keeps_why_and_a_start_forgets_it(
     monkeypatch.setattr(
         cli._cmd_companion,
         "_one_pass",
-        lambda root, flavor: companion.PassResult(
+        lambda *_args: companion.PassResult(
             message="Stopped: {}", values=("login gone",), stop=True
         ),
     )
