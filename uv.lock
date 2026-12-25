@@ -109,7 +109,7 @@ wheels = [
 
 [[package]]
 name = "battlehoned"
-version = "0.8.2"
+version = "0.8.3"
 source = { editable = "lab/core" }
 dependencies = [
     { name = "httpx" },

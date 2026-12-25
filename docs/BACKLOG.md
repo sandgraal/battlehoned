@@ -6799,3 +6799,18 @@ The next four come from the click-through with the owner's real data (`docs/hand
 **Size:** XS
 - **What:** the Mac suite failed on 2026-12-23 and on 2026-12-24 only on time budgets, and passed when run again: `test_compositor_constructed.py`, 6.64 s and 6.49 s of CPU against 6.0, and `test_crewbook_constructed.py`, 1.056 s against 1.0. The code had not changed.
 - **Acceptance:** the budgets the plan sets stay as they are on the machine they were measured on; on a shared CI machine the test has a stated margin; the reason is written beside it.
+
+## [x] M31-26 — Quit on the companion's icon is heard, and stops sooner (#1066)
+**Size:** S · found when the owner upgraded to v0.8.2, 2026-12-24
+- **What:** the owner clicked Quit and nothing showed; a second start said "The companion is already running." Quit was looked at only between passes, which can take minutes. Whether that Quit would have finished by itself is not known; no endless wait was found.
+- **Acceptance:** the click is answered at once in the icon and the terminal; Quit is looked at between the steps of a pass; a plan that has begun, its snapshot and its write always finish; starting it while the old one finishes says so.
+
+## [x] M31-27 — The idle companion uses little of the processor (#1067)
+**Size:** XS · measured on the owner's Mac, 2026-12-24
+- **What:** 44 s of CPU in 10 idle minutes, about 7% of a core: each two-second look matched some 400 settings files against the whole file map again. One look went from 124 ms to 42 ms.
+- **Acceptance:** the file map remembers its answers, and gives the same ones; the running companion is measured again after v0.8.3. Left: one walk of the folder and one look at the running programs for both checks.
+
+## [ ] M31-28 — Release v0.8.3
+**Size:** XS · **Depends on:** M31-26, M31-27
+- **What:** the two companion fixes, before the Windows test and before a friend sets it up.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3.
