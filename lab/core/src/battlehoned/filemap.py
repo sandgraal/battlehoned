@@ -70,6 +70,12 @@ _BLOCK = re.compile(
     re.MULTILINE | re.DOTALL,
 )
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*")
+# `FileMap.classify` keeps its answers under this name in the instance
+# `__dict__`, at most this many of them (M31-27). The companion asks about
+# the same few hundred paths every two seconds; a full store is emptied and
+# filled again.
+_ANSWERS = "_answers"
+_MAX_ANSWERS = 16_384
 # A copy of `guard._TEMP_NAME`, compared with the name exactly as it is (in
 # letter case too), so the `<battlehoned-temp>` segment matches only the names the
 # write gate makes and its cleanup removes (M16-13). A test fails when the
@@ -272,9 +278,33 @@ class FileMap(BaseModel):
     def classify(
         self, parts: Sequence[str], base: Literal["root", "flavor"], kind: Kind
     ) -> FileMapEntry | None:
-        """The first matching entry, or `None`."""
-        found = self.matches(parts, base, kind)
-        return found[0] if found else None
+        """The first matching entry, or `None`: `matches(...)[0]`, found
+        without trying the rows after it, and remembered (M31-27).
+
+        The answers live in this instance's `__dict__`, outside the model's
+        fields, and are never serialized or compared. A shallow copy shares
+        them only while it holds the same `entries` object; a map with other
+        entries starts again. Safe from several threads: each step is one
+        `dict` operation, and two threads that miss together find the same
+        answer."""
+        cached = self.__dict__.get(_ANSWERS)
+        if cached is None or cached[0] is not self.entries:
+            cached = (self.entries, {})
+            self.__dict__[_ANSWERS] = cached
+        answers: dict[tuple[tuple[str, ...], str, str], FileMapEntry | None] = cached[1]
+        key = (tuple(parts), base, kind)
+        try:
+            return answers[key]
+        except KeyError:
+            pass
+        found = next(
+            (e for e in self.entries if e.base in (base, "any") and e.matches(key[0], kind)),
+            None,
+        )
+        if len(answers) >= _MAX_ANSWERS:
+            answers.clear()
+        answers[key] = found
+        return found
 
     def named(self, parts: Sequence[str]) -> tuple[FileMapEntry, ...]:
         """Every entry, in file order, with a file pattern that ends in the
