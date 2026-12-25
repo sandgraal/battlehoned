@@ -556,19 +556,19 @@ def _pick(
     (M13-50): below `WTF/Account/<X>/` where `not_account(X)`, the rows of an
     account folder do not apply. `not_account` is asked only when an
     account row would win."""
-    found = fm.matches(parts, base, kind)
+    first = fm.classify(parts, base, kind)
     if (
         base == "flavor"
         and len(parts) >= 3
         and parts[0].casefold() == _WTF.casefold()
         and parts[1].casefold() == _ACCOUNT.casefold()
-        and found
-        and _account_row(found[0])
+        and first is not None
+        and _account_row(first)
         and not_account(parts[2])
     ):
-        kept = [e for e in found if not _account_row(e)]
+        kept = [e for e in fm.matches(parts, base, kind) if not _account_row(e)]
         return (kept[0] if kept else None), True
-    return (found[0] if found else None), False
+    return first, False
 
 
 def without_account_rows(
