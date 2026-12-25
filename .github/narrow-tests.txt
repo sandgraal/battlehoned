@@ -22,6 +22,8 @@ tests/web
 lab/core/tests/test_bnet_recorded.py
 lab/core/tests/test_cli_crew.py
 lab/core/tests/test_cli_crew_write.py
+lab/core/tests/test_companion_report_memory.py
+lab/core/tests/test_companion_report_reads.py
 lab/core/tests/review/test_cr_m26_43_setup_marks_unseen_packet_shown.py
 lab/core/tests/review/test_cr_m26_07_matches_dropped_without_unit_name_in_newest_logs.py
 lab/core/tests/review/test_cr_m26_32_split_test_blind_to_jsonb.py

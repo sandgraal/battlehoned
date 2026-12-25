@@ -132,6 +132,7 @@ __all__ = [
     "WowUpRecord",
     "curseforge_folder",
     "file_name_has_version",
+    "manager_files",
     "match_sources",
     "read_curseforge",
     "read_managers",
@@ -672,6 +673,17 @@ def read_curseforge(folder: Path | None = None) -> ManagerFile:
             else:
                 skipped += 1
     return made("read", None, written_ns, tuple(records), skipped, tuple(installations))
+
+
+def manager_files() -> tuple[tuple[Path, tuple[str, ...]], ...]:
+    """The files `read_managers` opens on this machine, there or not: each as
+    the app's folder and the names below it."""
+    wowup = wowup_folder()
+    return (
+        (wowup, (PREFERENCES_FILE,)),
+        (wowup, (RECORDS_FILE,)),
+        (curseforge_folder(), CURSEFORGE_RECORDS),
+    )
 
 
 def read_managers() -> tuple[ManagerFile, ...]:

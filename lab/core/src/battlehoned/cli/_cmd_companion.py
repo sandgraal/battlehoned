@@ -88,14 +88,18 @@ def _visit(url: str) -> None:
 
 
 class _LookOpened:
-    """The installs and saved-data listings one look at the game opened, once
-    per flavor: the companion looks every 2 seconds, and each opted-in
-    character used to open the install, and list the saved data, again."""
+    """The installs, saved-data listings and whether the game runs, as one look
+    found them, each taken once per game version: the companion looks every 2
+    seconds, and each opted-in character, and each of the look's two checks
+    (`_watch`, `_saved_watch`), used to take them again. So one program list
+    per look and game version. Never kept for another look (M31-29), and never
+    used by the write gate, a plan or a restore: they check for themselves."""
 
     def __init__(self, root: Path | None) -> None:
         self.root = root
         self._got: dict[str, Any] = {}
         self._listed: dict[str, Any] = {}
+        self._running: dict[str, bool | None] = {}
 
     def __call__(self, flavor: str) -> tuple[install.Install, install.Flavor, layout.Layout]:
         if flavor not in self._got:
@@ -107,6 +111,12 @@ class _LookOpened:
         if isinstance(got, BaseException):
             raise got
         return got  # type: ignore[no-any-return]
+
+    def running(self, flavor: str) -> bool | None:
+        if flavor not in self._running:
+            inst, chosen, _lay = self(flavor)
+            self._running[flavor] = _client_running(inst, chosen)
+        return self._running[flavor]
 
     def saved(self, flavor: str) -> list[layout.SavedVariablesFile]:
         if flavor not in self._listed:
@@ -154,24 +164,26 @@ _UNREACHABLE = (
 )
 
 
-def _watch(root: Path | None, flavor: str | None) -> companion.Fingerprint:
+def _watch(
+    root: Path | None, flavor: str | None, opened: _LookOpened | None = None
+) -> companion.Fingerprint:
     """What a pass reads, as one fingerprint: the combat logs, whether the
     client runs (recap finalizes a match when it closes), and the lab-addon's
     SavedVariables of each watched character (the scoreboard and the level
     are saved at logout or `/reload`, with no combat-log change)."""
     extra: list[tuple[str, int, int]] = []
     seen: set[str] = set()
-    opened = _LookOpened(root)
+    opened = opened or _LookOpened(root)
     for row in sync.read_state().characters:
         if "matches" not in row.scopes or (flavor is not None and row.flavor != flavor):
             continue
         try:
-            inst, chosen, _lay = opened(row.flavor)
+            opened(row.flavor)
         except (BattlehonedError, OSError):
             continue
         if row.flavor not in seen:
             seen.add(row.flavor)
-            running = _client_running(inst, chosen)
+            running = opened.running(row.flavor)
             extra.append((f"client:{row.flavor}", {True: 1, False: 0, None: 2}[running], 0))
         try:
             for f in opened.saved(row.flavor):
@@ -264,7 +276,7 @@ _SAVED_SCOPES = frozenset({"gear_talents", "binds_macros", "reports", "crew"})
 
 
 def _saved_watch(
-    root: Path | None, flavor: str | None
+    root: Path | None, flavor: str | None, opened: _LookOpened | None = None
 ) -> tuple[companion.Fingerprint, bool | None]:
     """The lab-addon's SavedVariables of every character opted into a scope
     beyond match summaries (name, size, modification time), and whether the
@@ -275,20 +287,20 @@ def _saved_watch(
     seen: dict[str, bool | None] = {}
     files: set[tuple[str, int, int]] = set()
     wanted = 0
-    opened = _LookOpened(root)
+    opened = opened or _LookOpened(root)
     for row in sync.read_state().characters:
         if not _SAVED_SCOPES & set(row.scopes) or (flavor is not None and row.flavor != flavor):
             continue
         wanted += 1
         try:
-            inst, chosen, _lay = opened(row.flavor)
+            _inst, chosen, _lay = opened(row.flavor)
         except (BattlehonedError, OSError):
             # The game folder could not be opened: whether the game runs is
             # not known, and not known counts as running.
             seen[row.flavor] = None
             continue
         if row.flavor not in seen:
-            seen[row.flavor] = _client_running(inst, chosen)
+            seen[row.flavor] = opened.running(row.flavor)
         if "reports" in row.scopes:
             # A game update makes the full pass due: it brings the item data
             # up to date (M30-23).
@@ -333,12 +345,14 @@ def _full_pass(
     told: set[str] | None = None,
     item_data: dict[str, float] | None = None,
     stopping: Callable[[], bool] = lambda: False,
+    rebuild: bool = True,
 ) -> companion.PassResult:
     """`battlehoned sync`'s send for every scope the player opted into (M30-10),
     through the same code: only opted-in scopes and characters, the sync log,
     redaction, pause and the first-packet rule. The crew book goes only once
     `battlehoned sync` has shown it. A report that fails is a note, not an error,
-    and read requests are answered when the player turned them on."""
+    and read requests are answered when the player turned them on. Without
+    `rebuild`, a report nothing has changed for is not built again (M31-29)."""
     reports: list[object] = []
     try:
         if not _agreed():
@@ -359,6 +373,7 @@ def _full_pass(
             # A dict, never None: the companion waits for the game to close.
             item_data_failed={} if item_data is None else item_data,
             stopping=stopping,
+            report_memory="record" if rebuild else "skip",
         )
     except sync.SyncNotShownError:
         return companion.PassResult(message=_NOT_SHOWN, idle=True)
@@ -600,15 +615,24 @@ def _companion_loop(
     told_crew: set[str] = set()
     item_data: dict[str, float] = {}  # version -> when its download failed
 
+    look = [_LookOpened(root)]  # the current look's, shared by its two checks
+
+    def new_look() -> None:
+        look[0] = _LookOpened(root)
+
     def stopping() -> bool:
         return loop.stopped  # the player asked to quit, or a pass ended the loop
 
     loop = companion.Companion(
-        watched=lambda: _watch(root, flavor),
+        watched=lambda: _watch(root, flavor, look[0]),
+        new_look=new_look,
         sync_pass=lambda: _noted(_one_pass(root, flavor, stopping)),
         plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account, stopping)),
-        saved_watched=lambda: _saved_watch(root, flavor),
-        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew, item_data, stopping)),
+        saved_watched=lambda: _saved_watch(root, flavor, look[0]),
+        full_pass=lambda: _noted(
+            _full_pass(root, flavor, told_crew, item_data, stopping, rebuild=False)
+        ),
+        full_pass_asked=lambda: _noted(_full_pass(root, flavor, told_crew, item_data, stopping)),
         full_retry=lambda: _item_data_retry(root, flavor, item_data, stopping),
         requests_pass=lambda: _noted(_requests_pass(root, stopping)),
         on_quit=companionlock.mark_quitting,
