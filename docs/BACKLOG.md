@@ -6772,6 +6772,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** one page to follow in order: install, sign in, first sync, the tray icon and start at login, gear, a key change, a backup, a restore and an undo, one account on two computers, an upgrade. Each step says what to do and what to expect.
 - **Acceptance:** the owner has run it; each thing that went wrong is a ticket; `docs/INSTALL.md` and the README say what was tested.
 - *Amended 2026-12-25 (owner decision):* the owner skips their own run, because the laptop meant for it gets Ubuntu. The first friend on Windows is the first real Windows PC, by 2027-01-05, with steps 1 to 7 of the checklist. The ticket closes when that friend has done them, each thing that went wrong is a ticket, and `docs/INSTALL.md` and the README say which steps were tested. Steps 8 to 18 stay untested on a real Windows PC until someone runs them.
+- *Amended 2026-12-25, later that day (owner decision; replaces the one above):* the owner runs the checklist in a Windows 11 virtual machine on their Ubuntu laptop, by 2027-01-05, and plays through Proton on Ubuntu. The ticket closes when that run is done, each thing that went wrong is a ticket, and `docs/INSTALL.md` and the README say which steps were done and that it was a virtual machine. A step that needs a running game stays untested if the game does not run there.
 
 ## [ ] M31-23 — Small things the second half of M31 left
 **Size:** S
@@ -6823,7 +6824,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Acceptance:** a start with nothing changed builds no report again, and one changed character builds only that one; a new version of Battlehoned or new game data still builds them all; one walk and one program list serve both checks of a look; the idle cost is measured before and after. On a constructed install a second start went from more than 30 s to 2 s, and a look from 32 ms to 16 ms of CPU. The health check is always built, a logout still builds all characters again (it rewrites account files), and nothing is remembered for more than 7 days.
 
 ## [x] M31-30 — Release v0.8.4
-*Published 2026-12-25 to GitHub and PyPI, from `94b520f3` (#1073). Not measured yet: the second start and the idle cost on the owner's Mac ("Yours" in `docs/ROADMAP.md`).*
+*Published 2026-12-25 to GitHub and PyPI, from `94b520f3` (#1073). On the owner's Mac that day the first start built the reports of five characters in 58 s, and the second built only the health check. After about 10 minutes the companion used 1.8% of a core in two idle minutes (2.8% in the one before); v0.8.3 used 3.3%. The first 40 s of the second start still took 25 s of CPU, cause not traced.*
 **Size:** XS · **Depends on:** M31-29
 - **What:** the companion that does not repeat work, before a friend sets it up.
 - **Acceptance:** the Mac and Windows suites passed on the change; the live L1 sweep passed on the commit; on the owner's Mac a second start and the idle cost are measured; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.4.

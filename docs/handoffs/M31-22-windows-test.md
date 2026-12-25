@@ -1,12 +1,28 @@
 # The Windows test: a checklist for the owner
 
-*Amended 2026-12-25 (owner decision):* the owner skips this run, because the
-laptop meant for it gets Ubuntu. The first friend on Windows is the first real
-Windows PC, with steps 1 to 7, by 2027-01-05. The friend follows the guide, not
-this page, and is told beforehand that something may go wrong. The rest of the
-page stays for whoever runs it on a Windows PC later.
+*Amended 2026-12-25 (owner decision, replacing an earlier one of that day):* the
+owner runs this after all, in a Windows 11 virtual machine on their Ubuntu
+laptop, by 2027-01-05. No friend is asked to be the first on Windows. The owner
+plays the game on Ubuntu itself, through Proton or Wine; that is not part of
+this test, because Battlehoned would run there as a Linux program.
 
-For the first real Windows PC, with v0.8.4. Go from top to bottom; stop at the
+## In a virtual machine
+
+- Install Windows 11 in the virtual machine, and take a snapshot of the machine
+  before step 2, so that the setup can be tried again from a clean Windows.
+- The game may not start there, because it needs the graphics card. Then do this
+  instead of step 1: log in once on a character on Ubuntu, close the game, and
+  copy the whole `World of Warcraft` folder into the virtual machine, to
+  `C:\Program Files (x86)\World of Warcraft`.
+- Without a running game, leave out steps 6, 7 and 14 and the last part of steps
+  11 and 12 (looking at the key in the game). Write them down as not done.
+- A virtual machine shows that Battlehoned works on Windows. It does not show how
+  the game and Battlehoned get on together there, unless the game runs in it, nor
+  whether someone new can set it up alone.
+
+## The test
+
+For the first run on real Windows, with v0.8.4. Go from top to bottom; stop at the
 first thing that goes wrong. Allow an hour, with a short play session in it.
 Copy what the window says, or take a screenshot, and note the step number.
 Before you send either, check that it does not show the setup line: that line
@@ -51,9 +67,10 @@ Use your own Battle.net account, the one your Mac is connected to.
 ## After
 
 Tell the conductor the step numbers that went wrong. Each becomes a ticket.
-When steps 1 to 7 have passed, `docs/INSTALL.md`, the README, the release notes
-and the guide say which steps were done on a real Windows PC, instead of that
-nobody has run it on one. Steps 8 to 18 stay untested until someone runs them.
+Afterwards `docs/INSTALL.md`, the README, the release notes and the guide say
+which steps were done, and that it was Windows in a virtual machine, instead of
+that nobody has run it on a real Windows PC. A step that was left out stays
+untested.
 
-This was planned as a rehearsal. The test that counts is a friend or your brother
-doing steps 1 to 7 alone, by 2027-01-05.
+Whether someone new can set it up alone is the friend test, until 2027-01-26
+(`docs/ROADMAP.md`).
