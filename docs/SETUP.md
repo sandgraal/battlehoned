@@ -135,6 +135,12 @@ token it held, so each credential is also revoked at its source.
 Battle.net sign-in needs these before the first real account. None is in the
 repository; set each in Vercel (and `.env` for local runs).
 
+**After changing any variable in Vercel, force the build.** A changed variable
+takes effect only after a redeploy, and `web/vercel.json` skips a build when
+nothing under `web/` changed. So untick "Use project's Ignore Build Step" in
+Vercel's Redeploy dialog. Otherwise the redeploy may be canceled and
+production keep the old value.
+
 1. Register a Battle.net API client with the redirect URI
    `<site origin>/api/auth/bnet/callback`; set `BLIZZARD_CLIENT_ID` and
    `BLIZZARD_CLIENT_SECRET`. The site origin is `NEXT_PUBLIC_SITE_URL`
@@ -162,19 +168,16 @@ repository; set each in Vercel (and `.env` for local runs).
    3. The branch that renames the links is merged (its links break until step
       2 is done, so it waits).
    4. `NEXT_PUBLIC_SITE_URL=https://battlehoned.com` is set for Production,
-      the site is redeployed, and sign-in is tried on both addresses.
-   5. Only then `REDIRECT_OLD_SITE_ADDRESS=1`, and a redeploy. It sends the old
+      the site is redeployed with the build forced (see above), and sign-in is
+      tried on both addresses.
+   5. Only then `REDIRECT_OLD_SITE_ADDRESS=1`, and a redeploy, forced the same
+      way. It sends the old
       address's pages, and only its pages, to the same path on the new one:
       never `/api`, `/sync/revoke`, `/live/feed`, a POST or a call with an
       `Authorization` header. While production still names the old host, the
       new host would send a sign-in back to the old one and the old would send
       it on again: a loop. So the code does nothing unless
       `NEXT_PUBLIC_SITE_URL` is the new address, whatever the variable says.
-      For this redeploy and the one in step 4, untick "Use project's Ignore
-      Build Step" in Vercel's Redeploy dialog. `web/vercel.json` skips a build
-      when nothing under `web/` changed, so the redeploy may otherwise be
-      canceled and production keep the old value. The same goes for any
-      redeploy made only to pick up a changed variable.
    6. The CLI release that reads a saved old address as the new one goes out.
    7. When convenient, the Vercel project's own name. Check first and after
       that `wowlab-peach.vercel.app` is still in its list of domains.
