@@ -6810,7 +6810,8 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** 44 s of CPU in 10 idle minutes, about 7% of a core: each two-second look matched some 400 settings files against the whole file map again. One look went from 124 ms to 42 ms.
 - **Acceptance:** the file map remembers its answers, and gives the same ones. Left: one walk of the folder and one look at the running programs for both checks.
 
-## [ ] M31-28 — Release v0.8.3
+## [x] M31-28 — Release v0.8.3
+*Published 2026-12-25 to GitHub and PyPI, from `1cf76e80` (#1068).*
 **Size:** XS · **Depends on:** M31-26, M31-27
 - **What:** the two companion fixes, before the Windows test and before a friend sets it up.
-- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; the owner's idle companion is measured again; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. Measuring the owner's idle companion and trying Quit for real are under "Yours" in `docs/ROADMAP.md`.
