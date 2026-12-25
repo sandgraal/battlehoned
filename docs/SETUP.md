@@ -170,6 +170,11 @@ repository; set each in Vercel (and `.env` for local runs).
       new host would send a sign-in back to the old one and the old would send
       it on again: a loop. So the code does nothing unless
       `NEXT_PUBLIC_SITE_URL` is the new address, whatever the variable says.
+      For this redeploy and the one in step 4, untick "Use project's Ignore
+      Build Step" in Vercel's Redeploy dialog. `web/vercel.json` skips a build
+      when nothing under `web/` changed, so the redeploy may otherwise be
+      canceled and production keep the old value. The same goes for any
+      redeploy made only to pick up a changed variable.
    6. The CLI release that reads a saved old address as the new one goes out.
    7. When convenient, the Vercel project's own name. Check first and after
       that `wowlab-peach.vercel.app` is still in its list of domains.
