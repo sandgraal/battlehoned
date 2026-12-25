@@ -49,7 +49,8 @@ Proposed, and not decided: a Coach page that puts gear, keys and the last battle
 ## Yours
 
 - [ ] Send the link to the first friend by 2027-01-05, and only watch. Pick someone on Windows: theirs is the first real Windows PC. Tell them so, and that something may go wrong. Ask your brother if he can try it by then, and if he is on Windows. Afterwards, say which steps went wrong.
+- [ ] Upgrade your Mac to v0.8.4 and leave the companion running for 10 minutes, so its processor use can be measured. Then quit and start it again: the second start should be much quicker.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
-Done on 2026-12-25: v0.8.3 and v0.8.4 are on GitHub and PyPI: Quit answers at once, the companion uses less of the processor, and a start with nothing changed is quick. Done on 2026-12-24: v0.8.2 is on GitHub and PyPI, and Sandgraal speaks on the site. Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.
+Done on 2026-12-25: v0.8.3 and v0.8.4 are on GitHub and PyPI: Quit answers at once, the companion uses less of the processor, and it does not build its reports again when nothing has changed. Done on 2026-12-24: v0.8.2 is on GitHub and PyPI, and Sandgraal speaks on the site. Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.
