@@ -681,3 +681,24 @@ def test_a_read_of_other_players_is_refused_and_never_run(
     sent = answer(site, "sv dump", args)
     assert (sent["outcome"], sent["reason"], sent["result"]) == ("refused", "invalid", None)
     assert ran == []
+
+
+def test_constructed_quit_between_requests_leaves_the_rest_waiting(
+    site: Site, ran: list[list[str]]
+) -> None:
+    opt_in("reports")
+    run("sync", "requests", "on")
+    first = make_request("binds list", {"flavor": None, "character": None})
+    second = make_request("binds list", {"flavor": None, "character": None})
+    site.requests = [first, second]
+    token = sync.read_device()
+    logged_in = sync.load_site()
+    assert token is not None and logged_in is not None
+    none, _ = _cmd_sync._answer_requests(logged_in, token, None, stopping=lambda: True)
+    assert none == [] and site.answers == {}
+    answers, _ = _cmd_sync._answer_requests(
+        logged_in, token, None, stopping=lambda: bool(site.answers)
+    )
+    assert [a.outcome for a in answers] == ["answered"] and list(site.answers) == [first["id"]]
+    (entry,) = [e for e in sync.read_state().log if e.requests]
+    assert entry.requests == 1

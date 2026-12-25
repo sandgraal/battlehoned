@@ -217,6 +217,7 @@ def test_the_menu_is_the_four_controls_constructed(fake: Mach) -> None:
 
     def script(icon: Icon) -> None:
         assert icon.drawn == ["Pause", "Sync now", "Open the site", "Quit"]
+        assert icon.title == "battlehoned companion"
         until(lambda: loop.passes)
         icon.click("Sync now")
         until(lambda: len(loop.passes) == 2)
@@ -231,7 +232,7 @@ def test_the_menu_is_the_four_controls_constructed(fake: Mach) -> None:
         icon.click("Quit")
 
     Icon.script = script
-    assert show(loop).title == "battlehoned companion"
+    show(loop)
     assert loop.opened == ["site"]
 
 
@@ -499,3 +500,97 @@ def test_the_module_imports_no_network_ffi_or_tray_library_up_front() -> None:
         "typing",
         "battlehoned",
     }
+
+
+# ─── Quit is seen at once (M31-26) ───────────────────────────────────────────
+
+QUIT_LINE = "Quitting: the companion finishes the step it is on, then closes."
+
+
+def _busy(loop: Loop) -> tuple[threading.Event, threading.Event]:
+    """A pass that runs until the test lets it end: a report build."""
+    began, release = threading.Event(), threading.Event()
+
+    def one() -> companion.PassResult:
+        began.set()
+        release.wait(10)
+        loop.passes.append("pass")
+        return companion.PassResult()
+
+    loop.companion.sync_pass = one
+    return began, release
+
+
+def test_a_quit_during_a_long_pass_is_seen_at_once_constructed(fake: Mach) -> None:
+    loop = Loop()
+    began, release = _busy(loop)
+
+    def script(icon: Icon) -> None:
+        assert began.wait(10)
+        icon.click("Quit")
+        # The pass is still running, and the player has been told.
+        assert loop.passes == []
+        assert loop.said == [QUIT_LINE]
+        assert icon.title == "battlehoned companion: quitting after this step"
+        assert icon.drawn[-1] == "Quitting after this step"
+        icon.click("Quitting after this step")
+        assert loop.said == [QUIT_LINE]
+        release.set()
+
+    Icon.script = script
+    show(loop)
+    assert loop.passes == ["pass"]
+
+
+def test_a_later_status_does_not_replace_the_quitting_words_constructed(fake: Mach) -> None:
+    loop = Loop()
+    loop.companion.status = lambda: "Nothing sent yet"
+    began, release = _busy(loop)
+
+    def script(icon: Icon) -> None:
+        assert began.wait(10)
+        icon.click("Quit")
+        release.set()
+
+    Icon.script = script
+    assert show(loop).title == "battlehoned companion: quitting after this step"
+
+
+@pytest.mark.parametrize("fake", ["darwin"], indirect=True)
+def test_macos_control_c_during_a_long_pass_says_the_same_constructed(fake: Mach) -> None:
+    loop = Loop()
+    began, release = _busy(loop)
+
+    def script(icon: Icon) -> None:
+        assert began.wait(10)
+        _post(lambda: fake.handlers[signal.SIGINT](signal.SIGINT))  # on the main thread
+        until(lambda: icon.drawn[-1] == "Quitting after this step")
+        assert loop.said == [QUIT_LINE] and loop.passes == []
+        release.set()
+
+    Icon.script = script
+    show(loop)
+
+
+@pytest.mark.parametrize("fake", ["darwin"], indirect=True)
+def test_macos_hover_text_is_set_on_the_main_thread_constructed(
+    fake: Mach, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loop = Loop()
+    loop.companion.status = lambda: "Nothing sent yet"
+    on: list[threading.Thread] = []
+
+    def put(icon: Icon, value: str) -> None:
+        if icon.__dict__.get("shown") and "Nothing sent" in value:
+            on.append(threading.current_thread())
+        icon.__dict__["hover"] = value
+
+    monkeypatch.setattr(Icon, "title", property(lambda i: i.__dict__["hover"], put), raising=False)
+
+    def script(icon: Icon) -> None:
+        until(lambda: on)
+        icon.click("Quit")
+
+    Icon.script = script
+    show(loop)
+    assert set(on) == {threading.main_thread()}

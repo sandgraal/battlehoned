@@ -21,9 +21,28 @@ from battlehoned import sync
 from battlehoned.errors import BattlehonedError
 from battlehoned.snapshot import make_private_dirs, user_data_dir
 
-__all__ = ["AlreadyRunningError", "held", "hold", "lock_path", "running"]
+__all__ = [
+    "STILL_QUITTING",
+    "AlreadyRunningError",
+    "held",
+    "hold",
+    "lock_path",
+    "mark_quitting",
+    "quitting",
+    "quitting_path",
+    "running",
+]
+
+STILL_QUITTING = (
+    "The companion is still quitting: it is finishing the step it was on. "
+    "Start it again once it has closed."
+)
 
 _FILE = "companion.lock"
+# A second lock, held by a companion that was asked to quit and is finishing
+# (M31-26), so a start in that time can say so.
+_QUITTING_FILE = "companion.quitting.lock"
+_marks: list[int] = []  # the quitting lock's descriptor, once taken
 _O_BINARY = getattr(os, "O_BINARY", 0)
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _REPARSE = 0x400  # Windows FILE_ATTRIBUTE_REPARSE_POINT: a link, a junction
@@ -36,6 +55,11 @@ class AlreadyRunningError(BattlehonedError):
 def lock_path() -> Path:
     """`<user data dir>/battlehoned/companion.lock`."""
     return user_data_dir() / _FILE
+
+
+def quitting_path() -> Path:
+    """`<user data dir>/battlehoned/companion.quitting.lock`."""
+    return user_data_dir() / _QUITTING_FILE
 
 
 def _platform() -> str:
@@ -82,12 +106,11 @@ def _unlock(fd: int) -> None:
         fcntl.flock(fd, fcntl.LOCK_UN)
 
 
-def _open() -> int:
-    """The lock file, opened as it is: never truncated or written (the lock
+def _open(path: Path) -> int:
+    """A lock file, opened as it is: never truncated or written (the lock
     is the system's, the content is nothing). Refused when the name is a link
     or anything but a regular file with one name, so a link or a hard link
     cannot point the open at a file of the player's."""
-    path = lock_path()
     sync._refuse_place(path.parent)
     try:
         make_private_dirs(path.parent)
@@ -123,16 +146,40 @@ def _open() -> int:
 def hold() -> Iterator[None]:
     """Hold the companion lock for the block; `AlreadyRunningError` when
     another companion has it."""
-    fd = _open()
+    fd = _open(lock_path())
     try:
         if not _try_lock(fd):
             raise AlreadyRunningError("the companion is already running")
         try:
             yield
         finally:
+            while _marks:  # before the lock itself: never quitting, not running
+                mark = _marks.pop()
+                _unlock(mark)
+                os.close(mark)
             _unlock(fd)
     finally:
         os.close(fd)
+
+
+def mark_quitting() -> None:
+    """Say that the companion holding the lock was asked to quit and is
+    finishing. Let go with the lock (`hold`), or when the process ends. A
+    mark that cannot be made is not made: quitting goes on."""
+    if _marks:
+        return
+    with suppress(BattlehonedError, OSError):
+        fd = _open(quitting_path())
+        if _try_lock(fd):
+            _marks.append(fd)
+        else:
+            os.close(fd)
+
+
+def quitting() -> bool:
+    """Whether a companion that is finishing before it closes holds its mark.
+    A mark that cannot be looked at says nothing: not quitting."""
+    return _probe(quitting_path()) is True
 
 
 def running() -> bool:
@@ -150,6 +197,12 @@ def held(path: Path) -> bool:
     and False when it is not there or is not a plain file, which no companion
     locks. A file that cannot be looked at or opened counts as held: the
     caller is about to change what a companion writes."""
+    return _probe(path) is not False
+
+
+def _probe(path: Path) -> bool | None:
+    """Whether another holder has the lock on the file at `path`, only read;
+    None when it cannot be looked at or opened."""
     try:
         if not stat.S_ISREG(os.lstat(path).st_mode):
             return False
@@ -157,7 +210,7 @@ def held(path: Path) -> bool:
     except FileNotFoundError:
         return False
     except OSError:
-        return True
+        return None
     try:
         if not _try_lock(fd):
             return True

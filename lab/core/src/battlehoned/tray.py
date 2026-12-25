@@ -30,6 +30,9 @@ from battlehoned.companion import Companion
 from battlehoned.errors import BattlehonedError
 
 TITLE = "battlehoned companion"
+# What the icon says once Quit was asked for and a step is still running.
+QUITTING_TITLE = f"{TITLE}: quitting after this step"
+QUITTING_ENTRY = "Quitting after this step"
 # Seconds Windows gets to show the icon before the start counts as failed.
 READY_WAIT = 10.0
 INSTALL_HINT = (
@@ -117,6 +120,15 @@ def run(loop: Companion, libs: Libraries) -> None:
 
         return clicked
 
+    def quit_label(_item: object) -> str:
+        return QUITTING_ENTRY if loop.stopped else "Quit"
+
+    def quit_clicked() -> None:
+        # On the icon's own thread: what the player sees changes before the
+        # running step ends (M31-26). pystray redraws the menu after a click.
+        controls.quit()
+        icon.title = QUITTING_TITLE
+
     def pause_or_resume() -> None:
         # What the entry said when it was clicked, not what the state is now:
         # "Pause" never resumes after `battlehoned sync pause` in a terminal.
@@ -135,7 +147,7 @@ def run(loop: Companion, libs: Libraries) -> None:
                 if controls.open_site is None
                 else [pystray.MenuItem("Open the site", does(controls.open_site))]
             ),
-            pystray.MenuItem("Quit", does(controls.quit)),
+            pystray.MenuItem(quit_label, does(quit_clicked)),
         ),
     )
 
@@ -149,7 +161,16 @@ def run(loop: Companion, libs: Libraries) -> None:
             # while it is open).
             title = f"{TITLE}: {loop.status()}"
             if getattr(icon, "title", None) != title:
-                icon.title = title
+
+                def set_title(title: str = title) -> None:
+                    # A Quit asked for meanwhile keeps its own words.
+                    icon.title = QUITTING_TITLE if loop.stopped else title
+
+                # macOS draws only from the main thread.
+                if libs.post is None:
+                    set_title()
+                else:
+                    libs.post(set_title)
         if shown != [loop.paused()]:
             if libs.post is None:
                 icon.update_menu()
@@ -161,7 +182,12 @@ def run(loop: Companion, libs: Libraries) -> None:
     if libs.post is None:
         _run_beside(loop, icon)
     else:
-        _run_under(loop, icon, libs.post, libs.mach_signals)
+
+        def interrupted() -> None:
+            quit_clicked()
+            icon.update_menu()
+
+        _run_under(loop, icon, libs.post, libs.mach_signals, interrupted)
 
 
 def _run_beside(loop: Companion, icon: Any) -> None:
@@ -181,7 +207,13 @@ def _run_beside(loop: Companion, icon: Any) -> None:
         icon.stop()
 
 
-def _run_under(loop: Companion, icon: Any, post: Callable[..., None], mach_signals: Any) -> None:
+def _run_under(
+    loop: Companion,
+    icon: Any,
+    post: Callable[..., None],
+    mach_signals: Any,
+    interrupted: Callable[[], None],
+) -> None:
     """macOS: the icon's event loop on this (main) thread, the loop beside it."""
     failed: list[BaseException] = []
     armed = threading.Event()  # our Control-C handler is in place
@@ -189,7 +221,7 @@ def _run_under(loop: Companion, icon: Any, post: Callable[..., None], mach_signa
     def show() -> None:
         # pystray's own Control-C handler ends the process at once, which
         # would cut a pass off; end the loop after it instead.
-        mach_signals.signal(signal.SIGINT, lambda *_: loop.quit())
+        mach_signals.signal(signal.SIGINT, lambda *_: interrupted())
         try:
             icon.visible = True
         except Exception as exc:  # the main loop would only log it
