@@ -6771,6 +6771,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Why:** nobody has run Battlehoned on a real Windows PC. The owner sets one up in the last days of 2026 and tests everything on it.
 - **What:** one page to follow in order: install, sign in, first sync, the tray icon and start at login, gear, a key change, a backup, a restore and an undo, one account on two computers, an upgrade. Each step says what to do and what to expect.
 - **Acceptance:** the owner has run it; each thing that went wrong is a ticket; `docs/INSTALL.md` and the README say what was tested.
+- *Amended 2026-12-25 (owner decision):* the owner skips their own run, because the laptop meant for it gets Ubuntu. The first friend on Windows is the first real Windows PC, by 2027-01-05, with steps 1 to 7 of the checklist. The ticket closes when that friend has done them, each thing that went wrong is a ticket, and `docs/INSTALL.md` and the README say which steps were tested. Steps 8 to 18 stay untested on a real Windows PC until someone runs them.
 
 ## [ ] M31-23 — Small things the second half of M31 left
 **Size:** S
