@@ -104,10 +104,10 @@ PyPI's files are the release's files. The release workflow
 uploads to PyPI the very wheel and sdist it built for the GitHub release,
 after checking their SHA-256 against the values it recorded when it built
 them. To compare for yourself, open `https://pypi.org/pypi/battlehoned/<version>/json` (for
-example `https://pypi.org/pypi/battlehoned/0.8.3/json`): under `urls`, each file
+example `https://pypi.org/pypi/battlehoned/0.8.4/json`): under `urls`, each file
 has its `filename` and, under `digests`, its `sha256`. Each must equal
 that file's line in the release's `SHA256SUMS`. For
-v0.8.3 they do: the wheel's is `37d43a7b…`, the sdist's `0ffc018d…`. Because
+v0.8.4 they do: the wheel's is `06972e9b…`, the sdist's `5f181394…`. Because
 the bytes are the same, the `gh attestation verify` check below works on a
 wheel downloaded from PyPI too.
 
@@ -117,16 +117,16 @@ release workflow uploaded it. It names the workflow `release.yml` and the reposi
 For v0.7.0 it names the repository `sandgraal/wowlab`, as the repository was then called, and is at the
 same kind of address under the project's old name.
 
-**From a release.** The current release is v0.8.3. This line installs its
+**From a release.** The current release is v0.8.4. This line installs its
 wheel, named by its fingerprint:
 
 <!-- not-run: an install, from the network -->
 ```bash
-uv tool install --python 3.12 https://github.com/sandgraal/battlehoned/releases/download/v0.8.3/battlehoned-0.8.3-py3-none-any.whl#sha256=37d43a7bf68637a7e7ec8d7d62c5975e4a50f8f9c3eafe4c11aa9c51de0cfea0
+uv tool install --python 3.12 https://github.com/sandgraal/battlehoned/releases/download/v0.8.4/battlehoned-0.8.4-py3-none-any.whl#sha256=06972e9bc8f151f8ff880846a16fa6ede42e5fdfde34337a1b94927a0679dc56
 ```
 
 Its release page
-(https://github.com/sandgraal/battlehoned/releases/tag/v0.8.3) carries the wheel,
+(https://github.com/sandgraal/battlehoned/releases/tag/v0.8.4) carries the wheel,
 the sdist and `SHA256SUMS`. To check a download,
 put the wheel, the sdist and `SHA256SUMS` in one folder and run `sha256sum -c SHA256SUMS --ignore-missing` (on macOS
 `shasum -a 256 -c SHA256SUMS --ignore-missing`); each file has to print
@@ -178,7 +178,7 @@ checked:
    uv tool install --python 3.12 ./battlehoned-<version>-py3-none-any.whl
    ```
 
-Replace `<version>` with the release's version, for example `0.8.3`.
+Replace `<version>` with the release's version, for example `0.8.4`.
 
 **Check where a release was built.** The wheel and the sdist each carry a signed build-provenance attestation:
 a record, signed through Sigstore and kept on GitHub, that names the
