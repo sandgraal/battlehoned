@@ -51,7 +51,6 @@ from battlehoned import (
     install,
     layout,
     loginitem,
-    process,
     sync,
     syncplan,
     tray,
@@ -75,7 +74,6 @@ from battlehoned.cli._common import (
     _given_flavor,
     _handled,
     _is_lab_file,
-    _listed_by,
     _note,
     _open,
     _select_flavor,
@@ -90,18 +88,18 @@ def _visit(url: str) -> None:
 
 
 class _LookOpened:
-    """The installs, saved-data listings and running programs of one look at
-    the game, each taken once: the companion looks every 2 seconds, and each
-    opted-in character, and each of the look's two checks (`_watch`,
-    `_saved_watch`), used to take them again. Never kept for another look
-    (M31-29), and never the write gate's or a plan's: they look for themselves."""
+    """The installs, saved-data listings and whether the game runs, as one look
+    found them, each taken once per game version: the companion looks every 2
+    seconds, and each opted-in character, and each of the look's two checks
+    (`_watch`, `_saved_watch`), used to take them again. So one program list
+    per look and game version. Never kept for another look (M31-29), and never
+    used by the write gate, a plan or a restore: they check for themselves."""
 
     def __init__(self, root: Path | None) -> None:
         self.root = root
         self._got: dict[str, Any] = {}
         self._listed: dict[str, Any] = {}
         self._running: dict[str, bool | None] = {}
-        self._processes = process.listed_once()
 
     def __call__(self, flavor: str) -> tuple[install.Install, install.Flavor, layout.Layout]:
         if flavor not in self._got:
@@ -117,8 +115,7 @@ class _LookOpened:
     def running(self, flavor: str) -> bool | None:
         if flavor not in self._running:
             inst, chosen, _lay = self(flavor)
-            with _listed_by(self._processes):
-                self._running[flavor] = _client_running(inst, chosen)
+            self._running[flavor] = _client_running(inst, chosen)
         return self._running[flavor]
 
     def saved(self, flavor: str) -> list[layout.SavedVariablesFile]:

@@ -18,12 +18,23 @@ The inputs, all folded into one digest per report:
   their journal, stores, the crew database, the player's own settings files,
   the site, the login), but for the files battlehoned rewrites as it runs
   (`_SKIPPED`);
+- the addon managers' own files (`addonsource.manager_files`, there or not) and
+  where each game folder they record leads;
 - the folders of before the rename, whether they are there;
-- battlehoned's own version and files, the Python version, the environment
-  variables it reads, the time zone and the `battlehoned` found on PATH;
+- battlehoned's own version and files, the Python version, every installed
+  package's version, the environment variables it reads, the time zone, the
+  home folders, and the login and computer names that are taken out of reports;
 - the site and the login, the character's ref (name, realm, region: from the
   log, a kept realm or the record), the command line (flavor, account,
   character, game folder), and which characters are opted into reports.
+
+A link is compared by its own facts and its target's text, and never followed:
+what it leads to must be inside a folder compared here. A link that leads
+anywhere else makes every report be built, as does a look that takes longer
+than `LOOK_BUDGET_S`.
+
+`ALWAYS` names the reports that are built every time: `doctor` also reads what
+is above the game folder (sync services), the current folder and its checkouts.
 
 Scopes and consent decide which reports are asked for at all, and the sent
 record is compared by itself. No report depends on the date; `MAX_AGE_S` bounds
@@ -44,13 +55,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
 import stat
 import sys
 import time
 import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from importlib import metadata
 from pathlib import Path
 from typing import Literal
 
@@ -58,13 +69,26 @@ import platformdirs
 from pydantic import BaseModel, ConfigDict
 
 import battlehoned
-from battlehoned import longpath, move, names, sync, syncpacket
+from battlehoned import (
+    addonsource,
+    doctorredact,
+    longpath,
+    move,
+    names,
+    sync,
+    syncpacket,
+)
 
-__all__ = ["MAX_AGE_S", "ReportMemory", "forget", "memory_path"]
+__all__ = ["ALWAYS", "LOOK_BUDGET_S", "MAX_AGE_S", "ReportMemory", "forget", "memory_path"]
 
 MAX_AGE_S = 7 * 86_400.0
 # Past this many entries the folders are not compared, and everything is built.
 MAX_ENTRIES = 1_000_000
+# The same after this many seconds of looking.
+LOOK_BUDGET_S = 5.0
+# Reports built every time: what they read is not all compared here.
+ALWAYS = frozenset({"doctor"})
+_monotonic = time.monotonic
 _FILE = "reports.json"
 # Under battlehoned's own folders: files rewritten as battlehoned runs, none of
 # which a report reads. The sync state's parts that matter are in the digest.
@@ -78,8 +102,12 @@ _SKIPPED = frozenset(
     }
 )
 _SKIPPED_SUFFIXES = (".lock", ".tmp", "-shm")
-_ENV_PREFIXES = ("BATTLEHONED_", "WOWLAB_")
+_ENV_PREFIXES = ("BATTLEHONED_", names.OLD_ENV_PREFIX)
 _ENV_NAMES = ("TZ", "LANG", "LC_ALL", "LC_CTYPE")
+
+
+class _LinkOutError(OSError):
+    pass
 
 
 class _Entry(BaseModel):
@@ -142,44 +170,51 @@ class _Seen:
     facts: str  # what a change shows in; "d" for a folder
 
 
+def _facts(st: os.stat_result) -> str:
+    return f"{st.st_size} {st.st_mtime_ns} {st.st_ctime_ns} {st.st_ino}"
+
+
+def _inside(path: str, roots: Sequence[Path]) -> bool:
+    where = Path(path)
+    return any(where == root or root in where.parents for root in roots)
+
+
 def _walk(
-    top: Path, skip: Callable[[str], bool] = lambda _name: False, *, limit: int = MAX_ENTRIES
+    top: Path,
+    skip: Callable[[str], bool] = lambda _name: False,
+    *,
+    roots: Sequence[Path] = (),
+    deadline: float = float("inf"),
 ) -> list[_Seen]:
-    """Every entry under `top`, links followed (never into a folder already on
-    the way down). OSError when a folder or entry cannot be looked at."""
+    """Every entry under `top`. No link is followed: one whose target is inside
+    `roots` (resolved folders, each walked) counts by its own facts and target
+    text. OSError when a link leads elsewhere, a folder or entry cannot be
+    looked at, or there is too much or too little time to look."""
     found: list[_Seen] = []
-    first = longpath.stat(top)
-    todo: list[tuple[Path, tuple[str, ...], frozenset[tuple[int, int]]]] = [
-        (top, (), frozenset({(first.st_dev, first.st_ino)}))
-    ]
+    todo: list[tuple[Path, tuple[str, ...]]] = [(top, ())]
     while todo:
-        folder, parts, above = todo.pop()
+        folder, parts = todo.pop()
         for entry in longpath.entries(folder):
+            if _monotonic() > deadline:
+                raise TimeoutError("looking took too long")
             below = (*parts, entry.name)
             path = folder / entry.name
             if skip("/".join(below)):
                 continue
-            link = ""
-            if entry.is_symlink() or longpath.is_junction(path):
-                link = f" -> {longpath.readlink(path)}"
-            try:
-                st = longpath.stat(path)
-            except FileNotFoundError:
-                if not link:
-                    raise  # gone while it was looked at
-                found.append(_Seen(below, f"broken{link}"))
-                continue
-            if len(found) >= limit:
+            if len(found) >= MAX_ENTRIES:
                 raise OSError("more files than are compared")
-            if stat.S_ISDIR(st.st_mode):
-                found.append(_Seen(below, f"d{link}"))
-                key = (st.st_dev, st.st_ino)
-                if key not in above:
-                    todo.append((path, below, above | {key}))
+            if entry.is_symlink() or longpath.is_junction(path):
+                if not _inside(longpath.realpath(path), roots):
+                    raise _LinkOutError("a link leads outside the compared folders")
+                st = longpath.lstat(path)
+                found.append(_Seen(below, f"link {_facts(st)} -> {longpath.readlink(path)}"))
                 continue
-            found.append(
-                _Seen(below, f"{st.st_size} {st.st_mtime_ns} {st.st_ctime_ns} {st.st_ino}{link}")
-            )
+            st = longpath.stat(path)
+            if stat.S_ISDIR(st.st_mode):
+                found.append(_Seen(below, "d"))
+                todo.append((path, below))
+                continue
+            found.append(_Seen(below, _facts(st)))
     return found
 
 
@@ -210,18 +245,22 @@ def _others(parts: tuple[str, ...], mine: Mine) -> bool:
 
 
 class _Listing:
-    """One look at every folder a report reads."""
+    """One look at everything a report reads."""
 
     def __init__(self, install_root: Path) -> None:
-        self.game = sorted(_walk(install_root), key=lambda s: s.parts)
+        deadline = _monotonic() + LOOK_BUDGET_S
         data = platformdirs.user_data_path(names.USER_FOLDER)
         config = platformdirs.user_config_path(names.USER_FOLDER)
+        roots = [Path(longpath.realpath(f)) for f in (install_root, data, config)]
+        self.game = sorted(
+            _walk(install_root, roots=roots, deadline=deadline), key=lambda s: s.parts
+        )
         rest: list[tuple[str, str, str]] = []
         for label, folder in (("data", data), ("config", config)):
             if label == "config" and config == data:
                 continue
             try:
-                seen = _walk(folder, _user_skip)
+                seen = _walk(folder, _user_skip, roots=roots, deadline=deadline)
             except FileNotFoundError:
                 if folder.exists():
                     raise
@@ -232,8 +271,7 @@ class _Listing:
             ("old config", move.old_settings_dir()),
         ):
             rest.append((label, "there", str(old.exists())))
-        self.program = _program()
-        self._rest = _digest([sorted(rest), self.program])
+        self._rest = _digest([sorted(rest), _managers(), _program(deadline)])
         self._digests: dict[Mine | None, str] = {}
 
     def digest(self, mine: Mine | None) -> str:
@@ -246,25 +284,54 @@ class _Listing:
         return self._digests[mine]
 
 
-def _program() -> list[object]:
-    """What battlehoned itself is: a new version, or a changed file of it."""
+def _managers() -> list[object]:
+    """The addon managers' own files, and where the game folders they record
+    lead (`addons list` compares those with this one)."""
+    seen: list[object] = []
+    for base, below in addonsource.manager_files():
+        path = base
+        for name in below:
+            path = path / name
+            try:
+                st = longpath.lstat(path)
+            except FileNotFoundError:
+                seen.append((str(path), "missing"))
+                break
+            kind = stat.S_IFMT(st.st_mode)
+            # A folder on the way counts by being one: the apps write beside.
+            facts = "d" if stat.S_ISDIR(st.st_mode) else f"{kind} {_facts(st)}"
+            seen.append((str(path), facts))
+    for held in addonsource.read_managers():
+        seen += [(i.location, os.path.realpath(i.location)) for i in held.installations]
+    return seen
+
+
+def _program(deadline: float) -> list[object]:
+    """What battlehoned itself is (a new version, or a changed file of it, or
+    of a package it runs on) and what of this machine goes into every report."""
     package = Path(battlehoned.__file__).parent
     files = sorted(
         ("/".join(s.parts), s.facts)
-        for s in _walk(package, lambda name: name.rsplit("/", 1)[-1] == "__pycache__")
-        if not s.facts.startswith("d")
+        for s in _walk(
+            package,
+            lambda name: name.rsplit("/", 1)[-1] == "__pycache__",
+            roots=[Path(longpath.realpath(package))],
+            deadline=deadline,
+        )
+        if s.facts != "d"
     )
-    found = shutil.which("battlehoned")
     return [
         battlehoned.__version__,
         sys.version,
+        sorted((str(d.metadata["Name"]), d.version) for d in metadata.distributions()),
         files,
         sorted(
             (k, v) for k, v in os.environ.items() if k.startswith(_ENV_PREFIXES) or k in _ENV_NAMES
         ),
         list(time.tzname),
         time.localtime().tm_gmtoff,
-        found,
+        doctorredact.home_folders(),
+        doctorredact.machine_names(),
     ]
 
 
@@ -302,6 +369,8 @@ class ReportMemory:
         self.opted = sorted(opted_in)
         self.skip, self.clock = skip, clock
         self.skipped = 0
+        self.link_out = False
+        """A link leads outside the compared folders, so all is built."""
         self._entries = _read()
         self._looks: dict[Path, _Listing | None] = {}
         self._started: dict[str, _Started] = {}
@@ -309,6 +378,9 @@ class ReportMemory:
     def _look(self, install_root: Path) -> _Listing | None:
         try:
             return _Listing(install_root)
+        except _LinkOutError:
+            self.link_out = True
+            return None
         except Exception:  # anything that cannot be looked at: build
             return None
 
@@ -336,6 +408,9 @@ class ReportMemory:
         now = self.clock()
         out: list[tuple[str, list[str]]] = []
         for kind, argv in jobs:
+            if kind in ALWAYS:
+                out.append((kind, argv))
+                continue
             key = _digest([row.flavor, row.account, row.character, kind])
             named = any(a.startswith("--character=") for a in argv)
             mine = (row.flavor, row.account, realm, character) if named else None

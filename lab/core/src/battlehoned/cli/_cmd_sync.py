@@ -405,7 +405,11 @@ def sync_logout(json_out: JsonOpt = False) -> None:
     \f
     JSON: SyncLogoutReport."""
     removed = sync.clear_device()
-    reportmemory.forget()
+    if not reportmemory.forget():
+        _note(
+            "The record of which reports were sent could not be removed; it holds no names and "
+            "is of no use to another login."
+        )
     report = SyncLogoutReport(removed=removed, device_path=str(sync.device_path()))
     if json_out:
         _emit(report)
@@ -1518,7 +1522,7 @@ def _start_reports(
     jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
     if pool.memory is not None:
         jobs = pool.memory.due(install_root, row, ref, jobs)
-    if jobs and pool.started is None:
+    if _counted(jobs) and pool.started is None:
         pool.started = time.monotonic()
     rank = {kind: n for n, kind in enumerate(_REPORT_LONGEST_FIRST)}
     order = sorted(range(len(jobs)), key=lambda i: (rank.get(jobs[i][0], len(rank)), i))
@@ -1526,6 +1530,12 @@ def _start_reports(
     for i in order:
         futures[i] = pool.submit(jobs[i][1])
     return _ReportsRun(row, ref, install_root, jobs, futures, pool)
+
+
+def _counted(jobs: Sequence[tuple[str, list[str]]]) -> bool:
+    """Whether `jobs` hold a report that is not built every time: only then
+    are they said to have been built (M31-29)."""
+    return any(kind not in reportmemory.ALWAYS for kind, _ in jobs)
 
 
 def _kind_words(kind: str) -> str:
@@ -1552,7 +1562,7 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
     outputs = [future.result() for future in run.futures]
     if run.pool.stopping():
         return [], []  # some were never run; the caller sends nothing
-    if jobs:
+    if _counted(jobs):
         run.pool.ready += 1
         _note("Reports for {} are ready.", ref.name)
     # `char kept` lists an account's characters: only those opted into
@@ -1775,9 +1785,17 @@ def _sync_each(
                 _plural(pool.ready, "character"),
                 _plural(round(time.monotonic() - pool.started), "second"),
             )
+        if memory is not None and memory.link_out and not stopping():
+            _note(
+                "A link in the game's or battlehoned's folder leads outside them, so every "
+                "report is built each time."
+            )
         if memory is not None and memory.skipped and not stopping():
             if pool.started is None:
-                _note("Reports: nothing has changed since they were last sent, so none was built.")
+                _note(
+                    "Reports: nothing has changed since they were last sent, so only the health "
+                    "check was built again."
+                )
             else:
                 _note(
                     "{} not built again: nothing they are made from has changed.",

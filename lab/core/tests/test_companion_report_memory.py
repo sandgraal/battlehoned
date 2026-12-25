@@ -11,6 +11,7 @@ import os
 import shutil
 import stat
 from collections.abc import Callable
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,17 @@ from test_cli_sync import (  # noqa: F401  (autouse fixtures)
 )
 
 import battlehoned
-from battlehoned import cli, companion, gamedata, layout, process, reportmemory, sync
+from battlehoned import (
+    addonsource,
+    cli,
+    companion,
+    doctorredact,
+    gamedata,
+    layout,
+    process,
+    reportmemory,
+    sync,
+)
 from battlehoned.cli import _cmd_companion, _cmd_sync
 
 ACCOUNT = "LABACCOUNTA"
@@ -46,6 +57,10 @@ def shown_login(site: Site, user_data: Path, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(_cmd_sync, "_setup_missing", lambda *a, **k: {})
     # The owner may be playing: the probe must not see the real game.
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **k: iter(()))
+    # The addon managers' folders, never this computer's own.
+    managers = user_data.parent.parent / "managers"
+    monkeypatch.setattr(addonsource, "wowup_folder", lambda *a: managers / "WowUp")
+    monkeypatch.setattr(addonsource, "curseforge_folder", lambda *a: managers / "CurseForge")
     login()
     sync.update_state(lambda s: s.model_copy(update={"shown": True}))
 
@@ -74,11 +89,15 @@ def start(failed: dict[str, float] | None = None) -> companion.PassResult:
     return _cmd_companion._full_pass(None, None, None, failed, rebuild=False)
 
 
+# Every report but those built every time.
+EVERY = len(_cmd_sync._REPORT_RUN) - len(reportmemory.ALWAYS)
+
+
 def again(reports: dict[str, Any]) -> list[list[str]]:
-    """The reports a start builds now."""
+    """The reports a start builds now, but for those built every time."""
     reports["argv"].clear()
     start()
-    return list(reports["argv"])
+    return [a for a in reports["argv"] if a[0] not in reportmemory.ALWAYS]
 
 
 def account_dir(root: Path) -> Path:
@@ -123,9 +142,15 @@ def test_a_start_with_nothing_changed_builds_no_report_constructed(
     built: dict[str, Any], site: Site, said: list[str]
 ) -> None:
     sends = len(site.requests)
+    said.clear()
     assert again(built) == []
     assert len(site.requests) == sends
-    assert "Reports: nothing has changed since they were last sent, so none was built." in said
+    assert (
+        "Reports: nothing has changed since they were last sent, so only the health check was "
+        "built again."
+    ) in said
+    assert not any(line.startswith(("Reports for", "Built the reports")) for line in said)
+    assert [a[0] for a in built["argv"]] == ["doctor"]
     assert again(built) == []  # and the next one
 
 
@@ -161,6 +186,11 @@ def _in_data(*parts: str) -> Change:
 
 def _in_config(*parts: str) -> Change:
     return lambda _r, _m: write(config_dir().joinpath(*parts))
+
+
+def _manager(*parts: str) -> Change:
+    """A file of an addon manager, not there at the first start."""
+    return lambda _r, _m: write(data_dir().parent.parent.joinpath("managers", *parts), b"{}")
 
 
 def _account(*parts: str) -> Change:
@@ -217,8 +247,16 @@ INPUTS: dict[str, Change] = {
     "battlehoned's version": lambda _r, m: m.setattr(battlehoned, "__version__", "999.0"),
     "an environment variable": lambda _r, m: m.setenv("BATTLEHONED_CONSTRUCTED", "1"),
     "the time zone": lambda _r, m: m.setenv("TZ", "Etc/constructed"),
-    "the battlehoned on PATH": lambda _r, m: m.setattr(
-        shutil, "which", lambda *a, **k: "/constructed/battlehoned"
+    "a package battlehoned runs on": lambda _r, m: m.setattr(
+        metadata, "distributions", lambda: iter(())
+    ),
+    "the computer's name": lambda _r, m: m.setattr(
+        doctorredact, "machine_names", lambda: (["constructed"], [])
+    ),
+    "WowUp's records": _manager("WowUp", "addons.json"),
+    "WowUp's settings": _manager("WowUp", "preferences.json"),
+    "CurseForge's records": _manager(
+        "CurseForge", "agent", "GameInstances", "AddonGameInstance.json"
     ),
 }
 
@@ -227,9 +265,8 @@ INPUTS: dict[str, Change] = {
 def test_each_changed_input_builds_again_constructed(
     name: str, built: dict[str, Any], root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    every = len(_cmd_sync._REPORT_RUN)
     INPUTS[name](root, monkeypatch)
-    assert len(again(built)) == every
+    assert len(again(built)) == EVERY
     assert again(built) == []  # once
 
 
@@ -258,7 +295,7 @@ def test_a_changed_memory_of_the_character_builds_again_constructed(
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_cmd_sync.syncpacket, "character_ref", moved)
-        assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+        assert len(again(built)) == EVERY
 
 
 def test_another_login_builds_again_constructed(built: dict[str, Any], site: Site) -> None:
@@ -266,7 +303,7 @@ def test_another_login_builds_again_constructed(built: dict[str, Any], site: Sit
     text = sync.device_path().read_text(encoding="utf-8")
     sync.device_path().write_text(text.replace(TOKEN, other), encoding="utf-8")
     site.tokens.add(other)
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 def test_a_sent_record_that_is_gone_or_differs_builds_again_constructed(
@@ -274,18 +311,18 @@ def test_a_sent_record_that_is_gone_or_differs_builds_again_constructed(
 ) -> None:
     def drop(state: sync.SyncState) -> sync.SyncState:
         sent = {
-            dest: {k: v for k, v in items.items() if '"doctor"' not in k}
+            dest: {k: v for k, v in items.items() if '"snap list"' not in k}
             for dest, items in state.sent.items()
         }
         return state.model_copy(update={"sent": sent})
 
     sync.update_state(drop)
-    assert [a[0] for a in again(built)] == ["doctor"]
+    assert [a[0] for a in again(built)] == ["snap"]
 
     def differ(state: sync.SyncState) -> sync.SyncState:
         sent = {
             dest: {
-                k: v.model_copy(update={"sha256": "0" * 64}) if '"doctor"' in k else v
+                k: v.model_copy(update={"sha256": "0" * 64}) if '"snap list"' in k else v
                 for k, v in items.items()
             }
             for dest, items in state.sent.items()
@@ -293,7 +330,7 @@ def test_a_sent_record_that_is_gone_or_differs_builds_again_constructed(
         return state.model_copy(update={"sent": sent})
 
     sync.update_state(differ)
-    assert [a[0] for a in again(built)] == ["doctor"]
+    assert [a[0] for a in again(built)] == ["snap"]
 
 
 def test_an_old_memory_builds_again_constructed(built: dict[str, Any]) -> None:
@@ -302,7 +339,7 @@ def test_an_old_memory_builds_again_constructed(built: dict[str, Any]) -> None:
     for entry in held["entries"].values():
         entry["at"] -= reportmemory.MAX_AGE_S + 1
     path.write_text(json.dumps(held), encoding="utf-8")
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 # ─── only the changed character ──────────────────────────────────────────────
@@ -347,7 +384,7 @@ def test_a_failed_send_builds_again_constructed(
     site.down = True
     assert start().retry
     site.down = False
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 def test_a_send_that_failed_is_not_remembered_constructed(
@@ -358,16 +395,16 @@ def test_a_send_that_failed_is_not_remembered_constructed(
     sync.update_state(lambda s: s.model_copy(update={"sent": {}}))
     assert start().retry
     site.refuse_packet = None
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 def test_a_failed_report_alone_is_built_again_constructed(
     built: dict[str, Any], root: Path
 ) -> None:
-    built["over"]["doctor"] = (2, "")
+    built["over"]["snap list"] = (2, "")
     write(account_dir(root) / "SavedVariables" / "Other.lua")
     start()
-    assert [a[0] for a in again(built)] == ["doctor"]
+    assert [a[:2] for a in again(built)] == [["snap", "list"]]
 
 
 def test_a_change_during_the_build_builds_again_constructed(
@@ -386,7 +423,7 @@ def test_a_change_during_the_build_builds_again_constructed(
     monkeypatch.setattr(cli, "_run_report", meanwhile)
     start()
     monkeypatch.setattr(cli, "_run_report", fake)
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 @pytest.mark.parametrize(
@@ -421,7 +458,7 @@ def test_a_folder_that_cannot_be_looked_at_builds_constructed(
         raise PermissionError("constructed")
 
     monkeypatch.setattr(reportmemory, "_walk", refused)
-    assert len(again(built)) == len(_cmd_sync._REPORT_RUN)
+    assert len(again(built)) == EVERY
 
 
 def test_a_download_still_owed_builds_constructed(
@@ -434,7 +471,7 @@ def test_a_download_still_owed_builds_constructed(
     assert len(built["argv"]) == len(_cmd_sync._REPORT_RUN)
     built["argv"].clear()
     start({_cmd_sync._ICONS_FAILED + "1.2.3.4": 0.0})  # pictures are no retry
-    assert built["argv"] == []
+    assert [a[0] for a in built["argv"]] == ["doctor"]
 
 
 def test_logout_removes_the_memory_constructed(built: dict[str, Any]) -> None:
@@ -512,7 +549,7 @@ def test_an_asked_pass_stays_asked_until_the_game_is_closed_constructed() -> Non
 # ─── one look ────────────────────────────────────────────────────────────────
 
 
-def test_a_tick_walks_and_lists_once_for_both_checks_constructed(
+def test_a_tick_walks_and_lists_once_per_game_version_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     opt_in("--on", "matches", "--on", "gear_talents")
@@ -540,7 +577,7 @@ def test_a_tick_walks_and_lists_once_for_both_checks_constructed(
         walks.clear()
         lists.clear()
         loop.tick()
-        assert (len(walks), len(lists)) == (1, 1)  # one each, and fresh each look
+        assert (len(walks), len(lists)) == (1, 1)  # one game version; fresh each look
 
 
 def test_a_look_after_the_plans_is_fresh_constructed() -> None:
@@ -556,13 +593,71 @@ def test_a_look_after_the_plans_is_fresh_constructed() -> None:
     assert looks == ["new", "watched", "plans", "new", "saved"]
 
 
-def test_the_list_of_one_look_is_taken_once_constructed(
+def test_a_plan_or_restore_pass_checks_the_client_itself_constructed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    taken: list[int] = []
-    monkeypatch.setattr(process, "_system_processes", lambda: (taken.append(1), iter(()))[1])
-    listing = process.listed_once()
-    assert taken == []
-    assert list(listing()) == list(listing()) == [] and taken == [1]
-    process.listed_once()()
-    assert taken == [1, 1]
+    listed: list[int] = []
+
+    def listing() -> list[process.ProcessLike]:
+        listed.append(1)
+        return []
+
+    monkeypatch.setattr(process, "_system_processes", listing)
+    look = _cmd_companion._LookOpened(None)
+    assert look.running(FOREVER) is False
+    assert look.running(FOREVER) is False and len(listed) == 1  # remembered
+    inst, _, _ = look(FOREVER)
+    assert _cmd_sync._plans_blocked(inst) is None
+    assert len(listed) > 1  # its own
+
+
+# ─── links and time ──────────────────────────────────────────────────────────
+
+
+def link(path: Path, target: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError:
+        pytest.skip("this computer does not let a test make a symbolic link")
+
+
+def test_a_loop_or_a_link_to_a_compared_folder_is_not_followed_constructed(
+    built: dict[str, Any], root: Path
+) -> None:
+    addons = root / FOREVER / "Interface" / "AddOns"
+    link(addons / "Loop", addons / "Loop")
+    link(addons / "Up", root)
+    assert len(again(built)) == EVERY
+    assert again(built) == []
+
+
+def test_a_link_leading_outside_builds_everything_every_time_constructed(
+    built: dict[str, Any], root: Path, tmp_path: Path, said: list[str]
+) -> None:
+    outside = tmp_path / "elsewhere"
+    write(outside / "Linked" / "Linked.toc")
+    link(root / FOREVER / "Interface" / "AddOns" / "Linked", outside / "Linked")
+    for _ in range(2):
+        assert len(again(built)) == EVERY
+    write(outside / "Linked" / "Linked.toc")  # the target changed
+    assert len(again(built)) == EVERY
+    assert any("leads outside them" in line for line in said)
+
+
+def test_a_look_that_takes_too_long_builds_everything_constructed(
+    built: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ticks = iter(range(0, 10_000_000, 10))
+    monkeypatch.setattr(reportmemory, "_monotonic", lambda: float(next(ticks)))
+    for _ in range(2):
+        assert len(again(built)) == EVERY
+
+
+def test_logout_says_when_the_memory_stays_constructed(
+    built: dict[str, Any], monkeypatch: pytest.MonkeyPatch, said: list[str]
+) -> None:
+    monkeypatch.setattr(reportmemory, "forget", lambda: False)
+    done = run("logout")
+    assert done.exit_code == 0, done.output
+    assert any("could not be removed" in line for line in said)

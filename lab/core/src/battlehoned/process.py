@@ -71,7 +71,6 @@ __all__ = [
     "ProcessLike",
     "ToolProcesses",
     "client_state",
-    "listed_once",
     "running_clients",
     "running_tools",
 ]
@@ -149,23 +148,6 @@ class _GoneError(Exception):
 
 def _system_processes() -> Iterable[ProcessLike]:
     return psutil.process_iter()
-
-
-def listed_once() -> ProcessIter:
-    """A `process_iter` that lists the running processes at its first use
-    and gives that same list after: for one look that asks more than once
-    (the companion's, M31-29). Never keep one for a later look; the write
-    gate does not use it."""
-    listed: list[ProcessLike] = []
-    done: list[bool] = []
-
-    def listing() -> Iterable[ProcessLike]:
-        if not done:
-            listed[:] = _system_processes()
-            done.append(True)
-        return listed
-
-    return listing
 
 
 def _cmdline_is_a_listing_call() -> bool:

@@ -2460,31 +2460,11 @@ def _pre_write_ids(store: snapshot.SnapshotStore) -> frozenset[str]:
         return frozenset()
 
 
-_LISTED: contextvars.ContextVar[process.ProcessIter | None] = contextvars.ContextVar(
-    "listed", default=None
-)
-
-
-@contextmanager
-def _listed_by(processes: process.ProcessIter) -> Iterator[None]:
-    """Have `_client_running` read `processes` meanwhile: the companion's one
-    list per look (`process.listed_once`). The write gate is not touched by
-    it: `guard` lists the processes itself."""
-    token = _LISTED.set(processes)
-    try:
-        yield
-    finally:
-        _LISTED.reset(token)
-
-
 def _client_running(inst: install.Install, chosen: install.Flavor) -> bool | None:
     """True running, False not, None when it cannot be told."""
     try:
         state = process.client_state(
-            _roots(inst),
-            flavor_folders=[chosen.folder],
-            extra_names=_client_names(chosen.path),
-            process_iter=_LISTED.get(),
+            _roots(inst), flavor_folders=[chosen.folder], extra_names=_client_names(chosen.path)
         )
     except Exception:
         return None
