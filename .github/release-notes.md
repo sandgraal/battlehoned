@@ -16,10 +16,14 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 Two fixes to the companion, the small program behind the icon.
 
 - **Quit answers at once.** The menu says "Quitting after this step" as soon as you click, and the companion stops sooner. A change to your game files that has begun is always finished first, with its backup. Before, nothing showed that the click was heard, and the companion could go on for a minute or more.
-- **Starting it again too early says why.** If the old one is still finishing, you are told so.
+- **Starting it again too early says why.** If the old one is still finishing after Quit, you are told so.
 - **It uses much less of your processor while it waits.** It no longer works out again, every two seconds, what each of your settings files is.
 
-**If you have an earlier v0.8**, quit the companion first (Quit on its icon, or Control-C in its terminal). The earlier versions can take a few minutes to stop, and do not show it: if the new one says "The companion is already running", wait and start it again. Then run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`) and start the companion again.
+**If you have an earlier v0.8**, in this order:
+
+1. Quit the companion (Quit on its icon, or Control-C in its terminal). The earlier versions can take a few minutes to stop, and do not show it. Wait until the icon is gone.
+2. Run `uv tool install --python 3.12 --upgrade "battlehoned[tray]"` (with pipx: `pipx upgrade battlehoned`).
+3. Start the companion again. If it says "The companion is already running", the old one has not stopped yet: wait and try once more.
 
 **If you are new**, install with `uv tool install --python 3.12 "battlehoned[tray]"`, then run `battlehoned setup`. It takes you through the rest.
 

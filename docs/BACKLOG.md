@@ -6808,9 +6808,9 @@ The next four come from the click-through with the owner's real data (`docs/hand
 ## [x] M31-27 — The idle companion uses little of the processor (#1067)
 **Size:** XS · measured on the owner's Mac, 2026-12-24
 - **What:** 44 s of CPU in 10 idle minutes, about 7% of a core: each two-second look matched some 400 settings files against the whole file map again. One look went from 124 ms to 42 ms.
-- **Acceptance:** the file map remembers its answers, and gives the same ones; the running companion is measured again after v0.8.3. Left: one walk of the folder and one look at the running programs for both checks.
+- **Acceptance:** the file map remembers its answers, and gives the same ones. Left: one walk of the folder and one look at the running programs for both checks.
 
 ## [ ] M31-28 — Release v0.8.3
 **Size:** XS · **Depends on:** M31-26, M31-27
 - **What:** the two companion fixes, before the Windows test and before a friend sets it up.
-- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; the owner's idle companion is measured again; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3.
