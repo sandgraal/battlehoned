@@ -13,10 +13,10 @@ Battlehoned is a companion for your World of Warcraft install: it reads your gam
 
 ## New in {{TAG}}
 
-The companion, the small program behind the icon, no longer repeats work.
+The companion, the small program behind the icon, repeats much less work.
 
-- **It starts faster when nothing has changed.** It remembers what your reports were made from. If nothing has changed since it last sent them, it builds only the health check again, instead of every report of every character. After you have played, it builds them all as before, and it also does so once a week.
-- **It uses less of your processor while it waits.** It looks through the settings folder once per check, not twice.
+- **It starts faster when nothing has changed.** It remembers what your reports were made from. If nothing has changed since it last sent them, it builds only the health check, and any report that did not get through last time, instead of every report of every character. After you have played, it builds them all as before. It also does so when it starts more than a week after they were last built.
+- **It uses less of your processor while it waits.** With both match summaries and saved data switched on, it looks through the settings folder once per check, not twice.
 - **Sync now always does the full work**, and so does `battlehoned sync`.
 
 **If you have an earlier v0.8**, in this order:
@@ -29,7 +29,7 @@ The companion, the small program behind the icon, no longer repeats work.
 
 ## New in v0.8.3
 
-Two fixes to the companion.
+Three fixes to the companion.
 
 - **Quit answers at once.** The companion stops sooner, and until it has stopped its menu says "Quitting after this step". A change to your game files that has begun is always finished first, with its backup. Before, nothing showed that the click was heard, and the companion could go on for a minute or more.
 - **Starting it again too early says why.** If the old one is still finishing after Quit, you are told so.
