@@ -6814,4 +6814,4 @@ The next four come from the click-through with the owner's real data (`docs/hand
 *Published 2026-12-25 to GitHub and PyPI, from `1cf76e80` (#1068).*
 **Size:** XS · **Depends on:** M31-26, M31-27
 - **What:** the two companion fixes, before the Windows test and before a friend sets it up.
-- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. Still to do: measure the owner's idle companion on v0.8.3, and try Quit for real.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. Measuring the owner's idle companion and trying Quit for real are under "Yours" in `docs/ROADMAP.md`.

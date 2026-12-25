@@ -39,7 +39,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 15. [ ] **The Mac still works.** Sync on the Mac. *See:* the site has both computers' characters, and nothing from the PC is gone.
 16. [ ] **Restart Windows.** *See:* the icon comes back by itself, with no black window.
-17. [ ] **Replace the program.** Quit the companion from its icon. *See:* the menu says "Quitting after this step", then the icon goes away. Then run `uv tool install --python 3.12 --reinstall "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. It replaces the program's files, as an upgrade does. *See:* no "Access is denied", and the icon is back.
+17. [ ] **Replace the program.** Quit the companion from its icon. *See:* the icon goes away. If that takes a while, open its menu again: it says "Quitting after this step". Then run `uv tool install --python 3.12 --reinstall "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. It replaces the program's files, as an upgrade does. *See:* no "Access is denied", and the icon is back.
 18. [ ] **Health check.** Run `battlehoned doctor`. *See:* no problems. If there are some, `battlehoned doctor --redact` prints a version with names taken out, to send.
 
 ## After

@@ -27,7 +27,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15, done |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06, done |
 | v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25, done |
-| The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 and v0.8.3 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M31-26 to M31-28, M30-21, done |
+| The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 and v0.8.3 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M31-24, M31-26 to M31-28, M30-21, done |
 
 ### 2. Test, until 2027-01-26, with no new features
 
@@ -50,6 +50,7 @@ Proposed, and not decided: a Coach page that puts gear, keys and the last battle
 
 - [ ] Go through `docs/handoffs/M31-22-windows-test.md` on the Windows laptop, and say which steps went wrong.
 - [ ] Send the link to the first friend by 2027-01-05, and only watch. Ask your brother if he can try it by then, and if he is on Windows.
+- [ ] Upgrade your Mac to v0.8.3 and leave the companion running for 10 minutes, so its processor use can be measured. Then choose Quit: the icon goes away by itself.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
