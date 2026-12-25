@@ -16,7 +16,10 @@ this test, because Battlehoned would run there as a Linux program.
      `_forever_/Interface/AddOns/Battlehoned` from the Mac's game into the same
      place in the Ubuntu game. Without the addon the characters have no record,
      and nothing about them reaches the site.
-  2. Log in on Ubuntu on a character with the addon on, log out, close the game.
+  2. On Ubuntu, log in on a character with the addon on and wait for
+     "Battlehoned: combat log on" in chat. Play a few minutes and fight
+     something: the realm is known only from the combat log, and without it
+     nothing is sent. Log out and close the game.
   3. Copy the whole `World of Warcraft` folder into the virtual machine, to
      `C:\World of Warcraft`. Not into Program Files: Windows may refuse changes
      to a folder copied there by hand.
