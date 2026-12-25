@@ -33,7 +33,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 | By | It passes if |
 |---|---|
-| 2027-01-05 | A friend sets it up in under 30 minutes, with the owner not touching their computer |
+| 2027-01-05 | The owner sets it up on Windows, in a virtual machine, in under 30 minutes (changed by the owner on 2026-12-25; before, a friend did this) |
 | 2027-01-26 | At least 3 friends have each used it on 3 or more days without being reminded |
 
 - **Both pass:** the owner picks the next work from what those players asked for.
@@ -44,12 +44,12 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 These keep working and get bug fixes only: match recaps, the crew book, 3D, looks, market, practice, the coach's further parts, new addon sources, and macro failure counts (built, parked on PR 998).
 
-Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the first friend's setup on Windows.
+Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the Windows test.
 
 ## Yours
 
-- [ ] Send the link to the first friend by 2027-01-05, and only watch. Pick someone on Windows: theirs is the first real Windows PC. Tell them so, and that something may go wrong. Ask your brother if he can try it by then, and if he is on Windows. Afterwards, say which steps went wrong.
-- [ ] Upgrade your Mac to v0.8.4 and leave the companion running for 10 minutes, so its processor use can be measured. Then quit and start it again: the second start should be much quicker.
+- [ ] The Windows test, by 2027-01-05: Windows 11 in a virtual machine on your Ubuntu laptop, with `docs/handoffs/M31-22-windows-test.md`. Say which steps went wrong or were left out.
+- [ ] Send the link to 3 friends in time for 2027-01-26, and only watch.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 

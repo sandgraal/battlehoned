@@ -40,9 +40,8 @@ What leaves your computer, and nothing else, is listed on one page:
 
 battlehoned is developed on macOS. **Windows is supported, and not yet run by a
 person on a real PC**: CI runs the test suite on Windows every night, but
-nobody has run the first run below on a real Windows install. The first
-Windows player is the first check, so if something here does not match what
-you see, say so. Linux is **untested**: a
+nobody has run the first run below on a real Windows install. If something
+here does not match what you see, say so. Linux is **untested**: a
 platform is called supported with no caution only when CI runs the test suite
 on it and a person has run the first run below on a real install of it
 (ADR-0031); Windows has the first and not yet the second.

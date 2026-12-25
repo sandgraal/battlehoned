@@ -1,12 +1,41 @@
 # The Windows test: a checklist for the owner
 
-*Amended 2026-12-25 (owner decision):* the owner skips this run, because the
-laptop meant for it gets Ubuntu. The first friend on Windows is the first real
-Windows PC, with steps 1 to 7, by 2027-01-05. The friend follows the guide, not
-this page, and is told beforehand that something may go wrong. The rest of the
-page stays for whoever runs it on a Windows PC later.
+*Amended 2026-12-25 (owner decision, replacing an earlier one of that day):* the
+owner runs this after all, in a Windows 11 virtual machine on their Ubuntu
+laptop, by 2027-01-05. No friend is asked to be the first on Windows. The owner
+plays the game on Ubuntu itself, through Proton or Wine; that is not part of
+this test, because Battlehoned would run there as a Linux program.
 
-For the first real Windows PC, with v0.8.4. Go from top to bottom; stop at the
+## In a virtual machine
+
+- Install Windows 11 in the virtual machine, and take a snapshot of the machine
+  before step 2, so that the setup can be tried again from a clean Windows.
+- The game may not start there, because it needs the graphics card. Then do this
+  instead of step 1:
+  1. With the game closed, copy the addon's folder
+     `_forever_/Interface/AddOns/Battlehoned` from the Mac's game into the same
+     place in the Ubuntu game. Without the addon the characters have no record,
+     and nothing about them reaches the site.
+  2. On Ubuntu, log in on a character with the addon on and wait for
+     "Battlehoned: combat log on" in chat. Play a few minutes and fight
+     something: the realm is known only from the combat log, and without it
+     nothing is sent. Log out and close the game.
+  3. Copy the whole `World of Warcraft` folder into the virtual machine, to
+     `C:\World of Warcraft`. Not into Program Files: Windows may refuse changes
+     to a folder copied there by hand.
+- Use a character that the Mac's game has not been logged in on, if you can. Then
+  what the site shows for it in steps 8 and 9 came from the virtual machine.
+- **Quit the companion on the Mac before step 10**, and start it again at step 15.
+  A change queued on the site goes to whichever computer asks first.
+- Without a running game, leave out steps 6, 7 and 14 and the last part of steps
+  11 and 12 (looking at the key in the game). Write them down as not done.
+- A virtual machine shows that Battlehoned works on Windows. It does not show how
+  the game and Battlehoned get on together there, unless the game runs in it, nor
+  whether someone new can set it up alone.
+
+## The test
+
+For the first run on real Windows, with v0.8.4. Go from top to bottom; stop at the
 first thing that goes wrong. Allow an hour, with a short play session in it.
 Copy what the window says, or take a screenshot, and note the step number.
 Before you send either, check that it does not show the setup line: that line
@@ -35,7 +64,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 8. [ ] **Gear.** Open the character and its gear page. *See:* next steps that make sense for that character.
 9. [ ] **Talents.** *See:* the talent tree, with nothing typed.
-10. [ ] **Back up now**, on the Backups page, with the game closed. *See:* the button says it is done, and the new backup is in the list.
+10. [ ] **Back up now**, on the Backups page, with the game closed and the Mac's companion not running. *See:* the button says it is done, and the new backup is in the list.
 11. [ ] **Change one key.** On the keys page, give a spare key to something harmless and press Apply on my PC. *See:* the button says it is done. Start the game: the key works.
 12. [ ] **Undo it.** Close the game, then press Undo the last change on the Backups page. If the button is not there, wait a minute and reload. *See:* the button says it is done. In the game, the key is back as it was.
 13. [ ] **Restore** the backup from step 10. *See:* a new backup made just before, and the restore done.
@@ -43,7 +72,7 @@ Use your own Battle.net account, the one your Mac is connected to.
 
 ## Two computers, and coming back
 
-15. [ ] **The Mac still works.** Sync on the Mac. *See:* the site has both computers' characters, and nothing from the PC is gone.
+15. [ ] **The Mac still works.** Start the companion on the Mac again and choose Sync now. *See:* the site has both computers' characters, and nothing from the PC is gone.
 16. [ ] **Restart Windows.** *See:* the icon comes back by itself, with no black window.
 17. [ ] **Replace the program.** Quit the companion from its icon. *See:* the icon goes away. If that takes a while, open its menu again: it says "Quitting after this step". Then run `uv tool install --python 3.12 --reinstall "battlehoned[tray]"` in PowerShell, then `battlehoned setup`. It replaces the program's files, as an upgrade does. *See:* no "Access is denied", and the icon is back.
 18. [ ] **Health check.** Run `battlehoned doctor`. *See:* no problems. If there are some, `battlehoned doctor --redact` prints a version with names taken out, to send.
@@ -51,9 +80,10 @@ Use your own Battle.net account, the one your Mac is connected to.
 ## After
 
 Tell the conductor the step numbers that went wrong. Each becomes a ticket.
-When steps 1 to 7 have passed, `docs/INSTALL.md`, the README, the release notes
-and the guide say which steps were done on a real Windows PC, instead of that
-nobody has run it on one. Steps 8 to 18 stay untested until someone runs them.
+Afterwards `docs/INSTALL.md`, the README, the release notes and the guide say
+which steps were done, and that it was Windows in a virtual machine, instead of
+that nobody has run it on a real Windows PC. A step that was left out stays
+untested.
 
-This was planned as a rehearsal. The test that counts is a friend or your brother
-doing steps 1 to 7 alone, by 2027-01-05.
+Whether someone new can set it up alone is the friend test, until 2027-01-26
+(`docs/ROADMAP.md`).
