@@ -51,8 +51,9 @@ Use your own Battle.net account, the one your Mac is connected to.
 ## After
 
 Tell the conductor the step numbers that went wrong. Each becomes a ticket.
-When the list has passed, `docs/INSTALL.md`, the README, the release notes and
-the guide stop saying that nobody has run it on a real Windows PC.
+When steps 1 to 7 have passed, `docs/INSTALL.md`, the README, the release notes
+and the guide say which steps were done on a real Windows PC, instead of that
+nobody has run it on one. Steps 8 to 18 stay untested until someone runs them.
 
 This was planned as a rehearsal. The test that counts is a friend or your brother
 doing steps 1 to 7 alone, by 2027-01-05.
