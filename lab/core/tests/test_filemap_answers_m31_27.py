@@ -7,6 +7,7 @@ work is counted in calls, never timed.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -87,7 +88,7 @@ def test_a_repeated_question_tries_no_row_constructed(monkeypatch: pytest.Monkey
     assert len(tried) > more
 
 
-def test_two_maps_never_share_answers_constructed() -> None:
+def test_a_map_with_other_entries_starts_again_constructed() -> None:
     fm = _fresh()
     first = fm.classify(("WTF", "Config.wtf"), "flavor", "file")
     assert first is not None
@@ -96,6 +97,11 @@ def test_two_maps_never_share_answers_constructed() -> None:
     copied = fm.model_copy(update={"entries": ()})
     assert copied.classify(("WTF", "Config.wtf"), "flavor", "file") is None
     assert fm.classify(("WTF", "Config.wtf"), "flavor", "file") is first
+    # A plain copy holds the same entries, and answers as the map does.
+    for plain in (fm.model_copy(), copy.copy(fm)):
+        assert plain.classify(("WTF", "Config.wtf"), "flavor", "file") is first
+        unasked = ("WTF", "no-such-file")
+        assert plain.classify(unasked, "flavor", "dir") is fm.classify(unasked, "flavor", "dir")
     # What is remembered is no part of the map.
     assert fm == _fresh()
     assert fm.model_dump() == _fresh().model_dump()

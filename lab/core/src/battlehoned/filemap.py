@@ -282,10 +282,11 @@ class FileMap(BaseModel):
         without trying the rows after it, and remembered (M31-27).
 
         The answers live in this instance's `__dict__`, outside the model's
-        fields: two maps never share them, they are never serialized or
-        compared, and a `model_copy` with other entries starts again. Safe
-        from several threads: each step is one `dict` operation, and two
-        threads that miss together find the same answer."""
+        fields, and are never serialized or compared. A shallow copy shares
+        them only while it holds the same `entries` object; a map with other
+        entries starts again. Safe from several threads: each step is one
+        `dict` operation, and two threads that miss together find the same
+        answer."""
         cached = self.__dict__.get(_ANSWERS)
         if cached is None or cached[0] is not self.entries:
             cached = (self.entries, {})
