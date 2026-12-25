@@ -366,8 +366,10 @@ def _setup_companion(result: SetupResult, inst: install.Install) -> None:
             # could not be); nothing more is claimed here.
             _say("Done. It starts the next time you log in.")
     if companionlock.running():
-        finishing = companionlock.quitting()
-        _say(companionlock.STILL_QUITTING if finishing else "The companion is already running.")
+        if companionlock.quitting():
+            _say(companionlock.STILL_QUITTING)
+        else:
+            _say("The companion is already running.")
     elif _setup_ask("Start the companion now?", default=True):
         try:
             _start_companion(loginitem.command(), inst.root)

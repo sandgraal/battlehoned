@@ -177,8 +177,9 @@ def mark_quitting() -> None:
 
 
 def quitting() -> bool:
-    """Whether a companion that is finishing before it closes holds its mark."""
-    return held(quitting_path())
+    """Whether a companion that is finishing before it closes holds its mark.
+    A mark that cannot be looked at says nothing: not quitting."""
+    return _probe(quitting_path()) is True
 
 
 def running() -> bool:
@@ -196,6 +197,12 @@ def held(path: Path) -> bool:
     and False when it is not there or is not a plain file, which no companion
     locks. A file that cannot be looked at or opened counts as held: the
     caller is about to change what a companion writes."""
+    return _probe(path) is not False
+
+
+def _probe(path: Path) -> bool | None:
+    """Whether another holder has the lock on the file at `path`, only read;
+    None when it cannot be looked at or opened."""
     try:
         if not stat.S_ISREG(os.lstat(path).st_mode):
             return False
@@ -203,7 +210,7 @@ def held(path: Path) -> bool:
     except FileNotFoundError:
         return False
     except OSError:
-        return True
+        return None
     try:
         if not _try_lock(fd):
             return True

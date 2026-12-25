@@ -8,6 +8,7 @@ Constructed: the site and report runs of `test_cli_sync`; no game, no tray."""
 from __future__ import annotations
 
 import contextlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -247,6 +248,25 @@ def test_a_start_while_the_old_one_finishes_says_so_constructed(
     # The mark went with the lock: the next start runs.
     assert companionlock.quitting() is False
     assert _start().exit_code == 0 and ran == [True]
+
+
+def test_a_mark_that_cannot_be_opened_is_not_quitting_constructed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mark = companionlock.quitting_path()
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_bytes(b"")
+    real = os.open
+
+    def refused(path: Any, *args: Any, **kwargs: Any) -> int:
+        if Path(path) == mark:
+            raise PermissionError(13, "constructed: refused")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", refused)
+    assert companionlock.quitting() is False
+    # `held`, which the move of the old folder asks, stays careful.
+    assert companionlock.held(mark) is True
 
 
 def test_the_mark_of_a_process_that_died_means_nothing_constructed(tmp_path: Path) -> None:

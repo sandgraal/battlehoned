@@ -567,8 +567,10 @@ def _companion_serve(
                 raise
     except companionlock.AlreadyRunningError:
         # Not a failure (M30-09): the first one goes on, this one has nothing to do.
-        finishing = companionlock.quitting()
-        _note(companionlock.STILL_QUITTING if finishing else "The companion is already running.")
+        if companionlock.quitting():
+            _note("{}", companionlock.STILL_QUITTING)
+        else:
+            _note("The companion is already running.")
 
 
 def _noted(result: companion.PassResult) -> companion.PassResult:
