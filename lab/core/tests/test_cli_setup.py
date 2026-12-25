@@ -619,6 +619,22 @@ def test_an_already_running_companion_is_said_and_not_started_again_constructed(
     assert quiet.started == []
 
 
+def test_a_companion_still_quitting_is_said_as_such_and_not_started_constructed(
+    site: Site,
+    reports: dict[str, Any],
+    root: Path,
+    quiet: Companion,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(companionlock, "running", lambda: True)
+    monkeypatch.setattr(companionlock, "quitting", lambda: True)
+    done = run(LINE, stdin="y\ny\ny\ny\ny\n")
+    assert done.exit_code == 0, done.output
+    said = " ".join(done.output.split())
+    assert "The companion is still quitting" in said and "already running" not in said
+    assert quiet.started == []
+
+
 def test_a_no_to_the_send_says_nothing_was_sent_and_a_rerun_goes_on_constructed(
     site: Site, reports: dict[str, Any], root: Path, quiet: Companion
 ) -> None:
