@@ -6811,7 +6811,13 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **What:** 44 s of CPU in 10 idle minutes, about 7% of a core: each two-second look matched some 400 settings files against the whole file map again. One look went from 124 ms to 42 ms.
 - **Acceptance:** the file map remembers its answers, and gives the same ones. Left: one walk of the folder and one look at the running programs for both checks.
 
-## [ ] M31-28 — Release v0.8.3
+## [x] M31-28 — Release v0.8.3
+*Published 2026-12-25 to GitHub and PyPI, from `1cf76e80` (#1068).*
 **Size:** XS · **Depends on:** M31-26, M31-27
 - **What:** the two companion fixes, before the Windows test and before a friend sets it up.
-- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; the owner's idle companion is measured again; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. On the owner's Mac on 2026-12-25, Quit closed the companion and its icon went away by itself. After 11 minutes it used 2.0 s of CPU in 60 idle seconds, 3.3% of a core; v0.8.2 used about 7%.
+
+## [ ] M31-29 — The companion does less work when nothing changed
+**Size:** S · seen on the owner's Mac with v0.8.3, 2026-12-25
+- **What:** each start builds the reports of all characters again (48 to 55 s for five), also when no file changed since the last start. And each two-second look walks the settings folder twice and lists the running programs twice, for 3.3% of a core.
+- **Acceptance:** a start with nothing changed builds no report again, and one changed character builds only that one; a new version of Battlehoned or new game data still builds them all; one walk and one program list serve both checks of a look; the idle cost is measured before and after.
