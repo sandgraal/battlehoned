@@ -28,6 +28,9 @@ file in an install:
   changed. It is the same pass, so it sends only the opted-in scopes and only
   what differs from what the site has, waits for the game to be closed and
   is retried as any full pass is.
+- A full pass the companion starts by itself builds only the reports something
+  changed for (M31-29, `battlehoned.reportmemory`); one the player asked for
+  (Sync now, an applied plan) builds them all.
 - `full_retry`, when given, is asked while the game is closed whether
   something the full pass left out can be had now (M30-23: the item data
   after a failed download, or M30-28: one skipped for a running game); True
@@ -160,6 +163,12 @@ class Companion:
     """The site's read requests, answered on the plans' timing."""
     full_retry: Callable[[], bool] | None = None
     """True when the full pass is worth running again (M30-23)."""
+    full_pass_asked: Callable[[], PassResult] | None = None
+    """The full pass when the player asked for it (Sync now, an applied plan):
+    it builds everything. None: `full_pass`."""
+    new_look: Callable[[], None] = lambda: None
+    """Called before the looks of a tick, so nothing of an earlier look, or
+    from before the plans ran, is used."""
     status: Callable[[], str] | None = None
     """One line for the tray: what was last sent and when."""
     saved_settle: float = SAVED_SETTLE
@@ -184,6 +193,7 @@ class Companion:
     _saved_last: Fingerprint | None = field(default=None, init=False)
     _saved_dirty: bool = field(default=False, init=False)
     _saved_changed_at: float = field(default=0.0, init=False)
+    _asked: bool = field(default=False, init=False)
     _now_wanted: threading.Event = field(default_factory=threading.Event, init=False)
     _quit: threading.Event = field(default_factory=threading.Event, init=False)
 
@@ -285,14 +295,16 @@ class Companion:
                 break
             if result.retry:
                 self._plans_at = self.clock() + max(self.plans_every, RETRY_FIRST)
+        self.new_look()  # they took time, and may have written
         return applied
 
     def _run_full(self) -> None:
         """Send everything opted into (M30-10); a failure backs off as a
         match pass does, and the saved data stays due."""
         assert self.full_pass is not None
+        run = (self.full_pass_asked if self._asked else None) or self.full_pass
         try:
-            result = self.full_pass()
+            result = run()
         except Exception as exc:  # a long-lived loop: one bad pass is not the end
             result = PassResult(message="Nothing was sent: {}", values=(exc,), retry=True)
         end = self.clock()
@@ -308,7 +320,7 @@ class Companion:
             self._retry_at = end + self._retry_wait
             self._retry_wait = min(self._retry_wait * 2, RETRY_CAP)
         else:
-            self._saved_dirty = False
+            self._saved_dirty = self._asked = False
             self._retry_wait = RETRY_FIRST
 
     def _saved(self, now: float, wanted: bool) -> None:
@@ -340,7 +352,7 @@ class Companion:
                 self._saved_dirty = True
                 self._saved_changed_at = now - self.saved_settle
         if wanted:
-            self._saved_dirty = True
+            self._saved_dirty = self._asked = True  # until it is sent
             self._saved_changed_at = min(self._saved_changed_at, now - self.saved_settle)
         if (
             not self._quit.is_set()  # asked while the download ran
@@ -353,6 +365,7 @@ class Companion:
     def tick(self) -> None:
         """One look at the logs and the clock: run a pass if one is due."""
         now = self.clock()
+        self.new_look()
         paused = self.paused()
         if paused != self._was_paused:
             self._was_paused = paused

@@ -94,6 +94,7 @@ from battlehoned import (
     longpath,
     redact,
     region,
+    reportmemory,
     snapshot,
     sync,
     syncpacket,
@@ -404,6 +405,7 @@ def sync_logout(json_out: JsonOpt = False) -> None:
     \f
     JSON: SyncLogoutReport."""
     removed = sync.clear_device()
+    reportmemory.forget()
     report = SyncLogoutReport(removed=removed, device_path=str(sync.device_path()))
     if json_out:
         _emit(report)
@@ -1447,8 +1449,10 @@ class _ReportPool:
         run: _RunReport | None,
         cache: _MatchCache | None,
         stopping: Callable[[], bool] = lambda: False,
+        memory: reportmemory.ReportMemory | None = None,
     ) -> None:
         self.stopping = stopping
+        self.memory = memory
         self.run = run or _run_report
         self.cache = cache
         self.executor = ThreadPoolExecutor(max_workers=_report_workers())
@@ -1509,9 +1513,12 @@ def _start_reports(
     pool: _ReportPool,
 ) -> _ReportsRun:
     """Start each allowlisted report of the character on `pool`, the slowest
-    first, and return at once. `_finish_reports` collects them."""
+    first, and return at once. `_finish_reports` collects them. With a
+    `pool.memory`, only those it says are due (M31-29)."""
     jobs = [(kind, _report_argv(kind, row, ref.name, install_root)) for kind in _REPORT_RUN]
-    if pool.started is None:
+    if pool.memory is not None:
+        jobs = pool.memory.due(install_root, row, ref, jobs)
+    if jobs and pool.started is None:
         pool.started = time.monotonic()
     rank = {kind: n for n, kind in enumerate(_REPORT_LONGEST_FIRST)}
     order = sorted(range(len(jobs)), key=lambda i: (rank.get(jobs[i][0], len(rank)), i))
@@ -1545,8 +1552,9 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
     outputs = [future.result() for future in run.futures]
     if run.pool.stopping():
         return [], []  # some were never run; the caller sends nothing
-    run.pool.ready += 1
-    _note("Reports for {} are ready.", ref.name)
+    if jobs:
+        run.pool.ready += 1
+        _note("Reports for {} are ready.", ref.name)
     # `char kept` lists an account's characters: only those opted into
     # reports go (ADR-0050 decision 6).
     opted_in = {
@@ -1577,16 +1585,17 @@ def _finish_reports(run: _ReportsRun) -> tuple[list[syncpacket.SyncItem], list[s
             left.append(f"{_kind_words(kind)} (exit {code}, no report)")
             continue
         try:
-            items.append(
-                syncpacket.make_report_item(
-                    kind,
-                    ref,
-                    body,
-                    install_root=install_root,
-                    accounts=[row.account],
-                    opted_in=opted_in,
-                )
+            item = syncpacket.make_report_item(
+                kind,
+                ref,
+                body,
+                install_root=install_root,
+                accounts=[row.account],
+                opted_in=opted_in,
             )
+            items.append(item)
+            if run.pool.memory is not None:
+                run.pool.memory.built(row, kind, item)
         except (ValidationError, ValueError):
             # The error names the field, never the body; say only which.
             left.append(f"{_kind_words(kind)} (a report the site does not take)")
@@ -1741,13 +1750,14 @@ def _sync_each(
     dest: str | None = None,
     remarks: list[str] | None = None,
     stopping: Callable[[], bool] = lambda: False,
+    memory: reportmemory.ReportMemory | None = None,
 ) -> list[_ItemsFound]:
     """`_sync_items` of each row, in order, with the same result for each as
     if it were run alone. The reports of all the rows run on one pool
     (M26-47): every row is read and its reports started first, then each
     row's reports are collected in turn, so no character waits for another's
     slowest one."""
-    with _ReportPool(run_report, cache, stopping) as pool:
+    with _ReportPool(run_report, cache, stopping, memory) as pool:
         # Once `stopping`, the list is short and the caller must not use it.
         started: list[_ItemsFound | _Pending] = []
         for row in rows:
@@ -1765,6 +1775,14 @@ def _sync_each(
                 _plural(pool.ready, "character"),
                 _plural(round(time.monotonic() - pool.started), "second"),
             )
+        if memory is not None and memory.skipped and not stopping():
+            if pool.started is None:
+                _note("Reports: nothing has changed since they were last sent, so none was built.")
+            else:
+                _note(
+                    "{} not built again: nothing they are made from has changed.",
+                    _plural(memory.skipped, "report"),
+                )
         return found
 
 
@@ -2248,6 +2266,7 @@ def _sync_send(
     on_report: Callable[[SyncReport], None] | None = None,
     item_data_failed: dict[str, float] | None = None,
     stopping: Callable[[], bool] = lambda: False,
+    report_memory: Literal["off", "record", "skip"] = "off",
 ) -> None:
     """`battlehoned sync`: build, show when due, ask, send, remember.
 
@@ -2257,7 +2276,12 @@ def _sync_send(
     is the companion's memory of item data downloads that failed
     (`_item_data_update`). `stopping` is the companion's too: once it says
     so (Quit, M31-26), the next safe point ends the call, with no report
-    unless something was already sent."""
+    unless something was already sent.
+
+    `report_memory` is the companion's alone (M31-29, `reportmemory`): "skip"
+    leaves out each report nothing has changed for since the site accepted
+    it, "record" builds them all; both remember what was sent. A command the
+    player runs has "off"."""
     if flavor is not None:
         # Refused before anything else, paused or logged out too. Rows are
         # kept under the folder's own name, whatever case was typed.
@@ -2388,8 +2412,26 @@ def _sync_send(
     cache: _MatchCache = {}
     if not dry_run and not matches_only:
         _item_data_update(root, rows, item_data_failed, stopping)
+    memory: reportmemory.ReportMemory | None = None
+    if report_memory != "off" and not dry_run and not matches_only and token is not None:
+        login, site_url = token, token.url
+        # A download still owed: the reports may lack what it brings.
+        owed = any(not key.startswith(_ICONS_FAILED) for key in item_data_failed or ())
+        memory = reportmemory.ReportMemory(
+            dest=site_url,
+            login_sha256=sync.token_digest(login),
+            opted_in=[
+                (r.flavor, r.account, r.character)
+                for r in state.characters
+                if "reports" in r.scopes
+            ],
+            sent=lambda: {k: v.sha256 for k, v in sync.read_state().sent.get(site_url, {}).items()},
+            skip=report_memory == "skip" and not owed,
+        )
     with syncpacket.cleaning_pass(), _realms_kept(not dry_run):
-        each = _sync_each(rows, root, cache, remarks=notes, dest=dest, stopping=stopping)
+        each = _sync_each(
+            rows, root, cache, remarks=notes, dest=dest, stopping=stopping, memory=memory
+        )
         if stopping():
             return  # quitting: not every character was built, so nothing is sent
         for row, (found, why) in zip(rows, each, strict=True):
@@ -2411,6 +2453,8 @@ def _sync_send(
         "skipped": skipped,
     }
     if not packets:
+        if memory is not None:
+            memory.remember()
         notes.append("Nothing new to send.")
         finish(
             SyncReport.model_validate(
@@ -2456,6 +2500,8 @@ def _sync_send(
     results = _send_packets(site, token, packets, owner_of, due=due, notes=notes, stopping=stopping)
     if stopping() and not results:
         return
+    if memory is not None and not stopping():
+        memory.remember()
     matches = sum(r.matches for r in results)
     chars = sum(r.characters for r in results)
     reports = sum(r.reports for r in results)
