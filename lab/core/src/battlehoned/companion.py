@@ -43,7 +43,12 @@ about 40% of one core however large the logs are; the final pass after quiet
 runs once per change. A pass is `battlehoned sync`'s, which reads the recent logs.
 
 The tray icon is a separate layer, `battlehoned.tray` (ADR-0053), that calls
-`pause`, `resume`, `sync_now`, `open_site` and `quit` (`Controls`).
+`pause`, `resume`, `sync_now`, `open_site` and `ask_to_quit` (`Controls`).
+
+Quitting (M31-26). The player's Quit is said at once (`ask_to_quit`) and then
+takes effect at the next safe point: `tick` starts nothing more, and the
+passes ask `stopped` between characters, packets, plans, read requests and
+downloads. Nothing is cut off part way through a write, a plan or a request.
 """
 
 from __future__ import annotations
@@ -76,6 +81,9 @@ PLANS_EVERY = 30.0
 SAVED_SETTLE = 20.0
 # Seconds between looks at whether an idle companion may send now.
 IDLE_RECHECK = 10.0
+
+# The terminal line when the player asks the companion to quit (M31-26).
+QUITTING = "Quitting: the companion finishes the step it is on, then closes."
 
 Fingerprint = tuple[tuple[str, int, int], ...]
 
@@ -156,6 +164,8 @@ class Companion:
     """One line for the tray: what was last sent and when."""
     saved_settle: float = SAVED_SETTLE
     open_site: Callable[[], None] | None = lambda: None
+    on_quit: Callable[[], None] = lambda: None
+    """Called once, when the player asks to quit."""
     clock: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
     poll: float = 2.0
@@ -183,7 +193,7 @@ class Companion:
             resume=lambda: self.set_paused(False),
             sync_now=self.sync_now,
             open_site=self.open_site,
-            quit=self.quit,
+            quit=self.ask_to_quit,
         )
 
     def sync_now(self) -> None:
@@ -192,6 +202,14 @@ class Companion:
 
     def quit(self) -> None:
         self._quit.set()
+
+    def ask_to_quit(self) -> None:
+        """The player's Quit: `quit`, and say so, once."""
+        if self._quit.is_set():
+            return
+        self._quit.set()
+        self.on_quit()
+        self.say(QUITTING)
 
     @property
     def stopped(self) -> bool:
@@ -225,7 +243,7 @@ class Companion:
             self._dirty = True
         else:
             self._retry_wait = RETRY_FIRST
-            if why == "sync now":
+            if why == "sync now" and not self._quit.is_set():
                 self.say("Sync now: done.")
 
     def _idle(self, end: float, result: PassResult) -> None:
@@ -251,6 +269,8 @@ class Companion:
             return applied
         self._plans_at = now + self.plans_every
         for failed, fn in passes:
+            if self._quit.is_set():
+                break
             try:
                 result = fn()
             except Exception as exc:  # a long-lived loop: one bad pass is not the end
@@ -308,6 +328,8 @@ class Companion:
             self._saved_last = current
             self._saved_changed_at = now
             self._saved_dirty = True
+        if self._quit.is_set():
+            return
         if running is False and self.full_retry is not None:
             try:
                 due = self.full_retry()
@@ -321,7 +343,8 @@ class Companion:
             self._saved_dirty = True
             self._saved_changed_at = min(self._saved_changed_at, now - self.saved_settle)
         if (
-            self._saved_dirty
+            not self._quit.is_set()  # asked while the download ran
+            and self._saved_dirty
             and running is False
             and now - self._saved_changed_at >= self.saved_settle
         ):
@@ -385,6 +408,7 @@ class Companion:
         try:
             while not self._quit.is_set():
                 self.tick()
-                self.sleep(self.poll)
+                if not self._quit.is_set():
+                    self.sleep(self.poll)
         except KeyboardInterrupt:
             self._quit.set()

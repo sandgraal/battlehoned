@@ -1494,3 +1494,28 @@ def test_constructed_naive_timestamp_in_the_builds_meta_is_a_miss_not_a_crash(
     build = h.data.resolve_build(FakeFlavor("wow_classic_beta", OTHER_BUILD))
     assert build.version == OTHER_BUILD
     assert len(h.requests) == 3
+
+
+# M31-26: a companion asked to quit waits out no backoff and asks nothing more.
+def test_constructed_a_stop_ends_the_backoff_and_later_downloads(tmp_path: Path) -> None:
+    calls: list[str] = []
+    slept: list[float] = []
+
+    def busy(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(429, headers={"retry-after": "120"})
+
+    with WagoSource(transport=httpx.MockTransport(busy), sleep=slept.append) as source:
+        data = GameData(source, cache_dir=tmp_path / "gamedata")
+        # Asked during the backoff: two looks, then no second request.
+        with data.stop_when(lambda: len(slept) >= 2), pytest.raises(SourceUnavailable):
+            data.table(TABLE, BUILD)
+        assert len(calls) == 1 and slept == [0.5, 0.5]
+        with data.stop_when(lambda: True), pytest.raises(SourceUnavailable):
+            data.table(TABLE, BUILD)
+        assert len(calls) == 1
+        # Not asked: the whole wait, in looks that add up to it.
+        slept.clear()
+        with data.stop_when(lambda: False), pytest.raises(SourceUnavailable):
+            data.table(TABLE, BUILD)
+        assert sum(slept) == 4 * 120.0

@@ -126,6 +126,8 @@ MAX_TABLE_BYTES = 1024 * 1024 * 1024
 # One download, all attempts and backoff included. Requests are serialised, so
 # this is also the longest one slow peer can hold the others up.
 DOWNLOAD_DEADLINE_SECONDS = 1800.0
+# How often a backoff looks for `stop_when`'s stop.
+_STOP_LOOK_S = 0.5
 
 _TABLE_NAME = re.compile(r"[A-Za-z0-9_]+")
 _BUILD_STRING = re.compile(r"[0-9]+(\.[0-9]+){3}")
@@ -388,6 +390,7 @@ class WagoSource:
         self._backoff_cap = backoff_cap
         self._download_deadline = download_deadline
         self._finish_by: float | None = None
+        self._stopping: Callable[[], bool] | None = None
         self._max_builds_bytes = max_builds_bytes
         self._max_table_bytes = max_table_bytes
         self._require_disposition = require_content_disposition
@@ -434,6 +437,31 @@ class WagoSource:
             yield
         finally:
             self._finish_by = saved
+
+    @contextlib.contextmanager
+    def stop_when(self, stopping: Callable[[], bool]) -> Iterator[None]:
+        """Within the block, once `stopping` says so no request is started and
+        no backoff is waited out: the download fails as unavailable (M31-26).
+        A request already made runs to its own end."""
+        saved = self._stopping
+        self._stopping = stopping
+        try:
+            yield
+        finally:
+            self._stopping = saved
+
+    def _stop_asked(self) -> bool:
+        return self._stopping is not None and self._stopping()
+
+    def _back_off(self, delay: float) -> None:
+        """Wait `delay` seconds, looking for `stop_when`'s stop as it goes."""
+        if self._stopping is None:
+            self._sleep(delay)
+            return
+        left = delay
+        while left > 0 and not self._stop_asked():
+            self._sleep(min(left, _STOP_LOOK_S))
+            left -= _STOP_LOOK_S
 
     def __enter__(self) -> WagoSource:
         return self
@@ -492,6 +520,9 @@ class WagoSource:
                 dest.seek(0)
                 dest.truncate()
                 self._client.cookies.clear()
+                if self._stop_asked():
+                    last = f"{last}; stopped"
+                    break
                 if self._monotonic() > deadline:
                     last = f"{last}; {limit} ran out"
                     break
@@ -527,7 +558,7 @@ class WagoSource:
                     if self._monotonic() + delay > deadline:
                         last = f"{last}; no time left in {limit}"
                         break
-                    self._sleep(delay)
+                    self._back_off(delay)
             dest.seek(0)
             dest.truncate()
             raise SourceUnavailable(full_url, attempts, last)
@@ -820,6 +851,17 @@ class GameData:
             yield
             return
         with switch(at):
+            yield
+
+    @contextlib.contextmanager
+    def stop_when(self, stopping: Callable[[], bool]) -> Iterator[None]:
+        """Within the block, `WagoSource.stop_when`; a source without that
+        switch (a test's replay) is used as it is."""
+        switch = getattr(self._source, "stop_when", None)
+        if switch is None:
+            yield
+            return
+        with switch(stopping):
             yield
 
     # builds ---------------------------------------------------------------

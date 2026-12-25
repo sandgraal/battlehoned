@@ -66,6 +66,9 @@ class Data:
     def single_attempt(self, **_limits: float) -> contextlib.AbstractContextManager[None]:
         return contextlib.nullcontext()
 
+    def stop_when(self, _stopping: object) -> contextlib.AbstractContextManager[None]:
+        return contextlib.nullcontext()
+
     def table_path(self, name: str, version: str) -> Path:
         return self.cache_dir / "tables" / version / f"{name}.csv"
 
@@ -1009,3 +1012,21 @@ def test_a_retry_that_brings_no_talent_table_makes_nothing_due_constructed(
     failed = {key: time.monotonic() - _cmd_sync._ITEM_DATA_WAIT_S - 1}
     assert not _cmd_sync._item_data_retry(None, None, failed)
     assert _asked(data) == [MORE[0]] and list(failed) == [key]
+
+
+def test_quit_during_the_download_ends_it_without_calling_it_failed_constructed(
+    site: Site,
+    data: Data,
+    built: list[list[str]],
+    version: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _downloaded_before(version)
+    failed: dict[str, float] = {}
+    # Quit lands while the first table is being fetched.
+    result = _cmd_companion._full_pass(None, None, None, failed, lambda: bool(data.asked))
+    said = capsys.readouterr()
+    assert not result.sent and result.message is None and failed == {}
+    assert built == [] and "could not be downloaded" not in said.out + said.err
+    # Only the set of tables already being fetched: no talent or picture tables.
+    assert {name for name, _ in data.asked} <= set(WANTED)

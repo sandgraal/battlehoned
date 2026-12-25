@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import os
 import webbrowser
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -191,7 +192,9 @@ def _agreed() -> bool:
     return sync.read_state().any_consent(token)
 
 
-def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
+def _one_pass(
+    root: Path | None, flavor: str | None, stopping: Callable[[], bool] = lambda: False
+) -> companion.PassResult:
     reports: list[object] = []
     # The login may have been renewed while this runs: `sync login` makes the
     # next send show its packet, and only `battlehoned sync` shows it.
@@ -211,6 +214,7 @@ def _one_pass(root: Path | None, flavor: str | None) -> companion.PassResult:
             matches_only=True,
             require_shown=True,
             on_report=reports.append,
+            stopping=stopping,
         )
     except sync.SyncNotShownError:
         return companion.PassResult(message=_NOT_SHOWN, idle=True)
@@ -328,6 +332,7 @@ def _full_pass(
     flavor: str | None,
     told: set[str] | None = None,
     item_data: dict[str, float] | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> companion.PassResult:
     """`battlehoned sync`'s send for every scope the player opted into (M30-10),
     through the same code: only opted-in scopes and characters, the sync log,
@@ -353,6 +358,7 @@ def _full_pass(
             on_report=reports.append,
             # A dict, never None: the companion waits for the game to close.
             item_data_failed={} if item_data is None else item_data,
+            stopping=stopping,
         )
     except sync.SyncNotShownError:
         return companion.PassResult(message=_NOT_SHOWN, idle=True)
@@ -395,7 +401,9 @@ def _full_pass(
     )
 
 
-def _requests_pass(root: Path | None) -> companion.PassResult:
+def _requests_pass(
+    root: Path | None, stopping: Callable[[], bool] = lambda: False
+) -> companion.PassResult:
     """Answer the site's pending read requests, when the player turned them
     on (`battlehoned sync requests on`) and sending is not paused."""
     state = sync.read_state()
@@ -406,7 +414,7 @@ def _requests_pass(root: Path | None) -> companion.PassResult:
     if site is None or token is None:
         return companion.PassResult()
     try:
-        answers, _ = _answer_requests(site, token, root)
+        answers, _ = _answer_requests(site, token, root, stopping=stopping)
     except (sync.SyncError, BattlehonedError, OSError) as exc:
         return companion.PassResult(
             message="Read requests were not answered: {}", values=(exc,), retry=True
@@ -435,7 +443,11 @@ def _status_line() -> str:
 
 
 def _plans_pass(
-    root: Path | None, flavor: str | None, seen: set[str], account: str | None = None
+    root: Path | None,
+    flavor: str | None,
+    seen: set[str],
+    account: str | None = None,
+    stopping: Callable[[], bool] = lambda: False,
 ) -> companion.PassResult:
     """Fetch the site's plans and apply each one, as `battlehoned sync apply`
     does, unless sending is paused or the game is not known to be closed
@@ -474,6 +486,7 @@ def _plans_pass(
             seen=seen,
             gate=_plan_gate,
             tally=tally,
+            stopping=stopping,
         )
     except (sync.SyncNotLoggedInError, sync.SyncAuthError) as exc:
         return result(message="Stopped: {}", values=(exc,), stop=True)
@@ -554,7 +567,8 @@ def _companion_serve(
                 raise
     except companionlock.AlreadyRunningError:
         # Not a failure (M30-09): the first one goes on, this one has nothing to do.
-        _note("The companion is already running.")
+        finishing = companionlock.quitting()
+        _note(companionlock.STILL_QUITTING if finishing else "The companion is already running.")
 
 
 def _noted(result: companion.PassResult) -> companion.PassResult:
@@ -583,14 +597,19 @@ def _companion_loop(
     seen: set[str] = set()
     told_crew: set[str] = set()
     item_data: dict[str, float] = {}  # version -> when its download failed
+
+    def stopping() -> bool:
+        return loop.stopped  # the player asked to quit, or a pass ended the loop
+
     loop = companion.Companion(
         watched=lambda: _watch(root, flavor),
-        sync_pass=lambda: _noted(_one_pass(root, flavor)),
-        plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account)),
+        sync_pass=lambda: _noted(_one_pass(root, flavor, stopping)),
+        plans_pass=lambda: _noted(_plans_pass(root, flavor, seen, account, stopping)),
         saved_watched=lambda: _saved_watch(root, flavor),
-        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew, item_data)),
-        full_retry=lambda: _item_data_retry(root, flavor, item_data),
-        requests_pass=lambda: _noted(_requests_pass(root)),
+        full_pass=lambda: _noted(_full_pass(root, flavor, told_crew, item_data, stopping)),
+        full_retry=lambda: _item_data_retry(root, flavor, item_data, stopping),
+        requests_pass=lambda: _noted(_requests_pass(root, stopping)),
+        on_quit=companionlock.mark_quitting,
         status=_status_line,
         paused=lambda: sync.read_state().paused,
         set_paused=set_paused,
