@@ -6771,6 +6771,7 @@ The next four come from the click-through with the owner's real data (`docs/hand
 - **Why:** nobody has run Battlehoned on a real Windows PC. The owner sets one up in the last days of 2026 and tests everything on it.
 - **What:** one page to follow in order: install, sign in, first sync, the tray icon and start at login, gear, a key change, a backup, a restore and an undo, one account on two computers, an upgrade. Each step says what to do and what to expect.
 - **Acceptance:** the owner has run it; each thing that went wrong is a ticket; `docs/INSTALL.md` and the README say what was tested.
+- *Amended 2026-12-25 (owner decision):* the owner skips their own run, because the laptop meant for it gets Ubuntu. The first friend on Windows is the first real Windows PC, by 2027-01-05, with steps 1 to 7 of the checklist. The ticket closes when that friend has done them, each thing that went wrong is a ticket, and `docs/INSTALL.md` and the README say which steps were tested. Steps 8 to 18 stay untested on a real Windows PC until someone runs them.
 
 ## [ ] M31-23 — Small things the second half of M31 left
 **Size:** S
@@ -6814,4 +6815,9 @@ The next four come from the click-through with the owner's real data (`docs/hand
 *Published 2026-12-25 to GitHub and PyPI, from `1cf76e80` (#1068).*
 **Size:** XS · **Depends on:** M31-26, M31-27
 - **What:** the two companion fixes, before the Windows test and before a friend sets it up.
-- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. Measuring the owner's idle companion and trying Quit for real are under "Yours" in `docs/ROADMAP.md`.
+- **Acceptance:** the Mac and Windows suites passed on the commit; the live L1 sweep passed; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.3. On the owner's Mac on 2026-12-25, Quit closed the companion and its icon went away by itself. After 11 minutes it used 2.0 s of CPU in 60 idle seconds, 3.3% of a core; v0.8.2 used about 7%.
+
+## [ ] M31-29 — The companion does less work when nothing changed
+**Size:** S · seen on the owner's Mac with v0.8.3, 2026-12-25
+- **What:** each start builds the reports of all characters again (48 to 55 s for five), also when no file changed since the last start. And each two-second look walks the settings folder twice and lists the running programs twice, for 3.3% of a core.
+- **Acceptance:** a start with nothing changed builds no report again, and one changed character builds only that one; a new version of Battlehoned or new game data still builds them all; one walk and one program list serve both checks of a look; the idle cost is measured before and after.

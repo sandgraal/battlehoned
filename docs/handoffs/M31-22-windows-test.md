@@ -1,5 +1,11 @@
 # The Windows test: a checklist for the owner
 
+*Amended 2026-12-25 (owner decision):* the owner skips this run, because the
+laptop meant for it gets Ubuntu. The first friend on Windows is the first real
+Windows PC, with steps 1 to 7, by 2027-01-05. The friend follows the guide, not
+this page, and is told beforehand that something may go wrong. The rest of the
+page stays for whoever runs it on a Windows PC later.
+
 For the first real Windows PC, with v0.8.3. Go from top to bottom; stop at the
 first thing that goes wrong. Allow an hour, with a short play session in it.
 Copy what the window says, or take a screenshot, and note the step number.
@@ -45,8 +51,9 @@ Use your own Battle.net account, the one your Mac is connected to.
 ## After
 
 Tell the conductor the step numbers that went wrong. Each becomes a ticket.
-When the list has passed, `docs/INSTALL.md`, the README, the release notes and
-the guide stop saying that nobody has run it on a real Windows PC.
+When steps 1 to 7 have passed, `docs/INSTALL.md`, the README, the release notes
+and the guide say which steps were done on a real Windows PC, instead of that
+nobody has run it on one. Steps 8 to 18 stay untested until someone runs them.
 
-This is a rehearsal. The test that counts is a friend or your brother doing
-steps 1 to 7 alone, by 2027-01-05.
+This was planned as a rehearsal. The test that counts is a friend or your brother
+doing steps 1 to 7 alone, by 2027-01-05.

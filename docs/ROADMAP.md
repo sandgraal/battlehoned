@@ -44,13 +44,11 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 
 These keep working and get bug fixes only: match recaps, the crew book, 3D, looks, market, practice, the coach's further parts, new addon sources, and macro failure counts (built, parked on PR 998).
 
-Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the Windows laptop test.
+Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the first friend's setup on Windows.
 
 ## Yours
 
-- [ ] Go through `docs/handoffs/M31-22-windows-test.md` on the Windows laptop, and say which steps went wrong.
-- [ ] Send the link to the first friend by 2027-01-05, and only watch. Ask your brother if he can try it by then, and if he is on Windows.
-- [ ] Upgrade your Mac to v0.8.3 and leave the companion running for 10 minutes, so its processor use can be measured. Then choose Quit: the icon goes away by itself.
+- [ ] Send the link to the first friend by 2027-01-05, and only watch. Pick someone on Windows: theirs is the first real Windows PC. Tell them so, and that something may go wrong. Ask your brother if he can try it by then, and if he is on Windows. Afterwards, say which steps went wrong.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
 - [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
