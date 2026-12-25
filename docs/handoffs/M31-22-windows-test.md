@@ -6,7 +6,7 @@ Windows PC, with steps 1 to 7, by 2027-01-05. The friend follows the guide, not
 this page, and is told beforehand that something may go wrong. The rest of the
 page stays for whoever runs it on a Windows PC later.
 
-For the first real Windows PC, with v0.8.3. Go from top to bottom; stop at the
+For the first real Windows PC, with v0.8.4. Go from top to bottom; stop at the
 first thing that goes wrong. Allow an hour, with a short play session in it.
 Copy what the window says, or take a screenshot, and note the step number.
 Before you send either, check that it does not show the setup line: that line
