@@ -199,16 +199,20 @@ def test_constructed_injected_arguments_are_refused(command: str, args: Any) -> 
         ("newer-version", {"schema_version": 2}, True),
         ("no-id", {"id": "x"}, False),
         ("extra-field", {"player_id": str(uuid.uuid4())}, False),
-        ("long-life", {"expires_at": (datetime.now(UTC) + timedelta(hours=30)).isoformat()}, False),
+        ("long-life", {"expires_at": timedelta(hours=30)}, False),
         ("naive-time", {"created_at": "2026-12-14T12:00:00"}, False),
-        ("future", {"created_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat()}, True),
+        ("future", {"created_at": timedelta(hours=1)}, True),
     ],
 )
 def test_constructed_bad_envelopes_are_refused(
     name: str, over: dict[str, Any], waiting: bool
 ) -> None:
+    # A timedelta counts from now, when the test runs. Counted at import, "an hour from now"
+    # has passed by the time a suite of more than an hour gets here (Windows, 2026-12-26).
+    now = datetime.now(UTC)
+    fields = {k: (now + v).isoformat() if isinstance(v, timedelta) else v for k, v in over.items()}
     with pytest.raises(RequestError) as refused:
-        syncrequest.parse_request(raw("snap show", {"id": SNAP}) | over)
+        syncrequest.parse_request(raw("snap show", {"id": SNAP}) | fields)
     assert refused.value.waiting is waiting
 
 

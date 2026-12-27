@@ -6828,3 +6828,8 @@ The next four come from the click-through with the owner's real data (`docs/hand
 **Size:** XS · **Depends on:** M31-29
 - **What:** the companion that does not repeat work, before a friend sets it up.
 - **Acceptance:** the Mac and Windows suites passed on the change; the live L1 sweep passed on the commit; on the owner's Mac a second start and the idle cost are measured; `docs/INSTALL.md`, the wiki and `docs/handoffs/M31-22-windows-test.md` name v0.8.4.
+
+## [x] M31-31 — A test failed on Windows because the suite took over an hour
+**Size:** XS · the nightly Windows run on `ee608037`, 2026-12-26
+- **What:** `test_constructed_bad_envelopes_are_refused[future-over7-True]` set "an hour from now" when the test files load. That run took 73 minutes, so the time had passed when the test ran, and nothing was refused. The app was right.
+- **Acceptance:** the times count from when the test runs. No other test file works out a time from the clock while it loads (checked by a search of `lab/core/tests`, 2026-12-26).
