@@ -2,7 +2,7 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-25: v0.8.4 is published.*
+*Last updated 2026-12-26: v0.8.4 is published, and nothing is being built.*
 
 ## The plan
 
@@ -27,7 +27,7 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | Battlehoned: the new name everywhere, and words for every player | Nobody installs under the old name | M30-14, M30-15, done |
 | README, wiki, release v0.8.0 | A link the owner can send | M30-04, M30-05, M30-06, done |
 | v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25, done |
-| The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 to v0.8.4 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M31-24, M31-26 to M31-30, M30-21, done |
+| The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 to v0.8.4 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M31-24, M31-26 to M31-31, M30-21, done |
 
 ### 2. Test, until 2027-01-26, with no new features
 
