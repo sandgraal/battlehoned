@@ -1285,6 +1285,10 @@ They skip when Playwright is missing, and CI had none. So they had never run in 
 
 **Amendment (2026-12-25, owner decision in session; recorded by the conductor):** the owner does the setup test of 2027-01-05 themself. The amendment of 2026-12-22 has the owner's first friend set it up in under 30 minutes, with the owner not touching that computer. The owner said "i will test myself from there instead of asking", and then "yes, proton for playing and a windows vm for testing": Windows 11 in a virtual machine on their Ubuntu laptop, with `docs/handoffs/M31-22-windows-test.md`. It shows whether Battlehoned works on Windows. It does not show whether someone new can set it up alone; that is left to the test of 2027-01-26 with at least 3 friends, which stays as it is.
 
+**Amendment (2026-12-28, owner decision in another project's session; recorded by the session there):** both tests are dropped. This replaces the two tests and "What follows" in the amendment of 2026-12-22, and the amendment of 2026-12-25. Asked whether to set up a Windows machine for the test, the owner said no, because it no longer matters whether other people take the app up.
+- **What it means:** Battlehoned stays the owner's own tool, and use by others is not a measure of it.
+- **Unchanged:** what is frozen stays frozen until the owner picks the next work or asks for a ticket by name. Nothing is removed, the site and the releases stay up, and it is still said that nobody has run it on a real Windows PC.
+
 ## ADR-0051 — TypeScript and Next.js for the web app, only under `web/`
 
 **Status:** Accepted (2026-12-13; proposed the same day). Accepted 2026-12-13: owner decision in session ("Accept both"). The conductor made the status edit on the owner's explicit instruction. Drafted by the conductor from the owner's pick in session on 2026-12-13 ("TypeScript + Next.js").

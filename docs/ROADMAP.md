@@ -2,11 +2,11 @@
 
 This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec for each ticket. The conductor updates this page in the same PR that ticks a ticket there. The long roadmap of 2026-12-15 is in this file's git history.
 
-*Last updated 2026-12-26: v0.8.4 is published, and nothing is being built.*
+*Last updated 2026-12-28: v0.8.4 is published, nothing is being built, and the two tests with a date are dropped.*
 
 ## The plan
 
-**The goal:** the owner and their friends use Battlehoned, and a friend can join from a link without help.
+**The goal:** Battlehoned is the owner's own tool. Whether anyone else takes it up no longer decides anything (ADR-0050, amendment of 2026-12-28).
 
 **What it is for:** becoming as powerful as you can throughout your adventure in Forever: seeing how your gear compares with the best for your level, getting your keybinds and macros right, and backing up and restoring your game settings. Match recaps come after those.
 
@@ -29,28 +29,19 @@ This page is for the owner. [`docs/BACKLOG.md`](BACKLOG.md) is the agents' spec 
 | v0.8.1: gear advice for your side only, item data that keeps itself current, quieter output | What a friend would trip over first | M30-22 to M30-25, done |
 | The first five minutes: pages that show the answer first, a signed-in home page, 30-day sign-in, gear steps you can act on, Sandgraal's voice, v0.8.2 to v0.8.4 | You found the site underwhelming, and a friend decides in five minutes | M31-01 to M31-21, M31-24, M31-26 to M31-31, M30-21, done |
 
-### 2. Test, until 2027-01-26, with no new features
+### 2. Test: dropped on 2026-12-28
 
-| By | It passes if |
-|---|---|
-| 2027-01-05 | The owner sets it up on Windows, in a virtual machine, in under 30 minutes (changed by the owner on 2026-12-25; before, a friend did this) |
-| 2027-01-26 | At least 3 friends have each used it on 3 or more days without being reminded |
-
-- **Both pass:** the owner picks the next work from what those players asked for.
-- **One passes:** only what blocked the other is fixed.
-- **Both fail:** building for other people stops, and it stays the owner's own tool.
+The Windows test of 2027-01-05 and the friend test of 2027-01-26 are dropped by the owner. Do not schedule them, remind the owner of them, or wait for them. Nobody has run Battlehoned on a real Windows PC, and the docs keep saying so. The checklist stays in `docs/handoffs/M31-22-windows-test.md` in case the owner wants it.
 
 ### 3. Frozen
 
 These keep working and get bug fixes only: match recaps, the crew book, 3D, looks, market, practice, the coach's further parts, new addon sources, and macro failure counts (built, parked on PR 998).
 
-Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides after the Windows test.
+Proposed, and not decided: a Coach page that puts gear, keys and the last battleground in one list of tips, without AI. The owner decides.
 
 ## Yours
 
-- [ ] The Windows test, by 2027-01-05: Windows 11 in a virtual machine on your Ubuntu laptop, with `docs/handoffs/M31-22-windows-test.md`. Say which steps went wrong or were left out.
-- [ ] Send the link to 3 friends in time for 2027-01-26, and only watch.
 - [ ] One dungeon with a boss, to prove that boss fights are recorded.
-- [ ] After the testing period: make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
+- [ ] Make "Web: lint, typecheck, tests" a required check in `.github/rulesets/main.json`, then run `scripts/bootstrap-github.sh`. It guards merges to the site.
 
 Done on 2026-12-25: v0.8.3 and v0.8.4 are on GitHub and PyPI: Quit answers at once, the companion uses less of the processor, and it does not build its reports again when nothing has changed. Done on 2026-12-24: v0.8.2 is on GitHub and PyPI, and Sandgraal speaks on the site. Done on 2026-12-23: v0.8.0 and v0.8.1 are on GitHub and PyPI, battlehoned.com is live with sign-in, the old address forwards to it, the wiki is new, and your own computer moved to Battlehoned.
