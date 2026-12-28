@@ -1,5 +1,8 @@
 # The Windows test: a checklist for the owner
 
+*Dropped by the owner on 2026-12-28 (ADR-0050, amendment of that date). Kept in
+case the owner wants it; nobody should ask for it.*
+
 *Amended 2026-12-25 (owner decision, replacing an earlier one of that day):* the
 owner runs this after all, in a Windows 11 virtual machine on their Ubuntu
 laptop, by 2027-01-05. No friend is asked to be the first on Windows. The owner
